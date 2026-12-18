@@ -2,70 +2,163 @@
 
 > 单二进制交付 · 零侵入起步 · 双进程最小特权分离 · CLI 按需一键自举 · Fluent 毛玻璃门户桌面
 
-MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。它将前端静态资源（Vue 3 + Tailwind CSS v4）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）完整打包进**唯一一个可执行文件**中。
+MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
+
+---
+
+## 快速开始与安装
+
+### 环境要求
+
+- **操作系统**：Linux（支持 `amd64` / `arm64`，推荐使用带 `systemd` 的 Ubuntu / Debian / Fedora / Arch 等发行版）
+- **运行方式**：推荐使用日常普通用户通过 `sudo` 安装（Web 主服务将以该普通用户运行，确保上传的文件与 SSH / Docker / Samba 属主自然一致）
+
+### 1. 一键下载并安装（推荐）
+
+在你的 Linux 服务器终端执行：
+
+```bash
+# 1. 自动识别 CPU 架构（amd64 / arm64）并下载最新 Release 单二进制
+ARCH=$(dpkg --print-architecture 2>/dev/null || uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+curl -fL "https://github.com/KOPElan/mingyue/releases/latest/download/mingyue-linux-${ARCH}" -o mingyue
+chmod +x mingyue
+
+# 2. 注册双进程 systemd 服务并立即启动（默认监听 :7070）
+sudo ./mingyue install
+```
+
+> **常用安装选项**：
+> - 自定义监听端口：`sudo ./mingyue install --listen :8080`
+> - 如果当前直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：
+>   ```bash
+>   sudo ./mingyue install --user <你的用户名>
+>   ```
+> - 可选校验下载完整性：
+>   ```bash
+>   curl -fLO https://github.com/KOPElan/mingyue/releases/latest/download/SHA256SUMS.txt
+>   sha256sum -c --ignore-missing SHA256SUMS.txt
+>   ```
+
+### 2. 首次初始化与访问门户
+
+安装完成后，浏览器打开：
+
+```text
+http://<你的服务器IP>:7070
+```
+
+按页面向导 30 秒创建管理员账号与门户标题，即可进入明月毛玻璃门户桌面（支持自定义应用卡片、底部 Dock、实时硬件遥测监控）。
+
+### 3. 按需解锁特权模块
+
+MingYue 坚持**零侵入起步**：刚安装时不会擅自修改宿主机配置或强装软件包，所有敏感系统能力默认锁定。当你需要某个能力时，在服务器终端执行对应命令即可一键完成**依赖安装 + 隔离配置补丁 + 特权通道解锁**（Web 页面会通过 SSE 实时自动解锁，无需刷新）：
+
+```bash
+# 查看宿主机体检报告与模块状态
+mingyue doctor
+sudo mingyue feature list
+
+# 按需启用特权模块（支持自动调用 apt / dnf / pacman 安装缺失依赖）
+sudo mingyue feature enable docker   # Docker 容器生命周期管理与日志查看
+sudo mingyue feature enable disk     # 本地/CIFS/NFS 磁盘挂载、SMART 体检与休眠
+sudo mingyue feature enable samba    # Samba (SMB) 文件共享与访问账号管理
+sudo mingyue feature enable nfs      # NFS 高速网络导出管理
+sudo mingyue feature enable network  # 网络接口状态与受控变更
+
+# 随时撤销某个模块的 Web 特权通道
+sudo mingyue feature disable <模块名>
+```
+
+### 4. 升级与卸载
+
+**平滑升级**（保留所有数据、门户配置与已解锁的特权状态）：
+
+```bash
+ARCH=$(dpkg --print-architecture 2>/dev/null || uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
+curl -fL "https://github.com/KOPElan/mingyue/releases/latest/download/mingyue-linux-${ARCH}" -o mingyue
+chmod +x mingyue
+sudo ./mingyue install
+```
+
+**卸载服务**（默认保留 `/var/lib/mingyue` 数据目录与 `/etc/mingyue` 配置目录）：
+
+```bash
+sudo mingyue uninstall
+
+# 如需彻底清空所有本地数据与配置，可再手动删除：
+# sudo rm -rf /var/lib/mingyue /etc/mingyue /var/log/mingyue
+```
+
+### 5. 常用运维命令
+
+```bash
+mingyue version                                      # 查看当前版本与构建信息
+mingyue doctor                                       # 全面体检发行版、Helper Socket 与依赖
+sudo mingyue user reset-password <用户名> <新密码>    # 忘记密码时应急重置并吊销旧会话
+journalctl -u mingyue -f                             # 查看 Web 主服务实时日志
+journalctl -u mingyue-helper -f                      # 查看特权 Helper 实时日志
+```
+
+---
+
+## 核心功能一览
+
+- **Fluent 毛玻璃门户桌面（`/`）**：自定义服务导航卡片、底部常驻 Dock 栏、SSE 实时 CPU / 内存 / 磁盘 / 物理网卡流量监控。
+- **文件管理器（`/apps/files`）**：列表/网格视图、流式大文件上传下载、多选批量移动/复制/删除与流式 `.zip` 打包下载、文本/图片/视频在线预览、内置零依赖 **WebDAV**（`/dav`）。
+- **Anydrop 快传（`/apps/anydrop`）**：多主题聊天式跨设备快传（文字、链接卡片、图片/视频/附件），支持主题内分类筛选、关键字检索并跳转定位消息。
+- **Docker 容器管理（`/apps/docker`）**：容器启停/重启/查看日志，支持一键将容器端口发布上墙到门户桌面。
+- **磁盘管理（`/apps/disks`）**：物理磁盘与分区拓扑、本地 / CIFS / NFS 挂载与 `/etc/fstab` 托管块持久化、SMART 健康体检、硬盘电源休眠控制。
+- **共享管理（`/apps/shares`）**：Samba 共享目录托管（`testparm` 校验防损坏 + 自动回滚 + 独立 SMB 账号管理 + 一键复制连接地址）与 NFS 导出托管（`exportfs -ra` 热重载）。
+- **系统工作台（`/system/*`）**：双进程特权模块状态总览、Helper 通道实测、安全与特权审计日志、门户与账户安全设置。
 
 ---
 
 ## 核心架构亮点
 
 1. **真正 All-in-One 单二进制交付**：
-   无需安装 .NET / Node 运行时，无需手工配置 Nginx 解决跨域，无需手抄 64 位 API Key。浏览器打开 `http://<服务器IP>:7070`，30 秒完成首次管理员账号密码向导即刻进入门户。
+   无需安装 .NET / Node / Python 运行时，无需手工配置 Nginx 反向代理解决跨域，单个文件即包含全部前后端与数据库引擎。
 2. **双进程最小特权分离（安全 + 文件属主自然一致）**：
-   - `mingyue server`：以**你的日常宿主用户**（如 `SUDO_USER` `UID=1000`）非特权运行（`NoNewPrivileges=true`），不挂 `CAP_DAC_OVERRIDE`，无需配置 `sudoers`；未来在文件管理器和 Anydrop 上传的文件属主与你平时 SSH、Samba、Docker 容器天然一致。
-   - `mingyue helper`：由 `systemd` Socket Activation (`mingyue-helper.socket`) 按需以 `root` 唤醒（平时空闲 **0 MB 内存占用**），仅监听本地 `/run/mingyue/helper.sock` (`0660`)，严格执行强类型白名单 RPC 与独立特权审计（严禁任意 Shell 执行）。
-3. **零侵入起步 + `sudo mingyue feature enable <模块>` 全自动闭环**：
-   刚安装时绝不强装宿主机软件包，所有敏感模块默认锁定在 `/etc/mingyue/features.json`（仅 root 可写）。当需要启用 Docker、磁盘挂载、Samba、NFS 或网卡变更时，只需一行 CLI 命令即可自动识别 `apt` / `dnf` / `pacman` 安装缺失依赖、打隔离配置补丁并实时通知 Web 界面解锁。
-4. **OpenAPI 3.1 单一事实源**：
+   - `mingyue server`：以**你的日常宿主用户**非特权运行（`NoNewPrivileges=true`），不挂 `CAP_DAC_OVERRIDE`，无需配置 `sudoers`。
+   - `mingyue helper`：由 `systemd` Socket Activation（`mingyue-helper.socket`）按需以 `root` 唤醒（平时空闲 **0 MB 内存占用**），仅监听本地 `/run/mingyue/helper.sock`（`0660`），严格执行强类型白名单 RPC 与独立特权审计（严禁任意 Shell 执行）。
+3. **OpenAPI 3.1 单一事实源**：
    由后端 Go 结构体（Huma v2）自动导出 `web/openapi.json`，并通过 `openapi-typescript` 生成前端严格类型客户端，彻底杜绝前后端接口脱节。
 
 ---
 
-## 本地开发与构建（Windows / Linux / macOS）
+## 本地开发与从源码构建
+
+前置依赖：Go（版本见 `go.mod`）与 Node.js 22+。
 
 ```powershell
-# 1. 导出后端 OpenAPI 3.1 规范并生成前端 TypeScript 类型
+# 1. 导出后端 OpenAPI 3.1 规范并同步前端 TypeScript 类型
 go run ./cmd/mingyue openapi --out web/openapi.json
 npm --prefix web run gen:api
 
-# 2. 构建前端生产静态包 (输出至 web/dist，由 go:embed 自动嵌入)
+# 2. 构建前端生产静态包（输出至 web/dist，由 go:embed 自动嵌入）
 npm --prefix web run build
 
-# 3. 本地开发模式一键启动 (使用 ./.mingyue-dev 沙箱目录并自动拉起本地 Helper Socket)
+# 3. 本地开发模式一键启动（使用 ./.mingyue-dev 沙箱目录并自动拉起本地 Helper Socket）
 go run ./cmd/mingyue server --dev --listen :7070
 ```
 
-### 交叉编译 Linux 零依赖静态单二进制
+### 手动交叉编译 Linux 单二进制
 
-在 Windows PowerShell 中直接交叉编译 Ubuntu Server (`linux/amd64`) 单文件：
+在 Windows PowerShell 中编译 `linux/amd64` 零 CGO 静态二进制：
 
 ```powershell
 $env:CGO_ENABLED="0"; $env:GOOS="linux"; $env:GOARCH="amd64"
 go build -trimpath -ldflags="-s -w" -o dist/mingyue-linux-amd64 ./cmd/mingyue
 ```
 
----
-
-## 部署到 Linux 开发/生产服务器（例如 `192.168.100.200`）
-
-只需将编译出的**单个文件**上传至服务器并执行内置 `install` 子命令：
+在 Linux / macOS 中编译：
 
 ```bash
-# 1. 上传单二进制到 Ubuntu 服务器
-scp dist/mingyue-linux-amd64 <你的用户名>@192.168.100.200:~/mingyue
-
-# 2. 登录服务器，一键注册双进程 systemd 服务 (自动将 Web 服务绑定到当前普通账号)
-ssh <你的用户名>@192.168.100.200
-chmod +x ~/mingyue
-sudo ~/mingyue install
-
-# 3. 运行环境体检
-mingyue doctor
-
-# 4. 按需一键启用特权模块 (自动识别发行版安装依赖 + 注入安全配置补丁 + 解锁门禁)
-sudo mingyue feature list
-sudo mingyue feature enable docker
-sudo mingyue feature enable disk
-sudo mingyue feature enable samba
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+  go build -trimpath -ldflags="-s -w" -o dist/mingyue-linux-amd64 ./cmd/mingyue
 ```
 
-浏览器访问 `http://192.168.100.200:7070` 即可完成首次设密并进入明月个人门户桌面。
+### 通过 GitHub Actions 发布新版本
+
+本仓库已内置 [release.yml](.github/workflows/release.yml) 工作流：
+- 在 GitHub 仓库的 **Actions → Release → Run workflow** 中填写版本号（例如 `v3.0.0`）即可一键构建并发布 `mingyue-linux-amd64`、`mingyue-linux-arm64` 与 `SHA256SUMS.txt` 至 GitHub Releases（不保留中间产物）；
+- 或直接推送 `v*` 标签（如 `git tag v3.0.0 && git push origin v3.0.0`）自动触发发布。

@@ -20,6 +20,7 @@ type PortalApp struct {
 	OpenMode  string    `json:"open_mode"` // "new_tab" | "same_tab" | "workspace"
 	IsDock    bool      `json:"is_dock"`
 	SortOrder int       `json:"sort_order"`
+	DockOrder int       `json:"dock_order"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -47,7 +48,7 @@ type PortalSettings struct {
 // ListApps returns all portal shortcut cards ordered by sort_order, then id.
 func (s *Store) ListApps(ctx context.Context) ([]PortalApp, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, created_at, updated_at
+		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at
 		 FROM portal_apps
 		 ORDER BY sort_order ASC, id ASC`,
 	)
@@ -63,7 +64,7 @@ func (s *Store) ListApps(ctx context.Context) ([]PortalApp, error) {
 		var createdStr, updatedStr string
 		if err := rows.Scan(
 			&a.ID, &a.Title, &a.Subtitle, &a.URL, &a.Icon, &a.Accent,
-			&a.Category, &a.OpenMode, &isDockInt, &a.SortOrder, &createdStr, &updatedStr,
+			&a.Category, &a.OpenMode, &isDockInt, &a.SortOrder, &a.DockOrder, &createdStr, &updatedStr,
 		); err != nil {
 			return nil, err
 		}
@@ -87,10 +88,10 @@ func (s *Store) CreateApp(ctx context.Context, in PortalAppInput) (*PortalApp, e
 		isDock = 1
 	}
 	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		normalized.Title, normalized.Subtitle, normalized.URL, normalized.Icon, normalized.Accent,
-		normalized.Category, normalized.OpenMode, isDock, normalized.SortOrder, now, now,
+		normalized.Category, normalized.OpenMode, isDock, normalized.SortOrder, normalized.SortOrder, now, now,
 	)
 	if err != nil {
 		return nil, err
@@ -105,12 +106,12 @@ func (s *Store) GetApp(ctx context.Context, id int64) (*PortalApp, error) {
 	var isDockInt int
 	var createdStr, updatedStr string
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, created_at, updated_at
+		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at
 		 FROM portal_apps WHERE id = ?`,
 		id,
 	).Scan(
 		&a.ID, &a.Title, &a.Subtitle, &a.URL, &a.Icon, &a.Accent,
-		&a.Category, &a.OpenMode, &isDockInt, &a.SortOrder, &createdStr, &updatedStr,
+		&a.Category, &a.OpenMode, &isDockInt, &a.SortOrder, &a.DockOrder, &createdStr, &updatedStr,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -163,6 +164,40 @@ func (s *Store) DeleteApp(ctx context.Context, id int64) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// ReorderApps atomically updates either desktop card order ("desktop") or bottom Dock order ("dock").
+func (s *Store) ReorderApps(ctx context.Context, target string, orderedIDs []int64) ([]PortalApp, error) {
+	var col string
+	switch target {
+	case "desktop":
+		col = "sort_order"
+	case "dock":
+		col = "dock_order"
+	default:
+		return nil, errors.New("不支持的排序目标，仅允许 desktop 或 dock")
+	}
+	if len(orderedIDs) == 0 {
+		return s.ListApps(ctx)
+	}
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	now := time.Now().UTC().Format(time.RFC3339)
+	query := `UPDATE portal_apps SET ` + col + ` = ?, updated_at = ? WHERE id = ?`
+	for i, id := range orderedIDs {
+		if _, err := tx.ExecContext(ctx, query, (i+1)*10, now, id); err != nil {
+			return nil, err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return s.ListApps(ctx)
 }
 
 // GetPortalSettings fetches current portal customization settings with defaults.

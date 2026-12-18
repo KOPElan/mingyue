@@ -234,13 +234,43 @@
         </div>
       </div>
 
+      <!-- 整理模式拖拽提示条 -->
+      <div
+        v-if="manageMode"
+        class="flex items-center justify-between gap-3 rounded-xl bg-amber-500/10 border border-amber-400/25 px-3.5 py-2 text-xs text-amber-200/90"
+      >
+        <div class="flex items-center gap-2">
+          <GripVertical class="w-3.5 h-3.5 text-amber-300 shrink-0" />
+          <span>按住任意卡片自由拖动即可调整顺序，松手后自动保存；点击编辑/删除按钮可修改卡片内容。</span>
+        </div>
+      </div>
+
       <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
         <div
           v-for="app in visibleApps"
           :key="app.id"
-          class="group relative fluent-card fluent-card-hover rounded-2xl p-4 flex flex-col items-center text-center gap-3 cursor-pointer"
+          :draggable="manageMode"
+          class="group relative fluent-card fluent-card-hover rounded-2xl p-4 flex flex-col items-center text-center gap-3 select-none transition-all duration-150"
+          :class="[
+            manageMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/10' : 'cursor-pointer',
+            draggingId === app.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',
+            dragOverId === app.id && draggingId !== app.id ? 'ring-2 ring-sky-400/70 scale-[1.02]' : '',
+          ]"
           @click="handleCardClick(app)"
+          @dragstart="onCardDragStart($event, app)"
+          @dragover.prevent="onCardDragOver($event, app)"
+          @drop.prevent="onCardDrop"
+          @dragend="onCardDragEnd"
         >
+          <!-- 整理模式拖拽把手提示 -->
+          <div
+            v-if="manageMode"
+            class="absolute top-2.5 left-2.5 text-zinc-400/80 pointer-events-none"
+            aria-hidden="true"
+          >
+            <GripVertical class="w-3.5 h-3.5" />
+          </div>
+
           <AppIcon :icon="app.icon" :accent="app.accent" size="md" />
           <div class="w-full space-y-0.5">
             <div class="text-sm font-medium text-white truncate">{{ app.title }}</div>
@@ -253,11 +283,14 @@
           <div
             v-if="manageMode"
             class="absolute top-2 right-2 flex items-center gap-1"
+            draggable="false"
+            @mousedown.stop
             @click.stop
           >
             <button
               type="button"
               title="编辑"
+              draggable="false"
               class="p-1.5 rounded-lg bg-black/70 hover:bg-sky-500/80 text-zinc-200 hover:text-white text-xs"
               @click="openEditModal(app)"
             >
@@ -266,6 +299,7 @@
             <button
               type="button"
               title="删除"
+              draggable="false"
               class="p-1.5 rounded-lg bg-black/70 hover:bg-rose-500/80 text-zinc-200 hover:text-white text-xs"
               @click="removeApp(app)"
             >
@@ -306,6 +340,7 @@ import {
   ArrowDown,
   ArrowUp,
   Cpu,
+  GripVertical,
   HardDrive,
   LogOut,
   Moon,
@@ -337,6 +372,13 @@ const modalOpen = ref(false)
 const editingApp = ref<PortalApp | null>(null)
 const now = ref(new Date())
 
+// 拖拽排序状态
+const draggingId = ref<number | null>(null)
+const dragOverId = ref<number | null>(null)
+const dragDirty = ref(false)
+const justDragged = ref(false)
+let preDragDesktopIds: number[] = []
+
 let clockTimer: ReturnType<typeof setInterval> | null = null
 
 const snap = computed(() => telemetry.snapshot)
@@ -366,6 +408,7 @@ const visibleApps = computed(() => {
 })
 
 function handleCardClick(app: PortalApp) {
+  if (justDragged.value) return
   if (manageMode.value) {
     openEditModal(app)
     return
@@ -379,6 +422,77 @@ function handleCardClick(app: PortalApp) {
     return
   }
   window.open(app.url, '_blank', 'noopener,noreferrer')
+}
+
+function onCardDragStart(e: DragEvent, app: PortalApp) {
+  if (!manageMode.value) return
+  draggingId.value = app.id
+  dragOverId.value = app.id
+  dragDirty.value = false
+  preDragDesktopIds = portal.apps.map((a) => a.id)
+  if (e.dataTransfer) {
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', String(app.id))
+  }
+}
+
+function onCardDragOver(e: DragEvent, target: PortalApp) {
+  if (!manageMode.value || draggingId.value === null) return
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = 'move'
+  }
+  dragOverId.value = target.id
+  if (draggingId.value === target.id) return
+
+  const visibleIds = visibleApps.value.map((a) => a.id)
+  const fromIdx = visibleIds.indexOf(draggingId.value)
+  const toIdx = visibleIds.indexOf(target.id)
+  if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return
+
+  const nextVisibleIds = visibleIds.slice()
+  const [moved] = nextVisibleIds.splice(fromIdx, 1)
+  if (moved === undefined) return
+  nextVisibleIds.splice(toIdx, 0, moved)
+
+  // 将可见子集的新顺序映射回完整列表的原槽位，避免影响其他分类卡片相对顺序
+  const visibleSet = new Set(visibleIds)
+  let ptr = 0
+  const nextFullIds = portal.apps.map((a) => (visibleSet.has(a.id) ? (nextVisibleIds[ptr++] ?? a.id) : a.id))
+
+  portal.applyLocalOrder('desktop', nextFullIds)
+  dragDirty.value = true
+}
+
+async function persistDesktopOrder() {
+  if (!dragDirty.value) return
+  dragDirty.value = false
+  const orderedIds = portal.apps.map((a) => a.id)
+  try {
+    await portal.reorderApps('desktop', orderedIds)
+    toast.success('卡片顺序已保存')
+  } catch (err) {
+    if (preDragDesktopIds.length > 0) {
+      portal.applyLocalOrder('desktop', preDragDesktopIds)
+    }
+    toast.error(err instanceof Error ? err.message : '保存排序失败')
+  }
+}
+
+function onCardDrop() {
+  void persistDesktopOrder()
+}
+
+function onCardDragEnd() {
+  if (dragDirty.value) {
+    void persistDesktopOrder()
+  }
+  draggingId.value = null
+  dragOverId.value = null
+  preDragDesktopIds = []
+  justDragged.value = true
+  window.setTimeout(() => {
+    justDragged.value = false
+  }, 150)
 }
 
 function openCreateModal() {

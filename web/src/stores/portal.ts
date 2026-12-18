@@ -18,7 +18,12 @@ export const usePortalStore = defineStore('portal', () => {
   const loading = ref(false)
   const paletteOpen = ref(false)
 
-  const dockApps = computed(() => apps.value.filter((a) => a.is_dock))
+  const dockApps = computed(() =>
+    apps.value
+      .filter((a) => a.is_dock)
+      .slice()
+      .sort((a, b) => a.dock_order - b.dock_order || a.sort_order - b.sort_order || a.id - b.id),
+  )
 
   const categories = computed(() => {
     const set = new Set<string>()
@@ -90,6 +95,37 @@ export const usePortalStore = defineStore('portal', () => {
     apps.value = apps.value.filter((a) => a.id !== id)
   }
 
+  function applyLocalOrder(target: 'desktop' | 'dock', orderedIds: number[]) {
+    const rank = new Map<number, number>()
+    orderedIds.forEach((id, idx) => rank.set(id, (idx + 1) * 10))
+    for (const app of apps.value) {
+      const nextOrder = rank.get(app.id)
+      if (nextOrder !== undefined) {
+        if (target === 'desktop') {
+          app.sort_order = nextOrder
+        } else {
+          app.dock_order = nextOrder
+        }
+      }
+    }
+    if (target === 'desktop') {
+      apps.value.sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+    }
+  }
+
+  async function reorderApps(target: 'desktop' | 'dock', orderedIds: number[]) {
+    const snapshot = apps.value.map((a) => ({ ...a }))
+    applyLocalOrder(target, orderedIds)
+    const { data, error } = await apiClient.PUT('/api/v1/portal/apps/reorder', {
+      body: { target, ordered_ids: orderedIds },
+    })
+    if (error || !data) {
+      apps.value = snapshot
+      throw new Error(extractApiError(error, '保存排序失败'))
+    }
+    apps.value = data.apps ?? []
+  }
+
   return {
     settings,
     apps,
@@ -102,5 +138,7 @@ export const usePortalStore = defineStore('portal', () => {
     createApp,
     updateApp,
     deleteApp,
+    applyLocalOrder,
+    reorderApps,
   }
 })

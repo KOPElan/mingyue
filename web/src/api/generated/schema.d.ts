@@ -518,6 +518,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/apps/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 批量拖拽重排门户桌面卡片或底部 Dock 图标顺序 */
+        put: operations["reorderPortalApps"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/apps/{id}": {
         parameters: {
             query?: never;
@@ -1435,6 +1452,8 @@ export interface components {
             category: string;
             /** Format: date-time */
             created_at: string;
+            /** Format: int64 */
+            dock_order: number;
             icon: string;
             /** Format: int64 */
             id: number;
@@ -1504,6 +1523,30 @@ export interface components {
         QuickRoot: {
             name: string;
             path: string;
+        };
+        ReorderPortalAppsInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ReorderPortalAppsInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description 按期望展示顺序排列的应用 ID 列表 */
+            ordered_ids: number[] | null;
+            /**
+             * @description 排序目标区域: desktop (门户桌面卡片) 或 dock (底部 Dock 栏)
+             * @enum {string}
+             */
+            target: "desktop" | "dock";
+        };
+        ReorderPortalAppsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ReorderPortalAppsOutputBody.json
+             */
+            readonly $schema?: string;
+            apps: components["schemas"]["PortalApp"][] | null;
         };
         SambaShare: {
             /**
@@ -2824,6 +2867,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalApp"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    reorderPortalApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderPortalAppsInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReorderPortalAppsOutputBody"];
                 };
             };
             /** @description Error */

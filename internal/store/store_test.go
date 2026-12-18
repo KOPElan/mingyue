@@ -191,3 +191,59 @@ func TestMigrateStorageSplitToDisksAndShares(t *testing.T) {
 		}
 	}
 }
+
+func TestReorderAppsDesktopAndDockIndependent(t *testing.T) {
+	ctx := context.Background()
+	st, err := Open(filepath.Join(t.TempDir(), "reorder.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer st.Close()
+
+	if _, err := st.InitializeSetup(ctx, SetupParams{
+		Username: "elan",
+		Password: "StrongPass123!",
+	}); err != nil {
+		t.Fatalf("InitializeSetup: %v", err)
+	}
+	apps, err := st.ListApps(ctx)
+	if err != nil || len(apps) < 3 {
+		t.Fatalf("expected seeded apps, got %d err=%v", len(apps), err)
+	}
+
+	// Reverse first 3 apps for desktop only.
+	desktopIDs := []int64{apps[2].ID, apps[0].ID, apps[1].ID}
+	reordered, err := st.ReorderApps(ctx, "desktop", desktopIDs)
+	if err != nil {
+		t.Fatalf("ReorderApps desktop: %v", err)
+	}
+	if reordered[0].ID != desktopIDs[0] || reordered[1].ID != desktopIDs[1] || reordered[2].ID != desktopIDs[2] {
+		t.Fatalf("desktop order mismatch: got [%d,%d,%d], want %v", reordered[0].ID, reordered[1].ID, reordered[2].ID, desktopIDs)
+	}
+	// Dock order must remain untouched (original sort_order values 10, 20, 30).
+	byID := map[int64]PortalApp{}
+	for _, a := range reordered {
+		byID[a.ID] = a
+	}
+	if !(byID[apps[0].ID].DockOrder < byID[apps[1].ID].DockOrder && byID[apps[1].ID].DockOrder < byID[apps[2].ID].DockOrder) {
+		t.Fatalf("dock order should remain unchanged after desktop reorder")
+	}
+
+	// Now reorder dock independently.
+	dockIDs := []int64{apps[1].ID, apps[2].ID, apps[0].ID}
+	reordered2, err := st.ReorderApps(ctx, "dock", dockIDs)
+	if err != nil {
+		t.Fatalf("ReorderApps dock: %v", err)
+	}
+	byID2 := map[int64]PortalApp{}
+	for _, a := range reordered2 {
+		byID2[a.ID] = a
+	}
+	if !(byID2[dockIDs[0]].DockOrder < byID2[dockIDs[1]].DockOrder && byID2[dockIDs[1]].DockOrder < byID2[dockIDs[2]].DockOrder) {
+		t.Fatalf("dock order mismatch after dock reorder")
+	}
+	// Desktop order should still be desktopIDs.
+	if reordered2[0].ID != desktopIDs[0] || reordered2[1].ID != desktopIDs[1] || reordered2[2].ID != desktopIDs[2] {
+		t.Fatalf("desktop order should remain unchanged after dock reorder")
+	}
+}

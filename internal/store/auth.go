@@ -190,9 +190,9 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 			isDock = 1
 		}
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			app.Title, app.Subtitle, app.URL, app.Icon, app.Accent, app.Category, app.OpenMode, isDock, app.SortOrder, now, now,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			app.Title, app.Subtitle, app.URL, app.Icon, app.Accent, app.Category, app.OpenMode, isDock, app.SortOrder, app.SortOrder, now, now,
 		); err != nil {
 			return nil, fmt.Errorf("seed starter app %s: %w", app.Title, err)
 		}

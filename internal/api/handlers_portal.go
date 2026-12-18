@@ -42,6 +42,19 @@ type SinglePortalAppOutput struct {
 	Body store.PortalApp
 }
 
+type ReorderPortalAppsInput struct {
+	Body struct {
+		Target     string  `json:"target" enum:"desktop,dock" doc:"排序目标区域: desktop (门户桌面卡片) 或 dock (底部 Dock 栏)"`
+		OrderedIDs []int64 `json:"ordered_ids" doc:"按期望展示顺序排列的应用 ID 列表"`
+	}
+}
+
+type ReorderPortalAppsOutput struct {
+	Body struct {
+		Apps []store.PortalApp `json:"apps"`
+	}
+}
+
 func (s *Server) registerPortalRoutes() {
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "getPortalHome",
@@ -140,6 +153,25 @@ func (s *Server) registerPortalRoutes() {
 		}
 		out := &SimpleOKOutput{}
 		out.Body.OK = true
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "reorderPortalApps",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/portal/apps/reorder",
+		Summary:     "批量拖拽重排门户桌面卡片或底部 Dock 图标顺序",
+		Tags:        []string{"Portal"},
+	}, func(ctx context.Context, in *ReorderPortalAppsInput) (*ReorderPortalAppsOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		apps, err := s.deps.Store.ReorderApps(ctx, in.Body.Target, in.Body.OrderedIDs)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		out := &ReorderPortalAppsOutput{}
+		out.Body.Apps = apps
 		return out, nil
 	})
 }

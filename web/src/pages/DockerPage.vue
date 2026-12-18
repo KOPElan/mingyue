@@ -389,6 +389,7 @@ function openPublishModal(c: DockerContainer) {
     open_mode: 'new_tab',
     is_dock: false,
     sort_order: 80,
+    dock_order: 80,
     created_at: '',
     updated_at: '',
   }

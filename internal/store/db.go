@@ -99,6 +99,7 @@ CREATE TABLE IF NOT EXISTS portal_apps (
 	open_mode   TEXT NOT NULL DEFAULT 'new_tab',
 	is_dock     INTEGER NOT NULL DEFAULT 0,
 	sort_order  INTEGER NOT NULL DEFAULT 0,
+	dock_order  INTEGER NOT NULL DEFAULT 0,
 	created_at  TEXT NOT NULL,
 	updated_at  TEXT NOT NULL
 );
@@ -155,6 +156,14 @@ CREATE INDEX IF NOT EXISTS idx_anydrop_created_at ON anydrop_messages(created_at
 	}
 	_, _ = s.db.ExecContext(ctx, `CREATE INDEX IF NOT EXISTS idx_anydrop_topic_id ON anydrop_messages(topic_id, id DESC)`)
 
+	// Ensure dock_order column exists on pre-existing databases so Dock and Desktop cards can be sorted independently.
+	if err := s.ensureColumn(ctx, "portal_apps", "dock_order", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return fmt.Errorf("migrate portal_apps.dock_order: %w", err)
+	}
+	if err := s.ensureDockOrderBackfilled(ctx); err != nil {
+		return fmt.Errorf("backfill portal_apps.dock_order: %w", err)
+	}
+
 	// Ensure default Anydrop topic exists.
 	if err := s.ensureDefaultAnydropTopic(ctx); err != nil {
 		return fmt.Errorf("ensure default anydrop topic: %w", err)
@@ -196,14 +205,28 @@ func (s *Store) ensureSharesPortalApp(ctx context.Context) error {
 	}
 	if hasShares == 0 {
 		if _, err := s.db.ExecContext(ctx,
-			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, created_at, updated_at)
-			 VALUES ('共享管理', 'Samba 共享 · 访问账号 · NFS 网络导出', '/apps/shares', 'share-2', 'indigo', '核心应用', 'workspace', 1, 45, datetime('now'), datetime('now'))`,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
+			 VALUES ('共享管理', 'Samba 共享 · 访问账号 · NFS 网络导出', '/apps/shares', 'share-2', 'indigo', '核心应用', 'workspace', 1, 45, 45, datetime('now'), datetime('now'))`,
 		); err != nil {
 			return err
 		}
 	}
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.split_storage_shares', '1', datetime('now'))`,
+	)
+	return err
+}
+
+func (s *Store) ensureDockOrderBackfilled(ctx context.Context) error {
+	var migrated int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM settings WHERE key = 'migration.portal_dock_order'`).Scan(&migrated); err != nil || migrated > 0 {
+		return err
+	}
+	if _, err := s.db.ExecContext(ctx, `UPDATE portal_apps SET dock_order = sort_order WHERE dock_order = 0`); err != nil {
+		return err
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.portal_dock_order', '1', datetime('now'))`,
 	)
 	return err
 }

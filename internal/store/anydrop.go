@@ -203,7 +203,18 @@ func (s *Store) UpdateAnydropTopic(ctx context.Context, id int64, in AnydropTopi
 	return s.GetAnydropTopic(ctx, id)
 }
 
-// DeleteAnydropTopic deletes a non-default topic and returns all its messages (for optional file cleanup).
+// AnydropQueryOptions encapsulates optional filters for querying Anydrop messages.
+type AnydropQueryOptions struct {
+	TopicID    int64
+	Kind       string
+	Query      string
+	PinnedOnly bool
+	DateFrom   string // RFC3339 UTC lower bound (inclusive)
+	DateTo     string // RFC3339 UTC upper bound (inclusive)
+	Limit      int
+}
+
+// DeleteAnydropTopic deletes a non-default topic, all of its messages, and returns all backing file paths.
 func (s *Store) DeleteAnydropTopic(ctx context.Context, id int64) ([]AnydropMessage, error) {
 	tp, err := s.GetAnydropTopic(ctx, id)
 	if err != nil {
@@ -213,7 +224,7 @@ func (s *Store) DeleteAnydropTopic(ctx context.Context, id int64) ([]AnydropMess
 		return nil, errors.New("默认空间主题不可删除")
 	}
 
-	msgs, err := s.ListAnydropMessages(ctx, id, "all", "", false, 1000)
+	paths, err := s.listAllTopicFilePaths(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -233,12 +244,62 @@ func (s *Store) DeleteAnydropTopic(ctx context.Context, id int64) ([]AnydropMess
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
-	return msgs, nil
+
+	out := make([]AnydropMessage, 0, len(paths))
+	for _, fp := range paths {
+		out = append(out, AnydropMessage{TopicID: id, FilePath: fp})
+	}
+	return out, nil
+}
+
+// ClearAnydropTopicMessages removes every message in topicID while keeping the topic itself.
+func (s *Store) ClearAnydropTopicMessages(ctx context.Context, topicID int64) ([]string, int64, error) {
+	if _, err := s.GetAnydropTopic(ctx, topicID); err != nil {
+		return nil, 0, err
+	}
+	paths, err := s.listAllTopicFilePaths(ctx, topicID)
+	if err != nil {
+		return nil, 0, err
+	}
+	res, err := s.db.ExecContext(ctx, `DELETE FROM anydrop_messages WHERE topic_id = ?`, topicID)
+	if err != nil {
+		return nil, 0, err
+	}
+	deleted, _ := res.RowsAffected()
+	return paths, deleted, nil
+}
+
+func (s *Store) listAllTopicFilePaths(ctx context.Context, topicID int64) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT file_path FROM anydrop_messages WHERE topic_id = ? AND file_path != ''`, topicID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var paths []string
+	for rows.Next() {
+		var fp string
+		if err := rows.Scan(&fp); err != nil {
+			return nil, err
+		}
+		paths = append(paths, fp)
+	}
+	return paths, rows.Err()
 }
 
 // ListAnydropMessages queries Anydrop history inside a topic (or all topics if topicID <= 0).
-// Returns newest-first when filtering/searching, or oldest-first chronological order for chat timeline.
 func (s *Store) ListAnydropMessages(ctx context.Context, topicID int64, kind, query string, pinnedOnly bool, limit int) ([]AnydropMessage, error) {
+	return s.ListAnydropMessagesFiltered(ctx, AnydropQueryOptions{
+		TopicID:    topicID,
+		Kind:       kind,
+		Query:      query,
+		PinnedOnly: pinnedOnly,
+		Limit:      limit,
+	})
+}
+
+// ListAnydropMessagesFiltered queries Anydrop history with full category, keyword, pinned, and date range filtering.
+func (s *Store) ListAnydropMessagesFiltered(ctx context.Context, opts AnydropQueryOptions) ([]AnydropMessage, error) {
+	limit := opts.Limit
 	if limit <= 0 || limit > 500 {
 		limit = 200
 	}
@@ -246,19 +307,31 @@ func (s *Store) ListAnydropMessages(ctx context.Context, topicID int64, kind, qu
 	var where []string
 	var args []any
 
-	if topicID > 0 {
+	if opts.TopicID > 0 {
 		where = append(where, "topic_id = ?")
-		args = append(args, topicID)
+		args = append(args, opts.TopicID)
 	}
-	kind = strings.TrimSpace(strings.ToLower(kind))
+	kind := strings.TrimSpace(strings.ToLower(opts.Kind))
 	if kind != "" && kind != "all" {
 		where = append(where, "kind = ?")
 		args = append(args, kind)
 	}
-	if pinnedOnly {
+	if opts.PinnedOnly {
 		where = append(where, "pinned = 1")
 	}
-	q := strings.TrimSpace(query)
+	if df := strings.TrimSpace(opts.DateFrom); df != "" {
+		if t, err := time.Parse(time.RFC3339, df); err == nil {
+			where = append(where, "created_at >= ?")
+			args = append(args, t.UTC().Format(time.RFC3339))
+		}
+	}
+	if dt := strings.TrimSpace(opts.DateTo); dt != "" {
+		if t, err := time.Parse(time.RFC3339, dt); err == nil {
+			where = append(where, "created_at <= ?")
+			args = append(args, t.UTC().Format(time.RFC3339))
+		}
+	}
+	q := strings.TrimSpace(opts.Query)
 	if q != "" {
 		like := "%" + q + "%"
 		where = append(where, "(content LIKE ? OR file_name LIKE ? OR link_title LIKE ? OR link_desc LIKE ?)")

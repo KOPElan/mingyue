@@ -332,6 +332,23 @@ func (s *Service) DeleteTopic(ctx context.Context, topicID int64, deleteFiles bo
 	return nil
 }
 
+// ClearTopicMessages removes all history messages and optionally backing files from a topic while keeping the topic.
+func (s *Service) ClearTopicMessages(ctx context.Context, topicID int64, deleteFiles bool) (int64, error) {
+	paths, deleted, err := s.store.ClearAnydropTopicMessages(ctx, topicID)
+	if err != nil {
+		return 0, err
+	}
+	if deleteFiles {
+		for _, fp := range paths {
+			s.safeRemoveManagedFile(fp)
+		}
+	}
+	if s.hub != nil {
+		s.hub.Publish("anydrop.deleted", map[string]any{"topic_id": topicID, "cleared": deleted})
+	}
+	return deleted, nil
+}
+
 func (s *Service) safeRemoveManagedFile(filePath string) {
 	if filePath == "" {
 		return

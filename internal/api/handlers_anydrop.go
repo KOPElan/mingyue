@@ -46,6 +46,8 @@ type AnydropListInput struct {
 	Kind       string `query:"kind" default:"all" doc:"消息类型筛选: all | text | link | image | video | file"`
 	Query      string `query:"q" doc:"全文搜索关键词"`
 	PinnedOnly bool   `query:"pinned" doc:"仅看置顶收藏"`
+	DateFrom   string `query:"date_from" required:"false" doc:"起始时间 (RFC3339)"`
+	DateTo     string `query:"date_to" required:"false" doc:"截止时间 (RFC3339)"`
 	Limit      int    `query:"limit" default:"200" minimum:"1" maximum:"500"`
 }
 
@@ -174,16 +176,46 @@ func (s *Server) registerAnydropRoutes() {
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "clearAnydropTopicMessages",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/anydrop/topics/{id}/messages",
+		Summary:     "清空指定主题下的全部历史消息与附件（保留主题本身）",
+		Tags:        []string{"Anydrop"},
+	}, func(ctx context.Context, in *AnydropDeleteTopicInput) (*AnydropBatchDeleteOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		deleted, err := s.deps.AnydropService.ClearTopicMessages(ctx, in.ID, in.DeleteFiles)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, huma.Error404NotFound("主题不存在")
+		}
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		out := &AnydropBatchDeleteOutput{}
+		out.Body.Deleted = int(deleted)
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "listAnydropMessages",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/anydrop/messages",
-		Summary:     "按主题获取 Anydrop 聊天消息流（支持分类、置顶与关键词检索）",
+		Summary:     "按主题获取 Anydrop 聊天消息流（支持分类、置顶、关键词与日期范围检索）",
 		Tags:        []string{"Anydrop"},
 	}, func(ctx context.Context, in *AnydropListInput) (*AnydropListOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		msgs, err := s.deps.Store.ListAnydropMessages(ctx, in.TopicID, in.Kind, in.Query, in.PinnedOnly, in.Limit)
+		msgs, err := s.deps.Store.ListAnydropMessagesFiltered(ctx, store.AnydropQueryOptions{
+			TopicID:    in.TopicID,
+			Kind:       in.Kind,
+			Query:      in.Query,
+			PinnedOnly: in.PinnedOnly,
+			DateFrom:   in.DateFrom,
+			DateTo:     in.DateTo,
+			Limit:      in.Limit,
+		})
 		if err != nil {
 			return nil, huma.Error500InternalServerError("读取 Anydrop 消息失败")
 		}

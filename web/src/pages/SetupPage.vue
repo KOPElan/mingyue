@@ -18,7 +18,7 @@
           <label class="block text-xs text-zinc-400 mb-1.5">门户桌面名称</label>
           <input
             v-model="form.portalTitle"
-            placeholder="明月私人云门户"
+            placeholder="明月Portal"
             class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400"
           />
         </div>
@@ -30,15 +30,15 @@
               v-model="form.username"
               required
               minlength="2"
-              placeholder="elan"
+              placeholder=""
               class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400"
             />
           </div>
           <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">显示称呼</label>
+            <label class="block text-xs text-zinc-400 mb-1.5">显示名称</label>
             <input
               v-model="form.displayName"
-              placeholder="Elan"
+              placeholder=""
               class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400"
             />
           </div>
@@ -73,7 +73,7 @@
           :disabled="loading"
           class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 font-semibold text-sm shadow-lg shadow-sky-500/20 transition-all disabled:opacity-50"
         >
-          {{ loading ? '正在初始化...' : '完成初始化并进入门户' }}
+          {{ loading ? '正在初始化...' : '完成初始化并进入主页' }}
         </button>
       </form>
     </div>
@@ -93,7 +93,7 @@ const toast = useToastStore()
 const loading = ref(false)
 
 const form = reactive({
-  portalTitle: '明月私人云门户',
+  portalTitle: '明月Portal',
   username: 'admin',
   displayName: '',
   password: '',
@@ -113,7 +113,7 @@ async function submitSetup() {
       password: form.password,
       portal_title: form.portalTitle,
     })
-    toast.success('明月门户初始化成功！')
+    toast.success('明月Portal初始化成功！')
     router.replace('/')
   } catch (err) {
     toast.error(err instanceof Error ? err.message : '初始化失败')

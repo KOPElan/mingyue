@@ -229,11 +229,20 @@
               <Archive class="w-3.5 h-3.5 text-amber-300" />
               <span>{{ activeTopic.archived ? '取消归档' : '归档此主题' }}</span>
             </button>
+            <div class="my-1 border-t border-white/10" />
+            <button
+              type="button"
+              class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-amber-300 hover:bg-amber-500/15 text-left"
+              @click="openDangerConfirm('clear')"
+            >
+              <Eraser class="w-3.5 h-3.5" />
+              <span>清空全部历史内容</span>
+            </button>
             <button
               v-if="!activeTopic.is_default"
               type="button"
               class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-rose-300 hover:bg-rose-500/20 text-left"
-              @click="deleteCurrentTopic"
+              @click="openDangerConfirm('delete')"
             >
               <Trash2 class="w-3.5 h-3.5" />
               <span>删除此主题</span>
@@ -592,11 +601,66 @@
             {{ tab.label }}
           </button>
         </div>
+
+        <!-- 按日期检索 -->
+        <div class="space-y-2 pt-2 border-t border-white/8">
+          <div class="flex items-center justify-between text-[11px] text-zinc-400">
+            <span class="inline-flex items-center gap-1">
+              <Calendar class="w-3 h-3 text-sky-400" />
+              <span>按日期检索</span>
+            </span>
+            <button
+              v-if="drawerDatePreset !== 'all' || drawerDate"
+              type="button"
+              class="text-sky-300 hover:text-sky-200"
+              @click="clearDateFilter"
+            >
+              重置日期
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button
+              v-for="preset in datePresets"
+              :key="preset.value"
+              type="button"
+              class="px-2.5 py-1 rounded-full text-[11px] transition-colors"
+              :class="
+                drawerDatePreset === preset.value && !drawerDate
+                  ? 'bg-violet-400 text-slate-950 font-medium'
+                  : 'bg-white/6 text-zinc-300 hover:bg-white/12'
+              "
+              @click="selectDatePreset(preset.value)"
+            >
+              {{ preset.label }}
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <input
+              v-model="drawerDate"
+              type="date"
+              class="flex-1 rounded-xl bg-white/6 border border-white/12 px-3 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-sky-400"
+              @change="onExactDatePicked"
+            />
+            <button
+              v-if="drawerDate"
+              type="button"
+              class="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-[11px] text-zinc-300 shrink-0"
+              @click="clearDateFilter"
+            >
+              清除
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- 检索结果列表 / 媒体网格 -->
       <div class="flex-1 overflow-y-auto p-3 space-y-2">
-        <div v-if="drawerResults.length === 0" class="py-12 text-center text-xs text-zinc-500">
+        <div v-if="drawerLoading" class="py-10 text-center text-xs text-zinc-400">
+          正在按日期检索历史记录...
+        </div>
+        <div v-else-if="drawerResults.length === 0" class="py-12 text-center text-xs text-zinc-500">
           当前主题下没有匹配的内容
         </div>
 
@@ -731,6 +795,63 @@
       </div>
     </Teleport>
 
+    <!-- 删除主题 / 清空历史 二次确认弹窗 -->
+    <Teleport to="body">
+      <div
+        v-if="dangerModal.open && activeTopic"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        @click.self="dangerModal.open = false"
+      >
+        <div class="fluent-acrylic w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
+          <div class="flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
+              <AlertTriangle class="w-5 h-5 text-rose-300" />
+            </div>
+            <div class="space-y-1">
+              <h3 class="text-base font-semibold text-white">
+                {{ dangerModal.mode === 'delete' ? `永久删除主题「${activeTopic.name}」` : `清空「${activeTopic.name}」全部历史记录` }}
+              </h3>
+              <p class="text-xs text-zinc-300 leading-relaxed">
+                <template v-if="dangerModal.mode === 'delete'">
+                  此操作将彻底删除主题 <strong class="text-white">{{ activeTopic.name }}</strong>，并同时永久删除其包含的全部
+                  <strong class="text-rose-300">{{ messages.length }} 条历史消息</strong> 以及所有已上传的磁盘图片、视频与附件文件，且无法恢复。
+                </template>
+                <template v-else>
+                  此操作将保留主题 <strong class="text-white">{{ activeTopic.name }}</strong>，但会永久删除该主题内的全部
+                  <strong class="text-rose-300">{{ messages.length }} 条历史消息</strong> 以及关联的磁盘附件文件，且无法恢复。
+                </template>
+              </p>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+            <button
+              type="button"
+              :disabled="dangerModal.busy"
+              class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10"
+              @click="dangerModal.open = false"
+            >
+              取消
+            </button>
+            <button
+              type="button"
+              :disabled="dangerModal.busy"
+              class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs disabled:opacity-50"
+              @click="confirmDangerAction"
+            >
+              {{
+                dangerModal.busy
+                  ? '正在清理...'
+                  : dangerModal.mode === 'delete'
+                    ? '确认删除主题与全部历史'
+                    : '确认清空全部历史'
+              }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     <!-- 图片全屏灯箱 -->
     <Teleport to="body">
       <div
@@ -747,14 +868,17 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, reactive, ref, watch, type Component } from 'vue'
 import {
+  AlertTriangle,
   Archive,
   ArrowUp,
   BookOpen,
   Briefcase,
+  Calendar,
   CheckSquare,
   ChevronDown,
   Copy,
   Download,
+  Eraser,
   ExternalLink,
   FileText,
   Film,
@@ -822,6 +946,24 @@ const searchDrawerOpen = ref(false)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 const drawerQuery = ref('')
 const drawerFilter = ref<'all' | 'pinned' | 'text' | 'link' | 'image' | 'video' | 'file'>('all')
+const drawerDatePreset = ref<'all' | 'today' | '7d' | '30d'>('all')
+const drawerDate = ref('')
+const drawerLoading = ref(false)
+const drawerRemoteMessages = ref<AnydropMessage[] | null>(null)
+
+const datePresets: { value: typeof drawerDatePreset.value; label: string }[] = [
+  { value: 'all', label: '全部日期' },
+  { value: 'today', label: '今天' },
+  { value: '7d', label: '近 7 天' },
+  { value: '30d', label: '近 30 天' },
+]
+
+// 删除主题 / 清空历史二次确认弹窗
+const dangerModal = reactive({
+  open: false,
+  mode: 'delete' as 'delete' | 'clear',
+  busy: false,
+})
 
 const filterTabs: { value: typeof drawerFilter.value; label: string }[] = [
   { value: 'all', label: '全部' },
@@ -859,10 +1001,83 @@ const activeTopics = computed(() => topics.value.filter((t) => !t.archived))
 const archivedTopics = computed(() => topics.value.filter((t) => t.archived))
 const activeTopic = computed(() => topics.value.find((t) => t.id === activeTopicId.value) ?? topics.value[0] ?? null)
 
-// 抽屉内对当前主题消息做即时分类 + 关键词检索（最新优先方便翻找，点击直接跳主聊天框）
+function computeDateBounds(): { from?: string; to?: string } {
+  if (drawerDate.value) {
+    const parts = drawerDate.value.split('-').map((n) => Number(n))
+    if (parts.length === 3 && parts[0] && parts[1] && parts[2]) {
+      const start = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0)
+      const end = new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 999)
+      return { from: start.toISOString(), to: end.toISOString() }
+    }
+  }
+  const now = new Date()
+  if (drawerDatePreset.value === 'today') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
+    return { from: start.toISOString(), to: now.toISOString() }
+  }
+  if (drawerDatePreset.value === '7d') {
+    const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    return { from: start.toISOString(), to: now.toISOString() }
+  }
+  if (drawerDatePreset.value === '30d') {
+    const start = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+    return { from: start.toISOString(), to: now.toISOString() }
+  }
+  return {}
+}
+
+async function fetchDateFilteredMessages() {
+  const bounds = computeDateBounds()
+  if (!bounds.from && !bounds.to) {
+    drawerRemoteMessages.value = null
+    return
+  }
+  drawerLoading.value = true
+  try {
+    const { data, error } = await apiClient.GET('/api/v1/anydrop/messages', {
+      params: {
+        query: {
+          topic_id: activeTopicId.value,
+          date_from: bounds.from,
+          date_to: bounds.to,
+          limit: 500,
+        },
+      },
+    })
+    if (error || !data) {
+      toast.error(extractApiError(error, '按日期检索失败'))
+      return
+    }
+    drawerRemoteMessages.value = data.messages ?? []
+  } finally {
+    drawerLoading.value = false
+  }
+}
+
+function selectDatePreset(preset: typeof drawerDatePreset.value) {
+  drawerDate.value = ''
+  drawerDatePreset.value = preset
+  void fetchDateFilteredMessages()
+}
+
+function onExactDatePicked() {
+  if (drawerDate.value) {
+    drawerDatePreset.value = 'all'
+  }
+  void fetchDateFilteredMessages()
+}
+
+function clearDateFilter() {
+  drawerDate.value = ''
+  drawerDatePreset.value = 'all'
+  drawerRemoteMessages.value = null
+}
+
+// 抽屉内对当前主题消息做即时分类 + 关键词 + 日期检索（最新优先方便翻找，点击直接跳主聊天框）
 const drawerResults = computed(() => {
+  const source = drawerRemoteMessages.value ?? messages.value
   const q = drawerQuery.value.trim().toLowerCase()
-  return [...messages.value]
+  return [...source]
     .reverse()
     .filter((m) => {
       if (drawerFilter.value === 'pinned' && !m.pinned) return false
@@ -953,6 +1168,7 @@ async function selectTopic(id: number) {
   selectMode.value = false
   selectedIds.value = new Set()
   drawerQuery.value = ''
+  clearDateFilter()
   await loadTopicMessages(true)
 }
 
@@ -1158,22 +1374,48 @@ async function toggleArchiveTopic() {
   await loadTopics()
 }
 
-async function deleteCurrentTopic() {
+function openDangerConfirm(mode: 'delete' | 'clear') {
   topicMenuOpen.value = false
-  if (!activeTopic.value || activeTopic.value.is_default) return
-  if (!window.confirm(`确认删除主题「${activeTopic.value.name}」及其全部聊天记录与附件吗？此操作不可恢复。`)) {
-    return
+  if (!activeTopic.value) return
+  if (mode === 'delete' && activeTopic.value.is_default) return
+  dangerModal.mode = mode
+  dangerModal.open = true
+}
+
+async function confirmDangerAction() {
+  if (!activeTopic.value) return
+  dangerModal.busy = true
+  try {
+    if (dangerModal.mode === 'delete') {
+      const { error } = await apiClient.DELETE('/api/v1/anydrop/topics/{id}', {
+        params: { path: { id: activeTopic.value.id }, query: { delete_files: true } },
+      })
+      if (error) {
+        toast.error(extractApiError(error, '删除主题失败'))
+        return
+      }
+      toast.success(`已永久删除主题「${activeTopic.value.name}」及全部历史内容`)
+      dangerModal.open = false
+      clearDateFilter()
+      await loadTopics()
+      await loadTopicMessages(true)
+    } else {
+      const { data, error } = await apiClient.DELETE('/api/v1/anydrop/topics/{id}/messages', {
+        params: { path: { id: activeTopic.value.id }, query: { delete_files: true } },
+      })
+      if (error) {
+        toast.error(extractApiError(error, '清空历史内容失败'))
+        return
+      }
+      toast.success(`已清空 ${data?.deleted ?? 0} 条历史记录与关联附件`)
+      dangerModal.open = false
+      clearDateFilter()
+      await loadTopics()
+      await loadTopicMessages(true)
+    }
+  } finally {
+    dangerModal.busy = false
   }
-  const { error } = await apiClient.DELETE('/api/v1/anydrop/topics/{id}', {
-    params: { path: { id: activeTopic.value.id }, query: { delete_files: true } },
-  })
-  if (error) {
-    toast.error(extractApiError(error, '删除主题失败'))
-    return
-  }
-  toast.success('主题已删除')
-  await loadTopics()
-  await loadTopicMessages(true)
 }
 
 async function copyText(text: string) {

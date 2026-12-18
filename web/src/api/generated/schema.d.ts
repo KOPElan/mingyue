@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 按主题获取 Anydrop 聊天消息流（支持分类、置顶与关键词检索） */
+        /** 按主题获取 Anydrop 聊天消息流（支持分类、置顶、关键词与日期范围检索） */
         get: operations["listAnydropMessages"];
         put?: never;
         /** 向指定主题发送文字或超链接（自动解析链接卡片并 SSE 广播多端） */
@@ -104,6 +104,23 @@ export interface paths {
         post?: never;
         /** 删除非默认主题及其包含的消息与附件 */
         delete: operations["deleteAnydropTopic"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anydrop/topics/{id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 清空指定主题下的全部历史消息与附件（保留主题本身） */
+        delete: operations["clearAnydropTopicMessages"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1963,6 +1980,10 @@ export interface operations {
                 q?: string;
                 /** @description 仅看置顶收藏 */
                 pinned?: boolean;
+                /** @description 起始时间 (RFC3339) */
+                date_from?: string;
+                /** @description 截止时间 (RFC3339) */
+                date_to?: string;
                 limit?: number;
             };
             header?: never;
@@ -2244,6 +2265,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    clearAnydropTopicMessages: {
+        parameters: {
+            query?: {
+                delete_files?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnydropBatchDeleteOutputBody"];
                 };
             };
             /** @description Error */

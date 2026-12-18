@@ -2956,6 +2956,26 @@
             }
           },
           {
+            "description": "起始时间 (RFC3339)",
+            "explode": false,
+            "in": "query",
+            "name": "date_from",
+            "schema": {
+              "description": "起始时间 (RFC3339)",
+              "type": "string"
+            }
+          },
+          {
+            "description": "截止时间 (RFC3339)",
+            "explode": false,
+            "in": "query",
+            "name": "date_to",
+            "schema": {
+              "description": "截止时间 (RFC3339)",
+              "type": "string"
+            }
+          },
+          {
             "explode": false,
             "in": "query",
             "name": "limit",
@@ -2990,7 +3010,7 @@
             "description": "Error"
           }
         },
-        "summary": "按主题获取 Anydrop 聊天消息流（支持分类、置顶与关键词检索）",
+        "summary": "按主题获取 Anydrop 聊天消息流（支持分类、置顶、关键词与日期范围检索）",
         "tags": [
           "Anydrop"
         ]
@@ -3354,6 +3374,57 @@
           }
         },
         "summary": "重命名、修改说明或归档/取消归档 Anydrop 主题",
+        "tags": [
+          "Anydrop"
+        ]
+      }
+    },
+    "/api/v1/anydrop/topics/{id}/messages": {
+      "delete": {
+        "operationId": "clearAnydropTopicMessages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "delete_files",
+            "schema": {
+              "default": true,
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnydropBatchDeleteOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "清空指定主题下的全部历史消息与附件（保留主题本身）",
         "tags": [
           "Anydrop"
         ]

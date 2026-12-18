@@ -81,7 +81,10 @@ func (s *Server) registerWhitelist() {
 			if !bootstrap.CommandExists("docker") {
 				return map[string]any{"installed": false, "running": false}, nil
 			}
-			out, err := exec.CommandContext(ctx, "docker", "info", "--format", "{{.ServerVersion}}").Output()
+			// Bound the probe: a hung/slow docker daemon must not stall the RPC past the client timeout.
+			pctx, pcancel := context.WithTimeout(ctx, 3*time.Second)
+			defer pcancel()
+			out, err := exec.CommandContext(pctx, "docker", "info", "--format", "{{.ServerVersion}}").Output()
 			if err != nil {
 				return map[string]any{"installed": true, "running": false}, nil
 			}

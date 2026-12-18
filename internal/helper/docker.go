@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/KOPElan/mingyue/internal/bootstrap"
 )
@@ -107,7 +108,9 @@ func handleDockerSummary(ctx context.Context, _ json.RawMessage) (any, error) {
 	}
 	summary.Installed = true
 
-	verBytes, err := exec.CommandContext(ctx, "docker", "info", "--format", "{{.ServerVersion}}").Output()
+	ictx, icancel := context.WithTimeout(ctx, 3*time.Second)
+	defer icancel()
+	verBytes, err := exec.CommandContext(ictx, "docker", "info", "--format", "{{.ServerVersion}}").Output()
 	if err != nil {
 		return summary, nil
 	}

@@ -190,6 +190,9 @@ CREATE INDEX IF NOT EXISTS idx_anydrop_created_at ON anydrop_messages(created_at
 	if err := s.ensureTerminalPortalApp(ctx); err != nil {
 		return fmt.Errorf("ensure terminal portal app: %w", err)
 	}
+	if err := s.ensureMergedSystemSettingsApp(ctx); err != nil {
+		return fmt.Errorf("ensure merged system settings app: %w", err)
+	}
 	return nil
 }
 
@@ -243,6 +246,40 @@ func (s *Store) ensureTerminalPortalApp(ctx context.Context) error {
 	}
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_terminal_app', '1', datetime('now'))`,
+	)
+	return err
+}
+
+func (s *Store) ensureMergedSystemSettingsApp(ctx context.Context) error {
+	var hasUsers int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM users`).Scan(&hasUsers); err != nil || hasUsers == 0 {
+		return err
+	}
+	var migrated int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM settings WHERE key = 'migration.merge_system_settings_app'`).Scan(&migrated); err != nil || migrated > 0 {
+		return err
+	}
+	// Remove separate legacy settings shortcut and consolidate /system/features into unified "设置".
+	_, _ = s.db.ExecContext(ctx, `DELETE FROM portal_apps WHERE url IN ('/system/settings', '/system/portal', '/workspace/settings')`)
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE portal_apps
+		 SET title = '设置', subtitle = '特权中心 · 门户 · 账户 · 应用设置', icon = 'settings', accent = 'sky', category = '系统管理', updated_at = datetime('now')
+		 WHERE url = '/system/features'`,
+	)
+	if err != nil {
+		return err
+	}
+	affected, _ := res.RowsAffected()
+	if affected == 0 {
+		if _, err := s.db.ExecContext(ctx,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
+			 VALUES ('设置', '特权中心 · 门户 · 账户 · 应用设置', '/system/features', 'settings', 'sky', '系统管理', 'workspace', 1, 50, 50, datetime('now'), datetime('now'))`,
+		); err != nil {
+			return err
+		}
+	}
+	_, err = s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.merge_system_settings_app', '1', datetime('now'))`,
 	)
 	return err
 }

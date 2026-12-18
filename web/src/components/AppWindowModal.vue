@@ -10,7 +10,6 @@
     <div
       v-if="currentApp"
       class="fixed inset-0 z-30 flex items-center justify-center px-3 sm:px-5 pt-4 pb-24 bg-black/55 backdrop-blur-sm"
-      @click.self="closeWindow"
     >
       <div
         class="fluent-acrylic rounded-2xl border border-white/15 shadow-2xl shadow-black/70 flex flex-col overflow-hidden transition-all duration-200"

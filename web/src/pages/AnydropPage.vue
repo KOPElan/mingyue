@@ -232,20 +232,18 @@
             <div class="my-1 border-t border-white/10" />
             <button
               type="button"
-              class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-amber-300 hover:bg-amber-500/15 text-left"
-              @click="openDangerConfirm('clear')"
-            >
-              <Eraser class="w-3.5 h-3.5" />
-              <span>清空全部历史内容</span>
-            </button>
-            <button
-              v-if="!activeTopic.is_default"
-              type="button"
-              class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-rose-300 hover:bg-rose-500/20 text-left"
-              @click="openDangerConfirm('delete')"
+              :disabled="activeTopic.is_default"
+              class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors"
+              :class="
+                activeTopic.is_default
+                  ? 'text-zinc-500 cursor-not-allowed'
+                  : 'text-rose-300 hover:bg-rose-500/20'
+              "
+              :title="activeTopic.is_default ? '默认主题不可删除' : '删除主题及本主题下全部历史记录'"
+              @click="openDeleteTopicConfirm"
             >
               <Trash2 class="w-3.5 h-3.5" />
-              <span>删除此主题</span>
+              <span>{{ activeTopic.is_default ? '删除主题 (默认不可删)' : '删除主题' }}</span>
             </button>
           </div>
         </div>
@@ -795,12 +793,12 @@
       </div>
     </Teleport>
 
-    <!-- 删除主题 / 清空历史 二次确认弹窗 -->
+    <!-- 删除主题二次确认弹窗 -->
     <Teleport to="body">
       <div
-        v-if="dangerModal.open && activeTopic"
+        v-if="deleteTopicModal.open && activeTopic"
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
-        @click.self="dangerModal.open = false"
+        @click.self="deleteTopicModal.open = false"
       >
         <div class="fluent-acrylic w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
           <div class="flex items-start gap-3">
@@ -809,17 +807,12 @@
             </div>
             <div class="space-y-1">
               <h3 class="text-base font-semibold text-white">
-                {{ dangerModal.mode === 'delete' ? `永久删除主题「${activeTopic.name}」` : `清空「${activeTopic.name}」全部历史记录` }}
+                确认删除主题「{{ activeTopic.name }}」？
               </h3>
               <p class="text-xs text-zinc-300 leading-relaxed">
-                <template v-if="dangerModal.mode === 'delete'">
-                  此操作将彻底删除主题 <strong class="text-white">{{ activeTopic.name }}</strong>，并同时永久删除其包含的全部
-                  <strong class="text-rose-300">{{ messages.length }} 条历史消息</strong> 以及所有已上传的磁盘图片、视频与附件文件，且无法恢复。
-                </template>
-                <template v-else>
-                  此操作将保留主题 <strong class="text-white">{{ activeTopic.name }}</strong>，但会永久删除该主题内的全部
-                  <strong class="text-rose-300">{{ messages.length }} 条历史消息</strong> 以及关联的磁盘附件文件，且无法恢复。
-                </template>
+                删除主题将同时永久清除该主题下的全部
+                <strong class="text-rose-300">{{ messages.length }} 条历史记录</strong>
+                以及关联的磁盘图片、视频与附件文件，此操作不可撤销。
               </p>
             </div>
           </div>
@@ -827,25 +820,19 @@
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
             <button
               type="button"
-              :disabled="dangerModal.busy"
+              :disabled="deleteTopicModal.busy"
               class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10"
-              @click="dangerModal.open = false"
+              @click="deleteTopicModal.open = false"
             >
               取消
             </button>
             <button
               type="button"
-              :disabled="dangerModal.busy"
+              :disabled="deleteTopicModal.busy"
               class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs disabled:opacity-50"
-              @click="confirmDangerAction"
+              @click="confirmDeleteTopic"
             >
-              {{
-                dangerModal.busy
-                  ? '正在清理...'
-                  : dangerModal.mode === 'delete'
-                    ? '确认删除主题与全部历史'
-                    : '确认清空全部历史'
-              }}
+              {{ deleteTopicModal.busy ? '正在删除...' : '确认删除主题' }}
             </button>
           </div>
         </div>
@@ -878,7 +865,6 @@ import {
   ChevronDown,
   Copy,
   Download,
-  Eraser,
   ExternalLink,
   FileText,
   Film,
@@ -958,10 +944,9 @@ const datePresets: { value: typeof drawerDatePreset.value; label: string }[] = [
   { value: '30d', label: '近 30 天' },
 ]
 
-// 删除主题 / 清空历史二次确认弹窗
-const dangerModal = reactive({
+// 删除主题二次确认弹窗
+const deleteTopicModal = reactive({
   open: false,
-  mode: 'delete' as 'delete' | 'clear',
   busy: false,
 })
 
@@ -1374,47 +1359,31 @@ async function toggleArchiveTopic() {
   await loadTopics()
 }
 
-function openDangerConfirm(mode: 'delete' | 'clear') {
+function openDeleteTopicConfirm() {
   topicMenuOpen.value = false
-  if (!activeTopic.value) return
-  if (mode === 'delete' && activeTopic.value.is_default) return
-  dangerModal.mode = mode
-  dangerModal.open = true
+  if (!activeTopic.value || activeTopic.value.is_default) return
+  deleteTopicModal.open = true
 }
 
-async function confirmDangerAction() {
-  if (!activeTopic.value) return
-  dangerModal.busy = true
+async function confirmDeleteTopic() {
+  if (!activeTopic.value || activeTopic.value.is_default) return
+  const targetName = activeTopic.value.name
+  deleteTopicModal.busy = true
   try {
-    if (dangerModal.mode === 'delete') {
-      const { error } = await apiClient.DELETE('/api/v1/anydrop/topics/{id}', {
-        params: { path: { id: activeTopic.value.id }, query: { delete_files: true } },
-      })
-      if (error) {
-        toast.error(extractApiError(error, '删除主题失败'))
-        return
-      }
-      toast.success(`已永久删除主题「${activeTopic.value.name}」及全部历史内容`)
-      dangerModal.open = false
-      clearDateFilter()
-      await loadTopics()
-      await loadTopicMessages(true)
-    } else {
-      const { data, error } = await apiClient.DELETE('/api/v1/anydrop/topics/{id}/messages', {
-        params: { path: { id: activeTopic.value.id }, query: { delete_files: true } },
-      })
-      if (error) {
-        toast.error(extractApiError(error, '清空历史内容失败'))
-        return
-      }
-      toast.success(`已清空 ${data?.deleted ?? 0} 条历史记录与关联附件`)
-      dangerModal.open = false
-      clearDateFilter()
-      await loadTopics()
-      await loadTopicMessages(true)
+    const { error } = await apiClient.DELETE('/api/v1/anydrop/topics/{id}', {
+      params: { path: { id: activeTopic.value.id }, query: { delete_files: true } },
+    })
+    if (error) {
+      toast.error(extractApiError(error, '删除主题失败'))
+      return
     }
+    toast.success(`已永久删除主题「${targetName}」及全部历史记录`)
+    deleteTopicModal.open = false
+    clearDateFilter()
+    await loadTopics()
+    await loadTopicMessages(true)
   } finally {
-    dangerModal.busy = false
+    deleteTopicModal.busy = false
   }
 }
 

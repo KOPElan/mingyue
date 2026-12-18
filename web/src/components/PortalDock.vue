@@ -25,15 +25,15 @@
     <nav
       ref="dockNavRef"
       aria-label="明月快捷 Dock"
-      class="fluent-dock rounded-2xl px-3 py-2 flex items-center gap-2 max-w-[92vw] overflow-x-auto transition-colors duration-150"
+      class="fluent-dock rounded-2xl px-3 pt-2 pb-1.5 flex items-center gap-2 max-w-[92vw] overflow-x-auto transition-colors duration-150"
       :class="draggingId !== null && dragOutside ? 'ring-1 ring-rose-400/45' : ''"
       @scroll="hideTooltip"
     >
-      <!-- 门户桌面主页按钮 -->
+      <!-- 门户桌面主页按钮（与所有应用图标统一外框 px-1 pt-1 pb-3，水平严格对齐、底部光点留足间距） -->
       <button
         type="button"
         aria-label="个人门户桌面"
-        class="group relative flex items-center justify-center w-11 h-11 rounded-xl bg-transparent shrink-0"
+        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, '个人门户桌面')"
         @focus="scheduleTooltip($event, '个人门户桌面')"
         @mouseleave="hideTooltip"
@@ -42,9 +42,9 @@
       >
         <span
           class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/12 pointer-events-none"
-          :class="route.path === '/' && !portal.activeModalAppPath ? 'bg-white/12 ring-1 ring-sky-400/45' : ''"
+          :class="route.path === '/' && !portal.activeModalAppPath ? 'bg-white/12 ring-1 ring-sky-400/45' : 'bg-white/6'"
         >
-          <Home class="w-5 h-5 text-sky-300" />
+          <Home class="w-4 h-4 text-sky-300" />
         </span>
         <span
           v-if="route.path === '/' && !portal.activeModalAppPath"
@@ -52,7 +52,7 @@
         />
       </button>
 
-      <div class="h-6 w-px bg-white/10 mx-0.5 shrink-0" />
+      <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
 
       <!-- 固定的 Dock 应用项（左右拖动排序 · 拖到 Dock 区域外松手移出 · 上浮到位后显示标题） -->
       <button
@@ -61,7 +61,7 @@
         type="button"
         draggable="true"
         :aria-label="item.title"
-        class="group relative flex items-center justify-center px-1 pt-1 pb-2 rounded-xl bg-transparent select-none shrink-0 cursor-pointer active:cursor-grabbing"
+        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent select-none shrink-0 cursor-pointer active:cursor-grabbing"
         :class="[
           draggingId === item.id
             ? dragOutside
@@ -91,20 +91,20 @@
         >
           <AppIcon :icon="item.icon" :accent="item.accent" size="sm" />
         </span>
-        <!-- 活跃应用底部晴空蓝光点指示（不随图标上浮，无灰白底框残影） -->
+        <!-- 活跃应用底部晴空蓝光点指示（位于图标下方，留足间距绝不重叠） -->
         <span
           v-if="isItemActive(item) && draggingId !== item.id"
-          class="absolute bottom-0 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8] pointer-events-none"
+          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8] pointer-events-none"
         />
       </button>
 
-      <div class="h-6 w-px bg-white/10 mx-0.5 shrink-0" />
+      <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
 
       <!-- 全局搜索唤醒 (Ctrl+K) -->
       <button
         type="button"
         aria-label="快速搜索 (Ctrl + K)"
-        class="group flex items-center justify-center w-11 h-11 rounded-xl bg-transparent text-zinc-300 hover:text-white shrink-0"
+        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent text-zinc-300 hover:text-white shrink-0"
         @mouseenter="scheduleTooltip($event, '快速搜索 (Ctrl + K)')"
         @focus="scheduleTooltip($event, '快速搜索 (Ctrl + K)')"
         @mouseleave="hideTooltip"
@@ -112,13 +112,13 @@
         @click="portal.paletteOpen = true"
       >
         <span class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/12 pointer-events-none">
-          <Search class="w-5 h-5" />
+          <Search class="w-4 h-4" />
         </span>
       </button>
 
       <!-- 实时连接指示灯 -->
       <div
-        class="flex items-center gap-1.5 pl-2 pr-1 text-[11px] text-zinc-400 select-none shrink-0"
+        class="flex items-center gap-1.5 pl-2 pr-1 mb-2 text-[11px] text-zinc-400 select-none shrink-0"
         :title="telemetry.sseConnected ? 'SSE 实时事件总线已连接' : '实时事件流重连中'"
       >
         <span
@@ -280,6 +280,9 @@ function isItemActive(item: PortalApp): boolean {
   const corePath = normalizeCoreAppPath(item.url)
   if (portal.activeModalAppPath) {
     return corePath !== null && portal.activeModalAppPath === corePath
+  }
+  if (item.url === '/system/features' && route.path.startsWith('/system/')) {
+    return true
   }
   return item.url.startsWith('/') && (route.path === item.url || (corePath !== null && route.path === corePath))
 }

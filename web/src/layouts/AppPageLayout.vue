@@ -72,7 +72,7 @@ const metaByPath: Record<string, { title: string; subtitle: string; icon: string
   },
   '/apps/storage': {
     title: '存储与共享',
-    subtitle: '磁盘挂载 · SMART 健康 · Samba / NFS 共享 (M3)',
+    subtitle: '磁盘挂载 · SMART 健康 · 电源休眠 · Samba / NFS 共享',
     icon: 'hard-drive',
     accent: 'emerald',
   },

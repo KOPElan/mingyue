@@ -487,6 +487,91 @@
         ],
         "type": "object"
       },
+      "BlockDevice": {
+        "additionalProperties": false,
+        "properties": {
+          "avail_bytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/BlockDevice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "fs_type": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "mount_point": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "removable": {
+            "type": "boolean"
+          },
+          "serial": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          },
+          "used_bytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "used_percent": {
+            "format": "double",
+            "type": "number"
+          },
+          "uuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "type",
+          "size_bytes",
+          "fs_type",
+          "label",
+          "uuid",
+          "model",
+          "serial",
+          "mount_point",
+          "removable",
+          "read_only",
+          "used_bytes",
+          "avail_bytes",
+          "used_percent",
+          "children"
+        ],
+        "type": "object"
+      },
       "ChangePasswordInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -512,6 +597,133 @@
         "required": [
           "current_password",
           "new_password"
+        ],
+        "type": "object"
+      },
+      "DiskMountParams": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DiskMountParams.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "chown_user": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          },
+          "fs_type": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mount_point": {
+            "type": "string"
+          },
+          "options": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "persistent": {
+            "type": "boolean"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "source",
+          "mount_point"
+        ],
+        "type": "object"
+      },
+      "DiskPowerInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DiskPowerInfo.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "power_mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device",
+          "power_mode"
+        ],
+        "type": "object"
+      },
+      "DiskPowerSetParams": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DiskPowerSetParams.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device",
+          "action"
+        ],
+        "type": "object"
+      },
+      "DiskUmountParams": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DiskUmountParams.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "mount_point": {
+            "type": "string"
+          },
+          "remove_fstab": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "mount_point"
         ],
         "type": "object"
       },
@@ -1340,6 +1552,96 @@
         ],
         "type": "object"
       },
+      "MountInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "fs_type": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "mount_point": {
+            "type": "string"
+          },
+          "options": {
+            "type": "string"
+          },
+          "persistent": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "total_bytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "used_bytes": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "used_percent": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "source",
+          "mount_point",
+          "fs_type",
+          "options",
+          "kind",
+          "total_bytes",
+          "used_bytes",
+          "used_percent",
+          "persistent"
+        ],
+        "type": "object"
+      },
+      "NFSExport": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/NFSExport.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "hosts": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "root_squash": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "hosts",
+          "read_only",
+          "root_squash",
+          "enabled"
+        ],
+        "type": "object"
+      },
       "PortalApp": {
         "additionalProperties": false,
         "properties": {
@@ -1572,6 +1874,96 @@
         ],
         "type": "object"
       },
+      "SambaShare": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SambaShare.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "browseable": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "create_mask": {
+            "type": "string"
+          },
+          "directory_mask": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "guest_ok": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "read_only": {
+            "type": "boolean"
+          },
+          "valid_users": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "path",
+          "read_only",
+          "guest_ok",
+          "browseable",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "SambaUser": {
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "type": "object"
+      },
+      "SambaUserUpsertParams": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SambaUserUpsertParams.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password"
+        ],
+        "type": "object"
+      },
       "SetupInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1631,6 +2023,238 @@
         },
         "required": [
           "ok"
+        ],
+        "type": "object"
+      },
+      "SmartAttribute": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "raw": {
+            "type": "string"
+          },
+          "value": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "worst": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "value",
+          "worst",
+          "raw"
+        ],
+        "type": "object"
+      },
+      "SmartInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SmartInfo.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/SmartAttribute"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "device": {
+            "type": "string"
+          },
+          "health_ok": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string"
+          },
+          "power_cycles": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "power_on_hours": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "serial": {
+            "type": "string"
+          },
+          "temperature_c": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "device",
+          "model",
+          "serial",
+          "health_ok",
+          "temperature_c",
+          "power_on_hours",
+          "power_cycles",
+          "attributes"
+        ],
+        "type": "object"
+      },
+      "StorageDisksOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/StorageDisksOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "current_os_user": {
+            "type": "string"
+          },
+          "devices": {
+            "items": {
+              "$ref": "#/components/schemas/BlockDevice"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "disk_feature_enabled": {
+            "type": "boolean"
+          },
+          "helper_reachable": {
+            "type": "boolean"
+          },
+          "mounts": {
+            "items": {
+              "$ref": "#/components/schemas/MountInfo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "disk_feature_enabled",
+          "helper_reachable",
+          "current_os_user",
+          "devices",
+          "mounts"
+        ],
+        "type": "object"
+      },
+      "StorageNFSOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/StorageNFSOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "error_message": {
+            "type": "string"
+          },
+          "exports": {
+            "items": {
+              "$ref": "#/components/schemas/NFSExport"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "helper_reachable": {
+            "type": "boolean"
+          },
+          "service_active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "helper_reachable",
+          "service_active",
+          "exports"
+        ],
+        "type": "object"
+      },
+      "StorageSambaOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/StorageSambaOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "error_message": {
+            "type": "string"
+          },
+          "helper_reachable": {
+            "type": "boolean"
+          },
+          "service_active": {
+            "type": "boolean"
+          },
+          "shares": {
+            "items": {
+              "$ref": "#/components/schemas/SambaShare"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/SambaUser"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "helper_reachable",
+          "service_active",
+          "shares",
+          "users"
         ],
         "type": "object"
       },
@@ -3567,6 +4191,554 @@
         "summary": "更新个人门户标题、问候语与时钟样式",
         "tags": [
           "Portal"
+        ]
+      }
+    },
+    "/api/v1/storage/disks": {
+      "get": {
+        "operationId": "getStorageDisks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageDisksOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取宿主机块设备拓扑与当前挂载点（只读免特权，写入需开启 disk 模块）",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/mounts": {
+      "post": {
+        "operationId": "mountStorage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiskMountParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "挂载本地磁盘、CIFS 或 NFS 共享（可选写入 /etc/fstab 隔离托管块）",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/nfs": {
+      "get": {
+        "operationId": "getNFSStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageNFSOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取 NFS 导出列表与服务运行状态",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/nfs/exports": {
+      "post": {
+        "operationId": "upsertNFSExport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NFSExport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NFSExport"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "新增或更新 NFS 导出并执行 exportfs -ra 热重载",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/nfs/exports/{name}": {
+      "delete": {
+        "operationId": "deleteNFSExport",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "删除指定 NFS 导出并执行 exportfs -ra 热重载",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/power": {
+      "get": {
+        "operationId": "getDiskPower",
+        "parameters": [
+          {
+            "description": "物理块设备路径，例如 /dev/sda 或 /dev/nvme0n1",
+            "explode": false,
+            "in": "query",
+            "name": "device",
+            "required": true,
+            "schema": {
+              "description": "物理块设备路径，例如 /dev/sda 或 /dev/nvme0n1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiskPowerInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "查询物理磁盘当前电源状态 (hdparm)",
+        "tags": [
+          "Storage"
+        ]
+      },
+      "post": {
+        "operationId": "setDiskPower",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiskPowerSetParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "下发磁盘待机或睡眠控制指令 (hdparm)",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/samba": {
+      "get": {
+        "operationId": "getSambaStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageSambaOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取 Samba 共享目录、服务状态与 Samba 账号列表",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/samba/shares": {
+      "post": {
+        "operationId": "upsertSambaShare",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SambaShare"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SambaShare"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "新增或更新 Samba 共享并自动 testparm 校验热重载",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/samba/shares/{name}": {
+      "delete": {
+        "operationId": "deleteSambaShare",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "删除指定 Samba 共享并热重载 smbd",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/samba/users": {
+      "post": {
+        "operationId": "upsertSambaUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SambaUserUpsertParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "创建或重置 Samba 独立访问账号密码（自动补建 nologin 系统用户）",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/samba/users/{username}": {
+      "delete": {
+        "operationId": "deleteSambaUser",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "移除 Samba 访问账号",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/smart": {
+      "get": {
+        "operationId": "getDiskSmart",
+        "parameters": [
+          {
+            "description": "物理块设备路径，例如 /dev/sda 或 /dev/nvme0n1",
+            "explode": false,
+            "in": "query",
+            "name": "device",
+            "required": true,
+            "schema": {
+              "description": "物理块设备路径，例如 /dev/sda 或 /dev/nvme0n1",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmartInfo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "通过特权 Helper 读取物理磁盘 SMART 健康信息",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/api/v1/storage/umount": {
+      "post": {
+        "operationId": "umountStorage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiskUmountParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "安全卸载挂载点（可选从 /etc/fstab 托管块移除）",
+        "tags": [
+          "Storage"
         ]
       }
     },

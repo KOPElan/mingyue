@@ -43,9 +43,9 @@ const router = createRouter({
           component: () => import('@/pages/DockerPage.vue'),
         },
         {
-          path: ':module(storage)',
-          name: 'app-preview',
-          component: () => import('@/pages/MilestonePreviewPage.vue'),
+          path: 'storage',
+          name: 'app-storage',
+          component: () => import('@/pages/StoragePage.vue'),
         },
       ],
     },

@@ -165,7 +165,7 @@ CREATE INDEX IF NOT EXISTS idx_anydrop_created_at ON anydrop_messages(created_at
 		`UPDATE portal_apps SET url = '/apps/files', category = '核心应用', subtitle = '流式大文件传输 · 预览 · 内置 WebDAV' WHERE url = '/workspace/files'`,
 		`UPDATE portal_apps SET url = '/apps/anydrop', category = '核心应用', subtitle = '跨设备文字 · 链接卡片 · 媒体实时流转' WHERE url = '/workspace/anydrop'`,
 		`UPDATE portal_apps SET url = '/apps/docker', category = '核心应用', subtitle = '容器生命周期 · 日志 · 一键上墙到门户' WHERE url = '/workspace/docker'`,
-		`UPDATE portal_apps SET url = '/apps/storage', category = '核心应用' WHERE url = '/workspace/storage'`,
+		`UPDATE portal_apps SET url = '/apps/storage', category = '核心应用', subtitle = '磁盘挂载 · SMART · Samba / NFS 共享' WHERE url IN ('/workspace/storage', '/apps/storage') AND subtitle LIKE '%(M3)%'`,
 		`UPDATE portal_apps SET url = '/system/features', category = '系统管理' WHERE url = '/workspace/features'`,
 		`UPDATE portal_apps SET url = '/system/settings', category = '系统管理' WHERE url = '/workspace/settings'`,
 	}

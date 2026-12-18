@@ -21,6 +21,12 @@ export type AnydropMessage = Schemas['AnydropMessage']
 export type DockerContainer = Schemas['DockerContainer']
 export type DockerImage = Schemas['DockerImage']
 export type DockerPortBinding = Schemas['DockerPortBinding']
+export type BlockDevice = Schemas['BlockDevice']
+export type MountInfo = Schemas['MountInfo']
+export type SmartInfo = Schemas['SmartInfo']
+export type SambaShare = Schemas['SambaShare']
+export type SambaUser = Schemas['SambaUser']
+export type NFSExport = Schemas['NFSExport']
 
 export const apiClient = createClient<paths>({
   baseUrl: '',

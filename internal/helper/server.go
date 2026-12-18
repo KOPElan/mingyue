@@ -71,8 +71,10 @@ func (s *Server) registerWhitelist() {
 		},
 	}
 
-	// Whitelisted Docker probe & container/image management (gated by `docker` feature lock).
+	// Whitelisted Docker, Disk, and Samba/NFS management (gated by respective feature locks).
 	s.registerDockerMethods()
+	s.registerDiskMethods()
+	s.registerShareMethods()
 	s.methods["docker.probe"] = methodSpec{
 		RequiredFeature: "docker",
 		Handler: func(ctx context.Context, _ json.RawMessage) (any, error) {

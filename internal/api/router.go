@@ -101,6 +101,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerFileRoutes()
 	s.registerAnydropRoutes()
 	s.registerDockerRoutes()
+	s.registerStorageRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)

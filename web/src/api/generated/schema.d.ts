@@ -570,6 +570,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storage/disks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取宿主机块设备拓扑与当前挂载点（只读免特权，写入需开启 disk 模块） */
+        get: operations["getStorageDisks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/mounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 挂载本地磁盘、CIFS 或 NFS 共享（可选写入 /etc/fstab 隔离托管块） */
+        post: operations["mountStorage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/nfs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取 NFS 导出列表与服务运行状态 */
+        get: operations["getNFSStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/nfs/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 新增或更新 NFS 导出并执行 exportfs -ra 热重载 */
+        post: operations["upsertNFSExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/nfs/exports/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除指定 NFS 导出并执行 exportfs -ra 热重载 */
+        delete: operations["deleteNFSExport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/power": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询物理磁盘当前电源状态 (hdparm) */
+        get: operations["getDiskPower"];
+        put?: never;
+        /** 下发磁盘待机或睡眠控制指令 (hdparm) */
+        post: operations["setDiskPower"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/samba": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取 Samba 共享目录、服务状态与 Samba 账号列表 */
+        get: operations["getSambaStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/samba/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 新增或更新 Samba 共享并自动 testparm 校验热重载 */
+        post: operations["upsertSambaShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/samba/shares/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 删除指定 Samba 共享并热重载 smbd */
+        delete: operations["deleteSambaShare"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/samba/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 创建或重置 Samba 独立访问账号密码（自动补建 nologin 系统用户） */
+        post: operations["upsertSambaUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/samba/users/{username}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 移除 Samba 访问账号 */
+        delete: operations["deleteSambaUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/smart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 通过特权 Helper 读取物理磁盘 SMART 健康信息 */
+        get: operations["getDiskSmart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storage/umount": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 安全卸载挂载点（可选从 /etc/fstab 托管块移除） */
+        post: operations["umountStorage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/audit": {
         parameters: {
             query?: never;
@@ -816,6 +1038,28 @@ export interface components {
             /** Format: int64 */
             succeeded: number;
         };
+        BlockDevice: {
+            /** Format: int64 */
+            avail_bytes: number;
+            children: components["schemas"]["BlockDevice"][] | null;
+            fs_type: string;
+            label: string;
+            model: string;
+            mount_point: string;
+            name: string;
+            path: string;
+            read_only: boolean;
+            removable: boolean;
+            serial: string;
+            /** Format: int64 */
+            size_bytes: number;
+            type: string;
+            /** Format: int64 */
+            used_bytes: number;
+            /** Format: double */
+            used_percent: number;
+            uuid: string;
+        };
         ChangePasswordInputBody: {
             /**
              * Format: uri
@@ -825,6 +1069,55 @@ export interface components {
             readonly $schema?: string;
             current_password: string;
             new_password: string;
+        };
+        DiskMountParams: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DiskMountParams.json
+             */
+            readonly $schema?: string;
+            chown_user?: string;
+            domain?: string;
+            fs_type?: string;
+            kind: string;
+            mount_point: string;
+            options?: string;
+            password?: string;
+            persistent?: boolean;
+            read_only?: boolean;
+            source: string;
+            username?: string;
+        };
+        DiskPowerInfo: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DiskPowerInfo.json
+             */
+            readonly $schema?: string;
+            device: string;
+            power_mode: string;
+        };
+        DiskPowerSetParams: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DiskPowerSetParams.json
+             */
+            readonly $schema?: string;
+            action: string;
+            device: string;
+        };
+        DiskUmountParams: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DiskUmountParams.json
+             */
+            readonly $schema?: string;
+            mount_point: string;
+            remove_fstab?: boolean;
         };
         DistroInfo: {
             has_systemd: boolean;
@@ -1103,6 +1396,34 @@ export interface components {
             readonly $schema?: string;
             ok: boolean;
         };
+        MountInfo: {
+            fs_type: string;
+            kind: string;
+            mount_point: string;
+            options: string;
+            persistent: boolean;
+            source: string;
+            /** Format: int64 */
+            total_bytes: number;
+            /** Format: int64 */
+            used_bytes: number;
+            /** Format: double */
+            used_percent: number;
+        };
+        NFSExport: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/NFSExport.json
+             */
+            readonly $schema?: string;
+            enabled: boolean;
+            hosts: string;
+            name: string;
+            path: string;
+            read_only: boolean;
+            root_squash: boolean;
+        };
         PortalApp: {
             /**
              * Format: uri
@@ -1184,6 +1505,37 @@ export interface components {
             name: string;
             path: string;
         };
+        SambaShare: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SambaShare.json
+             */
+            readonly $schema?: string;
+            browseable: boolean;
+            comment?: string;
+            create_mask?: string;
+            directory_mask?: string;
+            enabled: boolean;
+            guest_ok: boolean;
+            name: string;
+            path: string;
+            read_only: boolean;
+            valid_users?: string;
+        };
+        SambaUser: {
+            username: string;
+        };
+        SambaUserUpsertParams: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SambaUserUpsertParams.json
+             */
+            readonly $schema?: string;
+            password: string;
+            username: string;
+        };
         SetupInputBody: {
             /**
              * Format: uri
@@ -1208,6 +1560,75 @@ export interface components {
              */
             readonly $schema?: string;
             ok: boolean;
+        };
+        SmartAttribute: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            raw: string;
+            /** Format: int64 */
+            value: number;
+            /** Format: int64 */
+            worst: number;
+        };
+        SmartInfo: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SmartInfo.json
+             */
+            readonly $schema?: string;
+            attributes: components["schemas"]["SmartAttribute"][] | null;
+            device: string;
+            health_ok: boolean;
+            model: string;
+            /** Format: int64 */
+            power_cycles: number;
+            /** Format: int64 */
+            power_on_hours: number;
+            serial: string;
+            /** Format: int64 */
+            temperature_c: number;
+        };
+        StorageDisksOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/StorageDisksOutputBody.json
+             */
+            readonly $schema?: string;
+            current_os_user: string;
+            devices: components["schemas"]["BlockDevice"][] | null;
+            disk_feature_enabled: boolean;
+            helper_reachable: boolean;
+            mounts: components["schemas"]["MountInfo"][] | null;
+        };
+        StorageNFSOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/StorageNFSOutputBody.json
+             */
+            readonly $schema?: string;
+            enabled: boolean;
+            error_message?: string;
+            exports: components["schemas"]["NFSExport"][] | null;
+            helper_reachable: boolean;
+            service_active: boolean;
+        };
+        StorageSambaOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/StorageSambaOutputBody.json
+             */
+            readonly $schema?: string;
+            enabled: boolean;
+            error_message?: string;
+            helper_reachable: boolean;
+            service_active: boolean;
+            shares: components["schemas"]["SambaShare"][] | null;
+            users: components["schemas"]["SambaUser"][] | null;
         };
         SystemFeaturesOutputBody: {
             /**
@@ -2531,6 +2952,448 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getStorageDisks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageDisksOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    mountStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiskMountParams"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getNFSStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageNFSOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    upsertNFSExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NFSExport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NFSExport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteNFSExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getDiskPower: {
+        parameters: {
+            query: {
+                /** @description 物理块设备路径，例如 /dev/sda 或 /dev/nvme0n1 */
+                device: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiskPowerInfo"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setDiskPower: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiskPowerSetParams"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSambaStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorageSambaOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    upsertSambaShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SambaShare"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SambaShare"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteSambaShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    upsertSambaUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SambaUserUpsertParams"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteSambaUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getDiskSmart: {
+        parameters: {
+            query: {
+                /** @description 物理块设备路径，例如 /dev/sda 或 /dev/nvme0n1 */
+                device: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmartInfo"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    umountStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiskUmountParams"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
                 };
             };
             /** @description Error */

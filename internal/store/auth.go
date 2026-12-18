@@ -140,7 +140,7 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 		},
 		{
 			Title:     "存储与共享",
-			Subtitle:  "磁盘挂载 · SMART · Samba / NFS (M3)",
+			Subtitle:  "磁盘挂载 · SMART · Samba / NFS 共享",
 			URL:       "/apps/storage",
 			Icon:      "hard-drive",
 			Accent:    "emerald",

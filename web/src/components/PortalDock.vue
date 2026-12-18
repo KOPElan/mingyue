@@ -9,39 +9,41 @@
       <button
         type="button"
         aria-label="个人门户桌面"
-        class="group relative flex items-center justify-center w-11 h-11 rounded-xl transition-all duration-200 hover:-translate-y-1 shrink-0"
+        class="group relative flex items-center justify-center w-11 h-11 rounded-xl transition-colors duration-150 shrink-0"
         :class="route.path === '/' ? 'bg-white/15 ring-1 ring-sky-400/50' : 'hover:bg-white/10'"
-        @mouseenter="showTooltip($event, '个人门户桌面')"
-        @focus="showTooltip($event, '个人门户桌面')"
+        @mouseenter="scheduleTooltip($event, '个人门户桌面')"
+        @focus="scheduleTooltip($event, '个人门户桌面')"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
         @click="router.push('/')"
       >
-        <Home class="w-5 h-5 text-sky-300" />
+        <span class="flex items-center justify-center transition-transform duration-150 ease-out group-hover:-translate-y-1.5 pointer-events-none">
+          <Home class="w-5 h-5 text-sky-300" />
+        </span>
       </button>
 
       <div class="h-6 w-px bg-white/10 mx-0.5 shrink-0" />
 
-      <!-- 固定的 Dock 应用项（支持直接左右拖拽排序 + 上方悬浮标题） -->
+      <!-- 固定的 Dock 应用项（支持直接左右拖拽排序 + 图标上浮到位后显示上方标题） -->
       <button
         v-for="item in portal.dockApps"
         :key="item.id"
         type="button"
         draggable="true"
         :aria-label="item.title"
-        class="group relative flex items-center justify-center p-1 rounded-xl transition-all duration-200 select-none shrink-0 cursor-pointer active:cursor-grabbing"
+        class="group relative flex items-center justify-center p-1 rounded-xl transition-colors duration-150 select-none shrink-0 cursor-pointer active:cursor-grabbing"
         :class="[
           draggingId === item.id
             ? 'opacity-40 scale-90 ring-2 ring-sky-400/60'
-            : 'hover:-translate-y-1.5',
+            : '',
           dragOverId === item.id && draggingId !== item.id
-            ? 'ring-2 ring-sky-400/75 bg-white/14 scale-105'
+            ? 'ring-2 ring-sky-400/75 bg-white/14'
             : isItemActive(item)
               ? 'ring-1 ring-sky-400/50 bg-white/10'
               : 'hover:bg-white/8',
         ]"
-        @mouseenter="showTooltip($event, item.title)"
-        @focus="showTooltip($event, item.title)"
+        @mouseenter="scheduleTooltip($event, item.title)"
+        @focus="scheduleTooltip($event, item.title)"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
         @click="openApp(item)"
@@ -50,7 +52,12 @@
         @drop.prevent="onDockDrop"
         @dragend="onDockDragEnd"
       >
-        <AppIcon :icon="item.icon" :accent="item.accent" size="sm" class="pointer-events-none" />
+        <span
+          class="block transition-transform duration-150 ease-out pointer-events-none"
+          :class="draggingId === item.id ? '' : 'group-hover:-translate-y-1.5'"
+        >
+          <AppIcon :icon="item.icon" :accent="item.accent" size="sm" />
+        </span>
       </button>
 
       <div class="h-6 w-px bg-white/10 mx-0.5 shrink-0" />
@@ -59,14 +66,16 @@
       <button
         type="button"
         aria-label="快速搜索 (Ctrl + K)"
-        class="flex items-center justify-center w-11 h-11 rounded-xl hover:bg-white/10 transition-all duration-200 hover:-translate-y-1 text-zinc-300 hover:text-white shrink-0"
-        @mouseenter="showTooltip($event, '快速搜索 (Ctrl + K)')"
-        @focus="showTooltip($event, '快速搜索 (Ctrl + K)')"
+        class="group flex items-center justify-center w-11 h-11 rounded-xl hover:bg-white/10 transition-colors duration-150 text-zinc-300 hover:text-white shrink-0"
+        @mouseenter="scheduleTooltip($event, '快速搜索 (Ctrl + K)')"
+        @focus="scheduleTooltip($event, '快速搜索 (Ctrl + K)')"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
         @click="portal.paletteOpen = true"
       >
-        <Search class="w-5 h-5" />
+        <span class="flex items-center justify-center transition-transform duration-150 ease-out group-hover:-translate-y-1.5 pointer-events-none">
+          <Search class="w-5 h-5" />
+        </span>
       </button>
 
       <!-- 实时连接指示灯 -->
@@ -82,15 +91,15 @@
       </div>
     </nav>
 
-    <!-- 上方毛玻璃悬浮标题（Teleport 至 body，避免被 Dock 横向滚动容器裁剪） -->
+    <!-- 上方毛玻璃悬浮标题（Teleport 至 body，避免被 Dock 横向滚动容器裁剪；仅纯淡入，不发生位移） -->
     <Teleport to="body">
       <Transition
-        enter-active-class="transition duration-150 ease-out"
-        enter-from-class="opacity-0 translate-y-1"
-        enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition duration-100 ease-in"
-        leave-from-class="opacity-100 translate-y-0"
-        leave-to-class="opacity-0 translate-y-1"
+        enter-active-class="transition-opacity duration-150 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition-opacity duration-100 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
       >
         <div
           v-if="tooltip.visible && draggingId === null"
@@ -112,7 +121,7 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { onUnmounted, reactive, ref, watch } from 'vue'
 import { Home, Search } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
@@ -127,13 +136,14 @@ const portal = usePortalStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
-// 上方悬浮标题状态
+// 上方悬浮标题状态（等待图标 150ms 上浮到位后再显示，且锚定静止按钮坐标，绝不抖动）
 const tooltip = reactive({
   visible: false,
   label: '',
   x: 0,
   y: 0,
 })
+let tooltipTimer: ReturnType<typeof setTimeout> | null = null
 
 // Dock 拖拽排序状态
 const draggingId = ref<number | null>(null)
@@ -142,18 +152,37 @@ const dragDirty = ref(false)
 const justDragged = ref(false)
 let preDragDockIds: number[] = []
 
-function showTooltip(e: Event, label: string) {
+function clearTooltipTimer() {
+  if (tooltipTimer !== null) {
+    clearTimeout(tooltipTimer)
+    tooltipTimer = null
+  }
+}
+
+function scheduleTooltip(e: Event, label: string) {
   if (draggingId.value !== null) return
   const el = e.currentTarget as HTMLElement | null
   if (!el) return
+  clearTooltipTimer()
+  tooltip.visible = false
+
   const rect = el.getBoundingClientRect()
-  tooltip.label = label
-  tooltip.x = rect.left + rect.width / 2
-  tooltip.y = rect.top - 14
-  tooltip.visible = true
+  const nextX = rect.left + rect.width / 2
+  // 按钮静止，内部图标上浮 6px (-translate-y-1.5)，因此气泡锚点定在 rect.top - 14 刚好稳稳悬于上浮后的图标正上方
+  const nextY = rect.top - 14
+
+  tooltipTimer = setTimeout(() => {
+    if (draggingId.value !== null) return
+    tooltip.label = label
+    tooltip.x = nextX
+    tooltip.y = nextY
+    tooltip.visible = true
+    tooltipTimer = null
+  }, 160)
 }
 
 function hideTooltip() {
+  clearTooltipTimer()
   tooltip.visible = false
 }
 
@@ -163,6 +192,10 @@ watch(
     hideTooltip()
   },
 )
+
+onUnmounted(() => {
+  clearTooltipTimer()
+})
 
 function isItemActive(item: PortalApp): boolean {
   return item.url.startsWith('/') && route.path === item.url

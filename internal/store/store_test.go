@@ -116,3 +116,78 @@ func TestStoreSetupAuthAndPortalLifecycle(t *testing.T) {
 		t.Fatalf("expected session invalidated after password reset, got %v", err)
 	}
 }
+
+func TestMigrateStorageSplitToDisksAndShares(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "legacy.db")
+
+	st, err := Open(dbPath)
+	if err != nil {
+		t.Fatalf("Open store: %v", err)
+	}
+	if _, err := st.InitializeSetup(ctx, SetupParams{
+		Username: "elan",
+		Password: "StrongPass123!",
+	}); err != nil {
+		t.Fatalf("InitializeSetup: %v", err)
+	}
+	// Simulate pre-split DB state: replace /apps/disks and remove /apps/shares + migration marker.
+	_, _ = st.db.ExecContext(ctx, `DELETE FROM portal_apps WHERE url IN ('/apps/disks', '/apps/shares')`)
+	_, _ = st.db.ExecContext(ctx, `DELETE FROM settings WHERE key = 'migration.split_storage_shares'`)
+	_, err = st.db.ExecContext(ctx,
+		`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, created_at, updated_at)
+		 VALUES ('存储与共享', '磁盘挂载 · SMART · Samba / NFS 共享', '/apps/storage', 'hard-drive', 'emerald', '核心应用', 'workspace', 1, 40, datetime('now'), datetime('now'))`,
+	)
+	if err != nil {
+		t.Fatalf("seed legacy storage app: %v", err)
+	}
+	_ = st.Close()
+
+	// Re-open to trigger migration.
+	st2, err := Open(dbPath)
+	if err != nil {
+		t.Fatalf("re-open store: %v", err)
+	}
+	apps, err := st2.ListApps(ctx)
+	if err != nil {
+		t.Fatalf("ListApps: %v", err)
+	}
+	var hasDisks, hasShares bool
+	var sharesID int64
+	for _, a := range apps {
+		if a.URL == "/apps/storage" {
+			t.Fatalf("legacy /apps/storage should have been migrated")
+		}
+		if a.URL == "/apps/disks" && a.Title == "磁盘管理" {
+			hasDisks = true
+		}
+		if a.URL == "/apps/shares" && a.Title == "共享管理" {
+			hasShares = true
+			sharesID = a.ID
+		}
+	}
+	if !hasDisks || !hasShares {
+		t.Fatalf("expected both /apps/disks and /apps/shares after migration, got disks=%v shares=%v", hasDisks, hasShares)
+	}
+
+	// If the user explicitly deletes /apps/shares, re-opening must NOT re-insert it.
+	if err := st2.DeleteApp(ctx, sharesID); err != nil {
+		t.Fatalf("DeleteApp: %v", err)
+	}
+	_ = st2.Close()
+
+	st3, err := Open(dbPath)
+	if err != nil {
+		t.Fatalf("re-open store 3: %v", err)
+	}
+	defer st3.Close()
+	apps3, err := st3.ListApps(ctx)
+	if err != nil {
+		t.Fatalf("ListApps 3: %v", err)
+	}
+	for _, a := range apps3 {
+		if a.URL == "/apps/shares" {
+			t.Fatalf("user-deleted /apps/shares should not be re-inserted on restart")
+		}
+	}
+}

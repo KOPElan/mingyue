@@ -160,19 +160,52 @@ CREATE INDEX IF NOT EXISTS idx_anydrop_created_at ON anydrop_messages(created_at
 		return fmt.Errorf("ensure default anydrop topic: %w", err)
 	}
 
-	// Idempotent data migration for built-in shortcuts created before the /apps vs /system split.
+	// Idempotent data migration for built-in shortcuts created before the /apps vs /system split
+	// and before splitting /apps/storage into /apps/disks + /apps/shares.
 	builtInRouteMigrations := []string{
 		`UPDATE portal_apps SET url = '/apps/files', category = '核心应用', subtitle = '流式大文件传输 · 预览 · 内置 WebDAV' WHERE url = '/workspace/files'`,
 		`UPDATE portal_apps SET url = '/apps/anydrop', category = '核心应用', subtitle = '跨设备文字 · 链接卡片 · 媒体实时流转' WHERE url = '/workspace/anydrop'`,
 		`UPDATE portal_apps SET url = '/apps/docker', category = '核心应用', subtitle = '容器生命周期 · 日志 · 一键上墙到门户' WHERE url = '/workspace/docker'`,
-		`UPDATE portal_apps SET url = '/apps/storage', category = '核心应用', subtitle = '磁盘挂载 · SMART · Samba / NFS 共享' WHERE url IN ('/workspace/storage', '/apps/storage') AND subtitle LIKE '%(M3)%'`,
+		`UPDATE portal_apps SET title = '磁盘管理', url = '/apps/disks', icon = 'hard-drive', accent = 'emerald', category = '核心应用', subtitle = '物理磁盘拓扑 · 分区挂载 · SMART · 休眠' WHERE url IN ('/workspace/storage', '/apps/storage')`,
 		`UPDATE portal_apps SET url = '/system/features', category = '系统管理' WHERE url = '/workspace/features'`,
 		`UPDATE portal_apps SET url = '/system/settings', category = '系统管理' WHERE url = '/workspace/settings'`,
 	}
 	for _, stmt := range builtInRouteMigrations {
 		_, _ = s.db.ExecContext(ctx, stmt)
 	}
+
+	// Ensure existing installations that migrated /apps/storage -> /apps/disks also receive the new /apps/shares app.
+	if err := s.ensureSharesPortalApp(ctx); err != nil {
+		return fmt.Errorf("ensure shares portal app: %w", err)
+	}
 	return nil
+}
+
+func (s *Store) ensureSharesPortalApp(ctx context.Context) error {
+	var hasUsers int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM users`).Scan(&hasUsers); err != nil || hasUsers == 0 {
+		return err
+	}
+	var migrated int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM settings WHERE key = 'migration.split_storage_shares'`).Scan(&migrated); err != nil || migrated > 0 {
+		return err
+	}
+	var hasShares int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM portal_apps WHERE url = '/apps/shares'`).Scan(&hasShares); err != nil {
+		return err
+	}
+	if hasShares == 0 {
+		if _, err := s.db.ExecContext(ctx,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, created_at, updated_at)
+			 VALUES ('共享管理', 'Samba 共享 · 访问账号 · NFS 网络导出', '/apps/shares', 'share-2', 'indigo', '核心应用', 'workspace', 1, 45, datetime('now'), datetime('now'))`,
+		); err != nil {
+			return err
+		}
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.split_storage_shares', '1', datetime('now'))`,
+	)
+	return err
 }
 
 func (s *Store) ensureColumn(ctx context.Context, table, column, colDef string) error {

@@ -70,11 +70,17 @@ const metaByPath: Record<string, { title: string; subtitle: string; icon: string
     icon: 'box',
     accent: 'cyan',
   },
-  '/apps/storage': {
-    title: '存储与共享',
-    subtitle: '磁盘挂载 · SMART 健康 · 电源休眠 · Samba / NFS 共享',
+  '/apps/disks': {
+    title: '磁盘管理',
+    subtitle: '物理磁盘拓扑 · 分区与网络挂载 · SMART 健康 · 电源休眠',
     icon: 'hard-drive',
     accent: 'emerald',
+  },
+  '/apps/shares': {
+    title: '共享管理',
+    subtitle: 'Samba (SMB) 共享 · 访问账号 · NFS 高速网络导出',
+    icon: 'share-2',
+    accent: 'indigo',
   },
 }
 

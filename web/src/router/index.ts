@@ -43,9 +43,18 @@ const router = createRouter({
           component: () => import('@/pages/DockerPage.vue'),
         },
         {
+          path: 'disks',
+          name: 'app-disks',
+          component: () => import('@/pages/DisksPage.vue'),
+        },
+        {
+          path: 'shares',
+          name: 'app-shares',
+          component: () => import('@/pages/SharesPage.vue'),
+        },
+        {
           path: 'storage',
-          name: 'app-storage',
-          component: () => import('@/pages/StoragePage.vue'),
+          redirect: '/apps/disks',
         },
       ],
     },
@@ -74,7 +83,7 @@ const router = createRouter({
     { path: '/workspace/files', redirect: '/apps/files' },
     { path: '/workspace/anydrop', redirect: '/apps/anydrop' },
     { path: '/workspace/docker', redirect: '/apps/docker' },
-    { path: '/workspace/storage', redirect: '/apps/storage' },
+    { path: '/workspace/storage', redirect: '/apps/disks' },
   ],
 })
 

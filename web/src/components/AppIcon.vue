@@ -26,6 +26,7 @@ import {
   Send,
   Server,
   Settings,
+  Share2,
   ShieldCheck,
   Terminal,
   Tv,
@@ -50,6 +51,7 @@ const iconMap: Record<string, Component> = {
   send: Send,
   box: Box,
   'hard-drive': HardDrive,
+  'share-2': Share2,
   settings: Settings,
   globe: Globe,
   tv: Tv,
@@ -65,6 +67,7 @@ const iconMap: Record<string, Component> = {
 
 const gradientMap: Record<string, string> = {
   sky: 'bg-gradient-to-br from-sky-400 to-blue-600 shadow-sky-500/25',
+  indigo: 'bg-gradient-to-br from-indigo-400 to-blue-600 shadow-indigo-500/25',
   cyan: 'bg-gradient-to-br from-cyan-400 to-teal-600 shadow-cyan-500/25',
   violet: 'bg-gradient-to-br from-violet-400 to-purple-600 shadow-violet-500/25',
   emerald: 'bg-gradient-to-br from-emerald-400 to-teal-600 shadow-emerald-500/25',

@@ -77,6 +77,7 @@
               class="w-full rounded-xl bg-[#151824] border border-white/12 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
             >
               <option value="sky">晴空蓝 (Sky)</option>
+              <option value="indigo">靛海蓝 (Indigo)</option>
               <option value="cyan">极光青 (Cyan)</option>
               <option value="violet">星云紫 (Violet)</option>
               <option value="emerald">翡翠绿 (Emerald)</option>
@@ -158,7 +159,8 @@ const iconOptions = [
   { value: 'server', label: '服务器 (Server)' },
   { value: 'box', label: '容器服务 (Box)' },
   { value: 'folder-open', label: '文件目录 (Folder)' },
-  { value: 'hard-drive', label: '磁盘存储 (Drive)' },
+  { value: 'hard-drive', label: '磁盘管理 (Drive)' },
+  { value: 'share-2', label: '共享管理 (Share)' },
   { value: 'send', label: '快传通信 (Send)' },
   { value: 'shield-check', label: '安全守护 (Shield)' },
   { value: 'terminal', label: '终端工具 (Terminal)' },

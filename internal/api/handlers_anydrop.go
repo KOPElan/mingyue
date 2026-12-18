@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -355,14 +354,9 @@ func (s *Server) handleAnydropRaw(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusNotFound, "无法读取附件")
 		return
 	}
-	if r.URL.Query().Get("download") == "1" {
-		name := msg.FileName
-		if name == "" {
-			name = filepath.Base(msg.FilePath)
-		}
-		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{
-			"filename": name,
-		}))
+	name := msg.FileName
+	if name == "" {
+		name = filepath.Base(msg.FilePath)
 	}
-	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
+	serveUserFile(w, r, name, r.URL.Query().Get("download") == "1", f, info.ModTime())
 }

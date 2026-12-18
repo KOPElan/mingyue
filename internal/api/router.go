@@ -4,9 +4,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"mime"
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -20,6 +23,7 @@ import (
 	"github.com/KOPElan/mingyue/internal/events"
 	"github.com/KOPElan/mingyue/internal/helper"
 	"github.com/KOPElan/mingyue/internal/platform"
+	"github.com/KOPElan/mingyue/internal/ratelimit"
 	"github.com/KOPElan/mingyue/internal/service/anydrop"
 	"github.com/KOPElan/mingyue/internal/service/files"
 	"github.com/KOPElan/mingyue/internal/store"
@@ -69,6 +73,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r := chi.NewRouter()
 	r.Use(securityHeadersMiddleware)
 	r.Use(csrfProtectionMiddleware)
+	r.Use(loginRateLimitMiddleware(ratelimit.NewLogin()))
 	r.Use(sessionContextMiddleware(deps.Store))
 
 	// Mount built-in zero-dependency WebDAV at /dav (uses Basic Auth, exempt from browser CSRF/Cookie).
@@ -219,6 +224,73 @@ func csrfProtectionMiddleware(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (s *statusRecorder) WriteHeader(code int) {
+	s.status = code
+	s.ResponseWriter.WriteHeader(code)
+}
+
+// loginRateLimitMiddleware locks an IP out of POST /api/v1/auth/login after repeated failures.
+func loginRateLimitMiddleware(l *ratelimit.Limiter) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method != http.MethodPost || r.URL.Path != "/api/v1/auth/login" {
+				next.ServeHTTP(w, r)
+				return
+			}
+			ip := ratelimit.ClientIP(r)
+			if locked, retry := l.Check(ip); locked {
+				w.Header().Set("Retry-After", strconv.Itoa(int(retry.Seconds())+1))
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(http.StatusTooManyRequests)
+				_, _ = w.Write([]byte(`{"title":"Too Many Requests","status":429,"detail":"登录失败次数过多，请稍后再试"}`))
+				return
+			}
+			rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+			next.ServeHTTP(rec, r)
+			switch rec.status {
+			case http.StatusUnauthorized:
+				l.Fail(ip)
+			case http.StatusOK:
+				l.Reset(ip)
+			}
+		})
+	}
+}
+
+// serveUserFile sets safe headers for user-controlled content: only a whitelist of passive
+// media types may render inline; everything else (html, svg, xml, js...) is forced to download.
+func serveUserFile(w http.ResponseWriter, r *http.Request, displayName string, forceDownload bool, f *os.File, modTime time.Time) {
+	inline := !forceDownload && isInlineSafe(displayName, f)
+	if !inline {
+		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": displayName}))
+	}
+	w.Header().Set("Content-Security-Policy", "sandbox; default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'")
+	http.ServeContent(w, r, displayName, modTime, f)
+}
+
+func isInlineSafe(name string, f *os.File) bool {
+	ct := mime.TypeByExtension(strings.ToLower(filepath.Ext(name)))
+	if ct == "" {
+		buf := make([]byte, 512)
+		n, _ := f.ReadAt(buf, 0)
+		ct = http.DetectContentType(buf[:n])
+	}
+	ct = strings.ToLower(strings.TrimSpace(strings.SplitN(ct, ";", 2)[0]))
+	if ct == "image/svg+xml" {
+		return false
+	}
+	switch {
+	case strings.HasPrefix(ct, "image/"), strings.HasPrefix(ct, "video/"), strings.HasPrefix(ct, "audio/"), ct == "text/plain":
+		return true
+	}
+	return false
 }
 
 func hashFileQuick(path string) string {

@@ -201,6 +201,9 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 	}, nil
 }
 
+// dummyHash is compared against when a username does not exist (timing equalisation).
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("mingyue-dummy-password"), bcrypt.DefaultCost)
+
 // Authenticate verifies username and password and returns the matching User.
 func (s *Store) Authenticate(ctx context.Context, username, password string) (*User, error) {
 	initialized, err := s.IsInitialized(ctx)
@@ -218,6 +221,8 @@ func (s *Store) Authenticate(ctx context.Context, username, password string) (*U
 		strings.TrimSpace(username),
 	).Scan(&u.ID, &u.Username, &u.DisplayName, &hash, &createdStr, &updatedStr)
 	if errors.Is(err, sql.ErrNoRows) {
+		// Burn comparable CPU time so unknown usernames are not distinguishable by latency.
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
 		return nil, ErrInvalidCredentials
 	}
 	if err != nil {

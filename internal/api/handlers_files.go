@@ -56,8 +56,8 @@ type FileListInput struct {
 
 type FileListOutput struct {
 	Body struct {
-		Path    string        `json:"path"`
-		Parent  string        `json:"parent"`
+		Path    string            `json:"path"`
+		Parent  string            `json:"parent"`
 		Entries []files.FileEntry `json:"entries"`
 	}
 }
@@ -495,12 +495,7 @@ func (s *Server) handleRawFileStream(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if r.URL.Query().Get("download") == "1" {
-		w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{
-			"filename": filepath.Base(target),
-		}))
-	}
-	http.ServeContent(w, r, info.Name(), info.ModTime(), f)
+	serveUserFile(w, r, filepath.Base(target), r.URL.Query().Get("download") == "1", f, info.ModTime())
 }
 
 func writeJSONError(w http.ResponseWriter, code int, detail string) {

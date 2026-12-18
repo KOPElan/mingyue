@@ -4,6 +4,7 @@ import (
 	"context"
 	"math"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -57,6 +58,20 @@ type Monitor struct {
 // NewMonitor initializes a cross-platform system resource monitor.
 func NewMonitor() *Monitor {
 	return &Monitor{}
+}
+
+// isVirtualIface reports whether a NIC is loopback or a virtual/container interface.
+func isVirtualIface(name string) bool {
+	n := strings.ToLower(name)
+	if n == "lo" || strings.HasPrefix(n, "loopback") {
+		return true
+	}
+	for _, p := range []string{"docker", "veth", "br-", "virbr", "cni", "flannel", "cali", "podman", "lxc", "lxd", "tun", "tap", "vmnet", "vboxnet"} {
+		if strings.HasPrefix(n, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // Collect gathers a fresh SystemSnapshot.
@@ -115,9 +130,17 @@ func (m *Monitor) Collect(ctx context.Context) SystemSnapshot {
 		snap.DiskPercent = round1(du.UsedPercent)
 	}
 
-	if counters, err := gnet.IOCountersWithContext(ctx, false); err == nil && len(counters) > 0 {
-		rx := counters[0].BytesRecv
-		tx := counters[0].BytesSent
+	if counters, err := gnet.IOCountersWithContext(ctx, true); err == nil && len(counters) > 0 {
+		// Sum physical NICs only: the aggregate counter includes loopback and
+		// virtual bridges (docker/veth), which count every byte as both rx and tx.
+		var rx, tx uint64
+		for _, c := range counters {
+			if isVirtualIface(c.Name) {
+				continue
+			}
+			rx += c.BytesRecv
+			tx += c.BytesSent
+		}
 		snap.NetRxTotal = rx
 		snap.NetTxTotal = tx
 

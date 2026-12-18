@@ -4,11 +4,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
+	"strconv"
 	"sync"
 	"time"
 
 	"golang.org/x/net/webdav"
 
+	"github.com/KOPElan/mingyue/internal/ratelimit"
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
@@ -17,6 +19,8 @@ import (
 type WebDAVServer struct {
 	store      *store.Store
 	lockSystem webdav.LockSystem
+
+	limiter *ratelimit.Limiter
 
 	cacheMu   sync.RWMutex
 	authCache map[string]time.Time
@@ -28,6 +32,7 @@ func NewWebDAVServer(st *store.Store) *WebDAVServer {
 		store:      st,
 		lockSystem: webdav.NewMemLS(),
 		authCache:  make(map[string]time.Time),
+		limiter:    ratelimit.NewLogin(),
 	}
 }
 
@@ -38,8 +43,23 @@ func (w *WebDAVServer) ServeHTTP(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ip := ratelimit.ClientIP(r)
+	if locked, retry := w.limiter.Check(ip); locked {
+		rw.Header().Set("Retry-After", strconv.Itoa(int(retry.Seconds())+1))
+		http.Error(rw, "Too many failed attempts, try again later", http.StatusTooManyRequests)
+		return
+	}
+
 	username, password, ok := r.BasicAuth()
-	if !ok || !w.verifyBasicAuth(r, username, password) {
+	if ok {
+		if w.verifyBasicAuth(r, username, password) {
+			w.limiter.Reset(ip)
+		} else {
+			w.limiter.Fail(ip)
+			ok = false
+		}
+	}
+	if !ok {
 		rw.Header().Set("WWW-Authenticate", `Basic realm="MingYue WebDAV"`)
 		http.Error(rw, "Unauthorized", http.StatusUnauthorized)
 		return

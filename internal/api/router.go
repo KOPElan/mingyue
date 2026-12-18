@@ -26,6 +26,7 @@ import (
 	"github.com/KOPElan/mingyue/internal/ratelimit"
 	"github.com/KOPElan/mingyue/internal/service/anydrop"
 	"github.com/KOPElan/mingyue/internal/service/files"
+	"github.com/KOPElan/mingyue/internal/service/terminal"
 	"github.com/KOPElan/mingyue/internal/store"
 	"github.com/KOPElan/mingyue/web"
 )
@@ -44,8 +45,9 @@ type Dependencies struct {
 	HelperClient   *helper.Client
 	AuditLogger    audit.Logger
 	EventHub       *events.Hub
-	FileManager    *files.Manager
-	AnydropService *anydrop.Service
+	FileManager     *files.Manager
+	AnydropService  *anydrop.Service
+	TerminalManager *terminal.Manager
 }
 
 // Server wraps the HTTP router, Huma OpenAPI instance, and background SSE poller.
@@ -68,6 +70,9 @@ func NewServer(deps Dependencies) (*Server, error) {
 	}
 	if deps.AnydropService == nil {
 		deps.AnydropService = anydrop.NewService(deps.Store, deps.FileManager, "", deps.EventHub)
+	}
+	if deps.TerminalManager == nil {
+		deps.TerminalManager = terminal.NewManager()
 	}
 
 	r := chi.NewRouter()
@@ -102,6 +107,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerAnydropRoutes()
 	s.registerDockerRoutes()
 	s.registerStorageRoutes()
+	s.registerTerminalRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)
@@ -109,6 +115,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Post("/api/v1/files/batch/download", s.handleBatchZipDownload)
 	r.Post("/api/v1/anydrop/upload", s.handleAnydropUpload)
 	r.Get("/api/v1/anydrop/messages/{id}/raw", s.handleAnydropRaw)
+	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
 
 	// Authenticated SSE stream endpoint outside Huma's JSON response lifecycle.
 	r.Get("/api/v1/events", func(w http.ResponseWriter, req *http.Request) {

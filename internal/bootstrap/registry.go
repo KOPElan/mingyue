@@ -106,6 +106,15 @@ func Registry() []FeatureSpec {
 			},
 			ConfigNotes: "网卡与端口只读监控默认免特权可用；仅在执行网卡变更动作时才需要开启本模块。",
 		},
+		{
+			ID:            "terminal",
+			Title:         "网页仿真终端 (Web PTY)",
+			Summary:       "在浏览器内开启本机日常普通用户交互式 Shell（xterm.js），适合日常查询、看日志与应急排查；默认禁止 sudo 提权。",
+			Category:      "宿主运维",
+			RequiredBins:  []string{},
+			PackagesByMgr: map[PackageManager][]string{},
+			ConfigNotes:   "默认受 NoNewPrivileges 硬约束禁止 sudo；如需允许应急手输系统密码执行 sudo，请在终端显式执行 `sudo mingyue feature enable terminal --allow-sudo`。",
+		},
 	}
 }
 
@@ -170,6 +179,7 @@ func InspectAll(lockFilePath string) ([]FeatureStatus, DistroInfo, error) {
 type EnableOptions struct {
 	LockFilePath string
 	AssumeYes    bool
+	AllowSudo    bool
 	DevSimulate  bool
 	In           io.Reader
 	Out          io.Writer
@@ -246,7 +256,7 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 			}
 		}
 
-		if err := applyFeatureHostSetup(ctx, spec.ID, opts.Out); err != nil {
+		if err := applyFeatureHostSetup(ctx, spec.ID, opts, opts.Out); err != nil {
 			return err
 		}
 	} else {
@@ -284,11 +294,21 @@ func DisableFeature(featureID, lockFilePath string, devSimulate bool, out io.Wri
 	if err := SetFeatureEnabled(lockFilePath, spec.ID, false, actor); err != nil {
 		return err
 	}
+	if spec.ID == "terminal" && runtime.GOOS == "linux" && !devSimulate {
+		changed, err := SetTerminalSudoDropIn(TerminalSudoDropInPath, false)
+		if err != nil {
+			fmt.Fprintf(out, "  ⚠ 清理终端 sudo drop-in 警告: %v\n", err)
+		} else if changed && CommandExists("systemctl") {
+			_ = exec.Command("systemctl", "daemon-reload").Run()
+			_ = exec.Command("systemctl", "try-restart", "mingyue.service").Run()
+			fmt.Fprintln(out, "  已自动移除终端 sudo 放行配置并恢复 mingyue.service 的 NoNewPrivileges=true 保护。")
+		}
+	}
 	fmt.Fprintf(out, "✔ 模块 [%s] (%s) 已锁定禁用，Web 端特权通道已关闭。\n", spec.ID, spec.Title)
 	return nil
 }
 
-func applyFeatureHostSetup(ctx context.Context, featureID string, out io.Writer) error {
+func applyFeatureHostSetup(ctx context.Context, featureID string, opts EnableOptions, out io.Writer) error {
 	switch featureID {
 	case "disk":
 		if err := os.MkdirAll("/etc/mingyue/cifs-credentials", 0o700); err != nil {
@@ -332,6 +352,21 @@ func applyFeatureHostSetup(ctx context.Context, featureID string, out io.Writer)
 	case "docker":
 		if CommandExists("systemctl") {
 			_ = exec.CommandContext(ctx, "systemctl", "enable", "--now", "docker").Run()
+		}
+	case "terminal":
+		changed, err := SetTerminalSudoDropIn(TerminalSudoDropInPath, opts.AllowSudo)
+		if err != nil {
+			return err
+		}
+		if opts.AllowSudo {
+			fmt.Fprintln(out, "  已写入 systemd 隔离配置 (/etc/systemd/system/mingyue.service.d/10-terminal-sudo.conf)，允许网页终端手输密码执行 sudo。")
+		} else {
+			fmt.Fprintln(out, "  终端保持安全受限模式 (NoNewPrivileges=true，禁止 sudo 提权)。如需应急放开，可追加 --allow-sudo 参数。")
+		}
+		if changed && CommandExists("systemctl") {
+			fmt.Fprintln(out, "  正在重载 systemd 并平滑重启 mingyue.service 以生效进程权限标志...")
+			_ = exec.CommandContext(ctx, "systemctl", "daemon-reload").Run()
+			_ = exec.CommandContext(ctx, "systemctl", "try-restart", "mingyue.service").Run()
 		}
 	}
 	return nil

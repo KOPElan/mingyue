@@ -8,10 +8,71 @@ import (
 )
 
 const (
-	FstabBeginMarker = "# BEGIN MINGYUE MANAGED — DO NOT EDIT THIS BLOCK MANUALLY"
-	FstabEndMarker   = "# END MINGYUE MANAGED"
-	SambaIncludeLine = "include = /etc/samba/smb.conf.d/mingyue.conf"
+	FstabBeginMarker       = "# BEGIN MINGYUE MANAGED — DO NOT EDIT THIS BLOCK MANUALLY"
+	FstabEndMarker         = "# END MINGYUE MANAGED"
+	SambaIncludeLine       = "include = /etc/samba/smb.conf.d/mingyue.conf"
+	TerminalSudoDropInPath = "/etc/systemd/system/mingyue.service.d/10-terminal-sudo.conf"
 )
+
+const terminalSudoDropInContent = "# Managed by MingYue CLI — allows password-authenticated sudo in Web Terminal\n[Service]\nNoNewPrivileges=false\n"
+
+// SetTerminalSudoDropIn creates or removes the non-invasive systemd drop-in that
+// relaxes NoNewPrivileges on mingyue.service when the administrator explicitly
+// opts in via `sudo mingyue feature enable terminal --allow-sudo` or `install --allow-terminal-sudo`.
+func SetTerminalSudoDropIn(dropInPath string, allow bool) (changed bool, err error) {
+	if !allow {
+		if err := os.Remove(dropInPath); err != nil {
+			if os.IsNotExist(err) {
+				return false, nil
+			}
+			return false, fmt.Errorf("移除 systemd drop-in 失败: %w", err)
+		}
+		_ = os.Remove(filepath.Dir(dropInPath))
+		return true, nil
+	}
+
+	if err := os.MkdirAll(filepath.Dir(dropInPath), 0o755); err != nil {
+		return false, fmt.Errorf("创建 systemd drop-in 目录失败: %w", err)
+	}
+	if existing, err := os.ReadFile(dropInPath); err == nil && string(existing) == terminalSudoDropInContent {
+		return false, nil
+	}
+	if err := atomicWriteFile(dropInPath, []byte(terminalSudoDropInContent), 0o644); err != nil {
+		return false, fmt.Errorf("写入 systemd drop-in 失败: %w", err)
+	}
+	return true, nil
+}
+
+// ParseProcNoNewPrivs parses the NoNewPrivs flag from Linux /proc/self/status text.
+func ParseProcNoNewPrivs(statusContent string) (noNewPrivs bool, ok bool) {
+	for _, line := range strings.Split(statusContent, "\n") {
+		if !strings.HasPrefix(line, "NoNewPrivs:") {
+			continue
+		}
+		val := strings.TrimSpace(strings.TrimPrefix(line, "NoNewPrivs:"))
+		switch val {
+		case "1":
+			return true, true
+		case "0":
+			return false, true
+		}
+	}
+	return false, false
+}
+
+// ProcessAllowsSudo inspects the live Linux kernel /proc/self/status flag to report
+// whether the current mingyue server process can invoke setuid binaries such as sudo.
+func ProcessAllowsSudo() bool {
+	raw, err := os.ReadFile("/proc/self/status")
+	if err != nil {
+		return false
+	}
+	noNewPrivs, ok := ParseProcNoNewPrivs(string(raw))
+	if !ok {
+		return false
+	}
+	return !noNewPrivs
+}
 
 // EnsureFstabManagedBlock idempotently ensures /etc/fstab contains a fenced
 // MingYue managed section (creating a .mingyue.bak backup on first modification).

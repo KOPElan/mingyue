@@ -83,6 +83,7 @@
               <option value="emerald">翡翠绿 (Emerald)</option>
               <option value="amber">琥珀橙 (Amber)</option>
               <option value="rose">霓虹粉 (Rose)</option>
+              <option value="obsidian">黑曜石 (Obsidian)</option>
               <option value="slate">深空灰 (Slate)</option>
             </select>
           </div>

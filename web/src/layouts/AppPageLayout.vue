@@ -82,6 +82,12 @@ const metaByPath: Record<string, { title: string; subtitle: string; icon: string
     icon: 'share-2',
     accent: 'indigo',
   },
+  '/apps/terminal': {
+    title: '终端',
+    subtitle: '本机仿真终端 (xterm.js) · 多标签会话 · 受控权限边界',
+    icon: 'terminal',
+    accent: 'obsidian',
+  },
 }
 
 const appMeta = computed(() => {

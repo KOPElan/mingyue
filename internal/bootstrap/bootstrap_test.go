@@ -117,3 +117,40 @@ func TestEnableAndDisableFeatureSimulated(t *testing.T) {
 		t.Fatalf("expected docker disabled")
 	}
 }
+
+func TestTerminalSudoDropInAndProcNoNewPrivs(t *testing.T) {
+	dropIn := filepath.Join(t.TempDir(), "mingyue.service.d", "10-terminal-sudo.conf")
+
+	changed, err := SetTerminalSudoDropIn(dropIn, false)
+	if err != nil || changed {
+		t.Fatalf("expected no-op removing missing drop-in, changed=%v err=%v", changed, err)
+	}
+
+	changed, err = SetTerminalSudoDropIn(dropIn, true)
+	if err != nil || !changed {
+		t.Fatalf("expected creating drop-in changed=true, changed=%v err=%v", changed, err)
+	}
+	changed2, err := SetTerminalSudoDropIn(dropIn, true)
+	if err != nil || changed2 {
+		t.Fatalf("expected idempotent drop-in write, changed=%v err=%v", changed2, err)
+	}
+	raw, err := os.ReadFile(dropIn)
+	if err != nil || !strings.Contains(string(raw), "NoNewPrivileges=false") {
+		t.Fatalf("unexpected drop-in content: %q err=%v", string(raw), err)
+	}
+
+	changed, err = SetTerminalSudoDropIn(dropIn, false)
+	if err != nil || !changed {
+		t.Fatalf("expected removing drop-in changed=true, changed=%v err=%v", changed, err)
+	}
+	if _, err := os.Stat(dropIn); !os.IsNotExist(err) {
+		t.Fatalf("drop-in should be removed, err=%v", err)
+	}
+
+	if nnp, ok := ParseProcNoNewPrivs("Name:\tmingyue\nNoNewPrivs:\t1\n"); !ok || !nnp {
+		t.Fatalf("expected NoNewPrivs=1 -> true, got nnp=%v ok=%v", nnp, ok)
+	}
+	if nnp, ok := ParseProcNoNewPrivs("Name:\tmingyue\nNoNewPrivs:\t0\n"); !ok || nnp {
+		t.Fatalf("expected NoNewPrivs=0 -> false, got nnp=%v ok=%v", nnp, ok)
+	}
+}

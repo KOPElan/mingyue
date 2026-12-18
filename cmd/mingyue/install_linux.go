@@ -11,16 +11,19 @@ import (
 	"strconv"
 
 	"github.com/spf13/cobra"
+
+	"github.com/KOPElan/mingyue/internal/bootstrap"
 )
 
 func newInstallCmd() *cobra.Command {
 	var runUser string
 	var listenAddr string
+	var allowTerminalSudo bool
 
 	cmd := &cobra.Command{
 		Use:   "install",
 		Short: "一键将单二进制安装为双进程特权分离的 systemd 服务 (非特权 Web + Socket 按需唤醒 Root Helper)",
-		RunE: func(_ *cobra.Command, _ []string) error {
+		RunE: func(cmd *cobra.Command, _ []string) error {
 			if os.Geteuid() != 0 {
 				return fmt.Errorf("请使用 sudo 执行安装: sudo ./mingyue install")
 			}
@@ -136,6 +139,12 @@ SyslogIdentifier=mingyue-helper
 				}
 			}
 
+			if cmd.Flags().Changed("allow-terminal-sudo") {
+				if _, err := bootstrap.SetTerminalSudoDropIn(bootstrap.TerminalSudoDropInPath, allowTerminalSudo); err != nil {
+					return err
+				}
+			}
+
 			for _, args := range [][]string{
 				{"daemon-reload"},
 				{"enable", "--now", "mingyue-helper.socket"},
@@ -159,6 +168,7 @@ SyslogIdentifier=mingyue-helper
 
 	cmd.Flags().StringVar(&runUser, "user", "", "指定运行非特权 Web 服务的日常宿主用户名 (默认自动取 SUDO_USER)")
 	cmd.Flags().StringVar(&listenAddr, "listen", ":7070", "Web 服务监听地址")
+	cmd.Flags().BoolVar(&allowTerminalSudo, "allow-terminal-sudo", false, "显式允许网页终端内手输系统密码执行 sudo (默认关闭，保持 NoNewPrivileges=true)")
 	return cmd
 }
 
@@ -174,6 +184,7 @@ func newUninstallCmd() *cobra.Command {
 				_ = exec.Command("systemctl", "disable", "--now", u).Run()
 				_ = os.Remove("/etc/systemd/system/" + u)
 			}
+			_, _ = bootstrap.SetTerminalSudoDropIn(bootstrap.TerminalSudoDropInPath, false)
 			_ = exec.Command("systemctl", "daemon-reload").Run()
 			_ = os.Remove("/usr/local/bin/mingyue")
 			fmt.Println("✔ MingYue systemd 服务与二进制已卸载。(数据目录 /var/lib/mingyue 与 /etc/mingyue 已保留)")

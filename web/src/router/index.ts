@@ -53,6 +53,11 @@ const router = createRouter({
           component: () => import('@/pages/SharesPage.vue'),
         },
         {
+          path: 'terminal',
+          name: 'app-terminal',
+          component: () => import('@/pages/TerminalPage.vue'),
+        },
+        {
           path: 'storage',
           redirect: '/apps/disks',
         },

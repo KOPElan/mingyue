@@ -73,6 +73,7 @@ const gradientMap: Record<string, string> = {
   emerald: 'bg-gradient-to-br from-emerald-400 to-teal-600 shadow-emerald-500/25',
   amber: 'bg-gradient-to-br from-amber-400 to-orange-600 shadow-amber-500/25',
   rose: 'bg-gradient-to-br from-rose-400 to-pink-600 shadow-rose-500/25',
+  obsidian: 'bg-gradient-to-br from-zinc-700 to-slate-900 shadow-black/45',
   slate: 'bg-gradient-to-br from-slate-500 to-zinc-700 shadow-black/30',
 }
 

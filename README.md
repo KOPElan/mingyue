@@ -29,6 +29,7 @@ sudo ./mingyue install
 
 > **常用安装选项**：
 > - 自定义监听端口：`sudo ./mingyue install --listen :8080`
+> - 允许网页终端内手输系统密码执行 `sudo`（默认关闭，保持 `NoNewPrivileges=true`）：`sudo ./mingyue install --allow-terminal-sudo`
 > - 如果当前直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：
 >   ```bash
 >   sudo ./mingyue install --user <你的用户名>
@@ -64,6 +65,7 @@ sudo mingyue feature enable disk     # 本地/CIFS/NFS 磁盘挂载、SMART 体�
 sudo mingyue feature enable samba    # Samba (SMB) 文件共享与访问账号管理
 sudo mingyue feature enable nfs      # NFS 高速网络导出管理
 sudo mingyue feature enable network  # 网络接口状态与受控变更
+sudo mingyue feature enable terminal # 网页仿真终端（默认受限禁止 sudo；追加 --allow-sudo 可放开应急手输密码 sudo）
 
 # 随时撤销某个模块的 Web 特权通道
 sudo mingyue feature disable <模块名>
@@ -109,6 +111,7 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
 - **Docker 容器管理（`/apps/docker`）**：容器启停/重启/查看日志，支持一键将容器端口发布上墙到门户桌面。
 - **磁盘管理（`/apps/disks`）**：物理磁盘与分区拓扑、本地 / CIFS / NFS 挂载与 `/etc/fstab` 托管块持久化、SMART 健康体检、硬盘电源休眠控制。
 - **共享管理（`/apps/shares`）**：Samba 共享目录托管（`testparm` 校验防损坏 + 自动回滚 + 独立 SMB 账号管理 + 一键复制连接地址）与 NFS 导出托管（`exportfs -ra` 热重载）。
+- **终端（`/apps/terminal`）**：内置 xterm.js 多标签网页仿真终端，默认通过 CLI 门禁与 `NoNewPrivileges=true` 保护，可按需通过 `--allow-sudo` 显式放开应急手输密码提权。
 - **系统工作台（`/system/*`）**：双进程特权模块状态总览、Helper 通道实测、安全与特权审计日志、门户与账户安全设置。
 
 ---

@@ -161,6 +161,17 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 			SortOrder: 45,
 		},
 		{
+			Title:     "终端",
+			Subtitle:  "本机仿真终端 · 多标签会话 · 应急排障",
+			URL:       "/apps/terminal",
+			Icon:      "terminal",
+			Accent:    "obsidian",
+			Category:  "核心应用",
+			OpenMode:  "workspace",
+			IsDock:    true,
+			SortOrder: 48,
+		},
+		{
 			Title:     "特权与系统中心",
 			Subtitle:  "模块体检 · CLI 赋权状态 · 特权审计",
 			URL:       "/system/features",

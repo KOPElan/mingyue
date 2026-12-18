@@ -257,6 +257,7 @@ func newFeatureCmd(gf *globalFlags) *cobra.Command {
 	}
 
 	var assumeYes bool
+	var allowSudo bool
 	enableCmd := &cobra.Command{
 		Use:   "enable <module>",
 		Short: "一键安装缺失依赖、注入隔离配置补丁并解锁指定特权模块",
@@ -266,6 +267,7 @@ func newFeatureCmd(gf *globalFlags) *cobra.Command {
 			err := bootstrap.EnableFeature(cmd.Context(), args[0], bootstrap.EnableOptions{
 				LockFilePath: paths.FeaturesFile,
 				AssumeYes:    assumeYes,
+				AllowSudo:    allowSudo,
 				DevSimulate:  gf.devMode,
 				In:           os.Stdin,
 				Out:          os.Stdout,
@@ -275,6 +277,8 @@ func newFeatureCmd(gf *globalFlags) *cobra.Command {
 			if err != nil {
 				status = "error"
 				detail = err.Error()
+			} else if args[0] == "terminal" && allowSudo {
+				detail = "allow_sudo=true"
 			}
 			_ = audit.NewFileLogger(paths.AuditLogPath).Record(audit.Entry{
 				Actor:   currentCLIActor(),
@@ -288,6 +292,7 @@ func newFeatureCmd(gf *globalFlags) *cobra.Command {
 		},
 	}
 	enableCmd.Flags().BoolVarP(&assumeYes, "yes", "y", false, "自动确认安装缺失的系统依赖包")
+	enableCmd.Flags().BoolVar(&allowSudo, "allow-sudo", false, "仅对 terminal 模块有效：显式放开 NoNewPrivileges 以允许在网页终端内手输密码执行 sudo")
 
 	disableCmd := &cobra.Command{
 		Use:   "disable <module>",

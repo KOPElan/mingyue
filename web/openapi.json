@@ -2525,6 +2525,99 @@
         ],
         "type": "object"
       },
+      "TerminalStatusOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/TerminalStatusOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "active_sessions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "allow_sudo": {
+            "type": "boolean"
+          },
+          "disable_command": {
+            "type": "string"
+          },
+          "enable_command": {
+            "type": "string"
+          },
+          "enable_sudo_command": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "home_dir": {
+            "type": "string"
+          },
+          "idle_timeout_sec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "max_sessions": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "os_user": {
+            "type": "string"
+          },
+          "shell": {
+            "type": "string"
+          },
+          "supported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "supported",
+          "allow_sudo",
+          "os_user",
+          "shell",
+          "home_dir",
+          "active_sessions",
+          "max_sessions",
+          "idle_timeout_sec",
+          "enable_command",
+          "enable_sudo_command",
+          "disable_command"
+        ],
+        "type": "object"
+      },
+      "TerminalTicketOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/TerminalTicketOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "User": {
         "additionalProperties": false,
         "properties": {
@@ -5000,6 +5093,68 @@
         "summary": "获取宿主机 CPU、内存、磁盘及实时上下行网速快照",
         "tags": [
           "System"
+        ]
+      }
+    },
+    "/api/v1/terminal/status": {
+      "get": {
+        "operationId": "getTerminalStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalStatusOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取网页终端启用状态、内核 NoNewPrivs 状态与活跃会话数",
+        "tags": [
+          "Terminal"
+        ]
+      }
+    },
+    "/api/v1/terminal/tickets": {
+      "post": {
+        "operationId": "createTerminalTicket",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TerminalTicketOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "签发 15 秒一次性终端 WebSocket 连接凭证 (防 CSWSH)",
+        "tags": [
+          "Terminal"
         ]
       }
     }

@@ -187,6 +187,9 @@ CREATE INDEX IF NOT EXISTS idx_anydrop_created_at ON anydrop_messages(created_at
 	if err := s.ensureSharesPortalApp(ctx); err != nil {
 		return fmt.Errorf("ensure shares portal app: %w", err)
 	}
+	if err := s.ensureTerminalPortalApp(ctx); err != nil {
+		return fmt.Errorf("ensure terminal portal app: %w", err)
+	}
 	return nil
 }
 
@@ -213,6 +216,33 @@ func (s *Store) ensureSharesPortalApp(ctx context.Context) error {
 	}
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.split_storage_shares', '1', datetime('now'))`,
+	)
+	return err
+}
+
+func (s *Store) ensureTerminalPortalApp(ctx context.Context) error {
+	var hasUsers int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM users`).Scan(&hasUsers); err != nil || hasUsers == 0 {
+		return err
+	}
+	var migrated int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM settings WHERE key = 'migration.add_terminal_app'`).Scan(&migrated); err != nil || migrated > 0 {
+		return err
+	}
+	var hasTerminal int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM portal_apps WHERE url = '/apps/terminal'`).Scan(&hasTerminal); err != nil {
+		return err
+	}
+	if hasTerminal == 0 {
+		if _, err := s.db.ExecContext(ctx,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
+			 VALUES ('终端', '本机仿真终端 · 多标签会话 · 应急排障', '/apps/terminal', 'terminal', 'obsidian', '核心应用', 'workspace', 1, 48, 48, datetime('now'), datetime('now'))`,
+		); err != nil {
+			return err
+		}
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_terminal_app', '1', datetime('now'))`,
 	)
 	return err
 }

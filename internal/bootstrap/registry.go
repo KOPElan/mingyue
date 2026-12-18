@@ -1,0 +1,338 @@
+package bootstrap
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"runtime"
+	"strings"
+)
+
+// FeatureSpec defines a pluggable privileged system module managed via `sudo mingyue feature`.
+type FeatureSpec struct {
+	ID            string                      `json:"id"`
+	Title         string                      `json:"title"`
+	Summary       string                      `json:"summary"`
+	Category      string                      `json:"category"`
+	RequiredBins  []string                    `json:"required_bins"`
+	PackagesByMgr map[PackageManager][]string `json:"packages_by_mgr"`
+	ConfigNotes   string                      `json:"config_notes"`
+}
+
+// FeatureStatus is the live health & authorization state returned to `mingyue doctor` and Web UI.
+type FeatureStatus struct {
+	ID             string   `json:"id"`
+	Title          string   `json:"title"`
+	Summary        string   `json:"summary"`
+	Category       string   `json:"category"`
+	Enabled        bool     `json:"enabled"`
+	DepsSatisfied  bool     `json:"deps_satisfied"`
+	MissingBins    []string `json:"missing_bins"`
+	InstallPkgs    []string `json:"install_pkgs"`
+	EnableCommand  string   `json:"enable_command"`
+	DisableCommand string   `json:"disable_command"`
+	ConfigNotes    string   `json:"config_notes"`
+	UpdatedAt      string   `json:"updated_at,omitempty"`
+}
+
+// Registry returns the canonical list of privileged features supported by MingYue.
+func Registry() []FeatureSpec {
+	return []FeatureSpec{
+		{
+			ID:           "docker",
+			Title:        "Docker 容器与快捷发布",
+			Summary:      "通过受控特权通道管理容器生命周期、实时日志流，并支持一键提取端口上墙到门户桌面。",
+			Category:     "容器与应用",
+			RequiredBins: []string{"docker"},
+			PackagesByMgr: map[PackageManager][]string{
+				PkgMgrApt:    {"docker.io"},
+				PkgMgrDnf:    {"docker"},
+				PkgMgrPacman: {"docker"},
+			},
+			ConfigNotes: "无需将 Web 运行账号粗暴加入等同 root 的 docker 组，由 mingyue-helper 受控代理 Docker API。",
+		},
+		{
+			ID:           "disk",
+			Title:        "磁盘挂载、SMART 与电源管理",
+			Summary:      "支持本地块设备与 CIFS/NFS 网络挂载、/etc/fstab 隔离区块持久化、SMART 健康检测与硬盘休眠。",
+			Category:     "轻 NAS 存储",
+			RequiredBins: []string{"lsblk", "mount", "smartctl", "hdparm"},
+			PackagesByMgr: map[PackageManager][]string{
+				PkgMgrApt:    {"util-linux", "smartmontools", "hdparm", "cifs-utils", "nfs-common"},
+				PkgMgrDnf:    {"util-linux", "smartmontools", "hdparm", "cifs-utils", "nfs-utils"},
+				PkgMgrPacman: {"util-linux", "smartmontools", "hdparm", "cifs-utils", "nfs-utils"},
+			},
+			ConfigNotes: "自动初始化 /etc/mingyue/cifs-credentials (0700) 与 /etc/fstab 的 # BEGIN MINGYUE MANAGED 隔离托管块。",
+		},
+		{
+			ID:           "samba",
+			Title:        "Samba (SMB/CIFS) 局域网共享",
+			Summary:      "可视化管理 Windows / macOS / 手机局域网文件共享及独立 Samba 访问账户。",
+			Category:     "轻 NAS 存储",
+			RequiredBins: []string{"smbd", "smbcontrol", "smbpasswd", "testparm"},
+			PackagesByMgr: map[PackageManager][]string{
+				PkgMgrApt:    {"samba", "samba-common-bin"},
+				PkgMgrDnf:    {"samba", "samba-common-tools"},
+				PkgMgrPacman: {"samba"},
+			},
+			ConfigNotes: "自动创建 /etc/samba/smb.conf.d/mingyue.conf 并向主配置安全注入 include，绝不破坏原有共享配置。",
+		},
+		{
+			ID:           "nfs",
+			Title:        "NFS 高速网络导出",
+			Summary:      "可视化管理 Linux / 影音播放器高速 NFS 目录导出与网段白名单。",
+			Category:     "轻 NAS 存储",
+			RequiredBins: []string{"exportfs"},
+			PackagesByMgr: map[PackageManager][]string{
+				PkgMgrApt:    {"nfs-kernel-server"},
+				PkgMgrDnf:    {"nfs-utils"},
+				PkgMgrPacman: {"nfs-utils"},
+			},
+			ConfigNotes: "采用 /etc/exports.d/mingyue.exports 独立片段托管并执行 exportfs -ra 热重载。",
+		},
+		{
+			ID:           "network",
+			Title:        "宿主机网络变更与防失联保护",
+			Summary:      "解锁网卡启停与 DHCP 租约刷新，内置 60 秒心跳确认防失联自动回滚保护。",
+			Category:     "宿主运维",
+			RequiredBins: []string{"ip"},
+			PackagesByMgr: map[PackageManager][]string{
+				PkgMgrApt:    {"iproute2"},
+				PkgMgrDnf:    {"iproute"},
+				PkgMgrPacman: {"iproute2"},
+			},
+			ConfigNotes: "网卡与端口只读监控默认免特权可用；仅在执行网卡变更动作时才需要开启本模块。",
+		},
+	}
+}
+
+// FindSpec looks up a FeatureSpec by ID.
+func FindSpec(id string) (FeatureSpec, bool) {
+	for _, s := range Registry() {
+		if s.ID == id {
+			return s, true
+		}
+	}
+	return FeatureSpec{}, false
+}
+
+// InspectAll evaluates every registered feature against the current OS binaries and lockfile.
+func InspectAll(lockFilePath string) ([]FeatureStatus, DistroInfo, error) {
+	distro := DetectDistro()
+	lf, err := ReadLockFile(lockFilePath)
+	if err != nil {
+		return nil, distro, err
+	}
+
+	specs := Registry()
+	out := make([]FeatureStatus, 0, len(specs))
+	for _, sp := range specs {
+		var missing []string
+		for _, bin := range sp.RequiredBins {
+			if runtime.GOOS == "linux" && !CommandExists(bin) {
+				missing = append(missing, bin)
+			}
+		}
+		lockEntry, hasEntry := lf.Features[sp.ID]
+		updatedAt := ""
+		if hasEntry && !lockEntry.UpdatedAt.IsZero() {
+			updatedAt = lockEntry.UpdatedAt.Format("2006-01-02 15:04:05 UTC")
+		}
+		pkgs := sp.PackagesByMgr[distro.PackageManager]
+		if pkgs == nil {
+			pkgs = []string{}
+		}
+		if missing == nil {
+			missing = []string{}
+		}
+		out = append(out, FeatureStatus{
+			ID:             sp.ID,
+			Title:          sp.Title,
+			Summary:        sp.Summary,
+			Category:       sp.Category,
+			Enabled:        hasEntry && lockEntry.Enabled,
+			DepsSatisfied:  len(missing) == 0,
+			MissingBins:    missing,
+			InstallPkgs:    pkgs,
+			EnableCommand:  fmt.Sprintf("sudo mingyue feature enable %s", sp.ID),
+			DisableCommand: fmt.Sprintf("sudo mingyue feature disable %s", sp.ID),
+			ConfigNotes:    sp.ConfigNotes,
+			UpdatedAt:      updatedAt,
+		})
+	}
+	return out, distro, nil
+}
+
+// EnableOptions controls how `mingyue feature enable <id>` runs package installation & config patches.
+type EnableOptions struct {
+	LockFilePath string
+	AssumeYes    bool
+	DevSimulate  bool
+	In           io.Reader
+	Out          io.Writer
+}
+
+// EnableFeature runs the full closed-loop CLI workflow:
+// 1) verify feature exists & privileges (or DevSimulate on non-Linux dev machine),
+// 2) detect missing binaries & optionally auto-install via distro package manager,
+// 3) apply non-invasive host configuration patches & self-checks,
+// 4) atomically unlock the feature in features.json.
+func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) error {
+	spec, ok := FindSpec(featureID)
+	if !ok {
+		return fmt.Errorf("未知的特权模块 %q（执行 `mingyue feature list` 查看可用模块）", featureID)
+	}
+	if opts.Out == nil {
+		opts.Out = os.Stdout
+	}
+	if opts.In == nil {
+		opts.In = os.Stdin
+	}
+
+	distro := DetectDistro()
+	if runtime.GOOS == "linux" && !opts.DevSimulate && !distro.IsRoot {
+		return fmt.Errorf("启用特权模块必须使用 root 权限，请执行: sudo mingyue feature enable %s", featureID)
+	}
+
+	fmt.Fprintf(opts.Out, "▶ 正在检查模块 [%s] (%s)...\n", spec.ID, spec.Title)
+
+	if runtime.GOOS == "linux" && !opts.DevSimulate {
+		var missing []string
+		for _, bin := range spec.RequiredBins {
+			if !CommandExists(bin) {
+				missing = append(missing, bin)
+			}
+		}
+
+		if len(missing) > 0 {
+			pkgs := spec.PackagesByMgr[distro.PackageManager]
+			fmt.Fprintf(opts.Out, "  发现缺失依赖命令: %s\n", strings.Join(missing, ", "))
+			cmdName, cmdArgs, err := BuildInstallArgs(distro.PackageManager, pkgs)
+			if err != nil {
+				return err
+			}
+
+			if !opts.AssumeYes {
+				fmt.Fprintf(opts.Out, "  检测到发行版 %s (%s)，是否自动安装软件包 [%s]? [y/N]: ",
+					distro.PrettyName, distro.PackageManager, strings.Join(pkgs, " "))
+				reader := bufio.NewReader(opts.In)
+				line, _ := reader.ReadString('\n')
+				ans := strings.ToLower(strings.TrimSpace(line))
+				if ans != "y" && ans != "yes" {
+					return fmt.Errorf("已取消安装，模块 [%s] 未启用", featureID)
+				}
+			}
+
+			if distro.PackageManager == PkgMgrApt {
+				fmt.Fprintln(opts.Out, "  正在刷新 apt 软件源索引 (如遇后台自动更新占锁，将自动等待最多 120 秒)...")
+				upd := exec.CommandContext(ctx, "apt-get", "-o", "DPkg::Lock::Timeout=120", "update", "-qq")
+				upd.Stdout = opts.Out
+				upd.Stderr = opts.Out
+				if err := upd.Run(); err != nil {
+					return fmt.Errorf("apt-get update 失败: %w", err)
+				}
+			}
+
+			fmt.Fprintf(opts.Out, "  正在安装依赖: %s %s\n", cmdName, strings.Join(cmdArgs, " "))
+			installCmd := exec.CommandContext(ctx, cmdName, cmdArgs...)
+			installCmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
+			installCmd.Stdout = opts.Out
+			installCmd.Stderr = opts.Out
+			if err := installCmd.Run(); err != nil {
+				return fmt.Errorf("自动安装软件包失败: %w", err)
+			}
+		}
+
+		if err := applyFeatureHostSetup(ctx, spec.ID, opts.Out); err != nil {
+			return err
+		}
+	} else {
+		fmt.Fprintf(opts.Out, "  [本地开发模拟模式] 跳过 Linux 宿主机装包与系统服务补丁。\n")
+	}
+
+	actor := "root-cli"
+	if su := os.Getenv("SUDO_USER"); su != "" {
+		actor = "sudo:" + su
+	}
+	if err := SetFeatureEnabled(opts.LockFilePath, spec.ID, true, actor); err != nil {
+		return fmt.Errorf("写入特权能力锁文件失败: %w", err)
+	}
+
+	fmt.Fprintf(opts.Out, "✔ 模块 [%s] 已成功启用并写入 %s！Web 界面将自动实时解锁。\n", spec.ID, opts.LockFilePath)
+	return nil
+}
+
+// DisableFeature locks featureID in features.json so mingyue-helper immediately rejects RPC calls for it.
+func DisableFeature(featureID, lockFilePath string, devSimulate bool, out io.Writer) error {
+	spec, ok := FindSpec(featureID)
+	if !ok {
+		return fmt.Errorf("未知的特权模块 %q", featureID)
+	}
+	if out == nil {
+		out = os.Stdout
+	}
+	if runtime.GOOS == "linux" && !devSimulate && !isEffectiveRoot() {
+		return fmt.Errorf("禁用特权模块必须使用 root 权限，请执行: sudo mingyue feature disable %s", featureID)
+	}
+	actor := "root-cli"
+	if su := os.Getenv("SUDO_USER"); su != "" {
+		actor = "sudo:" + su
+	}
+	if err := SetFeatureEnabled(lockFilePath, spec.ID, false, actor); err != nil {
+		return err
+	}
+	fmt.Fprintf(out, "✔ 模块 [%s] (%s) 已锁定禁用，Web 端特权通道已关闭。\n", spec.ID, spec.Title)
+	return nil
+}
+
+func applyFeatureHostSetup(ctx context.Context, featureID string, out io.Writer) error {
+	switch featureID {
+	case "disk":
+		if err := os.MkdirAll("/etc/mingyue/cifs-credentials", 0o700); err != nil {
+			return fmt.Errorf("创建 CIFS 凭据目录失败: %w", err)
+		}
+		if _, err := os.Stat("/etc/fstab"); err == nil {
+			changed, err := EnsureFstabManagedBlock("/etc/fstab")
+			if err != nil {
+				return err
+			}
+			if changed {
+				fmt.Fprintln(out, "  已在 /etc/fstab 初始化 MingYue 安全隔离托管区块 (原文件备份为 /etc/fstab.mingyue.bak)")
+			}
+		}
+	case "samba":
+		if _, err := os.Stat("/etc/samba/smb.conf"); err == nil {
+			changed, err := PatchSambaInclude("/etc/samba/smb.conf", "/etc/samba/smb.conf.d/mingyue.conf")
+			if err != nil {
+				return err
+			}
+			if changed {
+				fmt.Fprintln(out, "  已向 /etc/samba/smb.conf 注入 include = /etc/samba/smb.conf.d/mingyue.conf")
+			}
+		}
+		if CommandExists("testparm") {
+			if outBytes, err := exec.CommandContext(ctx, "testparm", "-s").CombinedOutput(); err != nil {
+				return fmt.Errorf("Samba 配置语法自检 (testparm) 失败: %v\n%s", err, string(outBytes))
+			}
+		}
+		if CommandExists("systemctl") {
+			_ = exec.CommandContext(ctx, "systemctl", "enable", "--now", "smbd").Run()
+		}
+	case "nfs":
+		if err := os.MkdirAll("/etc/exports.d", 0o755); err != nil {
+			return fmt.Errorf("创建 /etc/exports.d 失败: %w", err)
+		}
+		if CommandExists("systemctl") {
+			_ = exec.CommandContext(ctx, "systemctl", "enable", "--now", "nfs-kernel-server").Run()
+			_ = exec.CommandContext(ctx, "systemctl", "enable", "--now", "nfs-server").Run()
+		}
+	case "docker":
+		if CommandExists("systemctl") {
+			_ = exec.CommandContext(ctx, "systemctl", "enable", "--now", "docker").Run()
+		}
+	}
+	return nil
+}

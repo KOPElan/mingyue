@@ -1,0 +1,100 @@
+<template>
+  <div
+    :class="[
+      'flex items-center justify-center rounded-2xl shadow-lg ring-1 ring-white/15 transition-transform duration-200',
+      sizeClass,
+      accentGradient,
+    ]"
+  >
+    <component :is="resolvedIcon" :class="iconSizeClass" class="text-white drop-shadow-sm" />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, type Component } from 'vue'
+import {
+  Box,
+  Cloud,
+  Code2,
+  Cpu,
+  Database,
+  Film,
+  FolderOpen,
+  Globe,
+  HardDrive,
+  Music,
+  Send,
+  Server,
+  Settings,
+  ShieldCheck,
+  Terminal,
+  Tv,
+} from 'lucide-vue-next'
+
+const props = withDefaults(
+  defineProps<{
+    icon?: string
+    accent?: string
+    size?: 'sm' | 'md' | 'lg'
+  }>(),
+  {
+    icon: 'globe',
+    accent: 'sky',
+    size: 'md',
+  },
+)
+
+const iconMap: Record<string, Component> = {
+  'shield-check': ShieldCheck,
+  'folder-open': FolderOpen,
+  send: Send,
+  box: Box,
+  'hard-drive': HardDrive,
+  settings: Settings,
+  globe: Globe,
+  tv: Tv,
+  server: Server,
+  terminal: Terminal,
+  cpu: Cpu,
+  database: Database,
+  cloud: Cloud,
+  film: Film,
+  music: Music,
+  code: Code2,
+}
+
+const gradientMap: Record<string, string> = {
+  sky: 'bg-gradient-to-br from-sky-400 to-blue-600 shadow-sky-500/25',
+  cyan: 'bg-gradient-to-br from-cyan-400 to-teal-600 shadow-cyan-500/25',
+  violet: 'bg-gradient-to-br from-violet-400 to-purple-600 shadow-violet-500/25',
+  emerald: 'bg-gradient-to-br from-emerald-400 to-teal-600 shadow-emerald-500/25',
+  amber: 'bg-gradient-to-br from-amber-400 to-orange-600 shadow-amber-500/25',
+  rose: 'bg-gradient-to-br from-rose-400 to-pink-600 shadow-rose-500/25',
+  slate: 'bg-gradient-to-br from-slate-500 to-zinc-700 shadow-black/30',
+}
+
+const resolvedIcon = computed(() => iconMap[props.icon] ?? Globe)
+const accentGradient = computed(() => gradientMap[props.accent] ?? gradientMap.sky)
+
+const sizeClass = computed(() => {
+  switch (props.size) {
+    case 'sm':
+      return 'w-9 h-9 rounded-xl'
+    case 'lg':
+      return 'w-14 h-14 rounded-2xl'
+    default:
+      return 'w-12 h-12 rounded-2xl'
+  }
+})
+
+const iconSizeClass = computed(() => {
+  switch (props.size) {
+    case 'sm':
+      return 'w-4 h-4'
+    case 'lg':
+      return 'w-7 h-7'
+    default:
+      return 'w-6 h-6'
+  }
+})
+</script>

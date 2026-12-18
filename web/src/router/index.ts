@@ -1,0 +1,107 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import { useSessionStore } from '@/stores/session'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/setup',
+      name: 'setup',
+      component: () => import('@/pages/SetupPage.vue'),
+      meta: { public: true },
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/pages/LoginPage.vue'),
+      meta: { public: true },
+    },
+    {
+      path: '/',
+      name: 'portal-home',
+      component: () => import('@/pages/PortalHomePage.vue'),
+    },
+    // 独立应用模式（无系统管理侧边栏，最大化沉浸内容视野）
+    {
+      path: '/apps',
+      component: () => import('@/layouts/AppPageLayout.vue'),
+      redirect: '/apps/files',
+      children: [
+        {
+          path: 'files',
+          name: 'app-files',
+          component: () => import('@/pages/FilesPage.vue'),
+        },
+        {
+          path: 'anydrop',
+          name: 'app-anydrop',
+          component: () => import('@/pages/AnydropPage.vue'),
+        },
+        {
+          path: 'docker',
+          name: 'app-docker',
+          component: () => import('@/pages/DockerPage.vue'),
+        },
+        {
+          path: ':module(storage)',
+          name: 'app-preview',
+          component: () => import('@/pages/MilestonePreviewPage.vue'),
+        },
+      ],
+    },
+    // 系统管理工作台（仅收敛宿主机系统与账户管理功能）
+    {
+      path: '/system',
+      component: () => import('@/layouts/SystemLayout.vue'),
+      redirect: '/system/features',
+      children: [
+        {
+          path: 'features',
+          name: 'system-features',
+          component: () => import('@/pages/FeaturesCenterPage.vue'),
+        },
+        {
+          path: 'settings',
+          name: 'system-settings',
+          component: () => import('@/pages/SettingsPage.vue'),
+        },
+      ],
+    },
+    // 兼容旧版 /workspace/* 路由与历史数据库中的 Dock/卡片路径
+    { path: '/workspace', redirect: '/system/features' },
+    { path: '/workspace/features', redirect: '/system/features' },
+    { path: '/workspace/settings', redirect: '/system/settings' },
+    { path: '/workspace/files', redirect: '/apps/files' },
+    { path: '/workspace/anydrop', redirect: '/apps/anydrop' },
+    { path: '/workspace/docker', redirect: '/apps/docker' },
+    { path: '/workspace/storage', redirect: '/apps/storage' },
+  ],
+})
+
+router.beforeEach(async (to) => {
+  const session = useSessionStore()
+  if (!session.loaded) {
+    await session.refreshStatus()
+  }
+
+  if (!session.initialized) {
+    if (to.name !== 'setup') return { name: 'setup' }
+    return true
+  }
+
+  if (to.name === 'setup') {
+    return session.authenticated ? { name: 'portal-home' } : { name: 'login' }
+  }
+
+  if (!session.authenticated && !to.meta.public) {
+    return { name: 'login' }
+  }
+
+  if (session.authenticated && to.name === 'login') {
+    return { name: 'portal-home' }
+  }
+
+  return true
+})
+
+export default router

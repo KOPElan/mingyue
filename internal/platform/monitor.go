@@ -1,0 +1,158 @@
+package platform
+
+import (
+	"context"
+	"math"
+	"runtime"
+	"sync"
+	"time"
+
+	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/disk"
+	"github.com/shirou/gopsutil/v4/host"
+	"github.com/shirou/gopsutil/v4/load"
+	"github.com/shirou/gopsutil/v4/mem"
+	gnet "github.com/shirou/gopsutil/v4/net"
+)
+
+// SystemSnapshot is the unified real-time telemetry payload served by REST and SSE.
+type SystemSnapshot struct {
+	Timestamp        string  `json:"timestamp"`
+	Hostname         string  `json:"hostname"`
+	OS               string  `json:"os"`
+	Platform         string  `json:"platform"`
+	KernelVersion    string  `json:"kernel_version"`
+	Arch             string  `json:"arch"`
+	UptimeSec        uint64  `json:"uptime_sec"`
+	CPUPercent       float64 `json:"cpu_percent"`
+	CPUCores         int     `json:"cpu_cores"`
+	Load1            float64 `json:"load1"`
+	Load5            float64 `json:"load5"`
+	Load15           float64 `json:"load15"`
+	MemTotal         uint64  `json:"mem_total"`
+	MemUsed          uint64  `json:"mem_used"`
+	MemPercent       float64 `json:"mem_percent"`
+	SwapTotal        uint64  `json:"swap_total"`
+	SwapUsed         uint64  `json:"swap_used"`
+	SwapPercent      float64 `json:"swap_percent"`
+	DiskMount        string  `json:"disk_mount"`
+	DiskTotal        uint64  `json:"disk_total"`
+	DiskUsed         uint64  `json:"disk_used"`
+	DiskPercent      float64 `json:"disk_percent"`
+	NetRxBytesPerSec float64 `json:"net_rx_bytes_per_sec"`
+	NetTxBytesPerSec float64 `json:"net_tx_bytes_per_sec"`
+	NetRxTotal       uint64  `json:"net_rx_total"`
+	NetTxTotal       uint64  `json:"net_tx_total"`
+}
+
+// Monitor collects host resource metrics and computes live network throughput deltas.
+type Monitor struct {
+	mu         sync.Mutex
+	lastSample time.Time
+	lastRx     uint64
+	lastTx     uint64
+	hasLastNet bool
+}
+
+// NewMonitor initializes a cross-platform system resource monitor.
+func NewMonitor() *Monitor {
+	return &Monitor{}
+}
+
+// Collect gathers a fresh SystemSnapshot.
+func (m *Monitor) Collect(ctx context.Context) SystemSnapshot {
+	now := time.Now().UTC()
+	snap := SystemSnapshot{
+		Timestamp: now.Format(time.RFC3339),
+		OS:        runtime.GOOS,
+		Arch:      runtime.GOARCH,
+		CPUCores:  runtime.NumCPU(),
+	}
+
+	if hi, err := host.InfoWithContext(ctx); err == nil && hi != nil {
+		snap.Hostname = hi.Hostname
+		if hi.Platform != "" {
+			snap.Platform = hi.Platform + " " + hi.PlatformVersion
+		} else {
+			snap.Platform = hi.OS
+		}
+		snap.KernelVersion = hi.KernelVersion
+		snap.UptimeSec = hi.Uptime
+	}
+
+	if pcts, err := cpu.PercentWithContext(ctx, 0, false); err == nil && len(pcts) > 0 {
+		snap.CPUPercent = round1(pcts[0])
+	}
+	if cnt, err := cpu.CountsWithContext(ctx, true); err == nil && cnt > 0 {
+		snap.CPUCores = cnt
+	}
+
+	if avg, err := load.AvgWithContext(ctx); err == nil && avg != nil {
+		snap.Load1 = round2(avg.Load1)
+		snap.Load5 = round2(avg.Load5)
+		snap.Load15 = round2(avg.Load15)
+	}
+
+	if vm, err := mem.VirtualMemoryWithContext(ctx); err == nil && vm != nil {
+		snap.MemTotal = vm.Total
+		snap.MemUsed = vm.Used
+		snap.MemPercent = round1(vm.UsedPercent)
+	}
+	if sw, err := mem.SwapMemoryWithContext(ctx); err == nil && sw != nil {
+		snap.SwapTotal = sw.Total
+		snap.SwapUsed = sw.Used
+		snap.SwapPercent = round1(sw.UsedPercent)
+	}
+
+	mountPath := "/"
+	if runtime.GOOS == "windows" {
+		mountPath = "C:\\"
+	}
+	snap.DiskMount = mountPath
+	if du, err := disk.UsageWithContext(ctx, mountPath); err == nil && du != nil {
+		snap.DiskTotal = du.Total
+		snap.DiskUsed = du.Used
+		snap.DiskPercent = round1(du.UsedPercent)
+	}
+
+	if counters, err := gnet.IOCountersWithContext(ctx, false); err == nil && len(counters) > 0 {
+		rx := counters[0].BytesRecv
+		tx := counters[0].BytesSent
+		snap.NetRxTotal = rx
+		snap.NetTxTotal = tx
+
+		m.mu.Lock()
+		if m.hasLastNet {
+			dt := now.Sub(m.lastSample).Seconds()
+			if dt >= 0.2 {
+				if rx >= m.lastRx {
+					snap.NetRxBytesPerSec = math.Round(float64(rx-m.lastRx) / dt)
+				}
+				if tx >= m.lastTx {
+					snap.NetTxBytesPerSec = math.Round(float64(tx-m.lastTx) / dt)
+				}
+			}
+		}
+		m.lastRx = rx
+		m.lastTx = tx
+		m.lastSample = now
+		m.hasLastNet = true
+		m.mu.Unlock()
+	}
+
+	return snap
+}
+
+func round1(v float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0
+	}
+	return math.Round(v*10) / 10
+}
+
+func round2(v float64) float64 {
+	if math.IsNaN(v) || math.IsInf(v, 0) {
+		return 0
+	}
+	return math.Round(v*100) / 100
+}

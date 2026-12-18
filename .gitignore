@@ -1,0 +1,30 @@
+# Binaries
+/mingyue
+/mingyue.exe
+/mingyue-linux-*
+/dist/
+/bin/
+
+# Local dev runtime data
+/.mingyue-dev/
+*.db
+*.db-shm
+*.db-wal
+
+# Frontend build & dependencies
+/web/node_modules/
+/web/dist/*
+!/web/dist/.gitkeep
+!/web/dist/index.html
+
+# Coverage & test artifacts
+coverage.out
+/web/coverage/
+/web/playwright-report/
+/web/test-results/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp

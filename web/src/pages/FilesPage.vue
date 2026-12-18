@@ -58,6 +58,27 @@
             class="w-36 sm:w-44 rounded-xl bg-white/6 border border-white/10 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-400"
           />
 
+          <div class="inline-flex rounded-xl bg-white/6 p-0.5" role="group" aria-label="视图切换">
+            <button
+              type="button"
+              title="列表视图"
+              class="p-1.5 rounded-lg transition-colors"
+              :class="viewMode === 'list' ? 'bg-sky-400 text-slate-950' : 'text-zinc-300 hover:bg-white/10'"
+              @click="setViewMode('list')"
+            >
+              <List class="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              title="网格视图"
+              class="p-1.5 rounded-lg transition-colors"
+              :class="viewMode === 'grid' ? 'bg-sky-400 text-slate-950' : 'text-zinc-300 hover:bg-white/10'"
+              @click="setViewMode('grid')"
+            >
+              <LayoutGrid class="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <button
             type="button"
             title="收藏当前目录"
@@ -265,6 +286,84 @@
           <p class="text-sm text-zinc-400">当前目录为空，拖拽文件到此处即可上传</p>
         </div>
 
+        <!-- 网格视图 -->
+        <div
+          v-else-if="viewMode === 'grid'"
+          class="p-3.5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-6 gap-3"
+        >
+          <div
+            v-for="(item, idx) in filteredEntries"
+            :key="item.path"
+            class="group relative rounded-xl border p-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition-colors"
+            :class="
+              selectedPaths.has(item.path)
+                ? 'bg-sky-400/14 border-sky-400/40'
+                : 'bg-white/4 border-white/8 hover:bg-white/8'
+            "
+            :title="item.name"
+            @click="openEntry(item)"
+          >
+            <input
+              type="checkbox"
+              :checked="selectedPaths.has(item.path)"
+              :aria-label="`选择 ${item.name}`"
+              class="absolute top-2 left-2 rounded accent-sky-400 w-4 h-4 cursor-pointer z-10"
+              :class="selectedPaths.has(item.path) ? '' : 'opacity-0 group-hover:opacity-100'"
+              @click.stop="toggleRowSelection(item, idx, $event)"
+            />
+            <div class="absolute top-1.5 right-1.5 flex gap-0.5 opacity-0 group-hover:opacity-100 z-10" @click.stop>
+              <a
+                v-if="!item.is_dir"
+                :href="rawUrl(item.path, true)"
+                title="下载原文件"
+                class="p-1 rounded-lg bg-black/60 hover:bg-black/80 text-zinc-300 hover:text-sky-300"
+              >
+                <Download class="w-3 h-3" />
+              </a>
+              <button
+                type="button"
+                title="重命名 / 移动"
+                class="p-1 rounded-lg bg-black/60 hover:bg-black/80 text-zinc-300 hover:text-white"
+                @click="promptRename(item)"
+              >
+                <Pencil class="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                title="删除"
+                class="p-1 rounded-lg bg-black/60 hover:bg-rose-500/60 text-zinc-300 hover:text-rose-200"
+                @click="removeEntry(item)"
+              >
+                <Trash2 class="w-3 h-3" />
+              </button>
+            </div>
+
+            <div class="w-full aspect-square rounded-lg bg-black/25 flex items-center justify-center overflow-hidden">
+              <img
+                v-if="!item.is_dir && item.category === 'image'"
+                :src="rawUrl(item.path, false)"
+                :alt="item.name"
+                loading="lazy"
+                class="w-full h-full object-cover"
+              />
+              <Folder v-else-if="item.is_dir" class="w-1/2 h-1/2 text-amber-400" />
+              <Film v-else-if="item.category === 'video'" class="w-1/2 h-1/2 text-violet-400" />
+              <Music v-else-if="item.category === 'audio'" class="w-1/2 h-1/2 text-emerald-400" />
+              <FileCode v-else-if="item.category === 'text'" class="w-1/2 h-1/2 text-sky-400" />
+              <FileArchive v-else-if="item.category === 'archive'" class="w-1/2 h-1/2 text-orange-400" />
+              <FileText v-else class="w-1/2 h-1/2 text-zinc-400" />
+            </div>
+
+            <div class="w-full min-w-0 space-y-0.5">
+              <div class="text-xs text-zinc-100 font-medium truncate">{{ item.name }}</div>
+              <div class="text-[10px] text-zinc-500 truncate">
+                {{ item.is_dir ? '文件夹' : formatBytes(item.size) }}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 列表视图 -->
         <div v-else class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="text-zinc-400 bg-black/25 border-b border-white/8">
@@ -636,6 +735,8 @@ import {
   FolderOpen,
   FolderPlus,
   Image as ImageIcon,
+  LayoutGrid,
+  List,
   Music,
   Pencil,
   RefreshCw,
@@ -666,6 +767,16 @@ const webdav = ref<WebDAVSettings>({ enabled: false, root_dir: '' })
 const loading = ref(false)
 const errorMsg = ref('')
 const searchQuery = ref('')
+
+// 视图模式（列表 / 网格），记忆在浏览器本地
+const VIEW_MODE_KEY = 'mingyue.files.viewMode'
+const viewMode = ref<'list' | 'grid'>(
+  localStorage.getItem(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'list',
+)
+function setViewMode(mode: 'list' | 'grid') {
+  viewMode.value = mode
+  localStorage.setItem(VIEW_MODE_KEY, mode)
+}
 
 // 多选与批量操作状态
 const selectedPaths = ref<Set<string>>(new Set())

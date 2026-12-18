@@ -82,20 +82,50 @@ const allItems = computed<PaletteItem[]>(() => {
     {
       key: 'nav-features',
       title: '特权与系统中心',
-      subtitle: '查看 5 大特权模块体检状态、CLI 启用命令与审计日志',
+      subtitle: '查看特权模块体检状态、CLI 启用命令与审计日志',
       icon: 'shield-check',
       accent: 'cyan',
-      badge: '系统工作台',
-      action: () => router.push('/system/features'),
+      badge: '系统设置',
+      action: () => {
+        portal.closeModalApp()
+        void router.push('/system/features')
+      },
     },
     {
-      key: 'nav-settings',
-      title: '门户与账户设置',
-      subtitle: '个性化标题、问候语与管理员密码',
+      key: 'nav-portal-settings',
+      title: '门户设置',
+      subtitle: '门户标题、问候语、时钟与核心应用打开方式',
+      icon: 'settings',
+      accent: 'sky',
+      badge: '系统设置',
+      action: () => {
+        portal.closeModalApp()
+        void router.push('/system/portal')
+      },
+    },
+    {
+      key: 'nav-account-settings',
+      title: '账户设置',
+      subtitle: '管理员账号信息与登录密码修改',
       icon: 'settings',
       accent: 'slate',
-      badge: '系统工作台',
-      action: () => router.push('/system/settings'),
+      badge: '系统设置',
+      action: () => {
+        portal.closeModalApp()
+        void router.push('/system/account')
+      },
+    },
+    {
+      key: 'nav-app-settings',
+      title: '应用设置',
+      subtitle: '文件管理目录边界 · Anydrop 迁移 · 终端 sudo · 外部共享策略',
+      icon: 'settings',
+      accent: 'indigo',
+      badge: '系统设置',
+      action: () => {
+        portal.closeModalApp()
+        void router.push('/system/apps')
+      },
     },
   ]
 

@@ -75,6 +75,17 @@ func NewServer(deps Dependencies) (*Server, error) {
 		deps.TerminalManager = terminal.NewManager()
 	}
 
+	if deps.Store != nil {
+		defAnydrop := filepath.Join(deps.FileManager.DefaultHome(), "Anydrop")
+		if appCfg, err := deps.Store.GetAppSettings(context.Background(), defAnydrop); err == nil {
+			deps.FileManager.SetAllowSystemDirs(appCfg.FilesAllowSystemDirs)
+			if appCfg.AnydropStorageDir != "" {
+				deps.FileManager.SetAnydropDir(appCfg.AnydropStorageDir)
+				deps.AnydropService.SetStorageDir(appCfg.AnydropStorageDir)
+			}
+		}
+	}
+
 	r := chi.NewRouter()
 	r.Use(securityHeadersMiddleware)
 	r.Use(csrfProtectionMiddleware)
@@ -108,6 +119,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerDockerRoutes()
 	s.registerStorageRoutes()
 	s.registerTerminalRoutes()
+	s.registerAppSettingsRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)

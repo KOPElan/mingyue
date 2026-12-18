@@ -27,17 +27,7 @@
     >
       <!-- 品牌头 + 新建主题按钮 -->
       <div class="p-4 flex items-center justify-between border-b border-white/8">
-        <div class="flex items-center gap-2.5">
-          <div
-            class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/20"
-          >
-            <ArrowLeftRight class="w-4 h-4 text-white" />
-          </div>
-          <div>
-            <div class="text-sm font-semibold text-white tracking-tight">AnyDrop</div>
-            <div class="text-[10px] text-zinc-400">多主题跨端聊天快传</div>
-          </div>
-        </div>
+        <div class="text-base font-semibold text-white tracking-tight">主题</div>
 
         <button
           type="button"
@@ -758,7 +748,6 @@
 import { computed, inject, nextTick, onMounted, reactive, ref, watch, type Component } from 'vue'
 import {
   Archive,
-  ArrowLeftRight,
   ArrowUp,
   BookOpen,
   Briefcase,

@@ -16,7 +16,7 @@
         </div>
 
         <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-          系统工作台
+          系统设置
         </div>
 
         <nav class="space-y-1">
@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, Settings, ShieldCheck } from 'lucide-vue-next'
+import { ArrowLeft, LayoutGrid, ShieldCheck, SlidersHorizontal, UserCog } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { useTelemetryStore } from '@/stores/telemetry'
 
@@ -75,6 +75,8 @@ const telemetry = useTelemetryStore()
 
 const navItems = [
   { to: '/system/features', label: '特权与系统中心', icon: ShieldCheck },
-  { to: '/system/settings', label: '门户与账户设置', icon: Settings },
+  { to: '/system/portal', label: '门户设置', icon: LayoutGrid },
+  { to: '/system/account', label: '账户设置', icon: UserCog },
+  { to: '/system/apps', label: '应用设置', icon: SlidersHorizontal },
 ]
 </script>

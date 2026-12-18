@@ -75,16 +75,30 @@ const router = createRouter({
           component: () => import('@/pages/FeaturesCenterPage.vue'),
         },
         {
+          path: 'portal',
+          name: 'system-portal',
+          component: () => import('@/pages/PortalSettingsPage.vue'),
+        },
+        {
+          path: 'account',
+          name: 'system-account',
+          component: () => import('@/pages/AccountSettingsPage.vue'),
+        },
+        {
+          path: 'apps',
+          name: 'system-apps',
+          component: () => import('@/pages/AppSettingsPage.vue'),
+        },
+        {
           path: 'settings',
-          name: 'system-settings',
-          component: () => import('@/pages/SettingsPage.vue'),
+          redirect: '/system/portal',
         },
       ],
     },
     // 兼容旧版 /workspace/* 路由与历史数据库中的 Dock/卡片路径
     { path: '/workspace', redirect: '/system/features' },
     { path: '/workspace/features', redirect: '/system/features' },
-    { path: '/workspace/settings', redirect: '/system/settings' },
+    { path: '/workspace/settings', redirect: '/system/portal' },
     { path: '/workspace/files', redirect: '/apps/files' },
     { path: '/workspace/anydrop', redirect: '/apps/anydrop' },
     { path: '/workspace/docker', redirect: '/apps/docker' },

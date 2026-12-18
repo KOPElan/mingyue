@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -37,7 +38,10 @@ type QuickRoot struct {
 
 // Manager implements unprivileged streaming filesystem operations under the host user account.
 type Manager struct {
-	defaultHome string
+	mu              sync.RWMutex
+	defaultHome     string
+	anydropDir      string
+	allowSystemDirs bool
 }
 
 // NewManager creates a File Manager anchored by default at the running user's home directory.
@@ -53,7 +57,39 @@ func NewManager(defaultHome string) *Manager {
 	if err == nil {
 		defaultHome = abs
 	}
-	return &Manager{defaultHome: defaultHome}
+	return &Manager{
+		defaultHome:     defaultHome,
+		anydropDir:      filepath.Join(defaultHome, "Anydrop"),
+		allowSystemDirs: false,
+	}
+}
+
+// SetAllowSystemDirs toggles whether Linux system directories outside user/data roots can be accessed.
+func (m *Manager) SetAllowSystemDirs(allow bool) {
+	m.mu.Lock()
+	m.allowSystemDirs = allow
+	m.mu.Unlock()
+}
+
+// AllowSystemDirs reports whether system directory browsing is currently allowed.
+func (m *Manager) AllowSystemDirs() bool {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	return m.allowSystemDirs
+}
+
+// SetAnydropDir updates the active Anydrop library path shown in quick roots and allowed by policy.
+func (m *Manager) SetAnydropDir(dir string) {
+	dir = strings.TrimSpace(dir)
+	if dir == "" {
+		return
+	}
+	if abs, err := filepath.Abs(dir); err == nil {
+		dir = abs
+	}
+	m.mu.Lock()
+	m.anydropDir = filepath.Clean(dir)
+	m.mu.Unlock()
 }
 
 // DefaultHome returns the default starting directory (e.g. /home/elan on Linux).
@@ -63,19 +99,29 @@ func (m *Manager) DefaultHome() string {
 
 // QuickRoots returns convenient top-level shortcuts for the current OS.
 func (m *Manager) QuickRoots() []QuickRoot {
+	m.mu.RLock()
+	allowSys := m.allowSystemDirs
+	anydropDir := m.anydropDir
+	m.mu.RUnlock()
+
 	roots := []QuickRoot{
 		{Name: "主目录 (~)", Path: m.defaultHome},
 	}
-	anydropDir := filepath.Join(m.defaultHome, "Anydrop")
-	if info, err := os.Stat(anydropDir); err == nil && info.IsDir() {
-		roots = append(roots, QuickRoot{Name: "Anydrop 文件库", Path: anydropDir})
+	if anydropDir != "" {
+		if info, err := os.Stat(anydropDir); err == nil && info.IsDir() {
+			roots = append(roots, QuickRoot{Name: "Anydrop 文件库", Path: anydropDir})
+		}
 	}
 	if runtime.GOOS == "linux" {
-		for _, c := range []QuickRoot{
+		candidates := []QuickRoot{
 			{Name: "挂载点 (/mnt)", Path: "/mnt"},
+			{Name: "移动介质 (/media)", Path: "/media"},
 			{Name: "服务数据 (/srv)", Path: "/srv"},
-			{Name: "系统根目录 (/)", Path: "/"},
-		} {
+		}
+		if allowSys {
+			candidates = append(candidates, QuickRoot{Name: "系统根目录 (/)", Path: "/"})
+		}
+		for _, c := range candidates {
 			if info, err := os.Stat(c.Path); err == nil && info.IsDir() {
 				roots = append(roots, c)
 			}
@@ -84,7 +130,8 @@ func (m *Manager) QuickRoots() []QuickRoot {
 	return roots
 }
 
-// NormalizePath resolves an input path (empty defaults to user's home dir) and blocks NUL bytes.
+// NormalizePath resolves an input path (empty defaults to user's home dir),
+// blocks NUL bytes, and enforces the system-directory access policy on Linux.
 func (m *Manager) NormalizePath(p string) (string, error) {
 	p = strings.TrimSpace(p)
 	if p == "" || p == "~" {
@@ -100,7 +147,44 @@ func (m *Manager) NormalizePath(p string) (string, error) {
 	if !filepath.IsAbs(cleaned) {
 		cleaned = filepath.Join(m.defaultHome, cleaned)
 	}
+	if runtime.GOOS == "linux" {
+		m.mu.RLock()
+		allowSys := m.allowSystemDirs
+		anydropDir := m.anydropDir
+		m.mu.RUnlock()
+		if !IsPathAllowedByPolicy(cleaned, m.defaultHome, anydropDir, allowSys) {
+			return "", errors.New("当前已关闭系统目录访问权限（仅允许访问主目录、Anydrop 目录及 /mnt、/media、/srv），可在「系统设置 → 应用设置」中开启")
+		}
+	}
 	return cleaned, nil
+}
+
+// IsPathAllowedByPolicy checks whether cleanedAbsPath falls within allowed user/data roots
+// when allowSystemDirs is false.
+func IsPathAllowedByPolicy(cleanedAbsPath, homeDir, anydropDir string, allowSystemDirs bool) bool {
+	if allowSystemDirs {
+		return true
+	}
+	allowedRoots := []string{
+		filepath.Clean(homeDir),
+		"/mnt",
+		"/media",
+		"/srv",
+	}
+	if strings.TrimSpace(anydropDir) != "" {
+		allowedRoots = append(allowedRoots, filepath.Clean(anydropDir))
+	}
+	target := filepath.ToSlash(filepath.Clean(cleanedAbsPath))
+	for _, root := range allowedRoots {
+		if root == "" || root == "." || root == "/" {
+			continue
+		}
+		r := filepath.ToSlash(filepath.Clean(root))
+		if target == r || strings.HasPrefix(target, r+"/") {
+			return true
+		}
+	}
+	return false
 }
 
 // ParentPath returns the parent directory of cleanedPath, or empty string if already at root.

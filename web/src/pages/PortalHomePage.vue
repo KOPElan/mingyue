@@ -34,11 +34,12 @@
 
         <button
           type="button"
-          class="fluent-card rounded-xl px-3.5 py-1.5 text-xs text-sky-300 hover:text-sky-200 flex items-center gap-1.5"
+          title="系统设置"
+          aria-label="系统设置"
+          class="fluent-card rounded-xl p-2 text-zinc-300 hover:text-sky-300 transition-colors"
           @click="router.push('/system/features')"
         >
-          <ShieldCheck class="w-3.5 h-3.5" />
-          <span>系统工作台</span>
+          <Settings class="w-4 h-4" />
         </button>
 
         <button
@@ -347,7 +348,7 @@ import {
   Pencil,
   Plus,
   Search,
-  ShieldCheck,
+  Settings,
   Trash2,
 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

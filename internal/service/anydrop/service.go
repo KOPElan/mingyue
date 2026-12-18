@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/KOPElan/mingyue/internal/events"
@@ -24,8 +25,18 @@ var (
 	metaDescRe = regexp.MustCompile(`(?is)<meta[^>]+(?:name=["']description["']|property=["']og:description["'])[^>]+content=["']([^"']+)["']`)
 )
 
+// MigrateResult summarizes an Anydrop storage directory migration.
+type MigrateResult struct {
+	OldDir          string `json:"old_dir"`
+	NewDir          string `json:"new_dir"`
+	MovedFiles      int    `json:"moved_files"`
+	UpdatedMessages int64  `json:"updated_messages"`
+	TotalBytes      int64  `json:"total_bytes"`
+}
+
 // Service orchestrates Anydrop text/link/file transfers with real disk storage & SSE broadcast.
 type Service struct {
+	mu         sync.RWMutex
 	store      *store.Store
 	fileMgr    *files.Manager
 	storageDir string
@@ -37,6 +48,7 @@ func NewService(st *store.Store, fileMgr *files.Manager, storageDir string, hub 
 	if storageDir == "" {
 		storageDir = filepath.Join(fileMgr.DefaultHome(), "Anydrop")
 	}
+	storageDir = filepath.Clean(storageDir)
 	return &Service{
 		store:      st,
 		fileMgr:    fileMgr,
@@ -47,7 +59,157 @@ func NewService(st *store.Store, fileMgr *files.Manager, storageDir string, hub 
 
 // StorageDir returns the host directory where Anydrop attachments are stored.
 func (s *Service) StorageDir() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 	return s.storageDir
+}
+
+// SetStorageDir updates the active attachment storage directory at runtime.
+func (s *Service) SetStorageDir(dir string) {
+	dir = strings.TrimSpace(dir)
+	if dir == "" {
+		return
+	}
+	if abs, err := filepath.Abs(dir); err == nil {
+		dir = abs
+	}
+	s.mu.Lock()
+	s.storageDir = filepath.Clean(dir)
+	s.mu.Unlock()
+	if s.fileMgr != nil {
+		s.fileMgr.SetAnydropDir(dir)
+	}
+}
+
+// MigrateStorageDir validates targetDir, optionally moves all existing attachments from
+// the current directory into targetDir (handling cross-device moves), updates SQLite file paths,
+// and hot-switches the active Anydrop storage directory.
+func (s *Service) MigrateStorageDir(ctx context.Context, rawTargetDir string, moveFiles bool) (*MigrateResult, error) {
+	targetDir := strings.TrimSpace(rawTargetDir)
+	if targetDir == "" {
+		return nil, errors.New("目标存储目录不能为空")
+	}
+	if strings.HasPrefix(targetDir, "~/") || strings.HasPrefix(targetDir, "~\\") {
+		targetDir = filepath.Join(s.fileMgr.DefaultHome(), targetDir[2:])
+	} else if targetDir == "~" {
+		targetDir = s.fileMgr.DefaultHome()
+	}
+	if !filepath.IsAbs(targetDir) {
+		return nil, errors.New("目标存储目录必须是绝对路径")
+	}
+	targetDir = filepath.Clean(targetDir)
+	if targetDir == "/" {
+		return nil, errors.New("不能将系统根目录 / 作为 Anydrop 存储目录")
+	}
+
+	oldDir := s.StorageDir()
+	if oldDir == targetDir {
+		return &MigrateResult{OldDir: oldDir, NewDir: targetDir}, nil
+	}
+
+	// Prevent migrating into a subdirectory of itself to avoid infinite walk loops.
+	oldSlash := filepath.ToSlash(oldDir) + "/"
+	newSlash := filepath.ToSlash(targetDir) + "/"
+	if moveFiles && (strings.HasPrefix(newSlash, oldSlash) || strings.HasPrefix(oldSlash, newSlash)) {
+		return nil, errors.New("目标目录与原目录存在父子嵌套关系，请先迁移到独立目录")
+	}
+
+	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+		return nil, errors.New("无法创建目标目录（请检查目录权限）: " + err.Error())
+	}
+	// Verify write permission in targetDir before moving anything.
+	probe, err := os.CreateTemp(targetDir, ".mingyue-write-probe-*")
+	if err != nil {
+		return nil, errors.New("当前运行用户对目标目录没有写入权限: " + err.Error())
+	}
+	probeName := probe.Name()
+	_ = probe.Close()
+	_ = os.Remove(probeName)
+
+	res := &MigrateResult{
+		OldDir: oldDir,
+		NewDir: targetDir,
+	}
+
+	if moveFiles {
+		if info, statErr := os.Stat(oldDir); statErr == nil && info.IsDir() {
+			walkErr := filepath.Walk(oldDir, func(path string, fi os.FileInfo, err error) error {
+				if err != nil || fi == nil || fi.IsDir() {
+					return nil
+				}
+				rel, rerr := filepath.Rel(oldDir, path)
+				if rerr != nil {
+					return rerr
+				}
+				dst := filepath.Join(targetDir, rel)
+				if mkErr := os.MkdirAll(filepath.Dir(dst), 0o755); mkErr != nil {
+					return mkErr
+				}
+				if mvErr := moveFileCrossFS(path, dst); mvErr != nil {
+					return mvErr
+				}
+				res.MovedFiles++
+				res.TotalBytes += fi.Size()
+				return nil
+			})
+			if walkErr != nil {
+				return res, errors.New("迁移文件过程中出错: " + walkErr.Error())
+			}
+			// Clean up empty subdirectories under oldDir (best-effort).
+			_ = removeEmptySubdirs(oldDir)
+		}
+		if s.store != nil {
+			updated, dbErr := s.store.MigrateAnydropFilePaths(ctx, oldDir, targetDir)
+			if dbErr != nil {
+				return res, dbErr
+			}
+			res.UpdatedMessages = updated
+		}
+	}
+
+	s.SetStorageDir(targetDir)
+	return res, nil
+}
+
+func moveFileCrossFS(src, dst string) error {
+	if err := os.Rename(src, dst); err == nil {
+		return nil
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	out, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	if err != nil {
+		_ = in.Close()
+		return err
+	}
+	if _, err := io.Copy(out, in); err != nil {
+		_ = in.Close()
+		_ = out.Close()
+		_ = os.Remove(dst)
+		return err
+	}
+	_ = in.Close()
+	if err := out.Close(); err != nil {
+		_ = os.Remove(dst)
+		return err
+	}
+	return os.Remove(src)
+}
+
+func removeEmptySubdirs(root string) error {
+	var dirs []string
+	_ = filepath.Walk(root, func(p string, fi os.FileInfo, err error) error {
+		if err == nil && fi != nil && fi.IsDir() && p != root {
+			dirs = append(dirs, p)
+		}
+		return nil
+	})
+	for i := len(dirs) - 1; i >= 0; i-- {
+		_ = os.Remove(dirs[i])
+	}
+	return nil
 }
 
 // SendText creates a text or link message inside topicID, auto-fetching link metadata when appropriate.
@@ -85,7 +247,7 @@ func (s *Service) SendText(ctx context.Context, topicID int64, rawContent, userA
 
 // UploadStream streams an uploaded attachment directly to <storageDir>/YYYY-MM/ and records it inside topicID.
 func (s *Service) UploadStream(ctx context.Context, topicID int64, filename, caption, userAgent string, r io.Reader) (*store.AnydropMessage, error) {
-	monthDir := filepath.Join(s.storageDir, time.Now().Format("2006-01"))
+	monthDir := filepath.Join(s.StorageDir(), time.Now().Format("2006-01"))
 	entry, err := s.fileMgr.SaveStream(monthDir, filename, r)
 	if err != nil {
 		return nil, err
@@ -174,7 +336,7 @@ func (s *Service) safeRemoveManagedFile(filePath string) {
 	if filePath == "" {
 		return
 	}
-	cleanStorage := filepath.Clean(s.storageDir) + string(filepath.Separator)
+	cleanStorage := filepath.Clean(s.StorageDir()) + string(filepath.Separator)
 	cleanFile := filepath.Clean(filePath)
 	if strings.HasPrefix(cleanFile, cleanStorage) {
 		_ = os.Remove(cleanFile)

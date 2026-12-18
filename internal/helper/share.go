@@ -29,7 +29,7 @@ var (
 	safeNFSHostsRe  = regexp.MustCompile(`^[a-zA-Z0-9*.,:/_-]{1,256}$`)
 )
 
-// SambaShare defines one managed SMB share rendered into /etc/samba/smb.conf.d/mingyue.conf.
+// SambaShare defines one managed or discovered SMB share.
 type SambaShare struct {
 	Name          string `json:"name"`
 	Path          string `json:"path"`
@@ -41,6 +41,8 @@ type SambaShare struct {
 	CreateMask    string `json:"create_mask,omitempty"`
 	DirectoryMask string `json:"directory_mask,omitempty"`
 	Enabled       bool   `json:"enabled"`
+	Managed       bool   `json:"managed"`
+	SourceFile    string `json:"source_file,omitempty"`
 }
 
 // SambaUser represents one Samba account from pdbedit -L.
@@ -48,7 +50,7 @@ type SambaUser struct {
 	Username string `json:"username"`
 }
 
-// NFSExport defines one managed NFS export rendered into /etc/exports.d/mingyue.exports.
+// NFSExport defines one managed or discovered NFS export.
 type NFSExport struct {
 	Name       string `json:"name"`
 	Path       string `json:"path"`
@@ -56,6 +58,36 @@ type NFSExport struct {
 	ReadOnly   bool   `json:"read_only"`
 	RootSquash bool   `json:"root_squash"`
 	Enabled    bool   `json:"enabled"`
+	Managed    bool   `json:"managed"`
+	SourceFile string `json:"source_file,omitempty"`
+}
+
+// ShareListParams controls whether non-MingYue host shares are also discovered.
+type ShareListParams struct {
+	IncludeExternal bool `json:"include_external,omitempty"`
+}
+
+// SambaUpsertParams carries a share definition plus optional external takeover authorization.
+type SambaUpsertParams struct {
+	SambaShare
+	AllowExternal bool `json:"allow_external,omitempty"`
+}
+
+// NFSUpsertParams carries an NFS export definition plus optional external takeover authorization.
+type NFSUpsertParams struct {
+	NFSExport
+	AllowExternal    bool   `json:"allow_external,omitempty"`
+	OriginalPath     string `json:"original_path,omitempty"`
+	OriginalHosts    string `json:"original_hosts,omitempty"`
+}
+
+// ShareDeleteParams deletes a managed share or (when AllowExternal is true) an external share entry.
+type ShareDeleteParams struct {
+	Name          string `json:"name"`
+	AllowExternal bool   `json:"allow_external,omitempty"`
+	SourceFile    string `json:"source_file,omitempty"`
+	Path          string `json:"path,omitempty"`
+	Hosts         string `json:"hosts,omitempty"`
 }
 
 // ShareStateFile is persisted atomically at /etc/mingyue/shares.json.
@@ -121,7 +153,11 @@ func (s *Server) registerShareMethods() {
 	}
 }
 
-func handleSambaList(ctx context.Context, _ json.RawMessage) (any, error) {
+func handleSambaList(ctx context.Context, raw json.RawMessage) (any, error) {
+	var p ShareListParams
+	if len(raw) > 0 {
+		_ = json.Unmarshal(raw, &p)
+	}
 	shareFileMu.Lock()
 	state, err := LoadShareState(defaultSharesStatePath)
 	shareFileMu.Unlock()
@@ -129,20 +165,33 @@ func handleSambaList(ctx context.Context, _ json.RawMessage) (any, error) {
 		return nil, err
 	}
 
+	shares := make([]SambaShare, 0, len(state.SambaShares))
+	managedNames := make(map[string]bool, len(state.SambaShares))
+	for _, s := range state.SambaShares {
+		s.Managed = true
+		s.SourceFile = defaultSambaSnippet
+		shares = append(shares, s)
+		managedNames[strings.ToLower(s.Name)] = true
+	}
+	if p.IncludeExternal {
+		shares = append(shares, DiscoverExternalSambaShares(managedNames)...)
+	}
+
 	active := isSystemdUnitActive(ctx, "smbd") || isSystemdUnitActive(ctx, "smb")
 	users := listSambaUsers(ctx)
 	return SambaListResult{
 		ServiceActive: active,
-		Shares:        state.SambaShares,
+		Shares:        shares,
 		Users:         users,
 	}, nil
 }
 
 func handleSambaUpsert(ctx context.Context, raw json.RawMessage) (any, error) {
-	var in SambaShare
-	if err := json.Unmarshal(raw, &in); err != nil {
+	var p SambaUpsertParams
+	if err := json.Unmarshal(raw, &p); err != nil {
 		return nil, errors.New("Samba 共享参数格式无效")
 	}
+	in := p.SambaShare
 	if err := normalizeAndValidateSambaShare(&in); err != nil {
 		return nil, err
 	}
@@ -153,11 +202,36 @@ func handleSambaUpsert(ctx context.Context, raw json.RawMessage) (any, error) {
 	shareFileMu.Lock()
 	defer shareFileMu.Unlock()
 
+	// If taking over an external share, strip it from the external config file first (with rollback snapshot).
+	var extFile string
+	var oldExtBytes []byte
+	var extRemoved bool
+	if p.SourceFile != "" && filepath.Clean(p.SourceFile) != filepath.Clean(defaultSambaSnippet) {
+		if !p.AllowExternal {
+			return nil, errors.New("当前未开启「纳管系统外部共享」，请在「系统设置 → 应用设置」中开启后再编辑外部共享")
+		}
+		if err := validateExternalSource(p.SourceFile, "samba"); err != nil {
+			return nil, err
+		}
+		var err error
+		oldExtBytes, extRemoved, err = RemoveSambaSectionFromFile(p.SourceFile, in.Name)
+		if err != nil {
+			return nil, fmt.Errorf("从外部配置文件迁移共享失败: %w", err)
+		}
+		extFile = p.SourceFile
+	}
+
+	in.Managed = true
+	in.SourceFile = defaultSambaSnippet
+
 	oldStateBytes, _ := os.ReadFile(defaultSharesStatePath)
 	oldSnippetBytes, _ := os.ReadFile(defaultSambaSnippet)
 
 	state, err := LoadShareState(defaultSharesStatePath)
 	if err != nil {
+		if extRemoved {
+			restoreSnapshot(extFile, oldExtBytes, 0o644)
+		}
 		return nil, err
 	}
 
@@ -175,19 +249,47 @@ func handleSambaUpsert(ctx context.Context, raw json.RawMessage) (any, error) {
 	sort.Slice(state.SambaShares, func(i, j int) bool { return state.SambaShares[i].Name < state.SambaShares[j].Name })
 
 	if err := applySambaStateWithRollback(ctx, state, oldStateBytes, oldSnippetBytes); err != nil {
+		if extRemoved {
+			restoreSnapshot(extFile, oldExtBytes, 0o644)
+		}
 		return nil, err
 	}
 	return in, nil
 }
 
 func handleSambaDelete(ctx context.Context, raw json.RawMessage) (any, error) {
-	var p NameOnlyParams
+	var p ShareDeleteParams
 	if err := json.Unmarshal(raw, &p); err != nil || !safeShareNameRe.MatchString(p.Name) {
 		return nil, errors.New("共享名称无效")
 	}
 
 	shareFileMu.Lock()
 	defer shareFileMu.Unlock()
+
+	// Deleting an external Samba share directly from its source config file when explicitly enabled.
+	if p.SourceFile != "" && filepath.Clean(p.SourceFile) != filepath.Clean(defaultSambaSnippet) {
+		if !p.AllowExternal {
+			return nil, errors.New("当前未开启「纳管系统外部共享」，无法删除外部配置中的共享")
+		}
+		if err := validateExternalSource(p.SourceFile, "samba"); err != nil {
+			return nil, err
+		}
+		oldExtBytes, removed, err := RemoveSambaSectionFromFile(p.SourceFile, p.Name)
+		if err != nil {
+			return nil, fmt.Errorf("移除外部共享失败: %w", err)
+		}
+		if !removed {
+			return nil, fmt.Errorf("未在 %s 中找到共享 %q", p.SourceFile, p.Name)
+		}
+		if bootstrap.CommandExists("testparm") {
+			if out, err := exec.CommandContext(ctx, "testparm", "-s").CombinedOutput(); err != nil {
+				restoreSnapshot(p.SourceFile, oldExtBytes, 0o644)
+				return nil, fmt.Errorf("Samba 配置校验失败，已自动回滚: %s", strings.TrimSpace(string(out)))
+			}
+		}
+		reloadSambaService(ctx)
+		return map[string]any{"ok": true, "name": p.Name}, nil
+	}
 
 	oldStateBytes, _ := os.ReadFile(defaultSharesStatePath)
 	oldSnippetBytes, _ := os.ReadFile(defaultSambaSnippet)
@@ -256,25 +358,39 @@ func handleSambaUserDelete(ctx context.Context, raw json.RawMessage) (any, error
 	return map[string]any{"ok": true, "username": p.Name}, nil
 }
 
-func handleNFSList(ctx context.Context, _ json.RawMessage) (any, error) {
+func handleNFSList(ctx context.Context, raw json.RawMessage) (any, error) {
+	var p ShareListParams
+	if len(raw) > 0 {
+		_ = json.Unmarshal(raw, &p)
+	}
 	shareFileMu.Lock()
 	state, err := LoadShareState(defaultSharesStatePath)
 	shareFileMu.Unlock()
 	if err != nil {
 		return nil, err
 	}
+	exports := make([]NFSExport, 0, len(state.NFSExports))
+	for _, e := range state.NFSExports {
+		e.Managed = true
+		e.SourceFile = defaultNFSSnippet
+		exports = append(exports, e)
+	}
+	if p.IncludeExternal {
+		exports = append(exports, DiscoverExternalNFSExports(exports)...)
+	}
 	active := isSystemdUnitActive(ctx, "nfs-kernel-server") || isSystemdUnitActive(ctx, "nfs-server")
 	return NFSListResult{
 		ServiceActive: active,
-		Exports:       state.NFSExports,
+		Exports:       exports,
 	}, nil
 }
 
 func handleNFSUpsert(ctx context.Context, raw json.RawMessage) (any, error) {
-	var in NFSExport
-	if err := json.Unmarshal(raw, &in); err != nil {
+	var p NFSUpsertParams
+	if err := json.Unmarshal(raw, &p); err != nil {
 		return nil, errors.New("NFS 导出参数格式无效")
 	}
+	in := p.NFSExport
 	if err := normalizeAndValidateNFSExport(&in); err != nil {
 		return nil, err
 	}
@@ -285,11 +401,43 @@ func handleNFSUpsert(ctx context.Context, raw json.RawMessage) (any, error) {
 	shareFileMu.Lock()
 	defer shareFileMu.Unlock()
 
+	var extFile string
+	var oldExtBytes []byte
+	var extRemoved bool
+	if p.SourceFile != "" && filepath.Clean(p.SourceFile) != filepath.Clean(defaultNFSSnippet) {
+		if !p.AllowExternal {
+			return nil, errors.New("当前未开启「纳管系统外部共享」，请在「系统设置 → 应用设置」中开启后再编辑外部导出")
+		}
+		if err := validateExternalSource(p.SourceFile, "nfs"); err != nil {
+			return nil, err
+		}
+		origPath := p.OriginalPath
+		if origPath == "" {
+			origPath = in.Path
+		}
+		origHosts := p.OriginalHosts
+		if origHosts == "" {
+			origHosts = in.Hosts
+		}
+		var err error
+		oldExtBytes, extRemoved, err = RemoveNFSExportFromFile(p.SourceFile, origPath, origHosts)
+		if err != nil {
+			return nil, fmt.Errorf("迁移外部 NFS 导出失败: %w", err)
+		}
+		extFile = p.SourceFile
+	}
+
+	in.Managed = true
+	in.SourceFile = defaultNFSSnippet
+
 	oldStateBytes, _ := os.ReadFile(defaultSharesStatePath)
 	oldSnippetBytes, _ := os.ReadFile(defaultNFSSnippet)
 
 	state, err := LoadShareState(defaultSharesStatePath)
 	if err != nil {
+		if extRemoved {
+			restoreSnapshot(extFile, oldExtBytes, 0o644)
+		}
 		return nil, err
 	}
 	updated := false
@@ -306,19 +454,45 @@ func handleNFSUpsert(ctx context.Context, raw json.RawMessage) (any, error) {
 	sort.Slice(state.NFSExports, func(i, j int) bool { return state.NFSExports[i].Name < state.NFSExports[j].Name })
 
 	if err := applyNFSStateWithRollback(ctx, state, oldStateBytes, oldSnippetBytes); err != nil {
+		if extRemoved {
+			restoreSnapshot(extFile, oldExtBytes, 0o644)
+		}
 		return nil, err
 	}
 	return in, nil
 }
 
 func handleNFSDelete(ctx context.Context, raw json.RawMessage) (any, error) {
-	var p NameOnlyParams
+	var p ShareDeleteParams
 	if err := json.Unmarshal(raw, &p); err != nil || !safeShareNameRe.MatchString(p.Name) {
 		return nil, errors.New("导出名称无效")
 	}
 
 	shareFileMu.Lock()
 	defer shareFileMu.Unlock()
+
+	if p.SourceFile != "" && filepath.Clean(p.SourceFile) != filepath.Clean(defaultNFSSnippet) {
+		if !p.AllowExternal {
+			return nil, errors.New("当前未开启「纳管系统外部共享」，无法删除外部配置中的导出")
+		}
+		if err := validateExternalSource(p.SourceFile, "nfs"); err != nil {
+			return nil, err
+		}
+		oldExtBytes, removed, err := RemoveNFSExportFromFile(p.SourceFile, p.Path, p.Hosts)
+		if err != nil {
+			return nil, fmt.Errorf("移除外部 NFS 导出失败: %w", err)
+		}
+		if !removed {
+			return nil, fmt.Errorf("未在 %s 中找到对应导出条目", p.SourceFile)
+		}
+		if bootstrap.CommandExists("exportfs") {
+			if out, err := exec.CommandContext(ctx, "exportfs", "-ra").CombinedOutput(); err != nil {
+				restoreSnapshot(p.SourceFile, oldExtBytes, 0o644)
+				return nil, fmt.Errorf("重载 NFS 导出失败，已自动回滚: %s", strings.TrimSpace(string(out)))
+			}
+		}
+		return map[string]any{"ok": true, "name": p.Name}, nil
+	}
 
 	oldStateBytes, _ := os.ReadFile(defaultSharesStatePath)
 	oldSnippetBytes, _ := os.ReadFile(defaultNFSSnippet)
@@ -485,6 +659,17 @@ func applyNFSStateWithRollback(ctx context.Context, st *ShareStateFile, oldState
 		}
 	}
 	return nil
+}
+
+func reloadSambaService(ctx context.Context) {
+	if bootstrap.CommandExists("smbcontrol") {
+		if err := exec.CommandContext(ctx, "smbcontrol", "all", "reload-config").Run(); err == nil {
+			return
+		}
+	}
+	if bootstrap.CommandExists("systemctl") {
+		_ = exec.CommandContext(ctx, "systemctl", "reload-or-restart", "smbd").Run()
+	}
 }
 
 func restoreSnapshot(path string, old []byte, perm os.FileMode) {

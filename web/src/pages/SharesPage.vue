@@ -123,30 +123,44 @@
                       <span v-if="sh.guest_ok" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">
                         允许访客
                       </span>
+                      <span
+                        v-if="!sh.managed"
+                        class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/25"
+                      >
+                        系统已有 · {{ sambaManageExternal ? '可纳管' : '只读' }}
+                      </span>
                     </div>
                     <div class="text-xs font-mono text-zinc-400 truncate">{{ sh.path }}</div>
+                    <div v-if="!sh.managed && sh.source_file" class="text-[11px] text-zinc-500 font-mono truncate">
+                      来源配置: {{ sh.source_file }}
+                    </div>
                     <div v-if="sh.valid_users" class="text-[11px] text-zinc-400">
                       允许访问用户: <code class="text-sky-300">{{ sh.valid_users }}</code>
                     </div>
                   </div>
 
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white"
-                      title="编辑"
-                      @click="openSambaModal(sh)"
-                    >
-                      <Pencil class="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
-                      title="删除"
-                      @click="removeSambaShare(sh.name)"
-                    >
-                      <Trash2 class="w-3.5 h-3.5" />
-                    </button>
+                    <template v-if="sh.managed || sambaManageExternal">
+                      <button
+                        type="button"
+                        class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white"
+                        :title="sh.managed ? '编辑' : '接管至 MingYue 并编辑'"
+                        @click="openSambaModal(sh)"
+                      >
+                        <Pencil class="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
+                        :title="sh.managed ? '删除' : '从外部配置中移除'"
+                        @click="removeSambaShare(sh)"
+                      >
+                        <Trash2 class="w-3.5 h-3.5" />
+                      </button>
+                    </template>
+                    <span v-else class="text-[11px] text-zinc-500 px-2 py-1 rounded-lg bg-white/4">
+                      只读
+                    </span>
                   </div>
                 </div>
 
@@ -280,25 +294,41 @@
                   <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/8 text-zinc-300">
                     {{ ex.read_only ? '只读 (ro)' : '可读写 (rw)' }}
                   </span>
+                  <span
+                    v-if="!ex.managed"
+                    class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/25"
+                  >
+                    系统已有 · {{ nfsManageExternal ? '可纳管' : '只读' }}
+                  </span>
                 </div>
                 <div class="text-xs font-mono text-zinc-400">{{ ex.path }}</div>
+                <div v-if="!ex.managed && ex.source_file" class="text-[11px] text-zinc-500 font-mono truncate">
+                  来源配置: {{ ex.source_file }}
+                </div>
               </div>
 
               <div class="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white"
-                  @click="openNFSModal(ex)"
-                >
-                  <Pencil class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
-                  @click="removeNFSExport(ex.name)"
-                >
-                  <Trash2 class="w-3.5 h-3.5" />
-                </button>
+                <template v-if="ex.managed || nfsManageExternal">
+                  <button
+                    type="button"
+                    class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white"
+                    :title="ex.managed ? '编辑' : '接管至 MingYue 并编辑'"
+                    @click="openNFSModal(ex)"
+                  >
+                    <Pencil class="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
+                    :title="ex.managed ? '删除' : '从外部配置中移除'"
+                    @click="removeNFSExport(ex)"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                </template>
+                <span v-else class="text-[11px] text-zinc-500 px-2 py-1 rounded-lg bg-white/4">
+                  只读
+                </span>
               </div>
             </div>
 
@@ -486,6 +516,7 @@ const currentOSUser = ref('')
 // Samba state
 const sambaEnabled = ref(false)
 const sambaActive = ref(false)
+const sambaManageExternal = ref(false)
 const sambaShares = ref<SambaShare[]>([])
 const sambaUsers = ref<SambaUser[]>([])
 const sambaError = ref('')
@@ -493,6 +524,7 @@ const sambaError = ref('')
 // NFS state
 const nfsEnabled = ref(false)
 const nfsActive = ref(false)
+const nfsManageExternal = ref(false)
 const nfsExports = ref<NFSExport[]>([])
 const nfsError = ref('')
 
@@ -511,6 +543,8 @@ const sambaForm = reactive<SambaShare>({
   browseable: true,
   valid_users: '',
   enabled: true,
+  managed: true,
+  source_file: '',
 })
 const savingSmbUser = ref(false)
 const smbUserForm = reactive({ username: '', password: '' })
@@ -518,6 +552,8 @@ const smbUserForm = reactive({ username: '', password: '' })
 // NFS modal
 const nfsModalOpen = ref(false)
 const nfsEditing = ref(false)
+const nfsOriginalPath = ref('')
+const nfsOriginalHosts = ref('')
 const nfsForm = reactive<NFSExport>({
   name: '',
   path: '/mnt/',
@@ -525,6 +561,8 @@ const nfsForm = reactive<NFSExport>({
   read_only: false,
   root_squash: false,
   enabled: true,
+  managed: true,
+  source_file: '',
 })
 
 async function loadSamba() {
@@ -538,6 +576,7 @@ async function loadSamba() {
     }
     sambaEnabled.value = data.enabled
     sambaActive.value = data.service_active
+    sambaManageExternal.value = data.manage_external
     sambaShares.value = data.shares ?? []
     sambaUsers.value = data.users ?? []
     sambaError.value = data.error_message ?? ''
@@ -557,6 +596,7 @@ async function loadNFS() {
     }
     nfsEnabled.value = data.enabled
     nfsActive.value = data.service_active
+    nfsManageExternal.value = data.manage_external
     nfsExports.value = data.exports ?? []
     nfsError.value = data.error_message ?? ''
   } finally {
@@ -576,6 +616,7 @@ async function loadAllShares() {
     if (smbRes.data) {
       sambaEnabled.value = smbRes.data.enabled
       sambaActive.value = smbRes.data.service_active
+      sambaManageExternal.value = smbRes.data.manage_external
       sambaShares.value = smbRes.data.shares ?? []
       sambaUsers.value = smbRes.data.users ?? []
       sambaError.value = smbRes.data.error_message ?? ''
@@ -583,6 +624,7 @@ async function loadAllShares() {
     if (nfsRes.data) {
       nfsEnabled.value = nfsRes.data.enabled
       nfsActive.value = nfsRes.data.service_active
+      nfsManageExternal.value = nfsRes.data.manage_external
       nfsExports.value = nfsRes.data.exports ?? []
       nfsError.value = nfsRes.data.error_message ?? ''
     }
@@ -607,7 +649,10 @@ function switchTab(tab: 'samba' | 'nfs') {
 function openSambaModal(existing: SambaShare | null) {
   sambaEditing.value = !!existing
   if (existing) {
-    Object.assign(sambaForm, existing)
+    Object.assign(sambaForm, {
+      ...existing,
+      source_file: existing.source_file ?? '',
+    })
   } else {
     Object.assign(sambaForm, {
       name: '',
@@ -618,6 +663,8 @@ function openSambaModal(existing: SambaShare | null) {
       browseable: true,
       valid_users: currentOSUser.value || '',
       enabled: true,
+      managed: true,
+      source_file: '',
     })
   }
   sambaModalOpen.value = true
@@ -636,16 +683,22 @@ async function submitSambaShare() {
   await loadSamba()
 }
 
-async function removeSambaShare(name: string) {
-  if (!window.confirm(`确认移除 Samba 共享 [${name}] 吗？（不会删除目录内文件）`)) return
+async function removeSambaShare(sh: SambaShare) {
+  const tip = sh.managed
+    ? `确认移除 Samba 共享 [${sh.name}] 吗？（不会删除目录内文件）`
+    : `确认从外部配置文件 (${sh.source_file}) 中移除共享 [${sh.name}] 吗？（首次修改前会自动生成 .mingyue.bak 备份）`
+  if (!window.confirm(tip)) return
   const { error } = await apiClient.DELETE('/api/v1/storage/samba/shares/{name}', {
-    params: { path: { name } },
+    params: {
+      path: { name: sh.name },
+      query: sh.managed ? {} : { source_file: sh.source_file },
+    },
   })
   if (error) {
     toast.error(extractApiError(error, '删除共享失败'))
     return
   }
-  toast.success(`已删除 Samba 共享 [${name}]`)
+  toast.success(`已删除 Samba 共享 [${sh.name}]`)
   await loadSamba()
 }
 
@@ -684,8 +737,15 @@ async function removeSambaUser(username: string) {
 function openNFSModal(existing: NFSExport | null) {
   nfsEditing.value = !!existing
   if (existing) {
-    Object.assign(nfsForm, existing)
+    nfsOriginalPath.value = existing.path
+    nfsOriginalHosts.value = existing.hosts
+    Object.assign(nfsForm, {
+      ...existing,
+      source_file: existing.source_file ?? '',
+    })
   } else {
+    nfsOriginalPath.value = ''
+    nfsOriginalHosts.value = ''
     Object.assign(nfsForm, {
       name: '',
       path: '/mnt/',
@@ -693,6 +753,8 @@ function openNFSModal(existing: NFSExport | null) {
       read_only: false,
       root_squash: false,
       enabled: true,
+      managed: true,
+      source_file: '',
     })
   }
   nfsModalOpen.value = true
@@ -700,7 +762,11 @@ function openNFSModal(existing: NFSExport | null) {
 
 async function submitNFSExport() {
   const { error } = await apiClient.POST('/api/v1/storage/nfs/exports', {
-    body: { ...nfsForm },
+    body: {
+      ...nfsForm,
+      original_path: nfsOriginalPath.value || undefined,
+      original_hosts: nfsOriginalHosts.value || undefined,
+    },
   })
   if (error) {
     toast.error(extractApiError(error, '保存 NFS 导出失败'))
@@ -711,16 +777,22 @@ async function submitNFSExport() {
   await loadNFS()
 }
 
-async function removeNFSExport(name: string) {
-  if (!window.confirm(`确认删除 NFS 导出 [${name}] 吗？`)) return
+async function removeNFSExport(ex: NFSExport) {
+  const tip = ex.managed
+    ? `确认删除 NFS 导出 [${ex.name}] 吗？`
+    : `确认从外部配置文件 (${ex.source_file}) 中移除导出 [${ex.path} -> ${ex.hosts}] 吗？（首次修改前会自动备份 .mingyue.bak）`
+  if (!window.confirm(tip)) return
   const { error } = await apiClient.DELETE('/api/v1/storage/nfs/exports/{name}', {
-    params: { path: { name } },
+    params: {
+      path: { name: ex.name },
+      query: ex.managed ? {} : { source_file: ex.source_file, path: ex.path, hosts: ex.hosts },
+    },
   })
   if (error) {
     toast.error(extractApiError(error, '删除 NFS 导出失败'))
     return
   }
-  toast.success(`已移除 NFS 导出 [${name}]`)
+  toast.success(`已移除 NFS 导出 [${ex.name}]`)
   await loadNFS()
 }
 

@@ -587,6 +587,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取核心应用集中设置（文件管理、Anydrop 存储、共享外部纳管策略） */
+        get: operations["getAppSettings"];
+        /** 保存核心应用集中设置并实时热生效 */
+        put: operations["updateAppSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings/apps/anydrop/migrate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 切换 Anydrop 附件存储目录并可选一键迁移历史文件与数据库路径 */
+        post: operations["migrateAnydropStorageDir"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storage/disks": {
         parameters: {
             query?: never;
@@ -1045,6 +1080,31 @@ export interface components {
             storage_dir: string;
             topics: components["schemas"]["AnydropTopic"][] | null;
         };
+        AppSettings: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AppSettings.json
+             */
+            readonly $schema?: string;
+            anydrop_storage_dir: string;
+            files_allow_system_dirs: boolean;
+            shares_include_external: boolean;
+            shares_manage_external: boolean;
+        };
+        AppSettingsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AppSettingsOutputBody.json
+             */
+            readonly $schema?: string;
+            anydrop_storage_dir: string;
+            default_anydrop_dir: string;
+            files_allow_system_dirs: boolean;
+            shares_include_external: boolean;
+            shares_manage_external: boolean;
+        };
         AuditListOutputBody: {
             /**
              * Format: uri
@@ -1447,6 +1507,34 @@ export interface components {
             readonly $schema?: string;
             ok: boolean;
         };
+        MigrateAnydropDirInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MigrateAnydropDirInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description 是否同时迁移旧目录下的已有附件并更新数据库索引 */
+            move_files: boolean;
+            /** @description 新的 Anydrop 附件存储目录绝对路径 */
+            target_dir: string;
+        };
+        MigrateResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MigrateResult.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            moved_files: number;
+            new_dir: string;
+            old_dir: string;
+            /** Format: int64 */
+            total_bytes: number;
+            /** Format: int64 */
+            updated_messages: number;
+        };
         MountInfo: {
             fs_type: string;
             kind: string;
@@ -1470,10 +1558,12 @@ export interface components {
             readonly $schema?: string;
             enabled: boolean;
             hosts: string;
+            managed: boolean;
             name: string;
             path: string;
             read_only: boolean;
             root_squash: boolean;
+            source_file?: string;
         };
         PortalApp: {
             /**
@@ -1596,9 +1686,11 @@ export interface components {
             directory_mask?: string;
             enabled: boolean;
             guest_ok: boolean;
+            managed: boolean;
             name: string;
             path: string;
             read_only: boolean;
+            source_file?: string;
             valid_users?: string;
         };
         SambaUser: {
@@ -1681,6 +1773,24 @@ export interface components {
             helper_reachable: boolean;
             mounts: components["schemas"]["MountInfo"][] | null;
         };
+        StorageNFSExportInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/StorageNFSExportInputBody.json
+             */
+            readonly $schema?: string;
+            enabled: boolean;
+            hosts: string;
+            managed: boolean;
+            name: string;
+            original_hosts?: string;
+            original_path?: string;
+            path: string;
+            read_only: boolean;
+            root_squash: boolean;
+            source_file?: string;
+        };
         StorageNFSOutputBody: {
             /**
              * Format: uri
@@ -1692,6 +1802,8 @@ export interface components {
             error_message?: string;
             exports: components["schemas"]["NFSExport"][] | null;
             helper_reachable: boolean;
+            include_external: boolean;
+            manage_external: boolean;
             service_active: boolean;
         };
         StorageSambaOutputBody: {
@@ -1704,6 +1816,8 @@ export interface components {
             enabled: boolean;
             error_message?: string;
             helper_reachable: boolean;
+            include_external: boolean;
+            manage_external: boolean;
             service_active: boolean;
             shares: components["schemas"]["SambaShare"][] | null;
             users: components["schemas"]["SambaUser"][] | null;
@@ -3109,6 +3223,101 @@ export interface operations {
             };
         };
     };
+    getAppSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettingsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updateAppSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSettingsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    migrateAnydropStorageDir: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MigrateAnydropDirInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MigrateResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getStorageDisks: {
         parameters: {
             query?: never;
@@ -3209,7 +3418,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["NFSExport"];
+                "application/json": components["schemas"]["StorageNFSExportInputBody"];
             };
         };
         responses: {
@@ -3235,7 +3444,11 @@ export interface operations {
     };
     deleteNFSExport: {
         parameters: {
-            query?: never;
+            query?: {
+                source_file?: string;
+                path?: string;
+                hosts?: string;
+            };
             header?: never;
             path: {
                 name: string;
@@ -3393,7 +3606,11 @@ export interface operations {
     };
     deleteSambaShare: {
         parameters: {
-            query?: never;
+            query?: {
+                source_file?: string;
+                path?: string;
+                hosts?: string;
+            };
             header?: never;
             path: {
                 name: string;

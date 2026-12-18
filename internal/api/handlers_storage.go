@@ -53,6 +53,8 @@ type StorageSambaOutput struct {
 		Enabled         bool                `json:"enabled"`
 		HelperReachable bool                `json:"helper_reachable"`
 		ServiceActive   bool                `json:"service_active"`
+		IncludeExternal bool                `json:"include_external"`
+		ManageExternal  bool                `json:"manage_external"`
 		Shares          []helper.SambaShare `json:"shares"`
 		Users           []helper.SambaUser  `json:"users"`
 		ErrorMessage    string              `json:"error_message,omitempty"`
@@ -68,7 +70,10 @@ type StorageSambaShareOutput struct {
 }
 
 type StorageNamePathInput struct {
-	Name string `path:"name"`
+	Name       string `path:"name"`
+	SourceFile string `query:"source_file" required:"false"`
+	Path       string `query:"path" required:"false"`
+	Hosts      string `query:"hosts" required:"false"`
 }
 
 type StorageSambaUserInput struct {
@@ -84,13 +89,19 @@ type StorageNFSOutput struct {
 		Enabled         bool               `json:"enabled"`
 		HelperReachable bool               `json:"helper_reachable"`
 		ServiceActive   bool               `json:"service_active"`
+		IncludeExternal bool               `json:"include_external"`
+		ManageExternal  bool               `json:"manage_external"`
 		Exports         []helper.NFSExport `json:"exports"`
 		ErrorMessage    string             `json:"error_message,omitempty"`
 	}
 }
 
 type StorageNFSExportInput struct {
-	Body helper.NFSExport
+	Body struct {
+		helper.NFSExport
+		OriginalPath  string `json:"original_path,omitempty"`
+		OriginalHosts string `json:"original_hosts,omitempty"`
+	}
 }
 
 type StorageNFSExportOutput struct {
@@ -259,6 +270,9 @@ func (s *Server) registerStorageRoutes() {
 		out.Body.Enabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "samba")
 		out.Body.Shares = []helper.SambaShare{}
 		out.Body.Users = []helper.SambaUser{}
+		appCfg, _ := s.deps.Store.GetAppSettings(ctx, s.defaultAnydropDir())
+		out.Body.IncludeExternal = appCfg.SharesIncludeExternal
+		out.Body.ManageExternal = appCfg.SharesManageExternal
 		if !out.Body.Enabled {
 			return out, nil
 		}
@@ -267,7 +281,7 @@ func (s *Server) registerStorageRoutes() {
 			return out, nil
 		}
 		var res helper.SambaListResult
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "samba.list", nil, &res); err != nil {
+		if err := s.deps.HelperClient.Call(ctx, u.Username, "samba.list", helper.ShareListParams{IncludeExternal: appCfg.SharesIncludeExternal}, &res); err != nil {
 			var rpcErr *helper.RPCError
 			if errors.As(err, &rpcErr) {
 				out.Body.HelperReachable = true
@@ -298,8 +312,12 @@ func (s *Server) registerStorageRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
+		appCfg, _ := s.deps.Store.GetAppSettings(ctx, s.defaultAnydropDir())
 		var saved helper.SambaShare
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "samba.upsert", in.Body, &saved); err != nil {
+		if err := s.deps.HelperClient.Call(ctx, u.Username, "samba.upsert", helper.SambaUpsertParams{
+			SambaShare:    in.Body,
+			AllowExternal: appCfg.SharesManageExternal,
+		}, &saved); err != nil {
 			return nil, mapHelperErr(err)
 		}
 		return &StorageSambaShareOutput{Body: saved}, nil
@@ -319,8 +337,13 @@ func (s *Server) registerStorageRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
+		appCfg, _ := s.deps.Store.GetAppSettings(ctx, s.defaultAnydropDir())
 		var res map[string]any
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "samba.delete", helper.NameOnlyParams{Name: in.Name}, &res); err != nil {
+		if err := s.deps.HelperClient.Call(ctx, u.Username, "samba.delete", helper.ShareDeleteParams{
+			Name:          in.Name,
+			AllowExternal: appCfg.SharesManageExternal,
+			SourceFile:    in.SourceFile,
+		}, &res); err != nil {
 			return nil, mapHelperErr(err)
 		}
 		out := &SimpleOKOutput{}
@@ -389,6 +412,9 @@ func (s *Server) registerStorageRoutes() {
 		out := &StorageNFSOutput{}
 		out.Body.Enabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "nfs")
 		out.Body.Exports = []helper.NFSExport{}
+		appCfg, _ := s.deps.Store.GetAppSettings(ctx, s.defaultAnydropDir())
+		out.Body.IncludeExternal = appCfg.SharesIncludeExternal
+		out.Body.ManageExternal = appCfg.SharesManageExternal
 		if !out.Body.Enabled {
 			return out, nil
 		}
@@ -397,7 +423,7 @@ func (s *Server) registerStorageRoutes() {
 			return out, nil
 		}
 		var res helper.NFSListResult
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "nfs.list", nil, &res); err != nil {
+		if err := s.deps.HelperClient.Call(ctx, u.Username, "nfs.list", helper.ShareListParams{IncludeExternal: appCfg.SharesIncludeExternal}, &res); err != nil {
 			var rpcErr *helper.RPCError
 			if errors.As(err, &rpcErr) {
 				out.Body.HelperReachable = true
@@ -427,8 +453,14 @@ func (s *Server) registerStorageRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
+		appCfg, _ := s.deps.Store.GetAppSettings(ctx, s.defaultAnydropDir())
 		var saved helper.NFSExport
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "nfs.upsert", in.Body, &saved); err != nil {
+		if err := s.deps.HelperClient.Call(ctx, u.Username, "nfs.upsert", helper.NFSUpsertParams{
+			NFSExport:     in.Body.NFSExport,
+			AllowExternal: appCfg.SharesManageExternal,
+			OriginalPath:  in.Body.OriginalPath,
+			OriginalHosts: in.Body.OriginalHosts,
+		}, &saved); err != nil {
 			return nil, mapHelperErr(err)
 		}
 		return &StorageNFSExportOutput{Body: saved}, nil
@@ -448,8 +480,15 @@ func (s *Server) registerStorageRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
+		appCfg, _ := s.deps.Store.GetAppSettings(ctx, s.defaultAnydropDir())
 		var res map[string]any
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "nfs.delete", helper.NameOnlyParams{Name: in.Name}, &res); err != nil {
+		if err := s.deps.HelperClient.Call(ctx, u.Username, "nfs.delete", helper.ShareDeleteParams{
+			Name:          in.Name,
+			AllowExternal: appCfg.SharesManageExternal,
+			SourceFile:    in.SourceFile,
+			Path:          in.Path,
+			Hosts:         in.Hosts,
+		}, &res); err != nil {
 			return nil, mapHelperErr(err)
 		}
 		out := &SimpleOKOutput{}

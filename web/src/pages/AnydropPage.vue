@@ -793,6 +793,7 @@ import {
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
+import { copyToClipboard } from '@/utils/clipboard'
 
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -1185,11 +1186,11 @@ async function deleteCurrentTopic() {
 }
 
 async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
+  const ok = await copyToClipboard(text)
+  if (ok) {
     toast.success('已复制到剪贴板')
-  } catch {
-    toast.info('请手动选中复制')
+  } else {
+    toast.info('复制受限，请手动选中复制')
   }
 }
 

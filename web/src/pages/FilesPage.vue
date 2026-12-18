@@ -755,6 +755,7 @@ import {
 } from '@/api/client'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
+import { copyToClipboard } from '@/utils/clipboard'
 
 const toast = useToastStore()
 
@@ -1190,11 +1191,11 @@ async function saveWebDAV() {
 }
 
 async function copyWebDAVUrl() {
-  try {
-    await navigator.clipboard.writeText(webdavEndpoint.value)
+  const ok = await copyToClipboard(webdavEndpoint.value)
+  if (ok) {
     toast.success('已复制 WebDAV 挂载地址')
-  } catch {
-    toast.info(webdavEndpoint.value)
+  } else {
+    toast.info(`复制受限，请手动复制: ${webdavEndpoint.value}`)
   }
 }
 

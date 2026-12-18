@@ -68,8 +68,9 @@
           class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 text-xs text-zinc-200 shrink-0 transition-colors"
           @click="copyCommand"
         >
-          <Copy class="w-3.5 h-3.5" />
-          复制命令
+          <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
+          <Copy v-else class="w-3.5 h-3.5" />
+          <span>{{ copied ? '已复制' : '复制命令' }}</span>
         </button>
       </div>
 
@@ -104,9 +105,10 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Copy } from 'lucide-vue-next'
+import { Check, Copy } from 'lucide-vue-next'
 import { apiClient, type FeatureStatus } from '@/api/client'
 import { useToastStore } from '@/stores/toast'
+import { copyToClipboard } from '@/utils/clipboard'
 
 const props = defineProps<{
   feature: FeatureStatus
@@ -117,17 +119,22 @@ const emit = defineEmits<{
 }>()
 
 const toast = useToastStore()
+const copied = ref(false)
 const probing = ref(false)
 const probeMessage = ref('')
 const probeOk = ref(false)
 
 async function copyCommand() {
   const cmd = props.feature.enabled ? props.feature.disable_command : props.feature.enable_command
-  try {
-    await navigator.clipboard.writeText(cmd)
+  const ok = await copyToClipboard(cmd)
+  if (ok) {
+    copied.value = true
+    window.setTimeout(() => {
+      copied.value = false
+    }, 1800)
     toast.success(`已复制命令: ${cmd}`)
-  } catch {
-    toast.info(`请在终端执行: ${cmd}`)
+  } else {
+    toast.info(`复制受限，请手动复制: ${cmd}`)
   }
 }
 

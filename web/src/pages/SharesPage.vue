@@ -473,6 +473,7 @@ import {
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
+import { copyToClipboard } from '@/utils/clipboard'
 
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -724,11 +725,11 @@ async function removeNFSExport(name: string) {
 }
 
 async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
+  const ok = await copyToClipboard(text)
+  if (ok) {
     toast.success(`已复制: ${text}`)
-  } catch {
-    toast.info(text)
+  } else {
+    toast.info(`复制受限，请手动复制: ${text}`)
   }
 }
 

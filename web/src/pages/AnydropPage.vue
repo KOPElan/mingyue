@@ -1,6 +1,7 @@
 <template>
   <div
-    class="fluent-acrylic rounded-3xl overflow-hidden flex h-[calc(100vh-175px)] min-h-[560px] border border-white/12 relative"
+    class="fluent-acrylic rounded-3xl overflow-hidden flex border border-white/12 relative"
+    :class="inAppModal ? 'flex-1 h-full min-h-[420px]' : 'h-[calc(100vh-175px)] min-h-[560px]'"
     @dragover.prevent="dragActive = true"
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDrop"
@@ -754,7 +755,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref, watch, type Component } from 'vue'
+import { computed, inject, nextTick, onMounted, reactive, ref, watch, type Component } from 'vue'
 import {
   Archive,
   ArrowLeftRight,
@@ -795,6 +796,7 @@ import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
+const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

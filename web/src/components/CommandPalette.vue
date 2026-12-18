@@ -107,13 +107,7 @@ const allItems = computed<PaletteItem[]>(() => {
     accent: a.accent,
     badge: a.category,
     action: () => {
-      if (a.open_mode === 'workspace' || a.url.startsWith('/')) {
-        router.push(a.url)
-      } else if (a.open_mode === 'same_tab') {
-        window.location.href = a.url
-      } else {
-        window.open(a.url, '_blank', 'noopener,noreferrer')
-      }
+      portal.launchApp(a, router)
     },
   }))
 

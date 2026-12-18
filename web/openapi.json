@@ -1813,6 +1813,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "app_launch_mode": {
+            "type": "string"
+          },
           "clock_24h": {
             "type": "boolean"
           },
@@ -1826,7 +1829,8 @@
         "required": [
           "title",
           "greeting",
-          "clock_24h"
+          "clock_24h",
+          "app_launch_mode"
         ],
         "type": "object"
       },

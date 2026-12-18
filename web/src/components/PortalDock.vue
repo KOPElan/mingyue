@@ -1,8 +1,32 @@
 <template>
   <div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-3">
+    <!-- 拖出 Dock 区域外时的红色移除确认气泡 -->
+    <Transition
+      enter-active-class="transition duration-150 ease-out"
+      enter-from-class="opacity-0 translate-y-2 scale-95"
+      enter-to-class="opacity-100 translate-y-0 scale-100"
+      leave-active-class="transition duration-100 ease-in"
+      leave-from-class="opacity-100 scale-100"
+      leave-to-class="opacity-0 translate-y-1 scale-95"
+    >
+      <div
+        v-if="draggingId !== null && dragOutside"
+        class="absolute -top-14 left-1/2 -translate-x-1/2 pointer-events-none whitespace-nowrap"
+      >
+        <div
+          class="px-3.5 py-2 rounded-xl bg-rose-950/92 backdrop-blur-xl border border-rose-400/45 shadow-2xl shadow-rose-950/60 text-xs font-medium text-rose-100 inline-flex items-center gap-2"
+        >
+          <Trash2 class="w-3.5 h-3.5 text-rose-300" />
+          <span>松开鼠标将「{{ draggingTitle }}」移出 Dock 栏</span>
+        </div>
+      </div>
+    </Transition>
+
     <nav
+      ref="dockNavRef"
       aria-label="明月快捷 Dock"
-      class="fluent-dock rounded-2xl px-3 py-2 flex items-center gap-2 max-w-[92vw] overflow-x-auto"
+      class="fluent-dock rounded-2xl px-3 py-2 flex items-center gap-2 max-w-[92vw] overflow-x-auto transition-colors duration-150"
+      :class="draggingId !== null && dragOutside ? 'ring-1 ring-rose-400/45' : ''"
       @scroll="hideTooltip"
     >
       <!-- 门户桌面主页按钮 -->
@@ -10,12 +34,16 @@
         type="button"
         aria-label="个人门户桌面"
         class="group relative flex items-center justify-center w-11 h-11 rounded-xl transition-colors duration-150 shrink-0"
-        :class="route.path === '/' ? 'bg-white/15 ring-1 ring-sky-400/50' : 'hover:bg-white/10'"
+        :class="
+          route.path === '/' && !portal.activeModalAppPath
+            ? 'bg-white/15 ring-1 ring-sky-400/50'
+            : 'hover:bg-white/10'
+        "
         @mouseenter="scheduleTooltip($event, '个人门户桌面')"
         @focus="scheduleTooltip($event, '个人门户桌面')"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
-        @click="router.push('/')"
+        @click="goHome"
       >
         <span class="flex items-center justify-center transition-transform duration-150 ease-out group-hover:-translate-y-1.5 pointer-events-none">
           <Home class="w-5 h-5 text-sky-300" />
@@ -24,7 +52,7 @@
 
       <div class="h-6 w-px bg-white/10 mx-0.5 shrink-0" />
 
-      <!-- 固定的 Dock 应用项（支持直接左右拖拽排序 + 图标上浮到位后显示上方标题） -->
+      <!-- 固定的 Dock 应用项（左右拖动排序 · 拖到 Dock 区域外松手移出 · 上浮到位后显示标题） -->
       <button
         v-for="item in portal.dockApps"
         :key="item.id"
@@ -34,9 +62,11 @@
         class="group relative flex items-center justify-center p-1 rounded-xl transition-colors duration-150 select-none shrink-0 cursor-pointer active:cursor-grabbing"
         :class="[
           draggingId === item.id
-            ? 'opacity-40 scale-90 ring-2 ring-sky-400/60'
+            ? dragOutside
+              ? 'opacity-30 scale-75 ring-2 ring-rose-400/75'
+              : 'opacity-40 scale-90 ring-2 ring-sky-400/60'
             : '',
-          dragOverId === item.id && draggingId !== item.id
+          dragOverId === item.id && draggingId !== item.id && !dragOutside
             ? 'ring-2 ring-sky-400/75 bg-white/14'
             : isItemActive(item)
               ? 'ring-1 ring-sky-400/50 bg-white/10'
@@ -122,19 +152,22 @@
 
 <script setup lang="ts">
 import { onUnmounted, reactive, ref, watch } from 'vue'
-import { Home, Search } from 'lucide-vue-next'
+import { Home, Search, Trash2 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
+import { normalizeCoreAppPath } from '@/utils/coreApps'
 
 const router = useRouter()
 const route = useRoute()
 const portal = usePortalStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
+
+const dockNavRef = ref<HTMLElement | null>(null)
 
 // 上方悬浮标题状态（等待图标 150ms 上浮到位后再显示，且锚定静止按钮坐标，绝不抖动）
 const tooltip = reactive({
@@ -145,12 +178,17 @@ const tooltip = reactive({
 })
 let tooltipTimer: ReturnType<typeof setTimeout> | null = null
 
-// Dock 拖拽排序状态
+// Dock 拖拽排序 & 拖出移除状态
 const draggingId = ref<number | null>(null)
+const draggingTitle = ref('')
 const dragOverId = ref<number | null>(null)
+const dragOutside = ref(false)
 const dragDirty = ref(false)
 const justDragged = ref(false)
+let draggingAppSnapshot: PortalApp | null = null
 let preDragDockIds: number[] = []
+
+const OUTSIDE_MARGIN_PX = 36
 
 function clearTooltipTimer() {
   if (tooltipTimer !== null) {
@@ -168,7 +206,6 @@ function scheduleTooltip(e: Event, label: string) {
 
   const rect = el.getBoundingClientRect()
   const nextX = rect.left + rect.width / 2
-  // 按钮静止，内部图标上浮 6px (-translate-y-1.5)，因此气泡锚点定在 rect.top - 14 刚好稳稳悬于上浮后的图标正上方
   const nextY = rect.top - 14
 
   tooltipTimer = setTimeout(() => {
@@ -193,42 +230,86 @@ watch(
   },
 )
 
+function detachWindowDragListeners() {
+  window.removeEventListener('dragover', handleWindowDragOver)
+  window.removeEventListener('drop', handleWindowDrop)
+}
+
 onUnmounted(() => {
   clearTooltipTimer()
+  detachWindowDragListeners()
 })
 
+function isPointOutsideDock(clientX: number, clientY: number): boolean {
+  const nav = dockNavRef.value
+  if (!nav) return false
+  if (clientX === 0 && clientY === 0) return dragOutside.value
+  const rect = nav.getBoundingClientRect()
+  return (
+    clientX < rect.left - OUTSIDE_MARGIN_PX ||
+    clientX > rect.right + OUTSIDE_MARGIN_PX ||
+    clientY < rect.top - OUTSIDE_MARGIN_PX ||
+    clientY > rect.bottom + OUTSIDE_MARGIN_PX
+  )
+}
+
+function handleWindowDragOver(e: DragEvent) {
+  if (draggingId.value === null) return
+  e.preventDefault()
+  const outside = isPointOutsideDock(e.clientX, e.clientY)
+  dragOutside.value = outside
+  if (e.dataTransfer) {
+    e.dataTransfer.dropEffect = outside ? 'move' : 'move'
+  }
+}
+
+function handleWindowDrop(e: DragEvent) {
+  if (draggingId.value === null) return
+  e.preventDefault()
+}
+
 function isItemActive(item: PortalApp): boolean {
-  return item.url.startsWith('/') && route.path === item.url
+  const corePath = normalizeCoreAppPath(item.url)
+  if (portal.activeModalAppPath) {
+    return corePath !== null && portal.activeModalAppPath === corePath
+  }
+  return item.url.startsWith('/') && (route.path === item.url || (corePath !== null && route.path === corePath))
+}
+
+function goHome() {
+  hideTooltip()
+  portal.closeModalApp()
+  if (route.path !== '/') {
+    void router.push('/')
+  }
 }
 
 function openApp(item: PortalApp) {
   if (justDragged.value) return
   hideTooltip()
-  if (item.open_mode === 'workspace' || item.url.startsWith('/')) {
-    router.push(item.url)
-    return
-  }
-  if (item.open_mode === 'same_tab') {
-    window.location.href = item.url
-    return
-  }
-  window.open(item.url, '_blank', 'noopener,noreferrer')
+  portal.launchApp(item, router)
 }
 
 function onDockDragStart(e: DragEvent, item: PortalApp) {
   hideTooltip()
   draggingId.value = item.id
+  draggingTitle.value = item.title
+  draggingAppSnapshot = { ...item }
   dragOverId.value = item.id
+  dragOutside.value = false
   dragDirty.value = false
   preDragDockIds = portal.dockApps.map((a) => a.id)
   if (e.dataTransfer) {
     e.dataTransfer.effectAllowed = 'move'
     e.dataTransfer.setData('text/plain', String(item.id))
   }
+  window.addEventListener('dragover', handleWindowDragOver)
+  window.addEventListener('drop', handleWindowDrop)
 }
 
 function onDockDragOver(e: DragEvent, target: PortalApp) {
   if (draggingId.value === null) return
+  dragOutside.value = false
   if (e.dataTransfer) {
     e.dataTransfer.dropEffect = 'move'
   }
@@ -264,16 +345,43 @@ async function persistDockOrder() {
   }
 }
 
-function onDockDrop() {
-  void persistDockOrder()
+async function removeDraggedFromDock(app: PortalApp) {
+  if (preDragDockIds.length > 0) {
+    portal.applyLocalOrder('dock', preDragDockIds)
+  }
+  try {
+    await portal.unpinFromDock(app)
+    toast.success(`已将「${app.title}」移出 Dock 栏（可在首页「整理卡片」中重新固定）`)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : '移出 Dock 栏失败')
+  }
 }
 
-function onDockDragEnd() {
-  if (dragDirty.value) {
+function onDockDrop() {
+  if (!dragOutside.value && dragDirty.value) {
     void persistDockOrder()
   }
+}
+
+function onDockDragEnd(e: DragEvent) {
+  detachWindowDragListeners()
+
+  const endedOutside =
+    dragOutside.value || (e.clientX !== 0 && e.clientY !== 0 && isPointOutsideDock(e.clientX, e.clientY))
+  const appToRemove = draggingAppSnapshot
+
+  if (endedOutside && appToRemove) {
+    dragDirty.value = false
+    void removeDraggedFromDock(appToRemove)
+  } else if (dragDirty.value) {
+    void persistDockOrder()
+  }
+
   draggingId.value = null
+  draggingTitle.value = ''
+  draggingAppSnapshot = null
   dragOverId.value = null
+  dragOutside.value = false
   preDragDockIds = []
   justDragged.value = true
   window.setTimeout(() => {

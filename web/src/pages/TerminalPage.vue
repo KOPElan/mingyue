@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4">
+  <div :class="inAppModal ? 'flex-1 h-full min-h-0 flex flex-col gap-3' : 'space-y-4'">
     <!-- 明文 HTTP 风险温和提示（仅在局域网非 HTTPS 且非 localhost 时展示） -->
     <div
       v-if="showHttpWarning"
@@ -86,7 +86,10 @@
 
     <!-- 已解锁：全宽多标签仿真终端工作台 -->
     <template v-else>
-      <section class="fluent-acrylic rounded-2xl border border-white/12 overflow-hidden flex flex-col">
+      <section
+        class="fluent-acrylic rounded-2xl border border-white/12 overflow-hidden flex flex-col"
+        :class="inAppModal ? 'flex-1 min-h-0' : ''"
+      >
         <!-- 顶部多标签与工具栏 -->
         <div class="px-3 py-2.5 bg-black/35 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
           <!-- 左侧多标签 -->
@@ -200,6 +203,7 @@
             </button>
 
             <button
+              v-if="!inAppModal"
               type="button"
               class="p-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-300 hover:text-white"
               :title="expanded ? '恢复标准高度' : '最大化终端高度'"
@@ -226,7 +230,8 @@
         <div
           v-else-if="tabs.length === 0"
           class="bg-[#090c14] flex flex-col items-center justify-center gap-3 text-center px-6"
-          :style="{ height: terminalHeight }"
+          :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
+          :style="inAppModal ? undefined : { height: terminalHeight }"
         >
           <TerminalIcon class="w-10 h-10 text-zinc-600" />
           <p class="text-sm text-zinc-400">当前没有打开的终端会话</p>
@@ -245,7 +250,8 @@
           v-else
           ref="viewportRef"
           class="relative bg-[#090c14] w-full overflow-hidden"
-          :style="{ height: terminalHeight }"
+          :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
+          :style="inAppModal ? undefined : { height: terminalHeight }"
         >
           <div
             v-for="tab in tabs"
@@ -274,7 +280,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   Copy,
   Eraser,
@@ -311,6 +317,7 @@ interface TabRuntime {
   pingTimer: ReturnType<typeof setInterval> | null
 }
 
+const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

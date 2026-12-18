@@ -4,6 +4,7 @@
     <div class="relative z-10 min-h-screen">
       <RouterView />
     </div>
+    <AppWindowModal v-if="session.authenticated" />
     <PortalDock v-if="session.authenticated" />
     <CommandPalette v-if="session.authenticated" />
     <ToastContainer />
@@ -13,6 +14,7 @@
 <script setup lang="ts">
 import { watch } from 'vue'
 import AmbientBackground from '@/components/AmbientBackground.vue'
+import AppWindowModal from '@/components/AppWindowModal.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import PortalDock from '@/components/PortalDock.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
@@ -32,6 +34,7 @@ watch(
       telemetry.fetchInitialOverview()
       telemetry.connectSSE()
     } else {
+      portal.closeModalApp()
       telemetry.disconnectSSE()
     }
   },

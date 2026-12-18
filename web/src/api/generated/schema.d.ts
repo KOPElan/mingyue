@@ -1536,6 +1536,7 @@ export interface components {
              * @example https://example.com/schemas/PortalSettings.json
              */
             readonly $schema?: string;
+            app_launch_mode: string;
             clock_24h: boolean;
             greeting: string;
             title: string;

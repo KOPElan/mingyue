@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import type { Router } from 'vue-router'
 import {
   apiClient,
   extractApiError,
@@ -7,16 +8,19 @@ import {
   type PortalAppInput,
   type PortalSettings,
 } from '@/api/client'
+import { normalizeCoreAppPath } from '@/utils/coreApps'
 
 export const usePortalStore = defineStore('portal', () => {
   const settings = ref<PortalSettings>({
     title: '明月私人云门户',
     greeting: '欢迎回来',
     clock_24h: true,
+    app_launch_mode: 'modal',
   })
   const apps = ref<PortalApp[]>([])
   const loading = ref(false)
   const paletteOpen = ref(false)
+  const activeModalAppPath = ref<string | null>(null)
 
   const dockApps = computed(() =>
     apps.value
@@ -40,7 +44,10 @@ export const usePortalStore = defineStore('portal', () => {
       if (error || !data) {
         throw new Error(extractApiError(error, '加载门户数据失败'))
       }
-      settings.value = data.settings
+      settings.value = {
+        ...data.settings,
+        app_launch_mode: data.settings.app_launch_mode === 'fullscreen' ? 'fullscreen' : 'modal',
+      }
       apps.value = data.apps ?? []
     } finally {
       loading.value = false
@@ -85,6 +92,20 @@ export const usePortalStore = defineStore('portal', () => {
     return data
   }
 
+  async function unpinFromDock(app: PortalApp) {
+    return updateApp(app.id, {
+      title: app.title,
+      subtitle: app.subtitle,
+      url: app.url,
+      icon: app.icon,
+      accent: app.accent,
+      category: app.category,
+      open_mode: app.open_mode,
+      is_dock: false,
+      sort_order: app.sort_order,
+    })
+  }
+
   async function deleteApp(id: number) {
     const { error } = await apiClient.DELETE('/api/v1/portal/apps/{id}', {
       params: { path: { id } },
@@ -126,19 +147,64 @@ export const usePortalStore = defineStore('portal', () => {
     apps.value = data.apps ?? []
   }
 
+  function openModalApp(path: string) {
+    const normalized = normalizeCoreAppPath(path)
+    if (normalized) {
+      activeModalAppPath.value = normalized
+    }
+  }
+
+  function closeModalApp() {
+    activeModalAppPath.value = null
+  }
+
+  function launchApp(app: PortalApp, router: Router) {
+    const corePath = normalizeCoreAppPath(app.url)
+    if (corePath) {
+      if (settings.value.app_launch_mode !== 'fullscreen') {
+        // 如果当前已在全屏独立页面查看其他页面，点回门户同页面或直接叠加窗口
+        if (router.currentRoute.value.path === corePath) {
+          closeModalApp()
+          return
+        }
+        activeModalAppPath.value = corePath
+        return
+      }
+      closeModalApp()
+      void router.push(corePath)
+      return
+    }
+
+    if (app.open_mode === 'workspace' || app.url.startsWith('/')) {
+      closeModalApp()
+      void router.push(app.url)
+      return
+    }
+    if (app.open_mode === 'same_tab') {
+      window.location.href = app.url
+      return
+    }
+    window.open(app.url, '_blank', 'noopener,noreferrer')
+  }
+
   return {
     settings,
     apps,
     loading,
     paletteOpen,
+    activeModalAppPath,
     dockApps,
     categories,
     fetchHome,
     saveSettings,
     createApp,
     updateApp,
+    unpinFromDock,
     deleteApp,
     applyLocalOrder,
     reorderApps,
+    openModalApp,
+    closeModalApp,
+    launchApp,
   }
 })

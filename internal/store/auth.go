@@ -90,9 +90,10 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 
 	// Seed default settings.
 	defaultSettings := map[string]string{
-		"portal.title":    portalTitle,
-		"portal.greeting": "欢迎回来，" + displayName,
-		"portal.clock24h": "true",
+		"portal.title":           portalTitle,
+		"portal.greeting":        "欢迎回来，" + displayName,
+		"portal.clock24h":        "true",
+		"portal.app_launch_mode": "modal",
 	}
 	for k, v := range defaultSettings {
 		if _, err := tx.ExecContext(ctx,

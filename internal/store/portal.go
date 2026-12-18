@@ -40,9 +40,10 @@ type PortalAppInput struct {
 
 // PortalSettings holds customizable visual & greeting settings for the home portal.
 type PortalSettings struct {
-	Title    string `json:"title"`
-	Greeting string `json:"greeting"`
-	Clock24h bool   `json:"clock_24h"`
+	Title         string `json:"title"`
+	Greeting      string `json:"greeting"`
+	Clock24h      bool   `json:"clock_24h"`
+	AppLaunchMode string `json:"app_launch_mode"` // "modal" | "fullscreen"
 }
 
 // ListApps returns all portal shortcut cards ordered by sort_order, then id.
@@ -203,9 +204,10 @@ func (s *Store) ReorderApps(ctx context.Context, target string, orderedIDs []int
 // GetPortalSettings fetches current portal customization settings with defaults.
 func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 	out := PortalSettings{
-		Title:    "明月私人云门户",
-		Greeting: "欢迎回来",
-		Clock24h: true,
+		Title:         "明月私人云门户",
+		Greeting:      "欢迎回来",
+		Clock24h:      true,
+		AppLaunchMode: "modal",
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT key, value FROM settings WHERE key LIKE 'portal.%'`)
 	if err != nil {
@@ -225,6 +227,10 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 			out.Greeting = v
 		case "portal.clock24h":
 			out.Clock24h = v != "false"
+		case "portal.app_launch_mode":
+			if v == "fullscreen" || v == "modal" {
+				out.AppLaunchMode = v
+			}
 		}
 	}
 	return out, rows.Err()
@@ -241,12 +247,17 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 	if in.Clock24h {
 		clockVal = "true"
 	}
+	launchMode := strings.TrimSpace(in.AppLaunchMode)
+	if launchMode != "fullscreen" && launchMode != "modal" {
+		launchMode = "modal"
+	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
 	pairs := map[string]string{
-		"portal.title":    title,
-		"portal.greeting": greeting,
-		"portal.clock24h": clockVal,
+		"portal.title":           title,
+		"portal.greeting":        greeting,
+		"portal.clock24h":        clockVal,
+		"portal.app_launch_mode": launchMode,
 	}
 	for k, v := range pairs {
 		if _, err := s.db.ExecContext(ctx,

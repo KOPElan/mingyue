@@ -413,15 +413,7 @@ function handleCardClick(app: PortalApp) {
     openEditModal(app)
     return
   }
-  if (app.open_mode === 'workspace' || app.url.startsWith('/')) {
-    router.push(app.url)
-    return
-  }
-  if (app.open_mode === 'same_tab') {
-    window.location.href = app.url
-    return
-  }
-  window.open(app.url, '_blank', 'noopener,noreferrer')
+  portal.launchApp(app, router)
 }
 
 function onCardDragStart(e: DragEvent, app: PortalApp) {

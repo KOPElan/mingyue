@@ -50,12 +50,12 @@ type SambaUser struct {
 
 // NFSExport defines one managed NFS export rendered into /etc/exports.d/mingyue.exports.
 type NFSExport struct {
-	Name      string `json:"name"`
-	Path      string `json:"path"`
-	Hosts     string `json:"hosts"` // e.g. "192.168.100.0/24" or "*"
-	ReadOnly  bool   `json:"read_only"`
-	RootSquash bool  `json:"root_squash"`
-	Enabled   bool   `json:"enabled"`
+	Name       string `json:"name"`
+	Path       string `json:"path"`
+	Hosts      string `json:"hosts"` // e.g. "192.168.100.0/24" or "*"
+	ReadOnly   bool   `json:"read_only"`
+	RootSquash bool   `json:"root_squash"`
+	Enabled    bool   `json:"enabled"`
 }
 
 // ShareStateFile is persisted atomically at /etc/mingyue/shares.json.

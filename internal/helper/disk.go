@@ -19,9 +19,9 @@ import (
 )
 
 const (
-	defaultFstabPath     = "/etc/fstab"
-	defaultCIFSCredsDir  = "/etc/mingyue/cifs-credentials"
-	managedBlockComment  = "# Managed by MingYue"
+	defaultFstabPath    = "/etc/fstab"
+	defaultCIFSCredsDir = "/etc/mingyue/cifs-credentials"
+	managedBlockComment = "# Managed by MingYue"
 )
 
 var (
@@ -372,12 +372,12 @@ func ParseSmartctlJSON(device string, data []byte) (*SmartInfo, error) {
 			} `json:"table"`
 		} `json:"ata_smart_attributes"`
 		NVMeLog *struct {
-			Temperature     int   `json:"temperature"`
-			PowerOnHours    int64 `json:"power_on_hours"`
-			PowerCycles     int64 `json:"power_cycles"`
-			PercentageUsed  int   `json:"percentage_used"`
-			AvailableSpare  int   `json:"available_spare"`
-			MediaErrors     int64 `json:"media_errors"`
+			Temperature    int   `json:"temperature"`
+			PowerOnHours   int64 `json:"power_on_hours"`
+			PowerCycles    int64 `json:"power_cycles"`
+			PercentageUsed int   `json:"percentage_used"`
+			AvailableSpare int   `json:"available_spare"`
+			MediaErrors    int64 `json:"media_errors"`
 		} `json:"nvme_smart_health_information_log"`
 	}
 
@@ -386,12 +386,12 @@ func ParseSmartctlJSON(device string, data []byte) (*SmartInfo, error) {
 	}
 
 	info := &SmartInfo{
-		Device:       device,
-		Model:        raw.ModelName,
-		Serial:       raw.SerialNumber,
-		HealthOK:     true,
-		PowerCycles:  raw.PowerCycleCount,
-		Attributes:   []SmartAttribute{},
+		Device:      device,
+		Model:       raw.ModelName,
+		Serial:      raw.SerialNumber,
+		HealthOK:    true,
+		PowerCycles: raw.PowerCycleCount,
+		Attributes:  []SmartAttribute{},
 	}
 	if raw.SmartStatus != nil {
 		info.HealthOK = raw.SmartStatus.Passed

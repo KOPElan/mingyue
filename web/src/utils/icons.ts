@@ -52,3 +52,67 @@ export function formatIconLabel(icon?: string | null): string {
   const found = BUILTIN_ICONS.find((i) => i.value === icon)
   return found ? found.label : icon
 }
+
+export interface AccentOption {
+  value: string
+  label: string
+}
+
+export const BUILTIN_ACCENT_OPTIONS: AccentOption[] = [
+  { value: 'sky', label: 'Sky' },
+  { value: 'indigo', label: 'Indigo' },
+  { value: 'cyan', label: 'Cyan' },
+  { value: 'teal', label: 'Teal' },
+  { value: 'violet', label: 'Violet' },
+  { value: 'emerald', label: 'Emerald' },
+  { value: 'amber', label: 'Amber' },
+  { value: 'rose', label: 'Rose' },
+  { value: 'obsidian', label: 'Obsidian' },
+  { value: 'slate', label: 'Slate' },
+]
+
+export const LIBRARY_ACCENT_OPTIONS: AccentOption[] = [
+  { value: 'glass', label: '磨砂默认 (Glass)' },
+  { value: 'mist-blue', label: '静谧蓝灰 (Mist Blue)' },
+  { value: 'mist-cyan', label: '雾青 (Mist Cyan)' },
+  { value: 'mist-violet', label: '浅紫灰 (Mist Violet)' },
+  { value: 'mist-emerald', label: '灰青绿 (Mist Emerald)' },
+  { value: 'mist-amber', label: '暖砂金 (Mist Amber)' },
+  { value: 'mist-rose', label: '暮玫灰 (Mist Rose)' },
+  { value: 'slate', label: '雾灰 (Slate)' },
+  { value: 'obsidian', label: '曜黑 (Obsidian)' },
+]
+
+const BRIGHT_TO_MUTED: Record<string, string> = {
+  sky: 'mist-blue',
+  indigo: 'mist-blue',
+  cyan: 'mist-cyan',
+  teal: 'mist-emerald',
+  violet: 'mist-violet',
+  emerald: 'mist-emerald',
+  amber: 'mist-amber',
+  rose: 'mist-rose',
+  obsidian: 'obsidian',
+  slate: 'slate',
+}
+
+const MUTED_TO_BRIGHT: Record<string, string> = {
+  glass: 'sky',
+  'mist-blue': 'sky',
+  'mist-cyan': 'cyan',
+  'mist-violet': 'violet',
+  'mist-emerald': 'emerald',
+  'mist-amber': 'amber',
+  'mist-rose': 'rose',
+  obsidian: 'obsidian',
+  slate: 'slate',
+}
+
+export function normalizeAccentForIcon(icon: string, accent: string): string {
+  if (isLibraryIcon(icon)) {
+    if (LIBRARY_ACCENT_OPTIONS.some((o) => o.value === accent)) return accent
+    return BRIGHT_TO_MUTED[accent] ?? 'glass'
+  }
+  if (BUILTIN_ACCENT_OPTIONS.some((o) => o.value === accent)) return accent
+  return MUTED_TO_BRIGHT[accent] ?? 'sky'
+}

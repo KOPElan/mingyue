@@ -3,7 +3,7 @@
     :class="[
       'app-icon-tile flex items-center justify-center rounded-2xl ring-1 ring-white/15 transition-transform duration-200 overflow-hidden',
       sizeClass,
-      showLibraryImg ? 'app-icon-tile-lib' : ['shadow-lg', accentGradient],
+      showLibraryImg ? ['app-icon-tile-lib', libAccentClass] : ['shadow-lg', accentGradient],
     ]"
   >
     <img
@@ -112,8 +112,29 @@ const gradientMap: Record<string, string> = {
   slate: 'bg-gradient-to-br from-slate-500 to-zinc-700 shadow-black/30',
 }
 
+const libAccentMap: Record<string, string> = {
+  glass: '',
+  'mist-blue': 'app-icon-lib-blue',
+  sky: 'app-icon-lib-blue',
+  indigo: 'app-icon-lib-blue',
+  'mist-cyan': 'app-icon-lib-cyan',
+  cyan: 'app-icon-lib-cyan',
+  'mist-violet': 'app-icon-lib-violet',
+  violet: 'app-icon-lib-violet',
+  'mist-emerald': 'app-icon-lib-emerald',
+  emerald: 'app-icon-lib-emerald',
+  teal: 'app-icon-lib-emerald',
+  'mist-amber': 'app-icon-lib-amber',
+  amber: 'app-icon-lib-amber',
+  'mist-rose': 'app-icon-lib-rose',
+  rose: 'app-icon-lib-rose',
+  slate: 'app-icon-lib-slate',
+  obsidian: 'app-icon-lib-obsidian',
+}
+
 const resolvedIcon = computed(() => iconMap[props.icon] ?? Globe)
 const accentGradient = computed(() => gradientMap[props.accent] ?? gradientMap.sky)
+const libAccentClass = computed(() => libAccentMap[props.accent] ?? '')
 
 const sizeClass = computed(() => {
   switch (props.size) {

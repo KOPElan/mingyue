@@ -66,16 +66,9 @@
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.accent') }}</label>
             <select v-model="form.accent" class="ui-select">
-              <option value="sky">Sky</option>
-              <option value="indigo">Indigo</option>
-              <option value="cyan">Cyan</option>
-              <option value="teal">Teal</option>
-              <option value="violet">Violet</option>
-              <option value="emerald">Emerald</option>
-              <option value="amber">Amber</option>
-              <option value="rose">Rose</option>
-              <option value="obsidian">Obsidian</option>
-              <option value="slate">Slate</option>
+              <option v-for="opt in accentOptions" :key="opt.value" :value="opt.value">
+                {{ opt.label }}
+              </option>
             </select>
           </div>
 
@@ -119,10 +112,16 @@
 </template>
 
 <script setup lang="ts">
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
 import { useI18n } from '@/i18n'
+import {
+  BUILTIN_ACCENT_OPTIONS,
+  LIBRARY_ACCENT_OPTIONS,
+  isLibraryIcon,
+  normalizeAccentForIcon,
+} from '@/utils/icons'
 
 const { t } = useI18n()
 
@@ -149,6 +148,17 @@ const form = reactive<PortalAppInput>({
   is_dock: false,
   sort_order: 100,
 })
+
+const accentOptions = computed(() =>
+  isLibraryIcon(form.icon) ? LIBRARY_ACCENT_OPTIONS : BUILTIN_ACCENT_OPTIONS,
+)
+
+watch(
+  () => form.icon,
+  (icon) => {
+    form.accent = normalizeAccentForIcon(icon, form.accent)
+  },
+)
 
 watch(
   () => [props.open, props.editingApp] as const,

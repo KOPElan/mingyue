@@ -90,13 +90,28 @@
             </div>
           </div>
 
-          <div class="flex-1 min-w-0 max-w-md">
-            <IconPicker
-              :model-value="app.icon"
-              :accent="app.accent"
-              compact
-              @select="(icon) => updateAppIcon(app, icon)"
-            />
+          <div class="flex-1 min-w-0 max-w-lg flex flex-col sm:flex-row sm:items-center gap-2">
+            <div class="flex-1 min-w-0">
+              <IconPicker
+                :model-value="app.icon"
+                :accent="app.accent"
+                compact
+                @select="(icon) => updateAppIcon(app, icon)"
+              />
+            </div>
+            <select
+              :value="normalizeAccentForIcon(app.icon, app.accent)"
+              class="ui-select !py-1.5 !text-xs sm:!w-40 shrink-0"
+              @change="updateAppAccent(app, ($event.target as HTMLSelectElement).value)"
+            >
+              <option
+                v-for="opt in isLibraryIcon(app.icon) ? LIBRARY_ACCENT_OPTIONS : BUILTIN_ACCENT_OPTIONS"
+                :key="opt.value"
+                :value="opt.value"
+              >
+                {{ opt.label }}
+              </option>
+            </select>
           </div>
         </div>
       </div>
@@ -113,6 +128,12 @@ import { localizeAppTitle, useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
+import {
+  BUILTIN_ACCENT_OPTIONS,
+  LIBRARY_ACCENT_OPTIONS,
+  isLibraryIcon,
+  normalizeAccentForIcon,
+} from '@/utils/icons'
 
 const { t, locale } = useI18n()
 const portal = usePortalStore()
@@ -226,7 +247,28 @@ async function updateAppIcon(app: PortalApp, newIcon: string) {
       subtitle: app.subtitle,
       url: app.url,
       icon: newIcon,
-      accent: app.accent,
+      accent: normalizeAccentForIcon(newIcon, app.accent),
+      category: app.category,
+      open_mode: app.open_mode,
+      is_home: app.is_home,
+      is_dock: app.is_dock,
+      sort_order: app.sort_order,
+    })
+    toast.success(t('icons.appIconUpdated', { title: localizeAppTitle(app) }))
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : t('common.save'))
+  }
+}
+
+async function updateAppAccent(app: PortalApp, newAccent: string) {
+  if (newAccent === app.accent) return
+  try {
+    await portal.updateApp(app.id, {
+      title: app.title,
+      subtitle: app.subtitle,
+      url: app.url,
+      icon: app.icon,
+      accent: newAccent,
       category: app.category,
       open_mode: app.open_mode,
       is_home: app.is_home,

@@ -139,6 +139,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerOpsRoutes()
 	s.registerAppSettingsRoutes()
 	s.registerIconRoutes()
+	s.registerMaintenanceRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)
@@ -150,6 +151,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Post("/api/v1/portal/wallpaper", s.handleWallpaperUpload)
 	r.Get("/api/v1/portal/wallpaper", s.handleWallpaperServe)
 	r.Get("/api/v1/icons/dashboard/{name}", s.handleDashboardIconSVG)
+	r.Get("/api/v1/system/backup/export", s.handleBackupExport)
 	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
 
 	// Authenticated SSE stream endpoint outside Huma's JSON response lifecycle.

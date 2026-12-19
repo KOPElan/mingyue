@@ -14,6 +14,7 @@ import (
 	"github.com/shirou/gopsutil/v4/load"
 	"github.com/shirou/gopsutil/v4/mem"
 	gnet "github.com/shirou/gopsutil/v4/net"
+	"github.com/shirou/gopsutil/v4/sensors"
 )
 
 // SystemSnapshot is the unified real-time telemetry payload served by REST and SSE.
@@ -39,8 +40,12 @@ type SystemSnapshot struct {
 	DiskMount        string  `json:"disk_mount"`
 	DiskTotal        uint64  `json:"disk_total"`
 	DiskUsed         uint64  `json:"disk_used"`
-	DiskPercent      float64 `json:"disk_percent"`
-	NetRxBytesPerSec float64 `json:"net_rx_bytes_per_sec"`
+	DiskPercent          float64 `json:"disk_percent"`
+	DiskReadBytesPerSec  float64 `json:"disk_read_bytes_per_sec"`
+	DiskWriteBytesPerSec float64 `json:"disk_write_bytes_per_sec"`
+	TempCelsius          float64 `json:"temp_celsius"`
+	TempSensor           string  `json:"temp_sensor,omitempty"`
+	NetRxBytesPerSec     float64 `json:"net_rx_bytes_per_sec"`
 	NetTxBytesPerSec float64 `json:"net_tx_bytes_per_sec"`
 	NetRxTotal       uint64  `json:"net_rx_total"`
 	NetTxTotal       uint64  `json:"net_tx_total"`
@@ -62,10 +67,14 @@ const maxHistoryPoints = 60
 type Monitor struct {
 	mu         sync.Mutex
 	lastSample time.Time
-	lastRx     uint64
-	lastTx     uint64
-	hasLastNet bool
-	history    []MetricPoint
+	lastRx         uint64
+	lastTx         uint64
+	hasLastNet     bool
+	lastDiskRead   uint64
+	lastDiskWrite  uint64
+	lastDiskTime   time.Time
+	hasLastDiskIO  bool
+	history        []MetricPoint
 }
 
 // History returns a copy of the most recent telemetry points (oldest first).
@@ -150,6 +159,53 @@ func (m *Monitor) Collect(ctx context.Context) SystemSnapshot {
 		snap.DiskTotal = du.Total
 		snap.DiskUsed = du.Used
 		snap.DiskPercent = round1(du.UsedPercent)
+	}
+
+	if dios, err := disk.IOCountersWithContext(ctx); err == nil && len(dios) > 0 {
+		var rBytes, wBytes uint64
+		for _, d := range dios {
+			rBytes += d.ReadBytes
+			wBytes += d.WriteBytes
+		}
+		m.mu.Lock()
+		if m.hasLastDiskIO {
+			dt := now.Sub(m.lastDiskTime).Seconds()
+			if dt >= 0.2 {
+				if rBytes >= m.lastDiskRead {
+					snap.DiskReadBytesPerSec = math.Round(float64(rBytes-m.lastDiskRead) / dt)
+				}
+				if wBytes >= m.lastDiskWrite {
+					snap.DiskWriteBytesPerSec = math.Round(float64(wBytes-m.lastDiskWrite) / dt)
+				}
+			}
+		}
+		m.lastDiskRead = rBytes
+		m.lastDiskWrite = wBytes
+		m.lastDiskTime = now
+		m.hasLastDiskIO = true
+		m.mu.Unlock()
+	}
+
+	if temps, err := sensors.TemperaturesWithContext(ctx); err == nil && len(temps) > 0 {
+		var bestTemp float64
+		var bestKey string
+		for _, t := range temps {
+			if t.Temperature <= 0 || t.Temperature > 150 || math.IsNaN(t.Temperature) {
+				continue
+			}
+			k := strings.ToLower(t.SensorKey)
+			isCPU := strings.Contains(k, "core") || strings.Contains(k, "package") || strings.Contains(k, "tctl") || strings.Contains(k, "cpu")
+			if bestTemp == 0 || (isCPU && !strings.Contains(strings.ToLower(bestKey), "cpu")) || t.Temperature > bestTemp {
+				if isCPU || bestTemp == 0 || t.Temperature > bestTemp {
+					bestTemp = t.Temperature
+					bestKey = t.SensorKey
+				}
+			}
+		}
+		if bestTemp > 0 {
+			snap.TempCelsius = round1(bestTemp)
+			snap.TempSensor = bestKey
+		}
 	}
 
 	if counters, err := gnet.IOCountersWithContext(ctx, true); err == nil && len(counters) > 0 {

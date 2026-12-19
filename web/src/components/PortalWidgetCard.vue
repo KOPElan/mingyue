@@ -169,6 +169,93 @@
     </div>
   </div>
 
+  <!-- 2格：Top 进程 -->
+  <div v-else-if="type === 'top_procs'" class="flex flex-col justify-between h-full space-y-2.5">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-medium text-zinc-400">{{ t('widget.top_procs.title') }}</span>
+      <ListTree class="w-4 h-4 text-sky-400 shrink-0" />
+    </div>
+    <div v-if="procs.items.length > 0" class="space-y-1.5 text-[11px]">
+      <div
+        v-for="p in procs.items"
+        :key="p.pid"
+        class="flex items-center justify-between gap-2 rounded-lg bg-white/[0.03] px-2 py-1"
+      >
+        <span class="text-zinc-200 truncate flex-1">{{ p.name }}</span>
+        <span class="font-mono text-sky-300 shrink-0">{{ p.cpu_percent.toFixed(1) }}%</span>
+        <span class="font-mono text-violet-300 shrink-0 w-10 text-right">{{ p.mem_percent.toFixed(1) }}%</span>
+      </div>
+    </div>
+    <div v-else class="text-xs text-zinc-500 py-4 text-center">
+      {{ procs.loaded ? '—' : '...' }}
+    </div>
+  </div>
+
+  <!-- 1格：主机温度紧凑卡 -->
+  <div v-else-if="type === 'temp_mini'" class="flex flex-col justify-between h-full space-y-2.5">
+    <div class="flex items-center justify-between">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.temp_mini.title') }}</span>
+      <Thermometer class="w-3.5 h-3.5 text-amber-400 shrink-0" />
+    </div>
+    <div class="text-2xl font-semibold text-white">
+      <template v-if="snap && snap.temp_celsius > 0">
+        {{ snap.temp_celsius.toFixed(1) }}<span class="text-xs text-amber-300 ml-0.5">°C</span>
+      </template>
+      <template v-else>—</template>
+    </div>
+    <div class="text-[10px] text-zinc-400 truncate">
+      {{ snap?.temp_sensor || t('widget.tempUnavailable') }}
+    </div>
+  </div>
+
+  <!-- 1格：磁盘 I/O 紧凑卡 -->
+  <div v-else-if="type === 'disk_io_mini'" class="flex flex-col justify-between h-full space-y-2">
+    <div class="flex items-center justify-between">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.disk_io_mini.title') }}</span>
+      <HardDrive class="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+    </div>
+    <div class="space-y-1 font-mono text-xs">
+      <div class="flex items-center justify-between text-cyan-300">
+        <span>R</span>
+        <span class="font-semibold text-white">{{ diskReadSpeed.value }} <span class="text-[10px] text-zinc-400">{{ diskReadSpeed.unit }}</span></span>
+      </div>
+      <div class="flex items-center justify-between text-amber-300">
+        <span>W</span>
+        <span class="font-semibold text-white">{{ diskWriteSpeed.value }} <span class="text-[10px] text-zinc-400">{{ diskWriteSpeed.unit }}</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1格：系统服务状态紧凑卡 -->
+  <div v-else-if="type === 'services_mini'" class="flex flex-col justify-between h-full space-y-2.5">
+    <div class="flex items-center justify-between">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.services_mini.title') }}</span>
+      <ServerCog class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+    </div>
+    <div v-if="svc.supported && svc.total > 0" class="space-y-1">
+      <div class="flex items-center justify-between text-xs">
+        <span class="inline-flex items-center gap-1.5 text-emerald-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          {{ t('widget.svcActive') }}
+        </span>
+        <span class="text-base font-semibold text-white font-mono">{{ svc.activeCount }}</span>
+      </div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="inline-flex items-center gap-1.5 text-rose-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-400" />
+          {{ t('widget.svcFailed') }}
+        </span>
+        <span class="text-base font-semibold font-mono" :class="svc.failedCount > 0 ? 'text-rose-300' : 'text-zinc-400'">{{ svc.failedCount }}</span>
+      </div>
+    </div>
+    <div v-else class="text-sm font-medium text-zinc-400">
+      {{ svc.loaded ? '—' : '...' }}
+    </div>
+    <div class="text-[10px] text-zinc-400 truncate">
+      {{ svc.supported ? t('widget.svcTotal', { count: svc.total }) : 'systemd' }}
+    </div>
+  </div>
+
   <!-- 1格：Docker 容器状态紧凑卡 -->
   <div v-else-if="type === 'docker_mini'" class="flex flex-col justify-between h-full space-y-2.5">
     <div class="flex items-center justify-between">
@@ -340,7 +427,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { Activity, ArrowDown, ArrowUp, Box, Clock, Cpu, Gauge, HardDrive, MemoryStick } from 'lucide-vue-next'
+import { Activity, ArrowDown, ArrowUp, Box, Clock, Cpu, Gauge, HardDrive, ListTree, MemoryStick, ServerCog, Thermometer } from 'lucide-vue-next'
 import SparklineChart from '@/components/SparklineChart.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -356,7 +443,11 @@ const telemetry = useTelemetryStore()
 const snap = computed(() => telemetry.snapshot)
 const rxSpeed = computed(() => formatSpeed(snap.value?.net_rx_bytes_per_sec))
 const txSpeed = computed(() => formatSpeed(snap.value?.net_tx_bytes_per_sec))
+const diskReadSpeed = computed(() => formatSpeed(snap.value?.disk_read_bytes_per_sec))
+const diskWriteSpeed = computed(() => formatSpeed(snap.value?.disk_write_bytes_per_sec))
 const docker = computed(() => telemetry.dockerCounts)
+const svc = computed(() => telemetry.servicesCounts)
+const procs = computed(() => telemetry.topProcesses)
 
 const cpuSeries = computed(() => {
   const pts = telemetry.history.map((p) => p.cpu_percent)
@@ -386,18 +477,28 @@ const netTxSeries = computed(() => {
   return [cur, cur]
 })
 
-let dockerTimer: ReturnType<typeof setInterval> | null = null
+let pollTimer: ReturnType<typeof setInterval> | null = null
 
 onMounted(() => {
   if (props.type === 'docker_mini') {
     void telemetry.fetchDockerCounts()
-    dockerTimer = setInterval(() => {
+    pollTimer = setInterval(() => {
       void telemetry.fetchDockerCounts()
     }, 30_000)
+  } else if (props.type === 'services_mini') {
+    void telemetry.fetchServicesCounts()
+    pollTimer = setInterval(() => {
+      void telemetry.fetchServicesCounts()
+    }, 30_000)
+  } else if (props.type === 'top_procs') {
+    void telemetry.fetchTopProcesses()
+    pollTimer = setInterval(() => {
+      void telemetry.fetchTopProcesses()
+    }, 10_000)
   }
 })
 
 onUnmounted(() => {
-  if (dockerTimer) clearInterval(dockerTimer)
+  if (pollTimer) clearInterval(pollTimer)
 })
 </script>

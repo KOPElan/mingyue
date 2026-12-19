@@ -1480,6 +1480,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/backup/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 从 JSON 备份快照恢复门户配置、应用列表与收藏夹（保留账户与登录会话） */
+        post: operations["restoreSystemBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/features": {
         parameters: {
             query?: never;
@@ -1540,6 +1557,40 @@ export interface paths {
         };
         /** 获取宿主机 CPU、内存、磁盘及实时上下行网速快照 */
         get: operations["getSystemOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/update/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 检测 GitHub Releases 最新版本 */
+        get: operations["checkSystemUpdate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取当前系统版本号与项目地址 */
+        get: operations["getSystemVersion"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1861,6 +1912,36 @@ export interface components {
             authenticated: boolean;
             initialized: boolean;
             user?: components["schemas"]["User"];
+        };
+        BackupRestoreOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/BackupRestoreOutputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            restored_apps: number;
+            /** Format: int64 */
+            restored_bookmarks: number;
+            /** Format: int64 */
+            restored_settings: number;
+        };
+        BackupSnapshot: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/BackupSnapshot.json
+             */
+            readonly $schema?: string;
+            exported_at: string;
+            file_bookmarks: components["schemas"]["FileBookmark"][] | null;
+            /** Format: int64 */
+            format_version: number;
+            portal_apps: components["schemas"]["PortalApp"][] | null;
+            settings: {
+                [key: string]: string;
+            };
         };
         BatchFailure: {
             error: string;
@@ -3066,10 +3147,14 @@ export interface components {
             disk_mount: string;
             /** Format: double */
             disk_percent: number;
+            /** Format: double */
+            disk_read_bytes_per_sec: number;
             /** Format: int64 */
             disk_total: number;
             /** Format: int64 */
             disk_used: number;
+            /** Format: double */
+            disk_write_bytes_per_sec: number;
             hostname: string;
             kernel_version: string;
             /** Format: double */
@@ -3100,6 +3185,9 @@ export interface components {
             swap_total: number;
             /** Format: int64 */
             swap_used: number;
+            /** Format: double */
+            temp_celsius: number;
+            temp_sensor?: string;
             timestamp: string;
             /** Format: int64 */
             uptime_sec: number;
@@ -3146,6 +3234,21 @@ export interface components {
             expires_at: string;
             ticket: string;
         };
+        UpdateCheckOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpdateCheckOutputBody.json
+             */
+            readonly $schema?: string;
+            check_error?: string;
+            current_version: string;
+            has_update: boolean;
+            latest_version?: string;
+            notes?: string;
+            published_at?: string;
+            release_url?: string;
+        };
         UpdatePortalWidgetsInputBody: {
             /**
              * Format: uri
@@ -3173,6 +3276,17 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
             username: string;
+        };
+        VersionInfoOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/VersionInfoOutputBody.json
+             */
+            readonly $schema?: string;
+            current_version: string;
+            releases_url: string;
+            repo_url: string;
         };
         WebDAVSettings: {
             /**
@@ -6396,6 +6510,39 @@ export interface operations {
             };
         };
     };
+    restoreSystemBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackupSnapshot"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackupRestoreOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getSystemFeatures: {
         parameters: {
             query?: never;
@@ -6502,6 +6649,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemSnapshot"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    checkSystemUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateCheckOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSystemVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionInfoOutputBody"];
                 };
             };
             /** @description Error */

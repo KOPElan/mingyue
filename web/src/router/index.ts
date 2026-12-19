@@ -110,6 +110,11 @@ const router = createRouter({
           component: () => import('@/pages/IconSettingsPage.vue'),
         },
         {
+          path: 'maintenance',
+          name: 'system-maintenance',
+          component: () => import('@/pages/SystemMaintenancePage.vue'),
+        },
+        {
           path: 'settings',
           redirect: '/system/portal',
         },

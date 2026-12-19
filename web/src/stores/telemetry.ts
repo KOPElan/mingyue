@@ -32,8 +32,27 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     stoppedCount: 0,
     total: 0,
   })
+  const servicesCounts = ref({
+    loaded: false,
+    supported: false,
+    enabled: false,
+    activeCount: 0,
+    failedCount: 0,
+    total: 0,
+  })
+  const topProcesses = ref<{
+    loaded: boolean
+    items: { pid: number; name: string; cpu_percent: number; mem_percent: number }[]
+  }>({
+    loaded: false,
+    items: [],
+  })
   let dockerLastFetchedAt = 0
   let dockerInFlight: Promise<void> | null = null
+  let svcLastFetchedAt = 0
+  let svcInFlight: Promise<void> | null = null
+  let procsLastFetchedAt = 0
+  let procsInFlight: Promise<void> | null = null
 
   let source: EventSource | null = null
 
@@ -126,6 +145,69 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       }
     })()
     return dockerInFlight
+  }
+
+  async function fetchServicesCounts(force = false) {
+    const now = Date.now()
+    if (!force && servicesCounts.value.loaded && now - svcLastFetchedAt < 25_000) return
+    if (svcInFlight) return svcInFlight
+    svcInFlight = (async () => {
+      try {
+        const { data } = await apiClient.GET('/api/v1/ops/services')
+        if (data) {
+          const list = data.services ?? []
+          let activeCount = 0
+          let failedCount = 0
+          for (const s of list) {
+            if (s.active_state === 'active') activeCount++
+            else if (s.active_state === 'failed') failedCount++
+          }
+          servicesCounts.value = {
+            loaded: true,
+            supported: Boolean(data.supported),
+            enabled: Boolean(data.ops_feature_enabled),
+            activeCount,
+            failedCount,
+            total: list.length,
+          }
+          svcLastFetchedAt = Date.now()
+        }
+      } catch {
+        servicesCounts.value = { ...servicesCounts.value, loaded: true }
+      } finally {
+        svcInFlight = null
+      }
+    })()
+    return svcInFlight
+  }
+
+  async function fetchTopProcesses(force = false) {
+    const now = Date.now()
+    if (!force && topProcesses.value.loaded && now - procsLastFetchedAt < 10_000) return
+    if (procsInFlight) return procsInFlight
+    procsInFlight = (async () => {
+      try {
+        const { data } = await apiClient.GET('/api/v1/ops/processes')
+        if (data) {
+          const sorted = [...(data.processes ?? [])]
+            .sort((a, b) => b.cpu_percent - a.cpu_percent || b.mem_percent - a.mem_percent)
+            .slice(0, 4)
+            .map((p) => ({
+              pid: p.pid,
+              name: p.name,
+              cpu_percent: p.cpu_percent,
+              mem_percent: p.mem_percent,
+            }))
+          topProcesses.value = { loaded: true, items: sorted }
+          procsLastFetchedAt = Date.now()
+        }
+      } catch {
+        topProcesses.value = { ...topProcesses.value, loaded: true }
+      } finally {
+        procsInFlight = null
+      }
+    })()
+    return procsInFlight
   }
 
   function connectSSE() {
@@ -223,9 +305,13 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     notifications,
     unreadNotifications,
     dockerCounts,
+    servicesCounts,
+    topProcesses,
     fetchInitialOverview,
     fetchFeatures,
     fetchDockerCounts,
+    fetchServicesCounts,
+    fetchTopProcesses,
     fetchNotifications,
     markAllNotificationsRead,
     clearNotifications,

@@ -54,6 +54,12 @@
             <span>{{ t('home.memory', { percent: telemetry.snapshot.mem_percent.toFixed(0) }) }}</span>
           </div>
         </div>
+
+        <!-- 版本号标识 -->
+        <div class="hidden lg:flex items-center justify-between px-2 text-[11px] text-zinc-500">
+          <span>MingYue</span>
+          <span v-if="appVersion" class="font-mono">v{{ appVersion.replace(/^v/i, '') }}</span>
+        </div>
       </div>
     </aside>
 
@@ -65,8 +71,10 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, Image, LayoutGrid, ShieldCheck, SlidersHorizontal, UserCog } from 'lucide-vue-next'
+import { onMounted, ref } from 'vue'
+import { ArrowLeft, DatabaseBackup, Image, LayoutGrid, ShieldCheck, SlidersHorizontal, UserCog } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
+import { apiClient } from '@/api/client'
 import { useI18n, type MessageKey } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 
@@ -74,6 +82,14 @@ const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const telemetry = useTelemetryStore()
+const appVersion = ref('')
+
+onMounted(async () => {
+  const { data } = await apiClient.GET('/api/v1/system/version')
+  if (data?.current_version) {
+    appVersion.value = data.current_version
+  }
+})
 
 const navItems: { to: string; labelKey: MessageKey; icon: typeof ShieldCheck }[] = [
   { to: '/system/features', labelKey: 'layout.navFeatures', icon: ShieldCheck },
@@ -81,5 +97,6 @@ const navItems: { to: string; labelKey: MessageKey; icon: typeof ShieldCheck }[]
   { to: '/system/account', labelKey: 'layout.navAccount', icon: UserCog },
   { to: '/system/apps', labelKey: 'layout.navApps', icon: SlidersHorizontal },
   { to: '/system/icons', labelKey: 'layout.navIcons', icon: Image },
+  { to: '/system/maintenance', labelKey: 'layout.navMaintenance', icon: DatabaseBackup },
 ]
 </script>

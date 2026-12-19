@@ -10,6 +10,7 @@
     <div
       v-if="currentApp && !portal.isMobile"
       class="app-modal-backdrop fixed inset-0 z-30 flex items-center justify-center px-3 sm:px-5 pt-4 pb-24 bg-black/40"
+      @click.self="onBackdropClick"
     >
       <div
         class="app-window-shell fluent-popover rounded-2xl flex flex-col overflow-hidden transition-all duration-200"
@@ -118,6 +119,12 @@ const isFlexApp = computed(
 
 function closeWindow() {
   portal.closeModalApp()
+}
+
+function onBackdropClick() {
+  if (currentApp.value?.path === '/apps/all') {
+    closeWindow()
+  }
 }
 
 function openFullscreenPage() {

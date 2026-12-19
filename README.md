@@ -65,6 +65,7 @@ sudo mingyue feature enable disk     # 本地/CIFS/NFS 磁盘挂载、SMART 体�
 sudo mingyue feature enable samba    # Samba (SMB) 文件共享与访问账号管理
 sudo mingyue feature enable nfs      # NFS 高速网络导出管理
 sudo mingyue feature enable network  # 网络接口状态与受控变更
+sudo mingyue feature enable ops      # 系统运维中心（进程管理、systemd 服务与日志）
 sudo mingyue feature enable terminal # 网页仿真终端（默认受限禁止 sudo；追加 --allow-sudo 可放开应急手输密码 sudo）
 
 # 随时撤销某个模块的 Web 特权通道
@@ -105,14 +106,32 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
 
 ## 核心功能一览
 
-- **Fluent 毛玻璃门户桌面（`/`）**：自定义服务导航卡片、底部常驻 Dock 栏、SSE 实时 CPU / 内存 / 磁盘 / 物理网卡流量监控。
-- **文件管理器（`/apps/files`）**：列表/网格视图、流式大文件上传下载、多选批量移动/复制/删除与流式 `.zip` 打包下载、文本/图片/视频在线预览、内置零依赖 **WebDAV**（`/dav`）。
-- **Anydrop 快传（`/apps/anydrop`）**：多主题聊天式跨设备快传（文字、链接卡片、图片/视频/附件），支持主题内分类筛选、关键字检索并跳转定位消息。
-- **Docker 容器管理（`/apps/docker`）**：容器启停/重启/查看日志，支持一键将容器端口发布上墙到门户桌面。
+- **Fluent 毛玻璃门户桌面（`/`）**：
+  - 统一「定制」编辑模式，集中增删并拖拽排序 **6 格信息卡片**、**桌面应用**与 **底部 Dock 图标**（含固定「全部应用」入口）。
+  - 丰富实时信息卡片：2 格标准卡（处理器与系统负载、内存与主存储、实时网络吞吐、CPU/内存/网速折线图、Top 进程）与 1 格紧凑卡（CPU、内存、磁盘、网速、运行时间、负载、折线图、Docker 容器状态、主机温度、磁盘 I/O、系统服务）。
+  - 支持亮/暗/跟随系统主题、自定义壁纸、毛玻璃模糊度与透明度、8 套主题色、Dock 自动隐藏、移动端自适应全屏与三语国际化（简体中文 / 繁体中文 / English）。
+- **全部应用 Launchpad（`/apps/all`）**：macOS Launchpad 风格无边框 Squircle 大图标启动器，支持搜索、排序、分类筛选与图标微摇编辑模式。
+- **图标库与 iOS 比例 Squircle 图标（`/system/icons`）**：一键拉取/更新 `homarr-labs/dashboard-icons`（SVG 矢量格式），新建/编辑应用支持自动补全搜索与实时预览，并为彩色品牌 Logo 配备专属纯白/灰白/多色系实体微渐变底色。
+- **文件管理器（`/apps/files`）**：列表/网格视图、流式大文件上传下载、多选批量移动/复制/删除与在线压缩/解压、图片缩略图、文本/图片/视频在线预览、内置零依赖 **WebDAV**（`/dav`）。
+- **Anydrop 快传（`/apps/anydrop`）**：多主题聊天式跨设备快传（文字、链接卡片、图片/视频/附件），支持主题内分类/日期筛选、关键字检索定位与二维码直连。
+- **Docker 容器管理（`/apps/docker`）**：容器启停/重启/资源统计/日志流、镜像拉取/清理、Compose 堆栈管理，支持一键发布容器端口到门户桌面。
 - **磁盘管理（`/apps/disks`）**：物理磁盘与分区拓扑、本地 / CIFS / NFS 挂载与 `/etc/fstab` 托管块持久化、SMART 健康体检、硬盘电源休眠控制。
 - **共享管理（`/apps/shares`）**：Samba 共享目录托管（`testparm` 校验防损坏 + 自动回滚 + 独立 SMB 账号管理 + 一键复制连接地址）与 NFS 导出托管（`exportfs -ra` 热重载）。
-- **终端（`/apps/terminal`）**：内置 xterm.js 多标签网页仿真终端，默认通过 CLI 门禁与 `NoNewPrivileges=true` 保护，可按需通过 `--allow-sudo` 显式放开应急手输密码提权。
-- **系统工作台（`/system/*`）**：双进程特权模块状态总览、Helper 通道实测、安全与特权审计日志、门户与账户安全设置。
+- **运维中心（`/apps/ops`）与计划任务（`/apps/cron`）**：进程管理、systemd 服务管理与实时日志流、网络接口/监听端口总览，以及独立的 Cron 定时任务调度与失败告警。
+- **终端（`/apps/terminal`）**：内置 xterm.js 多标签网页仿真终端，默认通过 CLI 门禁与 `NoNewPrivileges=true` 保护，可按需通过 `--allow-terminal-sudo` 显式放开应急手输密码提权。
+- **系统设置工作台（`/system/*`）**：特权与系统中心（Helper 实测与特权审计流水）、门户设置、账户安全与 PAT 访问令牌、应用设置、图标配置、**版本检测与配置备份恢复（`/system/maintenance`）**。
+
+## 界面截图
+
+> 提示：可将实际运行截图放入 `docs/screenshots/` 目录并取消下方注释即可在 GitHub 主页直接展示。
+
+<!--
+| 门户桌面 | 全部应用 (Launchpad) |
+| :---: | :---: |
+| ![Portal Home](docs/screenshots/home.png) | ![All Apps](docs/screenshots/all-apps.png) |
+| **文件管理器** | **Anydrop 快传** |
+| ![Files](docs/screenshots/files.png) | ![Anydrop](docs/screenshots/anydrop.png) |
+-->
 
 ---
 

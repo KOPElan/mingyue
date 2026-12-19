@@ -549,6 +549,10 @@ const widgetCatalog: { type: string; span: 1 | 2; titleKey: MessageKey; descKey:
   { type: 'cpu_chart_mini', span: 1, titleKey: 'widget.cpu_chart_mini.title', descKey: 'widget.cpu_chart_mini.desc' },
   { type: 'mem_chart_mini', span: 1, titleKey: 'widget.mem_chart_mini.title', descKey: 'widget.mem_chart_mini.desc' },
   { type: 'net_chart_mini', span: 1, titleKey: 'widget.net_chart_mini.title', descKey: 'widget.net_chart_mini.desc' },
+  { type: 'top_procs', span: 2, titleKey: 'widget.top_procs.title', descKey: 'widget.top_procs.desc' },
+  { type: 'temp_mini', span: 1, titleKey: 'widget.temp_mini.title', descKey: 'widget.temp_mini.desc' },
+  { type: 'disk_io_mini', span: 1, titleKey: 'widget.disk_io_mini.title', descKey: 'widget.disk_io_mini.desc' },
+  { type: 'services_mini', span: 1, titleKey: 'widget.services_mini.title', descKey: 'widget.services_mini.desc' },
 ]
 const widgetCatalog2Col = computed(() => widgetCatalog.filter((w) => w.span === 2))
 const widgetCatalog1Col = computed(() => widgetCatalog.filter((w) => w.span === 1))

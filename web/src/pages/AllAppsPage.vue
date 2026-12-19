@@ -129,13 +129,6 @@
               >
                 <X class="w-3 h-3" />
               </button>
-              <span
-                v-else
-                :title="t('allApps.coreProtectedHint')"
-                class="keep-light-text w-6 h-6 rounded-full bg-zinc-800/90 text-sky-300 border border-sky-400/30 flex items-center justify-center shadow-md"
-              >
-                <Shield class="w-3 h-3" />
-              </span>
             </div>
 
             <!-- Squircle 应用大图标 -->
@@ -199,7 +192,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Check, Pencil, Plus, Search, Shield, Trash2, X } from 'lucide-vue-next'
+import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'

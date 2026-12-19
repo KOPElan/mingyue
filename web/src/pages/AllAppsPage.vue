@@ -1,144 +1,192 @@
 <template>
-  <div class="space-y-5">
-    <!-- 顶部检索、排序与编辑控制栏 -->
-    <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
-        <div class="relative flex-1 max-w-md">
-          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+  <div class="lp-root flex flex-col min-h-[420px] select-none" :class="{ 'is-editing': editMode }">
+    <!-- 顶部操作区：居中 Spotlight 搜索框 + 右侧编辑/新建胶囊按钮 -->
+    <section class="pt-1 pb-4 flex flex-col items-center gap-3.5">
+      <div class="w-full flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 relative">
+        <!-- 居中搜索胶囊 -->
+        <div class="relative w-full max-w-md flex-1 min-w-[210px]">
+          <Search class="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             v-model="searchQuery"
             type="text"
             :placeholder="t('allApps.searchPlaceholder')"
-            class="ui-input ui-input-sm !pl-8"
+            class="ui-input !h-10 !pl-11 !pr-20 !rounded-full !text-sm"
           />
+          <button
+            type="button"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/8 hover:bg-white/15 border border-white/10 text-zinc-300 transition-colors cursor-pointer"
+            :title="sortTitle"
+            @click="cycleSort"
+          >
+            {{ sortShortLabel }}
+          </button>
         </div>
 
-        <select v-model="sortBy" class="ui-select !py-1.5 !text-xs !w-auto">
-          <option value="created_desc">{{ t('allApps.sortCreatedDesc') }}</option>
-          <option value="created_asc">{{ t('allApps.sortCreatedAsc') }}</option>
-          <option value="name_asc">{{ t('allApps.sortNameAsc') }}</option>
-          <option value="name_desc">{{ t('allApps.sortNameDesc') }}</option>
-        </select>
+        <!-- 编辑 & 新建按钮 -->
+        <div class="flex items-center gap-2 shrink-0 sm:absolute sm:right-0">
+          <button
+            type="button"
+            :class="[
+              editMode ? 'btn-primary btn-sm' : 'btn-secondary btn-sm',
+              '!rounded-full !px-3.5',
+            ]"
+            @click="toggleEditMode"
+          >
+            <Check v-if="editMode" class="w-3.5 h-3.5" />
+            <Pencil v-else class="w-3.5 h-3.5" />
+            <span>{{ editMode ? t('allApps.doneEdit') : t('allApps.editMode') }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn-soft btn-sm !rounded-full !px-3.5"
+            @click="openCreateModal"
+          >
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('allApps.newApp') }}</span>
+          </button>
+        </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
+      <!-- 分类快速筛选胶囊 -->
+      <div
+        v-if="allCategories.length > 0"
+        class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5 px-1"
+      >
         <button
           type="button"
-          :class="editMode ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'"
-          @click="toggleEditMode"
+          class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap"
+          :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
+          @click="activeCategory = 'ALL'"
         >
-          <Check v-if="editMode" class="w-3.5 h-3.5" />
-          <Pencil v-else class="w-3.5 h-3.5" />
-          <span>{{ editMode ? t('allApps.doneEdit') : t('allApps.editMode') }}</span>
+          {{ t('allApps.allCat', { count: portal.apps.length }) }}
         </button>
-
-        <button type="button" class="btn-soft btn-sm" @click="openCreateModal">
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('allApps.newApp') }}</span>
-        </button>
-      </div>
-    </section>
-
-    <!-- 编辑模式批量删除工具栏 -->
-    <section
-      v-if="editMode && selectedDeletableCount > 0"
-      class="rounded-2xl bg-rose-500/10 border border-rose-400/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
-    >
-      <span class="text-xs font-medium text-rose-200">
-        {{ t('allApps.selectedCount', { count: selectedDeletableCount }) }}
-      </span>
-      <div class="flex items-center gap-2">
-        <button type="button" :disabled="batchBusy" class="btn-danger btn-xs" @click="runBatchDelete">
-          <Trash2 class="w-3.5 h-3.5" />
-          <span>{{ t('allApps.batchDelete') }}</span>
-        </button>
-        <button type="button" class="btn-ghost btn-xs" @click="clearSelection">
-          {{ t('common.cancel') }}
+        <button
+          v-for="cat in allCategories"
+          :key="cat"
+          type="button"
+          class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap"
+          :class="activeCategory === cat ? 'ui-pill-active' : ''"
+          @click="activeCategory = cat"
+        >
+          {{ localizeCategory(cat) }}
         </button>
       </div>
     </section>
 
-    <!-- macOS Launchpad 风格应用网格 -->
-    <section v-if="filteredApps.length === 0" class="fluent-acrylic rounded-2xl py-16 text-center text-sm text-zinc-500">
+    <!-- macOS Launchpad 无边框大图标网格 -->
+    <section v-if="filteredApps.length === 0" class="flex-1 flex items-center justify-center py-16 text-sm text-zinc-400">
       {{ t('allApps.empty') }}
     </section>
 
     <section
       v-else
-      class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-4 gap-y-6 sm:gap-x-6 sm:gap-y-7 py-2 px-1"
+      class="flex-1 px-2 sm:px-6 pt-3 pb-6"
     >
-      <div
-        v-for="app in filteredApps"
-        :key="app.id"
-        class="group relative flex flex-col items-center text-center gap-2.5 p-3 rounded-2xl transition-all duration-150 select-none cursor-pointer"
-        :class="[
-          editMode && selectedIds.has(app.id)
-            ? 'bg-sky-500/15 ring-1 ring-sky-400/50'
-            : 'hover:bg-white/[0.06]',
-        ]"
-        @click="handleTileClick(app)"
-      >
-        <!-- 编辑模式左上角：自定义应用多选框 / 系统核心应用保护盾 -->
+      <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-x-4 gap-y-7 sm:gap-x-6 sm:gap-y-8">
         <div
-          v-if="editMode"
-          class="absolute top-1.5 left-1.5 z-10"
-          @click.stop
+          v-for="app in filteredApps"
+          :key="app.id"
+          class="lp-tile group relative flex flex-col items-center gap-2.5 py-1 cursor-pointer"
+          @click="handleTileClick(app)"
         >
-          <input
-            v-if="!app.is_system"
-            type="checkbox"
-            :checked="selectedIds.has(app.id)"
-            class="rounded accent-sky-400 w-3.5 h-3.5 cursor-pointer"
-            @change="toggleSelect(app.id)"
-          />
-          <span
-            v-else
-            :title="t('allApps.coreProtectedHint')"
-            class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/8 text-zinc-400"
-          >
-            <Shield class="w-3 h-3" />
+          <div class="lp-squircle-wrap relative">
+            <!-- 编辑模式左上角：自定义应用多选圆点 -->
+            <button
+              v-if="editMode && !app.is_system"
+              type="button"
+              class="absolute -top-1.5 -left-1.5 z-20 w-5 h-5 rounded-full flex items-center justify-center border transition-all cursor-pointer"
+              :class="
+                selectedIds.has(app.id)
+                  ? 'bg-sky-500 border-sky-300 text-white shadow-sm'
+                  : 'bg-black/50 border-white/30 text-transparent hover:border-white/60'
+              "
+              @click.stop="toggleSelect(app.id)"
+            >
+              <Check class="w-3 h-3" />
+            </button>
+
+            <!-- 编辑模式右上角：编辑 & 删除 / 系统核心保护盾 -->
+            <div
+              v-if="editMode"
+              class="absolute -top-1.5 -right-1.5 z-20 flex items-center gap-1"
+              @click.stop
+            >
+              <button
+                type="button"
+                :title="t('common.edit')"
+                class="keep-light-text w-6 h-6 rounded-full bg-zinc-900/90 hover:bg-blue-600 text-white border border-white/20 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+                @click="openEditModal(app)"
+              >
+                <Pencil class="w-3 h-3" />
+              </button>
+              <button
+                v-if="!app.is_system"
+                type="button"
+                :title="t('common.delete')"
+                class="keep-light-text w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white border border-white/25 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+                @click="deleteSingleApp(app)"
+              >
+                <X class="w-3 h-3" />
+              </button>
+              <span
+                v-else
+                :title="t('allApps.coreProtectedHint')"
+                class="keep-light-text w-6 h-6 rounded-full bg-zinc-800/90 text-sky-300 border border-sky-400/30 flex items-center justify-center shadow-md"
+              >
+                <Shield class="w-3 h-3" />
+              </span>
+            </div>
+
+            <!-- Squircle 应用大图标 -->
+            <AppIcon
+              :icon="app.icon"
+              :accent="app.accent"
+              size="xl"
+              class="lp-squircle"
+            />
+          </div>
+
+          <span class="text-xs sm:text-[13px] font-medium text-zinc-100 leading-tight text-center line-clamp-2 max-w-[96px]">
+            {{ localizeAppTitle(app) }}
           </span>
         </div>
-
-        <!-- 编辑模式右上角：编辑 & 删除 -->
-        <div
-          v-if="editMode"
-          class="absolute top-1.5 right-1.5 z-10 flex items-center gap-1"
-          @click.stop
-        >
-          <button
-            type="button"
-            :title="t('common.edit')"
-            class="keep-light-text w-6 h-6 rounded-full bg-black/65 hover:bg-blue-600 text-zinc-100 hover:text-white flex items-center justify-center shadow-md transition-colors"
-            @click="openEditModal(app)"
-          >
-            <Pencil class="w-3 h-3" />
-          </button>
-          <button
-            v-if="!app.is_system"
-            type="button"
-            :title="t('common.delete')"
-            class="keep-light-text w-6 h-6 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white flex items-center justify-center shadow-md transition-colors"
-            @click="deleteSingleApp(app)"
-          >
-            <X class="w-3 h-3" />
-          </button>
-        </div>
-
-        <!-- 大尺寸应用图标 -->
-        <AppIcon
-          :icon="app.icon"
-          :accent="app.accent"
-          size="lg"
-          class="group-hover:scale-105 transition-transform duration-200"
-        />
-
-        <!-- 应用名称 -->
-        <span class="text-xs sm:text-sm font-medium text-zinc-100 leading-snug line-clamp-2 w-full">
-          {{ localizeAppTitle(app) }}
-        </span>
       </div>
     </section>
+
+    <!-- 底部悬浮批量删除胶囊 -->
+    <div v-if="editMode && selectedDeletableCount > 0" class="pb-3 flex justify-center">
+      <div class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-rose-500/15 border border-rose-400/30 text-xs text-rose-200 shadow-lg">
+        <span>{{ t('allApps.selectedCount', { count: selectedDeletableCount }) }}</span>
+        <button
+          type="button"
+          :disabled="batchBusy"
+          class="btn-danger btn-xs !rounded-full"
+          @click="runBatchDelete"
+        >
+          <Trash2 class="w-3.5 h-3.5" />
+          <span>{{ t('allApps.batchDelete') }}</span>
+        </button>
+        <button
+          type="button"
+          class="text-zinc-300 hover:text-white transition-colors cursor-pointer"
+          @click="clearSelection"
+        >
+          {{ t('common.cancel') }}
+        </button>
+      </div>
+    </div>
+
+    <!-- 底部状态提示 -->
+    <footer class="pt-2 pb-1 text-center">
+      <p class="text-[11px] text-zinc-400/80">
+        {{
+          editMode
+            ? t('allApps.footerHintEdit')
+            : t('allApps.footerHint', { total: portal.apps.length, core: coreCount })
+        }}
+      </p>
+    </footer>
 
     <AppFormModal
       :open="modalOpen"
@@ -166,6 +214,7 @@ const portal = usePortalStore()
 const toast = useToastStore()
 
 const searchQuery = ref('')
+const activeCategory = ref('ALL')
 const sortBy = ref<'created_desc' | 'created_asc' | 'name_asc' | 'name_desc'>('created_desc')
 const editMode = ref(false)
 const selectedIds = ref<Set<number>>(new Set())
@@ -174,21 +223,73 @@ const batchBusy = ref(false)
 const modalOpen = ref(false)
 const editingApp = ref<PortalApp | null>(null)
 
+const allCategories = computed(() => {
+  const seen = new Set<string>()
+  const list: string[] = []
+  for (const a of portal.apps) {
+    const c = (a.category || '').trim()
+    if (c && !seen.has(c)) {
+      seen.add(c)
+      list.push(c)
+    }
+  }
+  return list
+})
+
+const coreCount = computed(() => portal.apps.filter((a) => a.is_system).length)
+
+const sortShortLabel = computed(() => {
+  switch (sortBy.value) {
+    case 'created_asc':
+      return t('allApps.sortShortAsc')
+    case 'name_asc':
+      return t('allApps.sortShortNameAsc')
+    case 'name_desc':
+      return t('allApps.sortShortNameDesc')
+    default:
+      return t('allApps.sortShortDesc')
+  }
+})
+
+const sortTitle = computed(() => {
+  switch (sortBy.value) {
+    case 'created_asc':
+      return t('allApps.sortCreatedAsc')
+    case 'name_asc':
+      return t('allApps.sortNameAsc')
+    case 'name_desc':
+      return t('allApps.sortNameDesc')
+    default:
+      return t('allApps.sortCreatedDesc')
+  }
+})
+
+function cycleSort() {
+  const order: Array<'created_desc' | 'created_asc' | 'name_asc' | 'name_desc'> = [
+    'created_desc',
+    'created_asc',
+    'name_asc',
+    'name_desc',
+  ]
+  const idx = order.indexOf(sortBy.value)
+  sortBy.value = order[(idx + 1) % order.length] ?? 'created_desc'
+}
+
 const filteredApps = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  const base = q
-    ? portal.apps.filter((a) => {
-        const title = localizeAppTitle(a).toLowerCase()
-        const sub = localizeAppSubtitle(a).toLowerCase()
-        const cat = localizeCategory(a.category).toLowerCase()
-        return (
-          title.includes(q) ||
-          sub.includes(q) ||
-          a.url.toLowerCase().includes(q) ||
-          cat.includes(q)
-        )
-      })
-    : [...portal.apps]
+  const base = portal.apps.filter((a) => {
+    if (activeCategory.value !== 'ALL' && a.category !== activeCategory.value) return false
+    if (!q) return true
+    const title = localizeAppTitle(a).toLowerCase()
+    const sub = localizeAppSubtitle(a).toLowerCase()
+    const cat = localizeCategory(a.category).toLowerCase()
+    return (
+      title.includes(q) ||
+      sub.includes(q) ||
+      a.url.toLowerCase().includes(q) ||
+      cat.includes(q)
+    )
+  })
 
   base.sort((a, b) => {
     if (sortBy.value === 'name_asc') {
@@ -305,3 +406,55 @@ async function runBatchDelete() {
   }
 }
 </script>
+
+<style scoped>
+.lp-squircle {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+.lp-squircle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.03) 45%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+  pointer-events: none;
+}
+
+.lp-tile:hover .lp-squircle {
+  transform: translateY(-4px) scale(1.06);
+}
+
+.lp-tile:active .lp-squircle {
+  transform: translateY(-1px) scale(0.98);
+}
+
+@keyframes lp-jiggle {
+  0%,
+  100% {
+    transform: rotate(-1.4deg);
+  }
+  50% {
+    transform: rotate(1.4deg);
+  }
+}
+
+.is-editing .lp-tile:nth-child(odd) .lp-squircle-wrap {
+  animation: lp-jiggle 0.28s ease-in-out infinite;
+}
+
+.is-editing .lp-tile:nth-child(even) .lp-squircle-wrap {
+  animation: lp-jiggle 0.31s ease-in-out infinite reverse;
+}
+
+.is-editing .lp-tile:hover .lp-squircle {
+  transform: none;
+}
+</style>

@@ -39,7 +39,7 @@ const props = withDefaults(
   defineProps<{
     icon?: string
     accent?: string
-    size?: 'sm' | 'md' | 'lg'
+    size?: 'sm' | 'md' | 'lg' | 'xl'
   }>(),
   {
     icon: 'globe',
@@ -93,6 +93,8 @@ const sizeClass = computed(() => {
       return 'w-9 h-9 rounded-xl'
     case 'lg':
       return 'w-14 h-14 rounded-2xl'
+    case 'xl':
+      return 'w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-[22%]'
     default:
       return 'w-12 h-12 rounded-2xl'
   }
@@ -104,6 +106,8 @@ const iconSizeClass = computed(() => {
       return 'w-4 h-4'
     case 'lg':
       return 'w-7 h-7'
+    case 'xl':
+      return 'w-7 h-7 sm:w-8 sm:h-8'
     default:
       return 'w-6 h-6'
   }

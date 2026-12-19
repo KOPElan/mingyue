@@ -4,18 +4,21 @@
   :root {
     color-scheme: dark;
     --glass-blur: 24px;
-    --glass-card-blur: 18px;
-    --glass-dock-blur: 30px;
-    --glass-dark-panel: 0.52;
-    --glass-dark-card-top: 0.08;
-    --glass-dark-card-bottom: 0.036;
-    --glass-dark-card-hover: 0.12;
-    --glass-dark-dock: 0.58;
+    --glass-card-blur: 24px;
+    --glass-dock-blur: 24px;
+    --glass-popover-blur: 24px;
+    --glass-dark-panel: 0.45;
+    --glass-dark-card-top: 0.414;
+    --glass-dark-card-bottom: 0.324;
+    --glass-dark-card-hover: 0.52;
+    --glass-dark-dock: 0.486;
+    --glass-dark-popover: 0.643;
     --glass-light-panel: 0.45;
-    --glass-light-card-top: 0.47;
-    --glass-light-card-bottom: 0.28;
-    --glass-light-card-hover: 0.59;
-    --glass-light-dock: 0.49;
+    --glass-light-card-top: 0.468;
+    --glass-light-card-bottom: 0.351;
+    --glass-light-card-hover: 0.57;
+    --glass-light-dock: 0.486;
+    --glass-light-popover: 0.64;
 
     /* ── Unified System Accent & Control Tokens (Dark Default) ── */
     --accent-top: #3b82f6;
@@ -108,29 +111,29 @@
 /* NOTE: Always declare -webkit-backdrop-filter BEFORE standard backdrop-filter so LightningCSS preserves unprefixed backdrop-filter for Chromium/Firefox! */
 .fluent-acrylic {
   background: rgba(20, 22, 31, var(--glass-dark-panel));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.34);
 }
 
 .fluent-popover {
-  background: rgba(18, 20, 30, max(var(--glass-dark-panel), 0.74));
-  -webkit-backdrop-filter: blur(max(var(--glass-blur), 20px)) saturate(165%);
-  backdrop-filter: blur(max(var(--glass-blur), 20px)) saturate(165%);
+  background: rgba(18, 20, 30, var(--glass-dark-popover));
+  -webkit-backdrop-filter: blur(var(--glass-popover-blur)) saturate(155%);
+  backdrop-filter: blur(var(--glass-popover-blur)) saturate(155%);
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
 }
 
 .fluent-card {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, var(--glass-dark-card-top)) 0%,
-    rgba(255, 255, 255, var(--glass-dark-card-bottom)) 100%
+    rgba(28, 32, 46, var(--glass-dark-card-top)) 0%,
+    rgba(16, 18, 28, var(--glass-dark-card-bottom)) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.065);
-  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(140%);
-  backdrop-filter: blur(var(--glass-card-blur)) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(135%);
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(135%);
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
               background-color 0.22s ease,
               border-color 0.22s ease,
@@ -140,35 +143,48 @@
 .fluent-card-hover:hover {
   background: linear-gradient(
     145deg,
-    rgba(255, 255, 255, var(--glass-dark-card-hover)) 0%,
-    rgba(255, 255, 255, var(--glass-dark-card-bottom)) 100%
+    rgba(36, 42, 60, var(--glass-dark-card-hover)) 0%,
+    rgba(20, 24, 36, var(--glass-dark-card-bottom)) 100%
   );
-  border-color: rgba(125, 211, 252, 0.22);
+  border-color: rgba(125, 211, 252, 0.26);
   transform: translateY(-3px);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34), 0 0 22px rgba(56, 189, 248, 0.07);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34), 0 0 22px rgba(56, 189, 248, 0.08);
 }
 
 .fluent-dock {
   background: rgba(18, 20, 28, var(--glass-dark-dock));
-  -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(160%);
-  backdrop-filter: blur(var(--glass-dock-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(150%);
+  backdrop-filter: blur(var(--glass-dock-blur)) saturate(150%);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.48);
+}
+
+/* Avoid double-stacked backdrop blur & muddy opacity inside floating app windows */
+.app-window-shell .fluent-acrylic {
+  background: rgba(255, 255, 255, 0.045);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.app-window-shell .fluent-card {
+  background: rgba(255, 255, 255, 0.04);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 /* ── Fluent Frosted Crystal Glass Light Theme Overrides (Ultra-Thin Hairline Borders) ── */
 html.light .fluent-acrylic {
   background: rgba(255, 255, 255, var(--glass-light-panel));
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(175%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(175%);
   border: 1px solid rgba(15, 23, 42, 0.07);
   box-shadow: 0 10px 32px rgba(15, 23, 42, 0.07);
 }
 
 html.light .fluent-popover {
-  background: rgba(255, 255, 255, max(var(--glass-light-panel), 0.78));
-  -webkit-backdrop-filter: blur(max(var(--glass-blur), 20px)) saturate(190%);
-  backdrop-filter: blur(max(var(--glass-blur), 20px)) saturate(190%);
+  background: rgba(255, 255, 255, var(--glass-light-popover));
+  -webkit-backdrop-filter: blur(var(--glass-popover-blur)) saturate(185%);
+  backdrop-filter: blur(var(--glass-popover-blur)) saturate(185%);
   border: 1px solid rgba(15, 23, 42, 0.09);
   box-shadow: 0 16px 42px rgba(15, 23, 42, 0.14);
 }
@@ -179,8 +195,8 @@ html.light .fluent-card {
     rgba(255, 255, 255, var(--glass-light-card-top)) 0%,
     rgba(255, 255, 255, var(--glass-light-card-bottom)) 100%
   );
-  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(175%);
-  backdrop-filter: blur(var(--glass-card-blur)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(170%);
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(170%);
   border: 1px solid rgba(15, 23, 42, 0.06);
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.045);
 }
@@ -197,15 +213,27 @@ html.light .fluent-card-hover:hover {
 
 html.light .fluent-dock {
   background: rgba(255, 255, 255, var(--glass-light-dock));
-  -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(185%);
-  backdrop-filter: blur(var(--glass-dock-blur)) saturate(185%);
+  -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-dock-blur)) saturate(180%);
   border: 1px solid rgba(15, 23, 42, 0.07);
   box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
 }
 
+html.light .app-window-shell .fluent-acrylic {
+  background: rgba(255, 255, 255, 0.45);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html.light .app-window-shell .fluent-card {
+  background: rgba(255, 255, 255, 0.5);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 html.light .app-modal-backdrop,
 html.light .ui-modal-backdrop {
-  background-color: rgba(15, 23, 42, 0.28);
+  background-color: rgba(15, 23, 42, 0.2);
 }
 
 /* ── Unified Fluent / macOS Design System Controls ── */
@@ -517,7 +545,7 @@ html.light .ui-modal-backdrop {
 
   /* Unified Modal Backdrop: keep backdrop-filter OFF the ancestor container so child .fluent-acrylic / .fluent-popover dialogs get full Chromium backdrop-filter blur! */
   .ui-modal-backdrop {
-    background-color: rgba(0, 0, 0, 0.56);
+    background-color: rgba(0, 0, 0, 0.42);
   }
 }
 

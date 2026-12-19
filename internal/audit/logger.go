@@ -57,10 +57,10 @@ func (l *FileLogger) Record(entry Entry) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
-	if err := os.MkdirAll(filepath.Dir(l.path), 0o750); err != nil {
+	if err := os.MkdirAll(filepath.Dir(l.path), 0o770); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(l.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	f, err := os.OpenFile(l.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o660)
 	if err != nil {
 		return err
 	}

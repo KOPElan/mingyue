@@ -75,6 +75,15 @@ func newInstallCmd() *cobra.Command {
 				return err
 			}
 			_ = os.Chown("/var/log/mingyue", 0, gid)
+			// Set setgid bit (2770) so files created by root helper/CLI inherit the server's group.
+			_ = os.Chmod("/var/log/mingyue", os.ModeSetgid|0o770)
+			// Ensure privileged-audit.log exists and is group-readable/writable by both root helper and unprivileged server.
+			auditFile := "/var/log/mingyue/privileged-audit.log"
+			if af, err := os.OpenFile(auditFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o660); err == nil {
+				_ = af.Close()
+			}
+			_ = os.Chown(auditFile, 0, gid)
+			_ = os.Chmod(auditFile, 0o660)
 
 			webUnit := fmt.Sprintf(`[Unit]
 Description=MingYue Private Server Portal (Unprivileged Web & API)

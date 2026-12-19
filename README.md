@@ -5,6 +5,15 @@
 MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
 
 ---
+## 界面截图
+
+| 门户桌面 | 全部应用 (Launchpad) |
+| :---: | :---: |
+| ![Portal Home](docs/screenshots/home.png) | ![All Apps](docs/screenshots/all-apps.png) |
+| **文件管理器** | **Anydrop 快传** |
+| ![Files](docs/screenshots/files.png) | ![Anydrop](docs/screenshots/anydrop.png) |
+
+---
 
 ## 快速开始与安装
 
@@ -121,19 +130,6 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
 - **终端（`/apps/terminal`）**：内置 xterm.js 多标签网页仿真终端，默认通过 CLI 门禁与 `NoNewPrivileges=true` 保护，可按需通过 `--allow-terminal-sudo` 显式放开应急手输密码提权。
 - **系统设置工作台（`/system/*`）**：特权与系统中心（Helper 实测与特权审计流水）、门户设置、账户安全与 PAT 访问令牌、应用设置、图标配置、**版本检测与配置备份恢复（`/system/maintenance`）**。
 
-## 界面截图
-
-> 提示：可将实际运行截图放入 `docs/screenshots/` 目录并取消下方注释即可在 GitHub 主页直接展示。
-
-<!--
-| 门户桌面 | 全部应用 (Launchpad) |
-| :---: | :---: |
-| ![Portal Home](docs/screenshots/home.png) | ![All Apps](docs/screenshots/all-apps.png) |
-| **文件管理器** | **Anydrop 快传** |
-| ![Files](docs/screenshots/files.png) | ![Anydrop](docs/screenshots/anydrop.png) |
--->
-
----
 
 ## 核心架构亮点
 

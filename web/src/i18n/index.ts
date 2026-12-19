@@ -186,3 +186,27 @@ export function localizeCategory(cat: string): string {
   const key = BUILTIN_CATEGORY_MAP[cat]
   return key ? t(key) : cat
 }
+
+export function localizeTopicName(name?: string | null): string {
+  if (!name) return t('anydrop.defaultTopicName')
+  if (name === '默认空间') return t('anydrop.defaultTopicName')
+  return name
+}
+
+export function localizeTopicDesc(desc?: string | null): string {
+  if (!desc) return ''
+  if (desc === '跨设备快传默认主题') return t('anydrop.defaultTopicDesc')
+  return desc
+}
+
+const KNOWN_FEATURE_IDS = new Set(['docker', 'disk', 'samba', 'nfs', 'network', 'ops', 'terminal'])
+
+export function localizeFeatureField(
+  id: string,
+  field: 'category' | 'title' | 'summary' | 'notes',
+  fallback: string,
+): string {
+  if (!KNOWN_FEATURE_IDS.has(id)) return fallback
+  const key = `feat.${id}.${field}` as MessageKey
+  return t(key)
+}

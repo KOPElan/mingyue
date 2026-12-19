@@ -11,9 +11,11 @@
       <div class="flex items-start justify-between gap-3">
         <div>
           <span class="text-[11px] uppercase tracking-wider text-zinc-400">
-            {{ feature.category }}
+            {{ localizeFeatureField(feature.id, 'category', feature.category) }}
           </span>
-          <h3 class="text-base font-semibold text-white mt-0.5">{{ feature.title }}</h3>
+          <h3 class="text-base font-semibold text-white mt-0.5">
+            {{ localizeFeatureField(feature.id, 'title', feature.title) }}
+          </h3>
         </div>
         <span
           class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shrink-0"
@@ -31,7 +33,9 @@
         </span>
       </div>
 
-      <p class="text-sm text-zinc-300 leading-relaxed">{{ feature.summary }}</p>
+      <p class="text-sm text-zinc-300 leading-relaxed">
+        {{ localizeFeatureField(feature.id, 'summary', feature.summary) }}
+      </p>
 
       <!-- 依赖二进制检查状态 -->
       <div class="rounded-xl bg-black/30 border border-white/6 p-3 text-xs space-y-1.5">
@@ -51,7 +55,9 @@
           {{ t('gate.autoInstall') }}
           <code class="text-sky-300">{{ (feature.install_pkgs ?? []).join(' ') }}</code>
         </div>
-        <p class="text-zinc-400/90 leading-snug pt-0.5">{{ feature.config_notes }}</p>
+        <p class="text-zinc-400/90 leading-snug pt-0.5">
+          {{ localizeFeatureField(feature.id, 'notes', feature.config_notes) }}
+        </p>
       </div>
     </div>
 
@@ -107,7 +113,7 @@
 import { ref } from 'vue'
 import { Check, Copy } from 'lucide-vue-next'
 import { apiClient, type FeatureStatus } from '@/api/client'
-import { useI18n } from '@/i18n'
+import { localizeFeatureField, useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 import { copyToClipboard } from '@/utils/clipboard'
 

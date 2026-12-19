@@ -26,7 +26,7 @@
       <div class="fluent-acrylic rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-9 h-9 text-sky-400 mx-auto" />
         <p class="text-base font-semibold text-white">
-          {{ t('anydrop.dropTitle', { topic: activeTopic?.name || 'Default' }) }}
+          {{ t('anydrop.dropTitle', { topic: localizeTopicName(activeTopic?.name) }) }}
         </p>
         <p class="text-xs text-zinc-400">{{ t('anydrop.dropSub') }}</p>
       </div>
@@ -89,7 +89,7 @@
                   class="text-xs sm:text-sm truncate"
                   :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
                 >
-                  {{ tp.name }}
+                  {{ localizeTopicName(tp.name) }}
                 </span>
                 <span class="text-[10px] text-zinc-500 shrink-0">
                   {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
@@ -133,7 +133,7 @@
               @click="selectTopic(tp.id)"
             >
               <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
-              <span class="truncate flex-1">{{ tp.name }}</span>
+              <span class="truncate flex-1">{{ localizeTopicName(tp.name) }}</span>
               <span class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
             </button>
           </div>
@@ -170,7 +170,7 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <h2 class="text-sm font-semibold text-white truncate">
-                  {{ activeTopic?.name || 'Default' }}
+                  {{ localizeTopicName(activeTopic?.name) }}
                 </h2>
                 <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/6 text-zinc-400 shrink-0">
                   {{ t('anydrop.msgCount', { count: messages.length }) }}
@@ -183,7 +183,7 @@
                 </span>
               </div>
               <div v-if="activeTopic?.description" class="text-[11px] text-zinc-400 truncate mt-0.5">
-                {{ activeTopic.description }}
+                {{ localizeTopicDesc(activeTopic.description) }}
               </div>
             </div>
           </div>
@@ -317,7 +317,7 @@
           </div>
           <div class="space-y-1">
             <p class="text-sm font-medium text-zinc-200">
-              {{ t('anydrop.emptyTopic', { topic: activeTopic?.name || 'Default' }) }}
+              {{ t('anydrop.emptyTopic', { topic: localizeTopicName(activeTopic?.name) }) }}
             </p>
             <p class="text-xs text-zinc-400">
               {{ t('anydrop.emptyTopicHint') }}
@@ -579,7 +579,7 @@
         <div>
           <div class="text-sm font-semibold text-white">{{ t('anydrop.drawerTitle') }}</div>
           <div class="text-[11px] text-zinc-400">
-            {{ t('anydrop.drawerSub', { topic: activeTopic?.name || '' }) }}
+            {{ t('anydrop.drawerSub', { topic: localizeTopicName(activeTopic?.name) }) }}
           </div>
         </div>
         <button
@@ -820,7 +820,7 @@
             </div>
             <div class="space-y-1">
               <h3 class="text-base font-semibold text-white">
-                {{ t('anydrop.deleteConfirmTitle', { topic: activeTopic.name }) }}
+                {{ t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(activeTopic.name) }) }}
               </h3>
               <p class="text-xs text-zinc-300 leading-relaxed">
                 {{ t('anydrop.deleteConfirmBody', { count: messages.length }) }}
@@ -875,7 +875,7 @@
           </div>
 
           <p class="text-xs text-zinc-300">
-            {{ t('anydrop.qrDesc', { topic: activeTopic?.name || 'Default' }) }}
+            {{ t('anydrop.qrDesc', { topic: localizeTopicName(activeTopic?.name) }) }}
           </p>
 
           <!-- 二维码画布 -->
@@ -984,7 +984,7 @@ import {
   type AnydropTopic,
 } from '@/api/client'
 import { useRoute, useRouter } from 'vue-router'
-import { useI18n } from '@/i18n'
+import { localizeTopicDesc, localizeTopicName, useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'

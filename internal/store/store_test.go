@@ -170,9 +170,10 @@ func TestMigrateStorageSplitToDisksAndShares(t *testing.T) {
 		t.Fatalf("expected both /apps/disks and /apps/shares after migration, got disks=%v shares=%v", hasDisks, hasShares)
 	}
 
-	// If the user explicitly deletes /apps/shares, re-opening must NOT re-insert it.
-	if err := st2.DeleteApp(ctx, sharesID); err != nil {
-		t.Fatalf("DeleteApp: %v", err)
+	// Simulate removing /apps/shares directly (system core apps are now protected in DeleteApp);
+	// re-opening must NOT re-insert it.
+	if _, err := st2.db.ExecContext(ctx, `DELETE FROM portal_apps WHERE id = ?`, sharesID); err != nil {
+		t.Fatalf("delete shares row: %v", err)
 	}
 	_ = st2.Close()
 

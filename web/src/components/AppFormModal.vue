@@ -57,16 +57,12 @@
           />
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.icon') }}</label>
-            <select v-model="form.icon" class="ui-select">
-              <option v-for="ic in iconOptions" :key="ic.value" :value="ic.value">
-                {{ ic.label }}
-              </option>
-            </select>
-          </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('appForm.icon') }}</label>
+          <IconPicker v-model="form.icon" :accent="form.accent" />
+        </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.accent') }}</label>
             <select v-model="form.accent" class="ui-select">
@@ -125,6 +121,7 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import type { PortalApp, PortalAppInput } from '@/api/client'
+import IconPicker from '@/components/IconPicker.vue'
 import { useI18n } from '@/i18n'
 
 const { t } = useI18n()
@@ -140,27 +137,6 @@ const emit = defineEmits<{
 }>()
 
 const submitting = ref(false)
-
-const iconOptions = [
-  { value: 'globe', label: '网页服务 (Globe)' },
-  { value: 'tv', label: '影音媒体 (TV)' },
-  { value: 'server', label: '服务器 (Server)' },
-  { value: 'box', label: '容器服务 (Box)' },
-  { value: 'folder-open', label: '文件目录 (Folder)' },
-  { value: 'hard-drive', label: '磁盘管理 (Drive)' },
-  { value: 'share-2', label: '共享管理 (Share)' },
-  { value: 'send', label: '快传通信 (Send)' },
-  { value: 'shield-check', label: '安全守护 (Shield)' },
-  { value: 'terminal', label: '终端工具 (Terminal)' },
-  { value: 'activity', label: '运维监控 (Activity)' },
-  { value: 'clock', label: '计划任务 (Clock)' },
-  { value: 'database', label: '数据库 (Database)' },
-  { value: 'cloud', label: '私有云 (Cloud)' },
-  { value: 'code', label: '开发工具 (Code)' },
-  { value: 'film', label: '电影库 (Film)' },
-  { value: 'music', label: '音乐库 (Music)' },
-  { value: 'settings', label: '系统设置 (Settings)' },
-]
 
 const form = reactive<PortalAppInput>({
   title: '',

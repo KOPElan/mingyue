@@ -105,6 +105,11 @@ const router = createRouter({
           component: () => import('@/pages/AppSettingsPage.vue'),
         },
         {
+          path: 'icons',
+          name: 'system-icons',
+          component: () => import('@/pages/IconSettingsPage.vue'),
+        },
+        {
           path: 'settings',
           redirect: '/system/portal',
         },

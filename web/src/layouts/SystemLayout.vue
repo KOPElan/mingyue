@@ -65,7 +65,7 @@
 </template>
 
 <script setup lang="ts">
-import { ArrowLeft, LayoutGrid, ShieldCheck, SlidersHorizontal, UserCog } from 'lucide-vue-next'
+import { ArrowLeft, Image, LayoutGrid, ShieldCheck, SlidersHorizontal, UserCog } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n, type MessageKey } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -80,5 +80,6 @@ const navItems: { to: string; labelKey: MessageKey; icon: typeof ShieldCheck }[]
   { to: '/system/portal', labelKey: 'layout.navPortal', icon: LayoutGrid },
   { to: '/system/account', labelKey: 'layout.navAccount', icon: UserCog },
   { to: '/system/apps', labelKey: 'layout.navApps', icon: SlidersHorizontal },
+  { to: '/system/icons', labelKey: 'layout.navIcons', icon: Image },
 ]
 </script>

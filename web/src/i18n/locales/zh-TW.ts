@@ -197,6 +197,7 @@ const zhTW: Record<MessageKey, string> = {
   'layout.navPortal': '入口設定',
   'layout.navAccount': '帳戶設定',
   'layout.navApps': '應用設定',
+  'layout.navIcons': '圖示設定',
 
   // Portal Settings Page
   'portalSet.title': '入口設定',
@@ -856,6 +857,34 @@ const zhTW: Record<MessageKey, string> = {
   'allApps.batchDone': '批次操作已完成（更新 {count} 項）',
   'allApps.noDeletable': '所選應用均為系統核心應用，無法刪除',
   'allApps.empty': '沒有符合的應用',
+
+  // Icon Library & Picker
+  'icons.pageTitle': '圖示庫設定（dashboard-icons）',
+  'icons.pageSub': '拉取並快取 homarr-labs/dashboard-icons 的 SVG 向量圖示（體積最小、任意解析度清晰），可在新增/編輯應用及系統核心應用圖示中即時搜尋預覽使用。',
+  'icons.syncBtn': '拉取圖示庫',
+  'icons.updateBtn': '更新圖示庫',
+  'icons.clearBtn': '清空快取',
+  'icons.syncing': '同步中...',
+  'icons.statStatus': '目前狀態',
+  'icons.statusInstalled': '已就緒',
+  'icons.statusEmpty': '未拉取',
+  'icons.statCount': '圖示數量',
+  'icons.statSize': '佔用空間',
+  'icons.statUpdated': '最後更新',
+  'icons.syncStarted': '已開始背景拉取圖示庫，請稍候...',
+  'icons.syncDone': '圖示庫同步完成，共 {count} 個 SVG 圖示',
+  'icons.syncFailed': '圖示庫同步失敗，請檢查伺服器網路',
+  'icons.syncError': '最近一次同步失敗：{error}',
+  'icons.confirmClear': '確定清空本機快取的 dashboard-icons 圖示？（已綁定庫圖示的應用將暫時顯示預設圖示）',
+  'icons.cleared': '已清空本機圖示庫快取',
+  'icons.systemAppsTitle': '系統應用圖示設定',
+  'icons.systemAppsSub': '可直接搜尋內建圖示或已拉取的 SVG 圖示庫，選擇後即時生效。',
+  'icons.appIconUpdated': '已更新「{title}」的圖示',
+  'icons.pickerPlaceholder': '搜尋內建圖示或圖示庫（如 jellyfin、nextcloud）...',
+  'icons.groupBuiltin': '預設內建圖示',
+  'icons.groupLibrary': '圖示庫 (dashboard-icons)',
+  'icons.noMatchLibrary': '圖示庫中沒有符合項目',
+  'icons.libraryNotSynced': '尚未拉取圖示庫，可前往「設定 > 圖示設定」一鍵拉取',
 }
 
 export default zhTW

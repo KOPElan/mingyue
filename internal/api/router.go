@@ -62,6 +62,7 @@ type Server struct {
 	Router  chi.Router
 	HumaAPI huma.API
 	deps    Dependencies
+	iconLib *iconLibraryState
 }
 
 // NewServer wires all routes, authentication/CSRF middleware, SSE stream, WebDAV, and embedded SPA assets.
@@ -137,6 +138,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerTerminalRoutes()
 	s.registerOpsRoutes()
 	s.registerAppSettingsRoutes()
+	s.registerIconRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)
@@ -147,6 +149,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Get("/api/v1/anydrop/messages/{id}/raw", s.handleAnydropRaw)
 	r.Post("/api/v1/portal/wallpaper", s.handleWallpaperUpload)
 	r.Get("/api/v1/portal/wallpaper", s.handleWallpaperServe)
+	r.Get("/api/v1/icons/dashboard/{name}", s.handleDashboardIconSVG)
 	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
 
 	// Authenticated SSE stream endpoint outside Huma's JSON response lifecycle.

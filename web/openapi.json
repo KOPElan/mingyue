@@ -2380,6 +2380,87 @@
         ],
         "type": "object"
       },
+      "IconListOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/IconListOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "IconStatusOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/IconStatusOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "format": {
+            "type": "string"
+          },
+          "installed": {
+            "type": "boolean"
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "last_synced_at": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "source_url": {
+            "type": "string"
+          },
+          "syncing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "installed",
+          "format",
+          "count",
+          "size_bytes",
+          "syncing",
+          "source_url"
+        ],
+        "type": "object"
+      },
       "ListeningPortInfo": {
         "additionalProperties": false,
         "properties": {
@@ -6678,6 +6759,154 @@
         "summary": "服务健康与版本检查",
         "tags": [
           "System"
+        ]
+      }
+    },
+    "/api/v1/icons": {
+      "delete": {
+        "operationId": "clearIconLibrary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IconStatusOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "清空本地缓存的 dashboard-icons 图标库",
+        "tags": [
+          "Icons"
+        ]
+      }
+    },
+    "/api/v1/icons/list": {
+      "get": {
+        "operationId": "listLibraryIcons",
+        "parameters": [
+          {
+            "description": "按图标名称模糊筛选",
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "description": "按图标名称模糊筛选",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 80,
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IconListOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "搜索已拉取的 dashboard-icons 图标列表",
+        "tags": [
+          "Icons"
+        ]
+      }
+    },
+    "/api/v1/icons/status": {
+      "get": {
+        "operationId": "getIconLibraryStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IconStatusOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取 dashboard-icons 图标库同步状态",
+        "tags": [
+          "Icons"
+        ]
+      }
+    },
+    "/api/v1/icons/sync": {
+      "post": {
+        "operationId": "syncIconLibrary",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IconStatusOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "拉取或更新 homarr-labs/dashboard-icons（SVG 格式）",
+        "tags": [
+          "Icons"
         ]
       }
     },

@@ -197,6 +197,7 @@ const enUS: Record<MessageKey, string> = {
   'layout.navPortal': 'Portal Settings',
   'layout.navAccount': 'Account',
   'layout.navApps': 'App Settings',
+  'layout.navIcons': 'Icons',
 
   // Portal Settings Page
   'portalSet.title': 'Portal Settings',
@@ -856,6 +857,34 @@ const enUS: Record<MessageKey, string> = {
   'allApps.batchDone': 'Batch action applied ({count} updated)',
   'allApps.noDeletable': 'Selected apps are all protected system core apps',
   'allApps.empty': 'No matching apps',
+
+  // Icon Library & Picker
+  'icons.pageTitle': 'Icon Library (dashboard-icons)',
+  'icons.pageSub': 'Fetch and cache crisp SVG vector icons from homarr-labs/dashboard-icons locally. Use them with instant autocomplete and live preview for custom and system apps.',
+  'icons.syncBtn': 'Pull Icon Library',
+  'icons.updateBtn': 'Update Icons',
+  'icons.clearBtn': 'Clear Cache',
+  'icons.syncing': 'Syncing...',
+  'icons.statStatus': 'Status',
+  'icons.statusInstalled': 'Ready',
+  'icons.statusEmpty': 'Not Synced',
+  'icons.statCount': 'Icons',
+  'icons.statSize': 'Disk Usage',
+  'icons.statUpdated': 'Last Updated',
+  'icons.syncStarted': 'Background icon sync started...',
+  'icons.syncDone': 'Icon library updated ({count} SVG icons)',
+  'icons.syncFailed': 'Failed to sync icon library. Check server network access.',
+  'icons.syncError': 'Last sync error: {error}',
+  'icons.confirmClear': 'Clear all locally cached dashboard-icons SVGs?',
+  'icons.cleared': 'Icon library cache cleared',
+  'icons.systemAppsTitle': 'System App Icons',
+  'icons.systemAppsSub': 'Search built-in icons or synced SVG icons. Changes save immediately.',
+  'icons.appIconUpdated': 'Updated icon for "{title}"',
+  'icons.pickerPlaceholder': 'Search built-in or library icons (e.g. jellyfin, nextcloud)...',
+  'icons.groupBuiltin': 'Built-in Icons',
+  'icons.groupLibrary': 'Library (dashboard-icons)',
+  'icons.noMatchLibrary': 'No matching icons in library',
+  'icons.libraryNotSynced': 'Library not synced yet. Pull it in Settings > Icons.',
 }
 
 export default enUS

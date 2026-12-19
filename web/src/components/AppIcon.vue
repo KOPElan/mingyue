@@ -1,17 +1,32 @@
 <template>
   <div
     :class="[
-      'app-icon-tile flex items-center justify-center rounded-2xl shadow-lg ring-1 ring-white/15 transition-transform duration-200',
+      'app-icon-tile flex items-center justify-center rounded-2xl shadow-lg ring-1 ring-white/15 transition-transform duration-200 overflow-hidden',
       sizeClass,
       accentGradient,
     ]"
   >
-    <component :is="resolvedIcon" :class="iconSizeClass" class="text-white drop-shadow-sm" />
+    <img
+      v-if="showLibraryImg"
+      :src="librarySrc"
+      :alt="icon"
+      :class="imgSizeClass"
+      class="object-contain drop-shadow-sm select-none pointer-events-none"
+      loading="lazy"
+      decoding="async"
+      @error="imgFailed = true"
+    />
+    <component
+      v-else
+      :is="resolvedIcon"
+      :class="iconSizeClass"
+      class="text-white drop-shadow-sm"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, ref, watch, type Component } from 'vue'
 import {
   Activity,
   Box,
@@ -34,6 +49,7 @@ import {
   Terminal,
   Tv,
 } from 'lucide-vue-next'
+import { isLibraryIcon, libraryIconURL } from '@/utils/icons'
 
 const props = withDefaults(
   defineProps<{
@@ -47,6 +63,18 @@ const props = withDefaults(
     size: 'md',
   },
 )
+
+const imgFailed = ref(false)
+
+watch(
+  () => props.icon,
+  () => {
+    imgFailed.value = false
+  },
+)
+
+const showLibraryImg = computed(() => isLibraryIcon(props.icon) && !imgFailed.value)
+const librarySrc = computed(() => (isLibraryIcon(props.icon) ? libraryIconURL(props.icon) : ''))
 
 const iconMap: Record<string, Component> = {
   activity: Activity,
@@ -110,6 +138,19 @@ const iconSizeClass = computed(() => {
       return 'w-7 h-7 sm:w-8 sm:h-8'
     default:
       return 'w-6 h-6'
+  }
+})
+
+const imgSizeClass = computed(() => {
+  switch (props.size) {
+    case 'sm':
+      return 'w-6 h-6'
+    case 'lg':
+      return 'w-9 h-9'
+    case 'xl':
+      return 'w-10 h-10 sm:w-11 sm:h-11'
+    default:
+      return 'w-7 h-7'
   }
 })
 </script>

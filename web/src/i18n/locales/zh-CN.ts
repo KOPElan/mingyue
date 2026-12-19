@@ -195,6 +195,7 @@ const zhCN = {
   'layout.navPortal': '门户设置',
   'layout.navAccount': '账户设置',
   'layout.navApps': '应用设置',
+  'layout.navIcons': '图标配置',
 
   // Portal Settings Page
   'portalSet.title': '门户设置',
@@ -854,6 +855,34 @@ const zhCN = {
   'allApps.batchDone': '批量操作已完成（更新 {count} 项）',
   'allApps.noDeletable': '所选应用均为系统核心应用，无法删除',
   'allApps.empty': '没有匹配的应用',
+
+  // Icon Library & Picker
+  'icons.pageTitle': '图标库配置（dashboard-icons）',
+  'icons.pageSub': '拉取并缓存 homarr-labs/dashboard-icons 的 SVG 矢量图标（体积最小、任意分辨率清晰），可在新建/编辑应用及系统核心应用图标中即时搜索预览使用。',
+  'icons.syncBtn': '拉取图标库',
+  'icons.updateBtn': '更新图标库',
+  'icons.clearBtn': '清空缓存',
+  'icons.syncing': '同步中...',
+  'icons.statStatus': '当前状态',
+  'icons.statusInstalled': '已就绪',
+  'icons.statusEmpty': '未拉取',
+  'icons.statCount': '图标数量',
+  'icons.statSize': '占用空间',
+  'icons.statUpdated': '最后更新',
+  'icons.syncStarted': '已开始后台拉取图标库，请稍候...',
+  'icons.syncDone': '图标库同步完成，共 {count} 个 SVG 图标',
+  'icons.syncFailed': '图标库同步失败，请检查服务器网络',
+  'icons.syncError': '最近一次同步失败：{error}',
+  'icons.confirmClear': '确定清空本地缓存的 dashboard-icons 图标？（已绑定库图标的应用将暂时显示默认图标）',
+  'icons.cleared': '已清空本地图标库缓存',
+  'icons.systemAppsTitle': '系统应用图标配置',
+  'icons.systemAppsSub': '可直接搜索内置图标或已拉取的 SVG 图标库，选择后即时生效。',
+  'icons.appIconUpdated': '已更新「{title}」的图标',
+  'icons.pickerPlaceholder': '搜索内置图标或图标库（如 jellyfin、nextcloud）...',
+  'icons.groupBuiltin': '默认内置图标',
+  'icons.groupLibrary': '图标库 (dashboard-icons)',
+  'icons.noMatchLibrary': '图标库中没有匹配项',
+  'icons.libraryNotSynced': '尚未拉取图标库，可前往「设置 > 图标配置」一键拉取',
 } as const
 
 export type MessageKey = keyof typeof zhCN

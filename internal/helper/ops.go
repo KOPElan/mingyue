@@ -237,9 +237,9 @@ func randomHexToken(nBytes int) string {
 }
 
 func (s *Server) registerOpsMethods() {
-	// Service & process control feature probe + RPCs (`service` feature lock).
-	s.methods["service.probe"] = methodSpec{
-		RequiredFeature: "service",
+	// Host ops (process & systemd service control) feature probe + RPCs (`ops` feature lock).
+	s.methods["ops.probe"] = methodSpec{
+		RequiredFeature: "ops",
 		Handler: func(_ context.Context, _ json.RawMessage) (any, error) {
 			return map[string]any{
 				"systemctl":  bootstrap.CommandExists("systemctl"),
@@ -248,15 +248,15 @@ func (s *Server) registerOpsMethods() {
 		},
 	}
 	s.methods["service.action"] = methodSpec{
-		RequiredFeature: "service",
+		RequiredFeature: "ops",
 		Handler:         handleServiceAction,
 	}
 	s.methods["service.logs"] = methodSpec{
-		RequiredFeature: "service",
+		RequiredFeature: "ops",
 		Handler:         handleServiceLogs,
 	}
 	s.methods["ops.process.signal"] = methodSpec{
-		RequiredFeature: "service",
+		RequiredFeature: "ops",
 		Handler:         handleOpsProcessSignal,
 	}
 

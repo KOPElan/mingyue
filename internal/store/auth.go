@@ -174,7 +174,7 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 		},
 		{
 			Title:     "运维中心",
-			Subtitle:  "进程 · Systemd 服务 · 网络端口 · 计划任务",
+			Subtitle:  "进程 · Systemd 服务 · 网络端口",
 			URL:       "/apps/ops",
 			Icon:      "activity",
 			Accent:    "rose",
@@ -182,6 +182,17 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 			OpenMode:  "workspace",
 			IsDock:    true,
 			SortOrder: 49,
+		},
+		{
+			Title:     "计划任务",
+			Subtitle:  "定时 Shell 脚本 · HTTP Webhook · 执行历史",
+			URL:       "/apps/cron",
+			Icon:      "clock",
+			Accent:    "teal",
+			Category:  "核心应用",
+			OpenMode:  "workspace",
+			IsDock:    true,
+			SortOrder: 50,
 		},
 		{
 			Title:     "设置",
@@ -192,7 +203,7 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 			Category:  "系统管理",
 			OpenMode:  "workspace",
 			IsDock:    true,
-			SortOrder: 50,
+			SortOrder: 55,
 		},
 	}
 

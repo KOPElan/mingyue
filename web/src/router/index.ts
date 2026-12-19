@@ -63,6 +63,11 @@ const router = createRouter({
           component: () => import('@/pages/OpsPage.vue'),
         },
         {
+          path: 'cron',
+          name: 'app-cron',
+          component: () => import('@/pages/CronPage.vue'),
+        },
+        {
           path: 'storage',
           redirect: '/apps/disks',
         },

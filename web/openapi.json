@@ -2363,6 +2363,9 @@
           "helper_reachable": {
             "type": "boolean"
           },
+          "ops_feature_enabled": {
+            "type": "boolean"
+          },
           "processes": {
             "items": {
               "$ref": "#/components/schemas/ProcessInfo"
@@ -2371,13 +2374,10 @@
               "array",
               "null"
             ]
-          },
-          "service_feature_enabled": {
-            "type": "boolean"
           }
         },
         "required": [
-          "service_feature_enabled",
+          "ops_feature_enabled",
           "helper_reachable",
           "current_os_user",
           "processes"
@@ -2455,7 +2455,7 @@
           "helper_reachable": {
             "type": "boolean"
           },
-          "service_feature_enabled": {
+          "ops_feature_enabled": {
             "type": "boolean"
           },
           "services": {
@@ -2473,7 +2473,7 @@
         },
         "required": [
           "supported",
-          "service_feature_enabled",
+          "ops_feature_enabled",
           "helper_reachable",
           "services"
         ],
@@ -5765,7 +5765,7 @@
             "description": "Error"
           }
         },
-        "summary": "向进程发送 TERM / KILL 信号（当前用户进程免特权，跨用户进程需开启 service 模块）",
+        "summary": "向进程发送 TERM / KILL 信号（当前用户进程免特权，跨用户进程需开启 ops 模块）",
         "tags": [
           "Ops"
         ]
@@ -5796,7 +5796,7 @@
             "description": "Error"
           }
         },
-        "summary": "列出宿主机 Systemd 服务单元（只读免特权，操作需开启 service 模块）",
+        "summary": "列出宿主机 Systemd 服务单元（只读免特权，操作需开启 ops 模块）",
         "tags": [
           "Ops"
         ]
@@ -6971,12 +6971,12 @@
         "operationId": "probePrivilegedFeature",
         "parameters": [
           {
-            "description": "特权模块 ID (docker / disk / samba / nfs / network)",
+            "description": "特权模块 ID (docker / disk / samba / nfs / network / ops / terminal)",
             "in": "path",
             "name": "id",
             "required": true,
             "schema": {
-              "description": "特权模块 ID (docker / disk / samba / nfs / network)",
+              "description": "特权模块 ID (docker / disk / samba / nfs / network / ops / terminal)",
               "type": "string"
             }
           }

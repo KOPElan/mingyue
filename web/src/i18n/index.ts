@@ -147,6 +147,11 @@ const BUILTIN_APP_MAP: Record<
     titleKey: 'app.ops.title',
     subtitleKey: 'app.ops.subtitle',
   },
+  '/apps/cron': {
+    defaultTitles: ['计划任务'],
+    titleKey: 'app.cron.title',
+    subtitleKey: 'app.cron.subtitle',
+  },
   '/system/features': {
     defaultTitles: ['设置', '特权与系统中心'],
     titleKey: 'app.settings.title',

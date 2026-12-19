@@ -107,8 +107,8 @@ func Registry() []FeatureSpec {
 			ConfigNotes: "网卡与端口只读监控默认免特权可用；仅在执行网卡变更动作时才需要开启本模块。",
 		},
 		{
-			ID:           "service",
-			Title:        "进程控制与 Systemd 服务管理",
+			ID:           "ops",
+			Title:        "宿主运维（进程控制与 Systemd 服务）",
 			Summary:      "解锁跨用户终止进程、Systemd 服务启停/开机自启配置及受限系统日志查看。",
 			Category:     "宿主运维",
 			RequiredBins: []string{"systemctl", "journalctl"},

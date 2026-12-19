@@ -223,6 +223,9 @@ CREATE INDEX IF NOT EXISTS idx_cron_runs_task_id ON cron_runs(task_id, id DESC);
 	if err := s.ensureOpsPortalApp(ctx); err != nil {
 		return fmt.Errorf("ensure ops portal app: %w", err)
 	}
+	if err := s.ensureCronPortalApp(ctx); err != nil {
+		return fmt.Errorf("ensure cron portal app: %w", err)
+	}
 	if err := s.ensureMergedSystemSettingsApp(ctx); err != nil {
 		return fmt.Errorf("ensure merged system settings app: %w", err)
 	}
@@ -299,13 +302,46 @@ func (s *Store) ensureOpsPortalApp(ctx context.Context) error {
 	if hasOps == 0 {
 		if _, err := s.db.ExecContext(ctx,
 			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
-			 VALUES ('运维中心', '进程 · Systemd 服务 · 网络端口 · 计划任务', '/apps/ops', 'activity', 'rose', '核心应用', 'workspace', 1, 49, 49, datetime('now'), datetime('now'))`,
+			 VALUES ('运维中心', '进程 · Systemd 服务 · 网络端口', '/apps/ops', 'activity', 'rose', '核心应用', 'workspace', 1, 49, 49, datetime('now'), datetime('now'))`,
 		); err != nil {
 			return err
 		}
 	}
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_ops_app', '1', datetime('now'))`,
+	)
+	return err
+}
+
+func (s *Store) ensureCronPortalApp(ctx context.Context) error {
+	var hasUsers int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM users`).Scan(&hasUsers); err != nil || hasUsers == 0 {
+		return err
+	}
+	var migrated int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM settings WHERE key = 'migration.add_cron_app'`).Scan(&migrated); err != nil || migrated > 0 {
+		return err
+	}
+	// Trim Cron from existing Ops Center subtitle if it still has the old default copy.
+	_, _ = s.db.ExecContext(ctx,
+		`UPDATE portal_apps
+		 SET subtitle = '进程 · Systemd 服务 · 网络端口', updated_at = datetime('now')
+		 WHERE url = '/apps/ops' AND subtitle = '进程 · Systemd 服务 · 网络端口 · 计划任务'`,
+	)
+	var hasCron int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM portal_apps WHERE url = '/apps/cron'`).Scan(&hasCron); err != nil {
+		return err
+	}
+	if hasCron == 0 {
+		if _, err := s.db.ExecContext(ctx,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
+			 VALUES ('计划任务', '定时 Shell 脚本 · HTTP Webhook · 执行历史', '/apps/cron', 'clock', 'teal', '核心应用', 'workspace', 1, 50, 50, datetime('now'), datetime('now'))`,
+		); err != nil {
+			return err
+		}
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_cron_app', '1', datetime('now'))`,
 	)
 	return err
 }

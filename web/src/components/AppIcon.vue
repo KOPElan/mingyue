@@ -15,6 +15,7 @@ import { computed, type Component } from 'vue'
 import {
   Activity,
   Box,
+  Clock,
   Cloud,
   Code2,
   Cpu,
@@ -48,6 +49,7 @@ const props = withDefaults(
 
 const iconMap: Record<string, Component> = {
   activity: Activity,
+  clock: Clock,
   'shield-check': ShieldCheck,
   'folder-open': FolderOpen,
   send: Send,
@@ -71,6 +73,7 @@ const gradientMap: Record<string, string> = {
   sky: 'bg-gradient-to-br from-sky-400 to-blue-600 shadow-sky-500/25',
   indigo: 'bg-gradient-to-br from-indigo-400 to-blue-600 shadow-indigo-500/25',
   cyan: 'bg-gradient-to-br from-cyan-400 to-teal-600 shadow-cyan-500/25',
+  teal: 'bg-gradient-to-br from-teal-400 to-emerald-600 shadow-teal-500/25',
   violet: 'bg-gradient-to-br from-violet-400 to-purple-600 shadow-violet-500/25',
   emerald: 'bg-gradient-to-br from-emerald-400 to-teal-600 shadow-emerald-500/25',
   amber: 'bg-gradient-to-br from-amber-400 to-orange-600 shadow-amber-500/25',

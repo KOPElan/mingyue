@@ -682,7 +682,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 向进程发送 TERM / KILL 信号（当前用户进程免特权，跨用户进程需开启 service 模块） */
+        /** 向进程发送 TERM / KILL 信号（当前用户进程免特权，跨用户进程需开启 ops 模块） */
         post: operations["signalOpsProcess"];
         delete?: never;
         options?: never;
@@ -697,7 +697,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 列出宿主机 Systemd 服务单元（只读免特权，操作需开启 service 模块） */
+        /** 列出宿主机 Systemd 服务单元（只读免特权，操作需开启 ops 模块） */
         get: operations["listOpsServices"];
         put?: never;
         post?: never;
@@ -2020,8 +2020,8 @@ export interface components {
             readonly $schema?: string;
             current_os_user: string;
             helper_reachable: boolean;
+            ops_feature_enabled: boolean;
             processes: components["schemas"]["ProcessInfo"][] | null;
-            service_feature_enabled: boolean;
         };
         OpsServiceActionInputBody: {
             /**
@@ -2054,7 +2054,7 @@ export interface components {
              */
             readonly $schema?: string;
             helper_reachable: boolean;
-            service_feature_enabled: boolean;
+            ops_feature_enabled: boolean;
             services: components["schemas"]["SystemdServiceInfo"][] | null;
             supported: boolean;
         };
@@ -4912,7 +4912,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description 特权模块 ID (docker / disk / samba / nfs / network) */
+                /** @description 特权模块 ID (docker / disk / samba / nfs / network / ops / terminal) */
                 id: string;
             };
             cookie?: never;

@@ -30,7 +30,7 @@ type SystemFeaturesOutput struct {
 }
 
 type ProbeFeatureInput struct {
-	ID string `path:"id" doc:"特权模块 ID (docker / disk / samba / nfs / network)"`
+	ID string `path:"id" doc:"特权模块 ID (docker / disk / samba / nfs / network / ops / terminal)"`
 }
 
 type ProbeFeatureOutput struct {

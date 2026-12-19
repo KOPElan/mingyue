@@ -73,6 +73,7 @@
               <option value="sky">Sky</option>
               <option value="indigo">Indigo</option>
               <option value="cyan">Cyan</option>
+              <option value="teal">Teal</option>
               <option value="violet">Violet</option>
               <option value="emerald">Emerald</option>
               <option value="amber">Amber</option>
@@ -152,6 +153,7 @@ const iconOptions = [
   { value: 'shield-check', label: '安全守护 (Shield)' },
   { value: 'terminal', label: '终端工具 (Terminal)' },
   { value: 'activity', label: '运维监控 (Activity)' },
+  { value: 'clock', label: '计划任务 (Clock)' },
   { value: 'database', label: '数据库 (Database)' },
   { value: 'cloud', label: '私有云 (Cloud)' },
   { value: 'code', label: '开发工具 (Code)' },

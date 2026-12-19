@@ -21,10 +21,10 @@ import (
 
 type OpsProcessesOutput struct {
 	Body struct {
-		ServiceFeatureEnabled bool                   `json:"service_feature_enabled"`
-		HelperReachable       bool                   `json:"helper_reachable"`
-		CurrentOSUser         string                 `json:"current_os_user"`
-		Processes             []platform.ProcessInfo `json:"processes"`
+		OpsFeatureEnabled bool                   `json:"ops_feature_enabled"`
+		HelperReachable   bool                   `json:"helper_reachable"`
+		CurrentOSUser     string                 `json:"current_os_user"`
+		Processes         []platform.ProcessInfo `json:"processes"`
 	}
 }
 
@@ -37,10 +37,10 @@ type OpsProcessSignalInput struct {
 
 type OpsServicesOutput struct {
 	Body struct {
-		Supported             bool                          `json:"supported"`
-		ServiceFeatureEnabled bool                          `json:"service_feature_enabled"`
-		HelperReachable       bool                          `json:"helper_reachable"`
-		Services              []platform.SystemdServiceInfo `json:"services"`
+		Supported         bool                          `json:"supported"`
+		OpsFeatureEnabled bool                          `json:"ops_feature_enabled"`
+		HelperReachable   bool                          `json:"helper_reachable"`
+		Services          []platform.SystemdServiceInfo `json:"services"`
 	}
 }
 
@@ -156,7 +156,7 @@ func (s *Server) registerOpsRoutes() {
 			procs = []platform.ProcessInfo{}
 		}
 		out := &OpsProcessesOutput{}
-		out.Body.ServiceFeatureEnabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "service")
+		out.Body.OpsFeatureEnabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "ops")
 		out.Body.HelperReachable = s.isHelperAlive(ctx)
 		out.Body.CurrentOSUser = currentOSUsername()
 		out.Body.Processes = procs
@@ -167,7 +167,7 @@ func (s *Server) registerOpsRoutes() {
 		OperationID: "signalOpsProcess",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/ops/processes/{pid}/signal",
-		Summary:     "向进程发送 TERM / KILL 信号（当前用户进程免特权，跨用户进程需开启 service 模块）",
+		Summary:     "向进程发送 TERM / KILL 信号（当前用户进程免特权，跨用户进程需开启 ops 模块）",
 		Tags:        []string{"Ops"},
 	}, func(ctx context.Context, in *OpsProcessSignalInput) (*SimpleOKOutput, error) {
 		u, err := requireAuth(ctx)
@@ -191,7 +191,7 @@ func (s *Server) registerOpsRoutes() {
 			return out, nil
 		}
 
-		// Cross-user processes require the privileged helper & `service` feature gate.
+		// Cross-user processes require the privileged helper & `ops` feature gate.
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
@@ -212,7 +212,7 @@ func (s *Server) registerOpsRoutes() {
 		OperationID: "listOpsServices",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/ops/services",
-		Summary:     "列出宿主机 Systemd 服务单元（只读免特权，操作需开启 service 模块）",
+		Summary:     "列出宿主机 Systemd 服务单元（只读免特权，操作需开启 ops 模块）",
 		Tags:        []string{"Ops"},
 	}, func(ctx context.Context, _ *struct{}) (*OpsServicesOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
@@ -227,7 +227,7 @@ func (s *Server) registerOpsRoutes() {
 		}
 		out := &OpsServicesOutput{}
 		out.Body.Supported = supported
-		out.Body.ServiceFeatureEnabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "service")
+		out.Body.OpsFeatureEnabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "ops")
 		out.Body.HelperReachable = s.isHelperAlive(ctx)
 		out.Body.Services = services
 		return out, nil
@@ -283,8 +283,8 @@ func (s *Server) registerOpsRoutes() {
 			lines = 120
 		}
 
-		// Prefer privileged helper when `service` module is enabled so root-only journals are visible.
-		if bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "service") && s.deps.HelperClient != nil {
+		// Prefer privileged helper when `ops` module is enabled so root-only journals are visible.
+		if bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "ops") && s.deps.HelperClient != nil {
 			var res helper.ServiceLogsResult
 			if err := s.deps.HelperClient.Call(ctx, u.Username, "service.logs", helper.ServiceLogsParams{
 				Unit:  unit,

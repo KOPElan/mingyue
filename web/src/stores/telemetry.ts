@@ -20,6 +20,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const sseConnected = ref(false)
   const anydropTick = ref(0)
   const anydropOpen = ref(false)
+  const anydropUnread = ref(0)
   const featuresTick = ref(0)
   const cronTick = ref(0)
   const history = ref<MetricPoint[]>([])
@@ -75,8 +76,13 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       params: { query: { limit: 40 } },
     })
     if (data) {
-      notifications.value = data.items ?? []
-      unreadNotifications.value = data.unread_count ?? 0
+      const localAnydrop = notifications.value.filter((n) => n.source === 'anydrop')
+      const merged = [...localAnydrop, ...(data.items ?? [])]
+        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        .slice(0, 50)
+      notifications.value = merged
+      const localUnread = localAnydrop.filter((n) => !n.read).length
+      unreadNotifications.value = (data.unread_count ?? 0) + localUnread
     }
   }
 
@@ -86,6 +92,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     })
     if (!error) {
       unreadNotifications.value = 0
+      anydropUnread.value = 0
       notifications.value = notifications.value.map((n) => ({ ...n, read: true }))
     }
   }
@@ -95,6 +102,12 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       params: { query: { read_only: readOnly } },
     })
     if (!error) {
+      if (readOnly) {
+        notifications.value = notifications.value.filter((n) => n.source !== 'anydrop' || !n.read)
+      } else {
+        notifications.value = notifications.value.filter((n) => n.source !== 'anydrop')
+        anydropUnread.value = 0
+      }
       await fetchNotifications()
     }
   }
@@ -290,6 +303,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
           ...notifications.value,
         ].slice(0, 50)
         unreadNotifications.value++
+        anydropUnread.value++
       } catch {
         // ignore malformed frame
       }
@@ -308,6 +322,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
         const parsed = JSON.parse((ev as MessageEvent).data) as NotificationItem
         notifications.value = [parsed, ...notifications.value].slice(0, 50)
         unreadNotifications.value++
+        anydropUnread.value++
       } catch {
         void fetchNotifications()
       }
@@ -333,6 +348,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     sseConnected,
     anydropTick,
     anydropOpen,
+    anydropUnread,
     featuresTick,
     cronTick,
     history,

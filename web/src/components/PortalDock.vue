@@ -155,6 +155,12 @@
         >
           <AppIcon :icon="item.icon" :accent="item.accent" size="sm" />
         </span>
+        <span
+          v-if="!portal.customizeMode && item.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
+          class="keep-light-text absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-md pointer-events-none"
+        >
+          {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
+        </span>
         <!-- 定制模式快捷移除角标 -->
         <span
           v-if="portal.customizeMode && draggingId === null"

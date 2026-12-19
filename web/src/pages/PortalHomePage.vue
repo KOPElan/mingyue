@@ -256,7 +256,15 @@
             <GripVertical class="w-3.5 h-3.5" />
           </div>
 
-          <AppIcon :icon="app.icon" :accent="app.accent" size="md" />
+          <div class="relative inline-flex">
+            <AppIcon :icon="app.icon" :accent="app.accent" size="md" />
+            <span
+              v-if="!portal.customizeMode && app.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
+              class="keep-light-text absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-md ring-2 ring-[#0e1118]/70"
+            >
+              {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
+            </span>
+          </div>
           <div class="w-full space-y-0.5">
             <div class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</div>
             <div class="text-[11px] text-zinc-400 truncate">

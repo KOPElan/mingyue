@@ -1604,6 +1604,7 @@ function goCreatePat() {
 
 onMounted(async () => {
   telemetry.anydropOpen = true
+  telemetry.anydropUnread = 0
   await loadTopics()
   const qTopic = Number(route.query.topic)
   if (Number.isFinite(qTopic) && qTopic > 0 && topics.value.some((tp) => tp.id === qTopic)) {

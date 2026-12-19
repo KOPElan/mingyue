@@ -135,6 +135,12 @@
               size="xl"
               class="lp-squircle"
             />
+            <span
+              v-if="!editMode && app.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
+              class="keep-light-text absolute -top-1.5 -right-1.5 z-20 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-semibold flex items-center justify-center shadow-md ring-2 ring-[#0e1118]/70"
+            >
+              {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
+            </span>
           </div>
 
           <span class="text-xs sm:text-[13px] font-medium text-zinc-100 leading-tight text-center line-clamp-2 max-w-[96px]">
@@ -185,11 +191,13 @@ import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
 const { t } = useI18n()
 const router = useRouter()
 const portal = usePortalStore()
+const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
 const searchQuery = ref('')

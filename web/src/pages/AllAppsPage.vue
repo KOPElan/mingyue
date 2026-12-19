@@ -1,6 +1,6 @@
 <template>
-  <div class="space-y-4 sm:space-y-5">
-    <!-- 顶部检索、排序与添加工具栏 -->
+  <div class="space-y-5">
+    <!-- 顶部检索、排序与编辑控制栏 -->
     <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5 flex-1 min-w-[220px]">
         <div class="relative flex-1 max-w-md">
@@ -22,57 +22,33 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/6 text-xs text-zinc-300 cursor-pointer select-none">
-          <input
-            type="checkbox"
-            :checked="allVisibleSelected"
-            :indeterminate="someVisibleSelected && !allVisibleSelected"
-            class="rounded accent-sky-400 w-3.5 h-3.5 cursor-pointer"
-            @change="toggleSelectAll"
-          />
-          <span>{{ t('allApps.selectAll') }}</span>
-        </label>
+        <button
+          type="button"
+          :class="editMode ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'"
+          @click="toggleEditMode"
+        >
+          <Check v-if="editMode" class="w-3.5 h-3.5" />
+          <Pencil v-else class="w-3.5 h-3.5" />
+          <span>{{ editMode ? t('allApps.doneEdit') : t('allApps.editMode') }}</span>
+        </button>
 
-        <button type="button" class="btn-primary btn-sm" @click="openCreateModal">
+        <button type="button" class="btn-soft btn-sm" @click="openCreateModal">
           <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('allApps.addApp') }}</span>
+          <span>{{ t('allApps.newApp') }}</span>
         </button>
       </div>
     </section>
 
-    <!-- 多选批量操作栏 -->
+    <!-- 编辑模式批量删除工具栏 -->
     <section
-      v-if="selectedIds.size > 0"
-      class="rounded-2xl bg-sky-500/12 border border-sky-400/25 px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+      v-if="editMode && selectedDeletableCount > 0"
+      class="rounded-2xl bg-rose-500/10 border border-rose-400/25 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
     >
-      <div class="flex items-center gap-2.5 text-xs">
-        <span class="keep-light-text px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-semibold">
-          {{ t('allApps.selectedCount', { count: selectedIds.size }) }}
-        </span>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" :disabled="batchBusy" class="btn-soft btn-xs" @click="runBatch('add_home')">
-          <Home class="w-3.5 h-3.5" />
-          <span>{{ t('allApps.batchAddHome') }}</span>
-        </button>
-        <button type="button" :disabled="batchBusy" class="btn-secondary btn-xs" @click="runBatch('remove_home')">
-          <span>{{ t('allApps.batchRemoveHome') }}</span>
-        </button>
-        <button type="button" :disabled="batchBusy" class="btn-soft btn-xs" @click="runBatch('add_dock')">
-          <Pin class="w-3.5 h-3.5" />
-          <span>{{ t('allApps.batchAddDock') }}</span>
-        </button>
-        <button type="button" :disabled="batchBusy" class="btn-secondary btn-xs" @click="runBatch('remove_dock')">
-          <span>{{ t('allApps.batchRemoveDock') }}</span>
-        </button>
-        <button
-          type="button"
-          :disabled="batchBusy || selectedDeletableCount === 0"
-          :title="selectedDeletableCount === 0 ? t('allApps.coreProtectedHint') : ''"
-          class="btn-danger btn-xs"
-          @click="runBatch('delete')"
-        >
+      <span class="text-xs font-medium text-rose-200">
+        {{ t('allApps.selectedCount', { count: selectedDeletableCount }) }}
+      </span>
+      <div class="flex items-center gap-2">
+        <button type="button" :disabled="batchBusy" class="btn-danger btn-xs" @click="runBatchDelete">
           <Trash2 class="w-3.5 h-3.5" />
           <span>{{ t('allApps.batchDelete') }}</span>
         </button>
@@ -82,87 +58,85 @@
       </div>
     </section>
 
-    <!-- 全部应用列表网格 -->
-    <section v-if="filteredApps.length === 0" class="fluent-acrylic rounded-2xl py-14 text-center text-sm text-zinc-500">
+    <!-- macOS Launchpad 风格应用网格 -->
+    <section v-if="filteredApps.length === 0" class="fluent-acrylic rounded-2xl py-16 text-center text-sm text-zinc-500">
       {{ t('allApps.empty') }}
     </section>
 
-    <section v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+    <section
+      v-else
+      class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-4 gap-y-6 sm:gap-x-6 sm:gap-y-7 py-2 px-1"
+    >
       <div
         v-for="app in filteredApps"
         :key="app.id"
-        class="fluent-card rounded-2xl p-3.5 flex items-start gap-3 transition-all cursor-pointer"
-        :class="selectedIds.has(app.id) ? 'ring-2 ring-sky-400/60 bg-sky-500/8' : 'hover:border-white/15'"
-        @click="launchFromAllApps(app)"
+        class="group relative flex flex-col items-center text-center gap-2.5 p-3 rounded-2xl transition-all duration-150 select-none cursor-pointer"
+        :class="[
+          editMode && selectedIds.has(app.id)
+            ? 'bg-sky-500/15 ring-1 ring-sky-400/50'
+            : 'hover:bg-white/[0.06]',
+        ]"
+        @click="handleTileClick(app)"
       >
-        <div class="pt-1 shrink-0" @click.stop>
+        <!-- 编辑模式左上角：自定义应用多选框 / 系统核心应用保护盾 -->
+        <div
+          v-if="editMode"
+          class="absolute top-1.5 left-1.5 z-10"
+          @click.stop
+        >
           <input
+            v-if="!app.is_system"
             type="checkbox"
             :checked="selectedIds.has(app.id)"
-            class="rounded accent-sky-400 w-4 h-4 cursor-pointer"
+            class="rounded accent-sky-400 w-3.5 h-3.5 cursor-pointer"
             @change="toggleSelect(app.id)"
           />
+          <span
+            v-else
+            :title="t('allApps.coreProtectedHint')"
+            class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-white/8 text-zinc-400"
+          >
+            <Shield class="w-3 h-3" />
+          </span>
         </div>
 
-        <AppIcon :icon="app.icon" :accent="app.accent" size="md" class="shrink-0" />
-
-        <div class="min-w-0 flex-1 space-y-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-sm font-semibold text-white truncate">{{ localizeAppTitle(app) }}</span>
-            <div class="flex items-center gap-1 shrink-0" @click.stop>
-              <button
-                type="button"
-                :title="t('common.edit')"
-                class="btn-ghost btn-icon-sm"
-                @click="openEditModal(app)"
-              >
-                <Pencil class="w-3.5 h-3.5" />
-              </button>
-              <button
-                v-if="!app.is_system"
-                type="button"
-                :title="t('common.delete')"
-                class="btn-ghost btn-icon-sm hover:!bg-rose-500/20 hover:!text-rose-400"
-                @click="deleteSingleApp(app)"
-              >
-                <Trash2 class="w-3.5 h-3.5" />
-              </button>
-              <span
-                v-else
-                :title="t('allApps.coreProtectedHint')"
-                class="p-1.5 text-zinc-500"
-              >
-                <Shield class="w-3.5 h-3.5" />
-              </span>
-            </div>
-          </div>
-
-          <p class="text-xs text-zinc-400 truncate">{{ localizeAppSubtitle(app) }}</p>
-
-          <div class="flex flex-wrap items-center gap-1.5 pt-1">
-            <span
-              v-if="app.is_system"
-              class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/25"
-            >
-              {{ t('allApps.coreBadge') }}
-            </span>
-            <span
-              v-if="app.is_home"
-              class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300"
-            >
-              {{ t('allApps.onHomeBadge') }}
-            </span>
-            <span
-              v-if="app.is_dock"
-              class="px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/15 text-indigo-300"
-            >
-              {{ t('allApps.onDockBadge') }}
-            </span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/6 text-zinc-400">
-              {{ localizeCategory(app.category) }}
-            </span>
-          </div>
+        <!-- 编辑模式右上角：编辑 & 删除 -->
+        <div
+          v-if="editMode"
+          class="absolute top-1.5 right-1.5 z-10 flex items-center gap-1"
+          @click.stop
+        >
+          <button
+            type="button"
+            :title="t('common.edit')"
+            class="keep-light-text w-6 h-6 rounded-full bg-black/65 hover:bg-blue-600 text-zinc-100 hover:text-white flex items-center justify-center shadow-md transition-colors"
+            @click="openEditModal(app)"
+          >
+            <Pencil class="w-3 h-3" />
+          </button>
+          <button
+            v-if="!app.is_system"
+            type="button"
+            :title="t('common.delete')"
+            class="keep-light-text w-6 h-6 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white flex items-center justify-center shadow-md transition-colors"
+            @click="deleteSingleApp(app)"
+          >
+            <X class="w-3 h-3" />
+          </button>
         </div>
+
+        <!-- 大尺寸应用图标 -->
+        <AppIcon
+          :icon="app.icon"
+          :accent="app.accent"
+          size="lg"
+          class="group-hover:scale-105 transition-transform duration-200"
+        />
+
+        <!-- 应用名称 -->
+        <span class="text-xs sm:text-sm font-medium text-zinc-100 leading-snug line-clamp-2 w-full">
+          {{ localizeAppTitle(app) }}
+        </span>
       </div>
     </section>
 
@@ -177,7 +151,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Home, Pencil, Pin, Plus, Search, Shield, Trash2 } from 'lucide-vue-next'
+import { Check, Pencil, Plus, Search, Shield, Trash2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
@@ -193,6 +167,7 @@ const toast = useToastStore()
 
 const searchQuery = ref('')
 const sortBy = ref<'created_desc' | 'created_asc' | 'name_asc' | 'name_desc'>('created_desc')
+const editMode = ref(false)
 const selectedIds = ref<Set<number>>(new Set())
 const batchBusy = ref(false)
 
@@ -232,11 +207,6 @@ const filteredApps = computed(() => {
   return base
 })
 
-const allVisibleSelected = computed(
-  () => filteredApps.value.length > 0 && filteredApps.value.every((a) => selectedIds.value.has(a.id)),
-)
-const someVisibleSelected = computed(() => filteredApps.value.some((a) => selectedIds.value.has(a.id)))
-
 const selectedDeletableCount = computed(() => {
   let count = 0
   for (const a of portal.apps) {
@@ -245,6 +215,13 @@ const selectedDeletableCount = computed(() => {
   return count
 })
 
+function toggleEditMode() {
+  editMode.value = !editMode.value
+  if (!editMode.value) {
+    clearSelection()
+  }
+}
+
 function toggleSelect(id: number) {
   const next = new Set(selectedIds.value)
   if (next.has(id)) next.delete(id)
@@ -252,19 +229,19 @@ function toggleSelect(id: number) {
   selectedIds.value = next
 }
 
-function toggleSelectAll() {
-  if (allVisibleSelected.value) {
-    selectedIds.value = new Set()
-  } else {
-    selectedIds.value = new Set(filteredApps.value.map((a) => a.id))
-  }
-}
-
 function clearSelection() {
   selectedIds.value = new Set()
 }
 
-function launchFromAllApps(app: PortalApp) {
+function handleTileClick(app: PortalApp) {
+  if (editMode.value) {
+    if (!app.is_system) {
+      toggleSelect(app.id)
+    } else {
+      openEditModal(app)
+    }
+    return
+  }
   portal.launchApp(app, router)
 }
 
@@ -310,27 +287,19 @@ async function deleteSingleApp(app: PortalApp) {
   }
 }
 
-async function runBatch(action: 'add_home' | 'remove_home' | 'add_dock' | 'remove_dock' | 'delete') {
+async function runBatchDelete() {
   const ids = Array.from(selectedIds.value)
-  if (ids.length === 0) return
-
-  if (action === 'delete') {
-    if (selectedDeletableCount.value === 0) {
-      toast.info(t('allApps.noDeletable'))
-      return
-    }
-    if (!window.confirm(t('allApps.confirmBatchDelete', { count: selectedDeletableCount.value }))) {
-      return
-    }
+  if (ids.length === 0 || selectedDeletableCount.value === 0) return
+  if (!window.confirm(t('allApps.confirmBatchDelete', { count: selectedDeletableCount.value }))) {
+    return
   }
-
   batchBusy.value = true
   try {
-    const affected = await portal.batchAppsAction(action, ids)
+    const affected = await portal.batchAppsAction('delete', ids)
     toast.success(t('allApps.batchDone', { count: affected }))
     clearSelection()
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : t('common.save'))
+    toast.error(err instanceof Error ? err.message : t('common.delete'))
   } finally {
     batchBusy.value = false
   }

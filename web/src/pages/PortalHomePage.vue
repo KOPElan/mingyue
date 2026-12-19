@@ -100,7 +100,7 @@
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('home.addWidget') }}</span>
         </button>
-        <button type="button" class="btn-secondary btn-sm" @click="openCreateModal">
+        <button type="button" class="btn-secondary btn-sm" @click="appManagerOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('allApps.addApp') }}</span>
         </button>
@@ -163,215 +163,7 @@
             <X class="w-3.5 h-3.5" />
           </button>
 
-          <!-- 2格：CPU 与系统负载 -->
-          <template v-if="w.type === 'cpu_load'">
-            <div class="space-y-3.5">
-              <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-sky-500/10 blur-2xl pointer-events-none" />
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-zinc-400">{{ t('home.cpuLoad') }}</span>
-                <Cpu class="w-4 h-4 text-sky-400" />
-              </div>
-              <div class="flex items-baseline justify-between">
-                <div class="text-3xl font-semibold text-white">
-                  {{ (snap?.cpu_percent ?? 0).toFixed(1) }}<span class="text-base text-sky-300 ml-0.5">%</span>
-                </div>
-                <span class="text-xs text-zinc-400">{{ t('home.cores', { count: snap?.cpu_cores ?? '-' }) }}</span>
-              </div>
-              <div class="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-                <div
-                  class="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-500"
-                  :style="{ width: `${Math.min(100, snap?.cpu_percent ?? 0)}%` }"
-                />
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-zinc-400">
-                <span>{{ t('home.arch', { os: snap?.os ?? 'linux', arch: snap?.arch ?? 'amd64' }) }}</span>
-                <span v-if="snap && (snap.load1 > 0 || snap.os === 'linux')">
-                  Load: {{ snap.load1 }} / {{ snap.load5 }} / {{ snap.load15 }}
-                </span>
-              </div>
-            </div>
-          </template>
-
-          <!-- 2格：内存与主存储池 -->
-          <template v-else-if="w.type === 'mem_storage'">
-            <div class="space-y-3">
-              <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-zinc-400">{{ t('home.memStorage') }}</span>
-                <HardDrive class="w-4 h-4 text-violet-400" />
-              </div>
-              <div class="space-y-1.5">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="text-zinc-300">{{ t('home.memory', { percent: (snap?.mem_percent ?? 0).toFixed(0) }) }}</span>
-                  <span class="text-zinc-400">{{ formatBytes(snap?.mem_used) }} / {{ formatBytes(snap?.mem_total) }}</span>
-                </div>
-                <div class="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-                  <div
-                    class="h-full rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400 transition-all duration-500"
-                    :style="{ width: `${Math.min(100, snap?.mem_percent ?? 0)}%` }"
-                  />
-                </div>
-              </div>
-              <div class="space-y-1.5 pt-1">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="text-zinc-300">
-                    {{ t('home.disk', { mount: snap?.disk_mount ?? '/', percent: (snap?.disk_percent ?? 0).toFixed(0) }) }}
-                  </span>
-                  <span class="text-zinc-400">{{ formatBytes(snap?.disk_used) }} / {{ formatBytes(snap?.disk_total) }}</span>
-                </div>
-                <div class="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-                  <div
-                    class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-500"
-                    :style="{ width: `${Math.min(100, snap?.disk_percent ?? 0)}%` }"
-                  />
-                </div>
-              </div>
-            </div>
-          </template>
-
-          <!-- 2格：实时上下行网络吞吐 -->
-          <template v-else-if="w.type === 'network_io'">
-            <div class="flex flex-col justify-between h-full space-y-2.5">
-              <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-medium text-zinc-400">{{ t('home.network') }}</span>
-                <Activity class="w-4 h-4 text-emerald-400" />
-              </div>
-              <div class="grid grid-cols-2 gap-3 py-1">
-                <div class="rounded-xl bg-black/25 border border-white/6 px-3 py-2.5">
-                  <div class="flex items-center gap-1 text-[11px] text-emerald-400">
-                    <ArrowDown class="w-3.5 h-3.5" />
-                    <span>{{ t('home.rxSpeed') }}</span>
-                  </div>
-                  <div class="mt-1 text-xl font-semibold text-white">
-                    {{ rxSpeed.value }}
-                    <span class="text-xs font-normal text-zinc-400">{{ rxSpeed.unit }}</span>
-                  </div>
-                </div>
-                <div class="rounded-xl bg-black/25 border border-white/6 px-3 py-2.5">
-                  <div class="flex items-center gap-1 text-[11px] text-sky-400">
-                    <ArrowUp class="w-3.5 h-3.5" />
-                    <span>{{ t('home.txSpeed') }}</span>
-                  </div>
-                  <div class="mt-1 text-xl font-semibold text-white">
-                    {{ txSpeed.value }}
-                    <span class="text-xs font-normal text-zinc-400">{{ txSpeed.unit }}</span>
-                  </div>
-                </div>
-              </div>
-              <div class="flex items-center justify-between text-[11px] text-zinc-400">
-                <span>{{ t('home.rxTotal', { bytes: formatBytes(snap?.net_rx_total) }) }}</span>
-                <span>{{ t('home.txTotal', { bytes: formatBytes(snap?.net_tx_total) }) }}</span>
-              </div>
-            </div>
-          </template>
-
-          <!-- 1格：CPU 紧凑卡 -->
-          <template v-else-if="w.type === 'cpu_mini'">
-            <div class="flex flex-col justify-between h-full space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.cpu_mini.title') }}</span>
-                <Cpu class="w-3.5 h-3.5 text-sky-400 shrink-0" />
-              </div>
-              <div class="text-2xl font-semibold text-white">
-                {{ (snap?.cpu_percent ?? 0).toFixed(1) }}<span class="text-xs text-sky-300 ml-0.5">%</span>
-              </div>
-              <div class="space-y-1">
-                <div class="h-1 w-full rounded-full bg-white/8 overflow-hidden">
-                  <div class="h-full rounded-full bg-sky-400" :style="{ width: `${Math.min(100, snap?.cpu_percent ?? 0)}%` }" />
-                </div>
-                <div class="text-[10px] text-zinc-400 truncate">{{ t('home.cores', { count: snap?.cpu_cores ?? '-' }) }}</div>
-              </div>
-            </div>
-          </template>
-
-          <!-- 1格：内存紧凑卡 -->
-          <template v-else-if="w.type === 'mem_mini'">
-            <div class="flex flex-col justify-between h-full space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.mem_mini.title') }}</span>
-                <MemoryStick class="w-3.5 h-3.5 text-violet-400 shrink-0" />
-              </div>
-              <div class="text-2xl font-semibold text-white">
-                {{ (snap?.mem_percent ?? 0).toFixed(0) }}<span class="text-xs text-violet-300 ml-0.5">%</span>
-              </div>
-              <div class="space-y-1">
-                <div class="h-1 w-full rounded-full bg-white/8 overflow-hidden">
-                  <div class="h-full rounded-full bg-violet-400" :style="{ width: `${Math.min(100, snap?.mem_percent ?? 0)}%` }" />
-                </div>
-                <div class="text-[10px] text-zinc-400 truncate">{{ formatBytes(snap?.mem_used) }}</div>
-              </div>
-            </div>
-          </template>
-
-          <!-- 1格：磁盘紧凑卡 -->
-          <template v-else-if="w.type === 'disk_mini'">
-            <div class="flex flex-col justify-between h-full space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.disk_mini.title') }}</span>
-                <HardDrive class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              </div>
-              <div class="text-2xl font-semibold text-white">
-                {{ (snap?.disk_percent ?? 0).toFixed(0) }}<span class="text-xs text-emerald-300 ml-0.5">%</span>
-              </div>
-              <div class="space-y-1">
-                <div class="h-1 w-full rounded-full bg-white/8 overflow-hidden">
-                  <div class="h-full rounded-full bg-emerald-400" :style="{ width: `${Math.min(100, snap?.disk_percent ?? 0)}%` }" />
-                </div>
-                <div class="text-[10px] text-zinc-400 truncate">{{ formatBytes(snap?.disk_used) }} / {{ formatBytes(snap?.disk_total) }}</div>
-              </div>
-            </div>
-          </template>
-
-          <!-- 1格：实时网速紧凑卡 -->
-          <template v-else-if="w.type === 'net_mini'">
-            <div class="flex flex-col justify-between h-full space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.net_mini.title') }}</span>
-                <Activity class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              </div>
-              <div class="space-y-1 font-mono text-xs">
-                <div class="flex items-center justify-between text-emerald-300">
-                  <span>↓</span>
-                  <span class="font-semibold text-white">{{ rxSpeed.value }} <span class="text-[10px] text-zinc-400">{{ rxSpeed.unit }}</span></span>
-                </div>
-                <div class="flex items-center justify-between text-sky-300">
-                  <span>↑</span>
-                  <span class="font-semibold text-white">{{ txSpeed.value }} <span class="text-[10px] text-zinc-400">{{ txSpeed.unit }}</span></span>
-                </div>
-              </div>
-            </div>
-          </template>
-
-          <!-- 1格：运行时间紧凑卡 -->
-          <template v-else-if="w.type === 'uptime_mini'">
-            <div class="flex flex-col justify-between h-full space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.uptime_mini.title') }}</span>
-                <Clock class="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              </div>
-              <div class="text-lg font-semibold text-white truncate">
-                {{ formatUptime(snap?.uptime_sec) }}
-              </div>
-              <div class="text-[10px] text-zinc-400 truncate">{{ snap?.hostname || 'Linux Host' }}</div>
-            </div>
-          </template>
-
-          <!-- 1格：系统负载紧凑卡 -->
-          <template v-else-if="w.type === 'load_mini'">
-            <div class="flex flex-col justify-between h-full space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.load_mini.title') }}</span>
-                <Gauge class="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              </div>
-              <div class="text-2xl font-semibold text-white font-mono">
-                {{ (snap?.load1 ?? 0).toFixed(2) }}
-              </div>
-              <div class="text-[10px] text-zinc-400 font-mono truncate">
-                {{ (snap?.load5 ?? 0).toFixed(2) }} · {{ (snap?.load15 ?? 0).toFixed(2) }}
-              </div>
-            </div>
-          </template>
+          <PortalWidgetCard :type="w.type" />
         </div>
       </div>
     </section>
@@ -476,12 +268,12 @@
           </div>
         </div>
 
-        <!-- 添加新应用占位卡片（仅定制模式下展示） -->
+        <!-- 添加应用占位卡片（仅定制模式下展示，打开桌面/Dock 应用开关列表） -->
         <button
           v-if="portal.customizeMode"
           type="button"
           class="fluent-card fluent-card-hover rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5 border-dashed border-white/15 text-zinc-400 hover:text-sky-300 min-h-[132px]"
-          @click="openCreateModal"
+          @click="appManagerOpen = true"
         >
           <div
             class="w-11 h-11 rounded-2xl bg-white/6 flex items-center justify-center border border-white/10"
@@ -493,14 +285,14 @@
       </div>
     </section>
 
-    <!-- 添加信息卡片选择弹窗 -->
+    <!-- 添加信息卡片选择弹窗（实时预览效果） -->
     <Teleport to="body">
       <div
         v-if="widgetModalOpen"
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="widgetModalOpen = false"
       >
-        <div class="fluent-popover w-full max-w-2xl max-h-[86dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover w-full max-w-5xl max-h-[88dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-5">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('home.widgetModalTitle') }}</h3>
@@ -509,25 +301,166 @@
             <button type="button" class="btn-ghost btn-icon-sm" @click="widgetModalOpen = false">✕</button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button
-              v-for="item in widgetCatalog"
-              :key="item.type"
-              type="button"
-              class="text-left rounded-xl bg-black/25 hover:bg-white/8 border border-white/8 hover:border-sky-400/35 p-3.5 transition-all space-y-1.5"
-              @click="addWidget(item.type, item.span)"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-sm font-semibold text-white">{{ t(item.titleKey) }}</span>
-                <span
-                  class="px-2 py-0.5 rounded-full text-[10px] font-medium"
-                  :class="item.span === 2 ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'"
+          <!-- 2 格标准卡片预览 -->
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
+              <span>{{ t('home.widgetSection2Col') }}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300">
+                {{ t('home.widgetSpan2') }}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+              <button
+                v-for="item in widgetCatalog2Col"
+                :key="item.type"
+                type="button"
+                class="group relative md:col-span-2 text-left fluent-card rounded-2xl p-4 sm:p-5 overflow-hidden border border-white/10 hover:border-sky-400/50 hover:ring-2 hover:ring-sky-400/25 transition-all cursor-pointer"
+                @click="addWidget(item.type, item.span)"
+              >
+                <div class="pointer-events-none">
+                  <PortalWidgetCard :type="item.type" />
+                </div>
+                <div
+                  class="keep-light-text absolute inset-x-0 bottom-0 py-1.5 px-3 bg-gradient-to-t from-black/80 via-black/50 to-transparent flex items-center justify-end gap-1 text-[11px] font-medium text-sky-300 opacity-0 group-hover:opacity-100 transition-opacity"
                 >
-                  {{ item.span === 2 ? t('home.widgetSpan2') : t('home.widgetSpan1') }}
-                </span>
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>{{ t('home.widgetClickAdd') }}</span>
+                </div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 1 格紧凑卡片预览 -->
+          <div class="space-y-2.5">
+            <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
+              <span>{{ t('home.widgetSection1Col') }}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300">
+                {{ t('home.widgetSpan1') }}
+              </span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+              <button
+                v-for="item in widgetCatalog1Col"
+                :key="item.type"
+                type="button"
+                class="group relative col-span-1 text-left fluent-card rounded-2xl p-3.5 overflow-hidden border border-white/10 hover:border-emerald-400/50 hover:ring-2 hover:ring-emerald-400/25 transition-all cursor-pointer min-h-[120px]"
+                @click="addWidget(item.type, item.span)"
+              >
+                <div class="pointer-events-none h-full">
+                  <PortalWidgetCard :type="item.type" />
+                </div>
+                <div
+                  class="keep-light-text absolute inset-x-0 bottom-0 py-1 px-2 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex items-center justify-center gap-1 text-[10px] font-medium text-emerald-300 opacity-0 group-hover:opacity-100 transition-opacity"
+                >
+                  <Plus class="w-3 h-3" />
+                  <span>{{ t('home.widgetClickAdd') }}</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- 添加应用列表弹窗（每项提供桌面 / Dock 两个开关） -->
+    <Teleport to="body">
+      <div
+        v-if="appManagerOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="appManagerOpen = false"
+      >
+        <div class="fluent-popover w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl overflow-hidden">
+          <div class="p-5 pb-3.5 border-b border-white/10 space-y-3 shrink-0">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold text-white">{{ t('home.appManagerTitle') }}</h3>
+                <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.appManagerSub') }}</p>
               </div>
-              <p class="text-xs text-zinc-400 leading-relaxed">{{ t(item.descKey) }}</p>
-            </button>
+              <button type="button" class="btn-ghost btn-icon-sm" @click="appManagerOpen = false">✕</button>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <div class="relative flex-1">
+                <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  v-model="appManagerQuery"
+                  type="text"
+                  :placeholder="t('allApps.searchPlaceholder')"
+                  class="ui-input ui-input-sm !pl-8"
+                />
+              </div>
+              <button type="button" class="btn-soft btn-sm shrink-0" @click="openCreateFromManager">
+                <Plus class="w-3.5 h-3.5" />
+                <span>{{ t('home.createCustomApp') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-y-auto p-3 sm:p-4 space-y-1.5 flex-1">
+            <div
+              v-for="app in filteredManagerApps"
+              :key="app.id"
+              class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 bg-white/[0.03] hover:bg-white/[0.06] border border-white/6 transition-colors"
+            >
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <AppIcon :icon="app.icon" :accent="app.accent" size="sm" class="shrink-0" />
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</span>
+                    <span
+                      v-if="app.is_system"
+                      class="px-1.5 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300 shrink-0"
+                    >
+                      {{ t('allApps.coreBadge') }}
+                    </span>
+                  </div>
+                  <p class="text-[11px] text-zinc-400 truncate">{{ localizeAppSubtitle(app) }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-4 shrink-0">
+                <!-- 桌面开关 -->
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <span class="text-xs text-zinc-300">{{ t('home.appManagerDesktop') }}</span>
+                  <div class="relative inline-flex items-center">
+                    <input
+                      type="checkbox"
+                      :checked="app.is_home"
+                      :disabled="togglingAppId === app.id"
+                      class="sr-only peer"
+                      @change="toggleAppHome(app)"
+                    />
+                    <div
+                      class="ui-toggle-track w-9 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+                    />
+                  </div>
+                </label>
+
+                <!-- Dock 开关 -->
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <span class="text-xs text-zinc-300">{{ t('home.appManagerDock') }}</span>
+                  <div class="relative inline-flex items-center">
+                    <input
+                      type="checkbox"
+                      :checked="app.is_dock"
+                      :disabled="togglingAppId === app.id"
+                      class="sr-only peer"
+                      @change="toggleAppDock(app)"
+                    />
+                    <div
+                      class="ui-toggle-track w-9 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
+                    />
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div
+              v-if="filteredManagerApps.length === 0"
+              class="py-10 text-center text-xs text-zinc-500"
+            >
+              {{ t('allApps.empty') }}
+            </div>
           </div>
         </div>
       </div>
@@ -545,18 +478,10 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
-  Activity,
-  ArrowDown,
-  ArrowUp,
   Check,
-  Clock,
-  Cpu,
-  Gauge,
   GripVertical,
-  HardDrive,
   LayoutGrid,
   LogOut,
-  MemoryStick,
   Moon,
   Pencil,
   Plus,
@@ -573,12 +498,13 @@ import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
+import PortalWidgetCard from '@/components/PortalWidgetCard.vue'
 import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n, type Locale, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
-import { formatBytes, formatSpeed, formatUptime } from '@/utils/format'
+import { formatUptime } from '@/utils/format'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -591,6 +517,9 @@ const activeCategory = ref('ALL')
 const modalOpen = ref(false)
 const editingApp = ref<PortalApp | null>(null)
 const widgetModalOpen = ref(false)
+const appManagerOpen = ref(false)
+const appManagerQuery = ref('')
+const togglingAppId = ref<number | null>(null)
 const now = ref(new Date())
 
 const widgets = computed(() => portal.settings.widgets ?? [])
@@ -606,6 +535,45 @@ const widgetCatalog: { type: string; span: 1 | 2; titleKey: MessageKey; descKey:
   { type: 'uptime_mini', span: 1, titleKey: 'widget.uptime_mini.title', descKey: 'widget.uptime_mini.desc' },
   { type: 'load_mini', span: 1, titleKey: 'widget.load_mini.title', descKey: 'widget.load_mini.desc' },
 ]
+const widgetCatalog2Col = computed(() => widgetCatalog.filter((w) => w.span === 2))
+const widgetCatalog1Col = computed(() => widgetCatalog.filter((w) => w.span === 1))
+
+const filteredManagerApps = computed(() => {
+  const q = appManagerQuery.value.trim().toLowerCase()
+  if (!q) return portal.apps
+  return portal.apps.filter((a) => {
+    const title = localizeAppTitle(a).toLowerCase()
+    const sub = localizeAppSubtitle(a).toLowerCase()
+    return title.includes(q) || sub.includes(q) || a.url.toLowerCase().includes(q)
+  })
+})
+
+async function toggleAppHome(app: PortalApp) {
+  togglingAppId.value = app.id
+  try {
+    await portal.batchAppsAction(app.is_home ? 'remove_home' : 'add_home', [app.id])
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : t('common.save'))
+  } finally {
+    togglingAppId.value = null
+  }
+}
+
+async function toggleAppDock(app: PortalApp) {
+  togglingAppId.value = app.id
+  try {
+    await portal.batchAppsAction(app.is_dock ? 'remove_dock' : 'add_dock', [app.id])
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : t('common.save'))
+  } finally {
+    togglingAppId.value = null
+  }
+}
+
+function openCreateFromManager() {
+  appManagerOpen.value = false
+  openCreateModal()
+}
 
 // 信息卡片拖拽排序状态
 const draggingWidgetId = ref<string | null>(null)
@@ -696,8 +664,6 @@ let preDragDesktopIds: number[] = []
 let clockTimer: ReturnType<typeof setInterval> | null = null
 
 const snap = computed(() => telemetry.snapshot)
-const rxSpeed = computed(() => formatSpeed(snap.value?.net_rx_bytes_per_sec))
-const txSpeed = computed(() => formatSpeed(snap.value?.net_tx_bytes_per_sec))
 
 const timeString = computed(() => {
   return now.value.toLocaleTimeString(locale.value, {

@@ -219,6 +219,16 @@ html.light .fluent-dock {
   box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
 }
 
+/* Neutral frosted tile for full-color brand icons (dashboard-icons) so they never clash with bright gradients */
+.app-icon-tile-lib {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+html.light .app-icon-tile-lib {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(241, 245, 249, 0.88) 100%);
+  box-shadow: 0 6px 18px -6px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
 html.light .app-window-shell .fluent-acrylic {
   background: rgba(255, 255, 255, 0.45);
   -webkit-backdrop-filter: none;

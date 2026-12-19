@@ -1,9 +1,9 @@
 <template>
   <div
     :class="[
-      'app-icon-tile flex items-center justify-center rounded-2xl shadow-lg ring-1 ring-white/15 transition-transform duration-200 overflow-hidden',
+      'app-icon-tile flex items-center justify-center rounded-2xl ring-1 ring-white/15 transition-transform duration-200 overflow-hidden',
       sizeClass,
-      accentGradient,
+      showLibraryImg ? 'app-icon-tile-lib' : ['shadow-lg', accentGradient],
     ]"
   >
     <img

@@ -19,7 +19,7 @@
           {{ t('layout.systemSettings') }}
         </div>
 
-        <nav class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
+        <nav class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[3px] -m-[3px]">
           <RouterLink
             v-for="item in navItems"
             :key="item.to"

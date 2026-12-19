@@ -233,7 +233,7 @@
           <div class="px-1.5 xl:px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             {{ t('files.quickRoots') }}
           </div>
-          <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0">
+          <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar p-[3px] -m-[3px]">
             <button
               v-for="r in quickRoots"
               :key="r.path"
@@ -256,7 +256,7 @@
           <div class="px-1.5 xl:px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             {{ t('files.bookmarks', { count: bookmarks.length }) }}
           </div>
-          <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0">
+          <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar p-[3px] -m-[3px]">
             <div
               v-for="bm in bookmarks"
               :key="bm.id"

@@ -127,6 +127,8 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Post("/api/v1/files/batch/download", s.handleBatchZipDownload)
 	r.Post("/api/v1/anydrop/upload", s.handleAnydropUpload)
 	r.Get("/api/v1/anydrop/messages/{id}/raw", s.handleAnydropRaw)
+	r.Post("/api/v1/portal/wallpaper", s.handleWallpaperUpload)
+	r.Get("/api/v1/portal/wallpaper", s.handleWallpaperServe)
 	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
 
 	// Authenticated SSE stream endpoint outside Huma's JSON response lifecycle.

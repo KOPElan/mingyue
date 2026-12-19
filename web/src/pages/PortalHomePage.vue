@@ -4,7 +4,7 @@
     <header class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
         <div
-          class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20"
+          class="keep-light-text w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20"
         >
           <Moon class="w-4 h-4 text-white" />
         </div>
@@ -34,6 +34,17 @@
 
         <button
           type="button"
+          :title="portal.resolvedTheme === 'dark' ? '切换浅色主题' : '切换深色主题'"
+          :aria-label="portal.resolvedTheme === 'dark' ? '切换浅色主题' : '切换深色主题'"
+          class="fluent-card rounded-xl p-2 text-zinc-300 hover:text-amber-300 transition-colors"
+          @click="handleToggleTheme"
+        >
+          <Sun v-if="portal.resolvedTheme === 'dark'" class="w-4 h-4" />
+          <Moon v-else class="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
           title="系统设置"
           aria-label="系统设置"
           class="fluent-card rounded-xl p-2 text-zinc-300 hover:text-sky-300 transition-colors"
@@ -56,7 +67,7 @@
     <!-- 中心大时钟与日期 -->
     <section class="text-center py-2 select-none">
       <div
-        class="text-6xl sm:text-7xl font-light tracking-tight bg-gradient-to-b from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent"
+        class="hero-clock-text text-6xl sm:text-7xl font-light tracking-tight bg-gradient-to-b from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent"
       >
         {{ timeString }}
       </div>
@@ -349,6 +360,7 @@ import {
   Plus,
   Search,
   Settings,
+  Sun,
   Trash2,
 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
@@ -520,6 +532,14 @@ async function removeApp(app: PortalApp) {
     toast.success('已移除快捷方式')
   } catch (err) {
     toast.error(err instanceof Error ? err.message : '删除失败')
+  }
+}
+
+async function handleToggleTheme() {
+  try {
+    await portal.toggleQuickTheme()
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : '切换主题失败')
   }
 }
 

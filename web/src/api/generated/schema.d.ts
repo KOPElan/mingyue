@@ -604,6 +604,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/wallpaper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 清除已上传的自定义背景图片并恢复默认背景 */
+        delete: operations["deletePortalWallpaper"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/apps": {
         parameters: {
             query?: never;
@@ -1646,7 +1663,13 @@ export interface components {
             app_launch_mode: string;
             clock_24h: boolean;
             greeting: string;
+            theme_mode: string;
             title: string;
+            /** Format: int64 */
+            wallpaper_blur: number;
+            /** Format: int64 */
+            wallpaper_dim: number;
+            wallpaper_url: string;
         };
         ProbeFeatureOutputBody: {
             /**
@@ -3256,6 +3279,35 @@ export interface operations {
                 "application/json": components["schemas"]["PortalSettings"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortalSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deletePortalWallpaper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

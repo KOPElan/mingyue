@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { Router } from 'vue-router'
 import {
   apiClient,
@@ -9,18 +9,54 @@ import {
   type PortalSettings,
 } from '@/api/client'
 import { normalizeCoreAppPath } from '@/utils/coreApps'
+import {
+  applyThemeToDOM,
+  initCachedTheme,
+  normalizeThemeMode,
+  resolveTheme,
+  type ResolvedTheme,
+} from '@/utils/theme'
 
 export const usePortalStore = defineStore('portal', () => {
+  const initialMode = initCachedTheme()
+
   const settings = ref<PortalSettings>({
     title: '明月私人云门户',
     greeting: '欢迎回来',
     clock_24h: true,
     app_launch_mode: 'modal',
+    theme_mode: initialMode,
+    wallpaper_url: '',
+    wallpaper_blur: 0,
+    wallpaper_dim: 35,
   })
+  const resolvedTheme = ref<ResolvedTheme>(resolveTheme(initialMode))
   const apps = ref<PortalApp[]>([])
   const loading = ref(false)
   const paletteOpen = ref(false)
   const activeModalAppPath = ref<string | null>(null)
+
+  function syncThemeDOM() {
+    const mode = normalizeThemeMode(settings.value.theme_mode)
+    resolvedTheme.value = applyThemeToDOM(mode)
+  }
+
+  watch(
+    () => settings.value.theme_mode,
+    () => {
+      syncThemeDOM()
+    },
+    { immediate: true },
+  )
+
+  if (typeof window !== 'undefined' && window.matchMedia) {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    mq.addEventListener('change', () => {
+      if (settings.value.theme_mode === 'system') {
+        syncThemeDOM()
+      }
+    })
+  }
 
   const dockApps = computed(() =>
     apps.value
@@ -37,6 +73,17 @@ export const usePortalStore = defineStore('portal', () => {
     return Array.from(set)
   })
 
+  function normalizeSettings(raw: PortalSettings): PortalSettings {
+    return {
+      ...raw,
+      app_launch_mode: raw.app_launch_mode === 'fullscreen' ? 'fullscreen' : 'modal',
+      theme_mode: normalizeThemeMode(raw.theme_mode),
+      wallpaper_url: raw.wallpaper_url ?? '',
+      wallpaper_blur: typeof raw.wallpaper_blur === 'number' ? raw.wallpaper_blur : 0,
+      wallpaper_dim: typeof raw.wallpaper_dim === 'number' ? raw.wallpaper_dim : 35,
+    }
+  }
+
   async function fetchHome() {
     loading.value = true
     try {
@@ -44,10 +91,7 @@ export const usePortalStore = defineStore('portal', () => {
       if (error || !data) {
         throw new Error(extractApiError(error, '加载门户数据失败'))
       }
-      settings.value = {
-        ...data.settings,
-        app_launch_mode: data.settings.app_launch_mode === 'fullscreen' ? 'fullscreen' : 'modal',
-      }
+      settings.value = normalizeSettings(data.settings)
       apps.value = data.apps ?? []
     } finally {
       loading.value = false
@@ -61,7 +105,50 @@ export const usePortalStore = defineStore('portal', () => {
     if (error || !data) {
       throw new Error(extractApiError(error, '保存门户设置失败'))
     }
-    settings.value = data
+    settings.value = normalizeSettings(data)
+    return settings.value
+  }
+
+  async function toggleQuickTheme() {
+    const nextMode = resolvedTheme.value === 'dark' ? 'light' : 'dark'
+    const nextSettings: PortalSettings = {
+      ...settings.value,
+      theme_mode: nextMode,
+    }
+    settings.value = nextSettings
+    return saveSettings(nextSettings)
+  }
+
+  async function uploadWallpaper(file: File): Promise<PortalSettings> {
+    const formData = new FormData()
+    formData.append('file', file)
+    const resp = await fetch('/api/v1/portal/wallpaper', {
+      method: 'POST',
+      credentials: 'include',
+      body: formData,
+    })
+    if (!resp.ok) {
+      let msg = '上传背景图片失败'
+      try {
+        const body = (await resp.json()) as { detail?: string }
+        if (body.detail) msg = body.detail
+      } catch {
+        // Use fallback error message.
+      }
+      throw new Error(msg)
+    }
+    const data = (await resp.json()) as PortalSettings
+    settings.value = normalizeSettings(data)
+    return settings.value
+  }
+
+  async function clearWallpaper(): Promise<PortalSettings> {
+    const { data, error } = await apiClient.DELETE('/api/v1/portal/wallpaper')
+    if (error || !data) {
+      throw new Error(extractApiError(error, '清除背景图片失败'))
+    }
+    settings.value = normalizeSettings(data)
+    return settings.value
   }
 
   async function createApp(input: PortalAppInput) {
@@ -162,7 +249,6 @@ export const usePortalStore = defineStore('portal', () => {
     const corePath = normalizeCoreAppPath(app.url)
     if (corePath) {
       if (settings.value.app_launch_mode !== 'fullscreen') {
-        // 如果当前已在全屏独立页面查看其他页面，点回门户同页面或直接叠加窗口
         if (router.currentRoute.value.path === corePath) {
           closeModalApp()
           return
@@ -189,6 +275,7 @@ export const usePortalStore = defineStore('portal', () => {
 
   return {
     settings,
+    resolvedTheme,
     apps,
     loading,
     paletteOpen,
@@ -197,6 +284,9 @@ export const usePortalStore = defineStore('portal', () => {
     categories,
     fetchHome,
     saveSettings,
+    toggleQuickTheme,
+    uploadWallpaper,
+    clearWallpaper,
     createApp,
     updateApp,
     unpinFromDock,

@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest'
+import { applyThemeToDOM, isImageWallpaper, normalizeThemeMode } from './theme'
+
+describe('theme utilities', () => {
+  it('normalizes theme modes with dark fallback', () => {
+    expect(normalizeThemeMode('light')).toBe('light')
+    expect(normalizeThemeMode('dark')).toBe('dark')
+    expect(normalizeThemeMode('system')).toBe('system')
+    expect(normalizeThemeMode('unknown')).toBe('dark')
+  })
+
+  it('toggles html dark and light classes cleanly', () => {
+    expect(applyThemeToDOM('light')).toBe('light')
+    expect(document.documentElement.classList.contains('light')).toBe(true)
+    expect(document.documentElement.classList.contains('dark')).toBe(false)
+
+    expect(applyThemeToDOM('dark')).toBe('dark')
+    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(document.documentElement.classList.contains('light')).toBe(false)
+  })
+
+  it('distinguishes image wallpapers from preset identifiers', () => {
+    expect(isImageWallpaper('/api/v1/portal/wallpaper?v=1')).toBe(true)
+    expect(isImageWallpaper('https://example.com/bg.jpg')).toBe(true)
+    expect(isImageWallpaper('preset:aurora')).toBe(false)
+    expect(isImageWallpaper('')).toBe(false)
+  })
+})

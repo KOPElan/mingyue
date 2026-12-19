@@ -1,5 +1,5 @@
 <template>
-  <div class="relative min-h-screen text-zinc-100">
+  <div class="relative min-h-screen">
     <AmbientBackground />
     <div class="relative z-10 min-h-screen">
       <RouterView />

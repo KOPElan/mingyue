@@ -2,8 +2,15 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -174,4 +181,167 @@ func (s *Server) registerPortalRoutes() {
 		out.Body.Apps = apps
 		return out, nil
 	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "deletePortalWallpaper",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/portal/wallpaper",
+		Summary:     "清除已上传的自定义背景图片并恢复默认背景",
+		Tags:        []string{"Portal"},
+	}, func(ctx context.Context, _ *struct{}) (*PortalSettingsOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		s.removeUploadedWallpapers()
+		cur, err := s.deps.Store.GetPortalSettings(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("读取门户设置失败")
+		}
+		cur.WallpaperURL = ""
+		updated, err := s.deps.Store.UpdatePortalSettings(ctx, cur)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &PortalSettingsOutput{Body: updated}, nil
+	})
+}
+
+const maxWallpaperBytes = 15 << 20 // 15 MB
+
+var allowedWallpaperExtByMIME = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+	"image/gif":  ".gif",
+	"image/avif": ".avif",
+}
+
+func (s *Server) wallpaperDir() string {
+	if s.deps.Paths.DataDir != "" {
+		return s.deps.Paths.DataDir
+	}
+	return os.TempDir()
+}
+
+func (s *Server) findUploadedWallpaper() string {
+	dir := s.wallpaperDir()
+	for _, ext := range []string{".jpg", ".png", ".webp", ".gif", ".avif"} {
+		p := filepath.Join(dir, "wallpaper"+ext)
+		if info, err := os.Stat(p); err == nil && !info.IsDir() {
+			return p
+		}
+	}
+	return ""
+}
+
+func (s *Server) removeUploadedWallpapers() {
+	dir := s.wallpaperDir()
+	for _, ext := range []string{".jpg", ".png", ".webp", ".gif", ".avif"} {
+		_ = os.Remove(filepath.Join(dir, "wallpaper"+ext))
+	}
+}
+
+func (s *Server) handleWallpaperUpload(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxWallpaperBytes+64*1024)
+	if err := r.ParseMultipartForm(4 << 20); err != nil {
+		http.Error(w, `{"detail":"图片大小不能超过 15 MB"}`, http.StatusBadRequest)
+		return
+	}
+	file, _, err := r.FormFile("file")
+	if err != nil {
+		http.Error(w, `{"detail":"未找到上传的图片文件"}`, http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+
+	data, err := io.ReadAll(io.LimitReader(file, maxWallpaperBytes+1))
+	if err != nil {
+		http.Error(w, `{"detail":"读取上传图片失败"}`, http.StatusBadRequest)
+		return
+	}
+	if len(data) == 0 || len(data) > maxWallpaperBytes {
+		http.Error(w, `{"detail":"图片不能为空且不能超过 15 MB"}`, http.StatusBadRequest)
+		return
+	}
+
+	ct := http.DetectContentType(data)
+	ext, ok := allowedWallpaperExtByMIME[ct]
+	if !ok {
+		// Handle AVIF magic bytes (ftypavif) which net/http may detect as application/octet-stream.
+		if len(data) >= 12 && string(data[4:8]) == "ftyp" && strings.Contains(string(data[8:12]), "avif") {
+			ext = ".avif"
+			ok = true
+		}
+	}
+	if !ok {
+		http.Error(w, `{"detail":"仅支持 JPG、PNG、WebP、GIF、AVIF 格式图片"}`, http.StatusBadRequest)
+		return
+	}
+
+	dir := s.wallpaperDir()
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		http.Error(w, `{"detail":"无法创建壁纸存储目录"}`, http.StatusInternalServerError)
+		return
+	}
+	s.removeUploadedWallpapers()
+
+	target := filepath.Join(dir, "wallpaper"+ext)
+	tmp := target + ".tmp"
+	if err := os.WriteFile(tmp, data, 0o640); err != nil {
+		http.Error(w, `{"detail":"保存壁纸文件失败"}`, http.StatusInternalServerError)
+		return
+	}
+	if err := os.Rename(tmp, target); err != nil {
+		_ = os.Remove(tmp)
+		http.Error(w, `{"detail":"保存壁纸文件失败"}`, http.StatusInternalServerError)
+		return
+	}
+
+	cur, err := s.deps.Store.GetPortalSettings(r.Context())
+	if err != nil {
+		http.Error(w, `{"detail":"读取门户配置失败"}`, http.StatusInternalServerError)
+		return
+	}
+	cur.WallpaperURL = fmt.Sprintf("/api/v1/portal/wallpaper?v=%d", time.Now().UnixMilli())
+	updated, err := s.deps.Store.UpdatePortalSettings(r.Context(), cur)
+	if err != nil {
+		http.Error(w, `{"detail":"更新壁纸配置失败"}`, http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(updated)
+}
+
+func (s *Server) handleWallpaperServe(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	wpPath := s.findUploadedWallpaper()
+	if wpPath == "" {
+		http.NotFound(w, r)
+		return
+	}
+	f, err := os.Open(wpPath)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if r.URL.Query().Get("v") != "" {
+		w.Header().Set("Cache-Control", "private, max-age=31536000, immutable")
+	} else {
+		w.Header().Set("Cache-Control", "no-cache")
+	}
+	http.ServeContent(w, r, filepath.Base(wpPath), info.ModTime(), f)
 }

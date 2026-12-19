@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -38,12 +39,16 @@ type PortalAppInput struct {
 	SortOrder int    `json:"sort_order"`
 }
 
-// PortalSettings holds customizable visual & greeting settings for the home portal.
+// PortalSettings holds customizable visual, theme, wallpaper & greeting settings for the home portal.
 type PortalSettings struct {
 	Title         string `json:"title"`
 	Greeting      string `json:"greeting"`
 	Clock24h      bool   `json:"clock_24h"`
 	AppLaunchMode string `json:"app_launch_mode"` // "modal" | "fullscreen"
+	ThemeMode     string `json:"theme_mode"`      // "dark" | "light" | "system"
+	WallpaperURL  string `json:"wallpaper_url"`   // "", "preset:*", "/api/v1/portal/wallpaper?v=...", or "https://..."
+	WallpaperBlur int    `json:"wallpaper_blur"`  // 0..24 px
+	WallpaperDim  int    `json:"wallpaper_dim"`   // 0..80 percent overlay veil
 }
 
 // ListApps returns all portal shortcut cards ordered by sort_order, then id.
@@ -208,6 +213,10 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		Greeting:      "欢迎回来",
 		Clock24h:      true,
 		AppLaunchMode: "modal",
+		ThemeMode:     "dark",
+		WallpaperURL:  "",
+		WallpaperBlur: 0,
+		WallpaperDim:  35,
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT key, value FROM settings WHERE key LIKE 'portal.%'`)
 	if err != nil {
@@ -231,6 +240,20 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 			if v == "fullscreen" || v == "modal" {
 				out.AppLaunchMode = v
 			}
+		case "portal.theme_mode":
+			if v == "dark" || v == "light" || v == "system" {
+				out.ThemeMode = v
+			}
+		case "portal.wallpaper_url":
+			out.WallpaperURL = v
+		case "portal.wallpaper_blur":
+			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 24 {
+				out.WallpaperBlur = n
+			}
+		case "portal.wallpaper_dim":
+			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 80 {
+				out.WallpaperDim = n
+			}
 		}
 	}
 	return out, rows.Err()
@@ -251,6 +274,32 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 	if launchMode != "fullscreen" && launchMode != "modal" {
 		launchMode = "modal"
 	}
+	themeMode := strings.TrimSpace(in.ThemeMode)
+	if themeMode != "dark" && themeMode != "light" && themeMode != "system" {
+		themeMode = "dark"
+	}
+	wpURL := strings.TrimSpace(in.WallpaperURL)
+	if wpURL != "" {
+		lower := strings.ToLower(wpURL)
+		if !strings.HasPrefix(lower, "http://") &&
+			!strings.HasPrefix(lower, "https://") &&
+			!strings.HasPrefix(lower, "/") &&
+			!strings.HasPrefix(lower, "preset:") {
+			return PortalSettings{}, errors.New("背景图像地址仅支持 http(s)://、站内路径或内置预设")
+		}
+	}
+	wpBlur := in.WallpaperBlur
+	if wpBlur < 0 {
+		wpBlur = 0
+	} else if wpBlur > 24 {
+		wpBlur = 24
+	}
+	wpDim := in.WallpaperDim
+	if wpDim < 0 {
+		wpDim = 0
+	} else if wpDim > 80 {
+		wpDim = 80
+	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
 	pairs := map[string]string{
@@ -258,6 +307,10 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 		"portal.greeting":        greeting,
 		"portal.clock24h":        clockVal,
 		"portal.app_launch_mode": launchMode,
+		"portal.theme_mode":      themeMode,
+		"portal.wallpaper_url":   wpURL,
+		"portal.wallpaper_blur":  strconv.Itoa(wpBlur),
+		"portal.wallpaper_dim":   strconv.Itoa(wpDim),
 	}
 	for k, v := range pairs {
 		if _, err := s.db.ExecContext(ctx,

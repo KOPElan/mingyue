@@ -1966,7 +1966,21 @@
           "greeting": {
             "type": "string"
           },
+          "theme_mode": {
+            "type": "string"
+          },
           "title": {
+            "type": "string"
+          },
+          "wallpaper_blur": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "wallpaper_dim": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "wallpaper_url": {
             "type": "string"
           }
         },
@@ -1974,7 +1988,11 @@
           "title",
           "greeting",
           "clock_24h",
-          "app_launch_mode"
+          "app_launch_mode",
+          "theme_mode",
+          "wallpaper_url",
+          "wallpaper_blur",
+          "wallpaper_dim"
         ],
         "type": "object"
       },
@@ -4689,6 +4707,37 @@
           }
         },
         "summary": "更新个人门户标题、问候语与时钟样式",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/wallpaper": {
+      "delete": {
+        "operationId": "deletePortalWallpaper",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "清除已上传的自定义背景图片并恢复默认背景",
         "tags": [
           "Portal"
         ]

@@ -1,7 +1,7 @@
 <template>
   <div
     :class="[
-      'flex items-center justify-center rounded-2xl shadow-lg ring-1 ring-white/15 transition-transform duration-200',
+      'app-icon-tile flex items-center justify-center rounded-2xl shadow-lg ring-1 ring-white/15 transition-transform duration-200',
       sizeClass,
       accentGradient,
     ]"

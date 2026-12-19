@@ -14,7 +14,7 @@
         class="absolute -top-14 left-1/2 -translate-x-1/2 pointer-events-none whitespace-nowrap"
       >
         <div
-          class="px-3.5 py-2 rounded-xl bg-rose-950/92 backdrop-blur-xl border border-rose-400/45 shadow-2xl shadow-rose-950/60 text-xs font-medium text-rose-100 inline-flex items-center gap-2"
+          class="keep-light-text px-3.5 py-2 rounded-xl bg-rose-950/92 backdrop-blur-xl border border-rose-400/45 shadow-2xl shadow-rose-950/60 text-xs font-medium text-rose-100 inline-flex items-center gap-2"
         >
           <Trash2 class="w-3.5 h-3.5 text-rose-300" />
           <span>松开鼠标将「{{ draggingTitle }}」移出 Dock 栏</span>

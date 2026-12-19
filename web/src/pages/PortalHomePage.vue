@@ -3,8 +3,16 @@
     <!-- 顶部状态与快捷操作栏 -->
     <header class="relative z-30 flex items-center justify-between gap-2.5 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <AppIcon
+          v-if="portal.settings.logo_icon"
+          :icon="portal.settings.logo_icon"
+          accent="sky"
+          size="sm"
+          class="shrink-0"
+        />
         <div
-          class="keep-light-text w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0"
+          v-else
+          class="keep-light-text w-9 h-9 rounded-[22.5%] bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0"
         >
           <Moon class="w-4 h-4 text-white" />
         </div>
@@ -32,8 +40,6 @@
           <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
           <kbd class="hidden sm:inline px-1.5 py-0.5 rounded bg-white/8 text-[10px] text-zinc-400">Ctrl K</kbd>
         </button>
-
-        <LocaleSwitcher persist @change="handleQuickLocale" />
 
         <NotificationBell />
 
@@ -504,10 +510,9 @@ import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput, PortalWidget } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import PortalWidgetCard from '@/components/PortalWidgetCard.vue'
-import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n, type Locale, type MessageKey } from '@/i18n'
+import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -835,14 +840,6 @@ async function handleToggleTheme() {
     await portal.toggleQuickTheme()
   } catch (err) {
     toast.error(err instanceof Error ? err.message : t('home.themeFailed'))
-  }
-}
-
-async function handleQuickLocale(next: Locale) {
-  try {
-    await portal.setQuickLocale(next)
-  } catch (err) {
-    toast.error(err instanceof Error ? err.message : 'Failed to switch language')
   }
 }
 

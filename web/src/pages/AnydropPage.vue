@@ -280,9 +280,9 @@
             <button
               type="button"
               class="btn-secondary btn-sm"
-              @click="selectAllMessages"
+              @click="toggleSelectAllMessages"
             >
-              {{ t('anydrop.selectAll') }}
+              {{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}
             </button>
             <button
               type="button"
@@ -1268,8 +1268,16 @@ function toggleMessageSelect(id: number) {
   selectedIds.value = next
 }
 
-function selectAllMessages() {
-  selectedIds.value = new Set(messages.value.map((m) => m.id))
+const allMessagesSelected = computed(
+  () => messages.value.length > 0 && messages.value.every((m) => selectedIds.value.has(m.id)),
+)
+
+function toggleSelectAllMessages() {
+  if (allMessagesSelected.value) {
+    selectedIds.value = new Set()
+  } else {
+    selectedIds.value = new Set(messages.value.map((m) => m.id))
+  }
 }
 
 async function batchDeleteSelected() {

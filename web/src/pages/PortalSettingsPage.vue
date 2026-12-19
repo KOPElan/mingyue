@@ -27,6 +27,21 @@
         </div>
       </div>
 
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="block text-xs text-zinc-400">{{ t('portalSet.logoIcon') }}</label>
+          <button
+            v-if="portalForm.logo_icon"
+            type="button"
+            class="text-[11px] text-sky-400 hover:underline"
+            @click="portalForm.logo_icon = ''"
+          >
+            {{ t('common.resetDefault') }}
+          </button>
+        </div>
+        <IconPicker v-model="portalForm.logo_icon" accent="sky" compact />
+      </div>
+
       <label class="inline-flex items-center gap-2.5 text-sm text-zinc-300 cursor-pointer pt-1">
         <input
           v-model="portalForm.clock_24h"
@@ -403,6 +418,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
+import IconPicker from '@/components/IconPicker.vue'
 import { LOCALE_OPTIONS, normalizeLocale, useI18n, type Locale, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
@@ -431,6 +447,7 @@ const themeOptions: { value: ThemeMode; labelKey: MessageKey; descKey: MessageKe
 
 const portalForm = reactive({
   title: portal.settings.title,
+  logo_icon: portal.settings.logo_icon || '',
   greeting: portal.settings.greeting,
   clock_24h: portal.settings.clock_24h,
   app_launch_mode: portal.settings.app_launch_mode || 'modal',
@@ -467,6 +484,7 @@ watch(
   () => portal.settings,
   (s) => {
     portalForm.title = s.title
+    portalForm.logo_icon = s.logo_icon || ''
     portalForm.greeting = s.greeting
     portalForm.clock_24h = s.clock_24h
     portalForm.app_launch_mode = s.app_launch_mode === 'fullscreen' ? 'fullscreen' : 'modal'

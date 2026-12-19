@@ -30,6 +30,7 @@ export const usePortalStore = defineStore('portal', () => {
 
   const settings = ref<PortalSettings>({
     title: '明月私人云门户',
+    logo_icon: '',
     greeting: '欢迎回来',
     clock_24h: true,
     app_launch_mode: 'modal',

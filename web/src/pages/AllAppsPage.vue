@@ -170,17 +170,6 @@
       </div>
     </div>
 
-    <!-- 底部状态提示 -->
-    <footer class="pt-2 pb-1 text-center">
-      <p class="text-[11px] text-zinc-400/80">
-        {{
-          editMode
-            ? t('allApps.footerHintEdit')
-            : t('allApps.footerHint', { total: portal.apps.length, core: coreCount })
-        }}
-      </p>
-    </footer>
-
     <AppFormModal
       :open="modalOpen"
       :editing-app="editingApp"
@@ -228,8 +217,6 @@ const allCategories = computed(() => {
   }
   return list
 })
-
-const coreCount = computed(() => portal.apps.filter((a) => a.is_system).length)
 
 const sortShortLabel = computed(() => {
   switch (sortBy.value) {

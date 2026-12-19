@@ -122,6 +122,7 @@ type PortalAppInput struct {
 // PortalSettings holds customizable visual, theme, wallpaper & greeting settings for the home portal.
 type PortalSettings struct {
 	Title         string         `json:"title"`
+	LogoIcon      string         `json:"logo_icon"`
 	Greeting      string         `json:"greeting"`
 	Clock24h      bool           `json:"clock_24h"`
 	AppLaunchMode string         `json:"app_launch_mode"` // "modal" | "fullscreen"
@@ -413,6 +414,8 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		switch k {
 		case "portal.title":
 			out.Title = v
+		case "portal.logo_icon":
+			out.LogoIcon = v
 		case "portal.greeting":
 			out.Greeting = v
 		case "portal.clock24h":
@@ -552,6 +555,7 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 	now := time.Now().UTC().Format(time.RFC3339)
 	pairs := map[string]string{
 		"portal.title":           title,
+		"portal.logo_icon":       strings.TrimSpace(in.LogoIcon),
 		"portal.greeting":        greeting,
 		"portal.clock24h":        clockVal,
 		"portal.app_launch_mode": launchMode,

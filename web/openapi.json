@@ -3639,6 +3639,9 @@
           "locale": {
             "type": "string"
           },
+          "logo_icon": {
+            "type": "string"
+          },
           "theme_mode": {
             "type": "string"
           },
@@ -3668,6 +3671,7 @@
         },
         "required": [
           "title",
+          "logo_icon",
           "greeting",
           "clock_24h",
           "app_launch_mode",

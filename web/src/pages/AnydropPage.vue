@@ -26,9 +26,9 @@
       <div class="fluent-acrylic rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-9 h-9 text-sky-400 mx-auto" />
         <p class="text-base font-semibold text-white">
-          松开即发送到「{{ activeTopic?.name || '当前主题' }}」
+          {{ t('anydrop.dropTitle', { topic: activeTopic?.name || 'Default' }) }}
         </p>
-        <p class="text-xs text-zinc-400">支持图片、视频与大文件流式落盘</p>
+        <p class="text-xs text-zinc-400">{{ t('anydrop.dropSub') }}</p>
       </div>
     </div>
 
@@ -45,16 +45,16 @@
       <!-- 侧边栏头 + 新建主题 -->
       <div class="px-4 py-3.5 flex items-center justify-between border-b border-white/8 shrink-0">
         <span class="text-xs font-medium uppercase tracking-wider text-zinc-400">
-          主题 ({{ activeTopics.length }})
+          {{ t('anydrop.topics', { count: activeTopics.length }) }}
         </span>
         <button
           type="button"
-          title="新建主题（如：日常、工作、素材）"
+          :title="t('anydrop.createTopicTitle')"
           class="btn-soft btn-sm"
           @click="openCreateTopicModal"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>新建</span>
+          <span>{{ t('common.create') }}</span>
         </button>
       </div>
 
@@ -97,7 +97,7 @@
                 </span>
               </div>
               <div class="text-[11px] text-zinc-400 truncate mt-0.5">
-                {{ tp.last_preview || '暂无消息' }}
+                {{ tp.last_preview || t('anydrop.noMessages') }}
               </div>
             </div>
           </button>
@@ -112,7 +112,7 @@
           >
             <span class="inline-flex items-center gap-2">
               <Archive class="w-3.5 h-3.5" />
-              <span>已归档 ({{ archivedTopics.length }})</span>
+              <span>{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
             </span>
             <ChevronDown
               class="w-3.5 h-3.5 transition-transform"
@@ -169,13 +169,13 @@
                 {{ activeTopic?.name || '默认空间' }}
               </h2>
               <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/6 text-zinc-400 shrink-0">
-                {{ messages.length }} 条
+                {{ t('anydrop.msgCount', { count: messages.length }) }}
               </span>
               <span
                 v-if="activeTopic?.archived"
                 class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 shrink-0"
               >
-                已归档
+                {{ t('anydrop.archivedTag') }}
               </span>
             </div>
             <div v-if="activeTopic?.description" class="text-[11px] text-zinc-400 truncate mt-0.5">
@@ -193,23 +193,22 @@
             @click="toggleSelectMode"
           >
             <CheckSquare class="w-3.5 h-3.5" />
-            <span>{{ selectMode ? `完成 (${selectedIds.size})` : '多选' }}</span>
+            <span>{{ selectMode ? t('anydrop.doneSelect', { count: selectedIds.size }) : t('anydrop.select') }}</span>
           </button>
 
           <button
             type="button"
-            title="主题内分类检索与定位跳转"
+            :title="t('anydrop.searchMedia')"
             class="btn-sm"
             :class="searchDrawerOpen ? 'btn-soft' : 'btn-secondary'"
             @click="toggleSearchDrawer"
           >
             <Search class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">检索与媒体</span>
+            <span class="hidden sm:inline">{{ t('anydrop.searchMedia') }}</span>
           </button>
 
           <button
             type="button"
-            title="主题设置"
             class="btn-secondary btn-icon-sm"
             @click="topicMenuOpen = !topicMenuOpen"
           >
@@ -219,7 +218,7 @@
           <!-- 主题下拉菜单 -->
           <div
             v-if="topicMenuOpen && activeTopic"
-            class="absolute right-0 top-11 z-30 w-44 fluent-acrylic rounded-xl p-1.5 border border-white/15 shadow-2xl text-xs space-y-0.5"
+            class="absolute right-0 top-11 z-30 w-48 fluent-acrylic rounded-xl p-1.5 border border-white/15 shadow-2xl text-xs space-y-0.5"
           >
             <button
               type="button"
@@ -227,7 +226,7 @@
               @click="openEditTopicModal"
             >
               <Pencil class="w-3.5 h-3.5 text-sky-300" />
-              <span>重命名 / 编辑主题</span>
+              <span>{{ t('anydrop.renameTopic') }}</span>
             </button>
             <button
               v-if="!activeTopic.is_default"
@@ -236,7 +235,7 @@
               @click="toggleArchiveTopic"
             >
               <Archive class="w-3.5 h-3.5 text-amber-300" />
-              <span>{{ activeTopic.archived ? '取消归档' : '归档此主题' }}</span>
+              <span>{{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}</span>
             </button>
             <div class="my-1 border-t border-white/10" />
             <button
@@ -248,11 +247,10 @@
                   ? 'text-zinc-500 cursor-not-allowed'
                   : 'text-rose-300 hover:bg-rose-500/20'
               "
-              :title="activeTopic.is_default ? '默认主题不可删除' : '删除主题及本主题下全部历史记录'"
               @click="openDeleteTopicConfirm"
             >
               <Trash2 class="w-3.5 h-3.5" />
-              <span>{{ activeTopic.is_default ? '删除主题 (默认不可删)' : '删除主题' }}</span>
+              <span>{{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}</span>
             </button>
           </div>
         </div>
@@ -263,14 +261,14 @@
         v-if="selectMode"
         class="px-5 py-2.5 bg-sky-500/12 border-b border-sky-400/25 flex items-center justify-between gap-3 text-xs"
       >
-        <div class="text-sky-200">已选择 {{ selectedIds.size }} 条消息</div>
+        <div class="text-sky-200">{{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}</div>
         <div class="flex items-center gap-2">
           <button
             type="button"
             class="btn-secondary btn-sm"
             @click="selectAllMessages"
           >
-            全选本主题
+            {{ t('anydrop.selectAll') }}
           </button>
           <button
             type="button"
@@ -278,7 +276,7 @@
             class="btn-danger btn-sm"
             @click="batchDeleteSelected"
           >
-            批量删除 ({{ selectedIds.size }})
+            {{ t('anydrop.batchDelete', { count: selectedIds.size }) }}
           </button>
         </div>
       </div>
@@ -290,7 +288,7 @@
         @click="topicMenuOpen = false"
       >
         <div v-if="loadingMessages && messages.length === 0" class="py-16 text-center text-sm text-zinc-400">
-          正在加载主题记录...
+          {{ t('anydrop.loadingMsgs') }}
         </div>
 
         <div
@@ -302,10 +300,10 @@
           </div>
           <div class="space-y-1">
             <p class="text-sm font-medium text-zinc-200">
-              「{{ activeTopic?.name || '默认空间' }}」还没有任何消息
+              {{ t('anydrop.emptyTopic', { topic: activeTopic?.name || 'Default' }) }}
             </p>
             <p class="text-xs text-zinc-400">
-              在下方输入文字/链接，直接 Ctrl+V 粘贴截图，或将任意文件拖入聊天窗开始传输
+              {{ t('anydrop.emptyTopicHint') }}
             </p>
           </div>
         </div>
@@ -445,7 +443,7 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-sky-400/70" />
                 <span>{{ formatFullTime(msg.created_at) }}</span>
                 <span v-if="msg.device_label">· {{ msg.device_label }}</span>
-                <span v-if="msg.pinned" class="text-amber-300 font-medium">· ★ 已置顶</span>
+                <span v-if="msg.pinned" class="text-amber-300 font-medium">· ★ {{ t('anydrop.pinned') }}</span>
               </div>
 
               <div class="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -534,7 +532,7 @@
           <textarea
             v-model="draftText"
             rows="1"
-            placeholder="输入文字或链接，粘贴截图 (Ctrl+V)，或拖入文件到聊天窗... (Ctrl+Enter 发送)"
+            :placeholder="t('anydrop.composerPlaceholder')"
             class="flex-1 bg-transparent text-sm text-white placeholder-zinc-500 py-2 px-1 focus:outline-none resize-none max-h-32 leading-relaxed"
             @keydown.ctrl.enter.prevent="sendText"
             @keydown.meta.enter.prevent="sendText"
@@ -566,9 +564,9 @@
     >
       <div class="p-4 border-b border-white/8 flex items-center justify-between gap-2">
         <div>
-          <div class="text-sm font-semibold text-white">主题检索与归类</div>
+          <div class="text-sm font-semibold text-white">{{ t('anydrop.drawerTitle') }}</div>
           <div class="text-[11px] text-zinc-400">
-            在「{{ activeTopic?.name }}」中搜索，点击结果直达聊天位置
+            {{ t('anydrop.drawerSub', { topic: activeTopic?.name || '' }) }}
           </div>
         </div>
         <button
@@ -588,7 +586,7 @@
             ref="searchInputRef"
             v-model="drawerQuery"
             type="text"
-            placeholder="输入关键字搜索消息或文件名..."
+            :placeholder="t('anydrop.searchPlaceholder')"
             class="ui-input !pl-9"
           />
         </div>
@@ -610,16 +608,16 @@
         <div class="space-y-2 pt-2 border-t border-white/8">
           <div class="flex items-center justify-between text-[11px] text-zinc-400">
             <span class="inline-flex items-center gap-1">
-              <Calendar class="w-3 h-3 text-blue-400" />
-              <span>按日期检索</span>
+              <Calendar class="w-3 h-3 ui-accent-text" />
+              <span>{{ t('anydrop.dateSearch') }}</span>
             </span>
             <button
               v-if="drawerDatePreset !== 'all' || drawerDate"
               type="button"
-              class="text-blue-300 hover:text-blue-200"
+              class="ui-accent-text hover:opacity-80"
               @click="clearDateFilter"
             >
-              重置日期
+              {{ t('anydrop.resetDate') }}
             </button>
           </div>
 
@@ -649,7 +647,7 @@
               class="btn-secondary btn-sm shrink-0"
               @click="clearDateFilter"
             >
-              清除
+              {{ t('common.clear') }}
             </button>
           </div>
         </div>
@@ -658,10 +656,10 @@
       <!-- 检索结果列表 / 媒体网格 -->
       <div class="flex-1 overflow-y-auto p-3 space-y-2">
         <div v-if="drawerLoading" class="py-10 text-center text-xs text-zinc-400">
-          正在按日期检索历史记录...
+          {{ t('anydrop.searching') }}
         </div>
         <div v-else-if="drawerResults.length === 0" class="py-12 text-center text-xs text-zinc-500">
-          当前主题下没有匹配的内容
+          {{ t('anydrop.noMatch') }}
         </div>
 
         <!-- 图片分类采用双列缩略图网格 -->
@@ -707,9 +705,9 @@
             {{ item.file_name || item.link_title || item.content }}
           </div>
 
-          <div class="text-[10px] text-sky-400/90 flex items-center justify-between">
+          <div class="text-[10px] ui-accent-text flex items-center justify-between">
             <span>{{ item.file_size ? formatBytes(item.file_size) : item.device_label }}</span>
-            <span>跳转定位 →</span>
+            <span>{{ t('anydrop.jumpTo') }}</span>
           </div>
         </button>
       </div>
@@ -728,7 +726,7 @@
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
-              {{ editingTopic ? '编辑主题' : '新建快传主题' }}
+              {{ editingTopic ? t('anydrop.editTopicTitle') : t('anydrop.createTopicTitle') }}
             </h3>
             <button type="button" class="btn-ghost btn-icon-sm" @click="topicModalOpen = false">
               ✕
@@ -736,26 +734,26 @@
           </div>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">主题名称 *</label>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicName') }}</label>
             <input
               v-model="topicForm.name"
               required
-              placeholder="例如：日常、工作、素材收集、手机相册"
+              :placeholder="t('anydrop.topicNamePlaceholder')"
               class="ui-input ui-input-md"
             />
           </div>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">主题备注说明</label>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicDesc') }}</label>
             <input
               v-model="topicForm.description"
-              placeholder="简短说明此主题用途"
+              :placeholder="t('anydrop.topicDescPlaceholder')"
               class="ui-input ui-input-md"
             />
           </div>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">主题图标</label>
+            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('anydrop.topicIcon') }}</label>
             <div class="grid grid-cols-5 gap-2">
               <button
                 v-for="opt in topicIconOptions"
@@ -764,7 +762,7 @@
                 class="p-2.5 rounded-xl border flex flex-col items-center gap-1 text-[11px] transition-colors"
                 :class="
                   topicForm.icon === opt.value
-                    ? 'bg-blue-500/18 border-blue-400/60 text-blue-300'
+                    ? 'ui-accent-active'
                     : 'bg-white/5 border-white/8 text-zinc-400 hover:bg-white/10'
                 "
                 @click="topicForm.icon = opt.value"
@@ -781,14 +779,14 @@
               class="btn-ghost"
               @click="topicModalOpen = false"
             >
-              取消
+              {{ t('common.cancel') }}
             </button>
             <button
               type="submit"
               :disabled="savingTopic"
               class="btn-primary px-5"
             >
-              {{ savingTopic ? '保存中...' : '保存主题' }}
+              {{ savingTopic ? t('common.saving') : t('anydrop.saveTopic') }}
             </button>
           </div>
         </form>
@@ -809,12 +807,10 @@
             </div>
             <div class="space-y-1">
               <h3 class="text-base font-semibold text-white">
-                确认删除主题「{{ activeTopic.name }}」？
+                {{ t('anydrop.deleteConfirmTitle', { topic: activeTopic.name }) }}
               </h3>
               <p class="text-xs text-zinc-300 leading-relaxed">
-                删除主题将同时永久清除该主题下的全部
-                <strong class="text-rose-300">{{ messages.length }} 条历史记录</strong>
-                以及关联的磁盘图片、视频与附件文件，此操作不可撤销。
+                {{ t('anydrop.deleteConfirmBody', { count: messages.length }) }}
               </p>
             </div>
           </div>
@@ -826,7 +822,7 @@
               class="btn-ghost"
               @click="deleteTopicModal.open = false"
             >
-              取消
+              {{ t('common.cancel') }}
             </button>
             <button
               type="button"
@@ -834,7 +830,7 @@
               class="btn-danger-solid px-5"
               @click="confirmDeleteTopic"
             >
-              {{ deleteTopicModal.busy ? '正在删除...' : '确认删除主题' }}
+              {{ deleteTopicModal.busy ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
             </button>
           </div>
         </div>
@@ -892,11 +888,13 @@ import {
   type AnydropMessage,
   type AnydropTopic,
 } from '@/api/client'
+import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
+const { t } = useI18n()
 const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -939,12 +937,12 @@ const drawerDate = ref('')
 const drawerLoading = ref(false)
 const drawerRemoteMessages = ref<AnydropMessage[] | null>(null)
 
-const datePresets: { value: typeof drawerDatePreset.value; label: string }[] = [
-  { value: 'all', label: '全部日期' },
-  { value: 'today', label: '今天' },
-  { value: '7d', label: '近 7 天' },
-  { value: '30d', label: '近 30 天' },
-]
+const datePresets = computed<{ value: typeof drawerDatePreset.value; label: string }[]>(() => [
+  { value: 'all', label: t('anydrop.dateAll') },
+  { value: 'today', label: t('anydrop.dateToday') },
+  { value: '7d', label: t('anydrop.date7d') },
+  { value: '30d', label: t('anydrop.date30d') },
+])
 
 // 删除主题二次确认弹窗
 const deleteTopicModal = reactive({
@@ -952,15 +950,15 @@ const deleteTopicModal = reactive({
   busy: false,
 })
 
-const filterTabs: { value: typeof drawerFilter.value; label: string }[] = [
-  { value: 'all', label: '全部' },
-  { value: 'pinned', label: '置顶' },
-  { value: 'text', label: '文字' },
-  { value: 'link', label: '链接' },
-  { value: 'image', label: '图片' },
-  { value: 'video', label: '视频' },
-  { value: 'file', label: '文件' },
-]
+const filterTabs = computed<{ value: typeof drawerFilter.value; label: string }[]>(() => [
+  { value: 'all', label: t('anydrop.filterAll') },
+  { value: 'pinned', label: t('anydrop.pinned') },
+  { value: 'text', label: t('anydrop.filterText') },
+  { value: 'link', label: t('anydrop.filterLink') },
+  { value: 'image', label: t('anydrop.filterImage') },
+  { value: 'video', label: t('anydrop.filterVideo') },
+  { value: 'file', label: t('anydrop.filterFile') },
+])
 
 // 主题弹窗
 const topicModalOpen = ref(false)

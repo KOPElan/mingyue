@@ -3,9 +3,9 @@
     <!-- 页面标题 -->
     <section class="fluent-acrylic rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h2 class="text-lg font-semibold text-white">应用设置</h2>
+        <h2 class="text-lg font-semibold text-white">{{ t('appSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
-          集中管理各个核心应用的权限边界、存储目录迁移与外部配置兼容策略，所有变更均实时热生效
+          {{ t('appSet.subtitle') }}
         </p>
       </div>
       <button
@@ -14,7 +14,7 @@
         @click="loadAll"
       >
         <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-        <span>刷新状态</span>
+        <span>{{ t('appSet.refresh') }}</span>
       </button>
     </section>
 
@@ -23,18 +23,16 @@
       <div class="flex items-center gap-3">
         <AppIcon icon="folder-open" accent="amber" size="sm" />
         <div>
-          <h3 class="text-base font-semibold text-white">文件管理</h3>
-          <p class="text-xs text-zinc-400">控制网页文件管理器可浏览与操作的目录边界</p>
+          <h3 class="text-base font-semibold text-white">{{ t('appSet.filesTitle') }}</h3>
+          <p class="text-xs text-zinc-400">{{ t('appSet.filesSubtitle') }}</p>
         </div>
       </div>
 
       <div class="rounded-xl bg-black/28 border border-white/8 p-4 flex flex-wrap items-center justify-between gap-4">
         <div class="space-y-1 max-w-xl">
-          <div class="text-sm font-medium text-white">允许访问 Linux 系统目录</div>
+          <div class="text-sm font-medium text-white">{{ t('appSet.filesAllowSys') }}</div>
           <p class="text-xs text-zinc-400 leading-relaxed">
-            关闭时仅允许访问当前运行用户主目录（<code class="text-amber-300">~</code>）、Anydrop 目录以及
-            <code class="text-amber-300">/mnt</code>、<code class="text-amber-300">/media</code>、<code class="text-amber-300">/srv</code>；开启后可浏览系统根目录
-            <code class="text-zinc-200">/</code> 及 <code class="text-zinc-200">/etc</code>、<code class="text-zinc-200">/var</code> 等路径（仍受当前普通用户 Linux 权限约束）。
+            {{ t('appSet.filesAllowSysDesc') }}
           </p>
         </div>
 
@@ -47,7 +45,7 @@
             @change="saveAppSettings('文件管理目录访问策略已更新')"
           />
           <div
-            class="ui-toggle-track w-11 h-6 rounded-full bg-white/15 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
+            class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
           />
         </label>
       </div>
@@ -58,14 +56,14 @@
       <div class="flex items-center gap-3">
         <AppIcon icon="send" accent="violet" size="sm" />
         <div>
-          <h3 class="text-base font-semibold text-white">Anydrop 快传</h3>
-          <p class="text-xs text-zinc-400">管理跨设备上传的图片、视频与附件在宿主机上的落盘目录及迁移</p>
+          <h3 class="text-base font-semibold text-white">{{ t('appSet.anydropTitle') }}</h3>
+          <p class="text-xs text-zinc-400">{{ t('appSet.anydropSubtitle') }}</p>
         </div>
       </div>
 
       <div class="rounded-xl bg-black/28 border border-white/8 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="text-zinc-400">当前生效存储目录</span>
+          <span class="text-zinc-400">{{ t('appSet.anydropCurrentDir') }}</span>
           <code class="px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-200 font-mono">
             {{ appCfg.anydrop_storage_dir || defaultAnydropDir }}
           </code>
@@ -73,7 +71,7 @@
 
         <form class="space-y-3 pt-2 border-t border-white/8" @submit.prevent="runAnydropMigrate">
           <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">新存储目录绝对路径（例如挂载的大容量硬盘路径 /mnt/data/Anydrop）</label>
+            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('appSet.anydropNewDirLabel') }}</label>
             <div class="flex flex-wrap gap-2">
               <input
                 v-model="anydropTargetDir"
@@ -86,7 +84,7 @@
                 class="btn-secondary"
                 @click="anydropTargetDir = defaultAnydropDir"
               >
-                填入默认路径
+                {{ t('appSet.fillDefault') }}
               </button>
             </div>
           </div>
@@ -98,7 +96,7 @@
               class="rounded accent-blue-500 w-4 h-4 mt-0.5"
             />
             <span>
-              同时将旧目录下的历史附件迁移至新目录，并自动更新数据库中的历史消息路径（支持跨分区/跨硬盘复制迁移）
+              {{ t('appSet.anydropMoveFiles') }}
             </span>
           </label>
 
@@ -109,7 +107,7 @@
               class="btn-primary"
             >
               <FolderSync class="w-3.5 h-3.5" />
-              <span>{{ migratingAnydrop ? '迁移中...' : anydropMoveFiles ? '切换目录并迁移文件' : '仅切换新文件存储目录' }}</span>
+              <span>{{ migratingAnydrop ? t('appSet.migrating') : anydropMoveFiles ? t('appSet.switchAndMigrate') : t('appSet.switchOnly') }}</span>
             </button>
           </div>
 
@@ -117,9 +115,9 @@
             v-if="lastMigrateResult"
             class="rounded-xl bg-emerald-500/12 border border-emerald-400/30 p-3 text-xs text-emerald-200 space-y-1"
           >
-            <div class="font-medium">✔ 存储目录已切换至 {{ lastMigrateResult.new_dir }}</div>
+            <div class="font-medium">{{ t('appSet.migratedTo', { dir: lastMigrateResult.new_dir }) }}</div>
             <div class="text-emerald-300/85">
-              迁移文件：{{ lastMigrateResult.moved_files }} 个（{{ formatBytes(lastMigrateResult.total_bytes) }}） · 更新历史消息路径：{{ lastMigrateResult.updated_messages }} 条
+              {{ t('appSet.migratedStats', { files: lastMigrateResult.moved_files, bytes: formatBytes(lastMigrateResult.total_bytes), msgs: lastMigrateResult.updated_messages }) }}
             </div>
           </div>
         </form>
@@ -132,8 +130,8 @@
         <div class="flex items-center gap-3">
           <AppIcon icon="terminal" accent="obsidian" size="sm" />
           <div>
-            <h3 class="text-base font-semibold text-white">终端管理</h3>
-            <p class="text-xs text-zinc-400">查看实时 Linux 内核 NoNewPrivs 提权状态及 CLI 模式切换指引</p>
+            <h3 class="text-base font-semibold text-white">{{ t('appSet.terminalTitle') }}</h3>
+            <p class="text-xs text-zinc-400">{{ t('appSet.terminalSubtitle') }}</p>
           </div>
         </div>
 
@@ -149,35 +147,35 @@
         >
           {{
             !termStatus.enabled
-              ? '🔒 网页终端未启用'
+              ? t('appSet.termLocked')
               : termStatus.allow_sudo
-                ? '⚠ 允许应急手输密码 sudo'
-                : '🔒 安全受限模式 (禁止 sudo)'
+                ? t('appSet.termSudo')
+                : t('appSet.termRestricted')
           }}
         </span>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
         <div class="rounded-xl bg-black/28 border border-white/6 p-3 space-y-1">
-          <div class="text-zinc-400">特权门禁</div>
+          <div class="text-zinc-400">{{ t('appSet.termGate') }}</div>
           <div class="font-semibold" :class="termStatus.enabled ? 'text-emerald-300' : 'text-zinc-300'">
-            {{ termStatus.enabled ? '已解锁' : '默认锁定' }}
+            {{ termStatus.enabled ? t('appSet.termUnlocked') : t('appSet.termDefaultLock') }}
           </div>
         </div>
         <div class="rounded-xl bg-black/28 border border-white/6 p-3 space-y-1">
-          <div class="text-zinc-400">内核 sudo 策略</div>
+          <div class="text-zinc-400">{{ t('appSet.termKernelSudo') }}</div>
           <div class="font-semibold" :class="termStatus.allow_sudo ? 'text-amber-300' : 'text-emerald-300'">
-            {{ termStatus.allow_sudo ? '允许 (需密码)' : '禁止 (NoNewPrivs)' }}
+            {{ termStatus.allow_sudo ? t('appSet.termSudoAllowed') : t('appSet.termSudoDenied') }}
           </div>
         </div>
         <div class="rounded-xl bg-black/28 border border-white/6 p-3 space-y-1">
-          <div class="text-zinc-400">运行身份 / Shell</div>
+          <div class="text-zinc-400">{{ t('appSet.termIdentity') }}</div>
           <div class="font-mono text-zinc-100 truncate">
             {{ termStatus.os_user || '-' }} · {{ termStatus.shell || '-' }}
           </div>
         </div>
         <div class="rounded-xl bg-black/28 border border-white/6 p-3 space-y-1">
-          <div class="text-zinc-400">活跃终端会话</div>
+          <div class="text-zinc-400">{{ t('appSet.termSessions') }}</div>
           <div class="font-mono text-sky-300">
             {{ termStatus.active_sessions }} / {{ termStatus.max_sessions }}
           </div>
@@ -186,7 +184,7 @@
 
       <div class="rounded-xl bg-black/28 border border-white/8 p-4 space-y-3">
         <p class="text-xs text-zinc-400 leading-relaxed">
-          为守住“Web 端无法自行提权”的安全边界，终端的 <code class="text-zinc-200">sudo</code> 策略仅支持通过宿主机终端 CLI 显式切换（自动管理 <code class="text-sky-300">/etc/systemd/system/mingyue.service.d/10-terminal-sudo.conf</code> 隔离配置）：
+          {{ t('appSet.termGuide') }}
         </p>
 
         <div class="space-y-2">
@@ -205,7 +203,7 @@
               @click="copyCmd(item.cmd)"
             >
               <Copy class="w-3.5 h-3.5" />
-              <span>复制</span>
+              <span>{{ t('common.copy') }}</span>
             </button>
           </div>
         </div>
@@ -217,9 +215,9 @@
       <div class="flex items-center gap-3">
         <AppIcon icon="share-2" accent="indigo" size="sm" />
         <div>
-          <h3 class="text-base font-semibold text-white">共享管理 (Samba / NFS)</h3>
+          <h3 class="text-base font-semibold text-white">{{ t('appSet.sharesTitle') }}</h3>
           <p class="text-xs text-zinc-400">
-            决定是否扫描并管理非 <code class="text-indigo-300">mingyue.conf</code> / <code class="text-indigo-300">mingyue.exports</code> 中已有的宿主机共享配置
+            {{ t('appSet.sharesSubtitle') }}
           </p>
         </div>
       </div>
@@ -227,9 +225,9 @@
       <div class="space-y-3">
         <div class="rounded-xl bg-black/28 border border-white/8 p-4 flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1 max-w-xl">
-            <div class="text-sm font-medium text-white">展示宿主机已有外部共享（只读发现）</div>
+            <div class="text-sm font-medium text-white">{{ t('appSet.sharesInclude') }}</div>
             <p class="text-xs text-zinc-400 leading-relaxed">
-              开启后，「共享管理」页将同时读取 <code class="text-zinc-200">/etc/samba/smb.conf</code>、<code class="text-zinc-200">/etc/samba/smb.conf.d/*.conf</code>、<code class="text-zinc-200">/etc/exports</code> 及 <code class="text-zinc-200">/etc/exports.d/*.exports</code> 中非 MingYue 创建的共享，方便统一查看与复制连接地址。
+              {{ t('appSet.sharesIncludeDesc') }}
             </p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer shrink-0">
@@ -241,7 +239,7 @@
               @change="onIncludeExternalChanged"
             />
             <div
-              class="ui-toggle-track w-11 h-6 rounded-full bg-white/15 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
+              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
             />
           </label>
         </div>
@@ -256,11 +254,11 @@
         >
           <div class="space-y-1 max-w-xl">
             <div class="flex items-center gap-2">
-              <span class="text-sm font-medium text-white">允许纳管、编辑与删除宿主机外部共享</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">谨慎开启</span>
+              <span class="text-sm font-medium text-white">{{ t('appSet.sharesManage') }}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{{ t('appSet.caution') }}</span>
             </div>
             <p class="text-xs text-zinc-400 leading-relaxed">
-              开启后，可在「共享管理」中直接编辑（自动迁移至 MingYue 独立托管片段）或移除系统中原有配置文件里的共享条目。首次修改任意外部文件前会自动备份为 <code class="text-amber-200">*.mingyue.bak</code>，且校验失败自动回滚。
+              {{ t('appSet.sharesManageDesc') }}
             </p>
           </div>
           <label class="relative inline-flex items-center shrink-0" :class="appCfg.shares_include_external ? 'cursor-pointer' : 'cursor-not-allowed'">
@@ -272,7 +270,7 @@
               @change="saveAppSettings('外部共享纳管策略已更新')"
             />
             <div
-              class="w-11 h-6 rounded-full bg-white/15 peer-checked:bg-amber-400 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"
+              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
             />
           </label>
         </div>
@@ -286,11 +284,13 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
+import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { copyToClipboard } from '@/utils/clipboard'
 import { formatBytes } from '@/utils/format'
 
+const { t } = useI18n()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

@@ -5,10 +5,10 @@
       <div class="space-y-1">
         <h2 class="text-xl font-semibold text-white flex items-center gap-2">
           <Box class="w-5 h-5 text-cyan-400" />
-          <span>Docker 容器与一键上墙</span>
+          <span>{{ t('docker.title') }}</span>
         </h2>
         <p class="text-xs text-zinc-400">
-          所有容器操作均通过 <code class="text-sky-300">mingyue-helper</code> 受控白名单通道执行并记录审计，支持一键将容器端口发布到个人门户桌面。
+          {{ t('docker.subtitle') }}
         </p>
       </div>
 
@@ -17,7 +17,7 @@
           v-if="enabled && running"
           class="px-3 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30"
         >
-          Engine v{{ serverVersion || 'active' }} · 运行中 {{ runningCount }}/{{ containers.length }}
+          Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}
         </span>
         <button
           type="button"
@@ -25,7 +25,7 @@
           @click="loadSummary"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-          <span>刷新</span>
+          <span>{{ t('common.refresh') }}</span>
         </button>
       </div>
     </section>
@@ -40,9 +40,9 @@
       v-else-if="enabled && (!helperReachable || !running || errorMessage)"
       class="fluent-acrylic rounded-2xl p-6 space-y-2 border border-amber-400/30"
     >
-      <div class="text-sm font-semibold text-amber-200">Docker 引擎暂不可用</div>
+      <div class="text-sm font-semibold text-amber-200">{{ t('docker.unavailableTitle') }}</div>
       <p class="text-xs text-zinc-300">
-        {{ errorMessage || '未检测到运行中的 Docker Daemon，请确认宿主机已启动 docker 服务。' }}
+        {{ errorMessage || t('docker.unavailableDefault') }}
       </p>
     </section>
 
@@ -55,7 +55,7 @@
           :class="activeTab === 'containers' ? 'ui-tab-active' : ''"
           @click="activeTab = 'containers'"
         >
-          容器列表 ({{ containers.length }})
+          {{ t('docker.tabContainers', { count: containers.length }) }}
         </button>
         <button
           type="button"
@@ -63,14 +63,14 @@
           :class="activeTab === 'images' ? 'ui-tab-active' : ''"
           @click="activeTab = 'images'"
         >
-          本地镜像 ({{ images.length }})
+          {{ t('docker.tabImages', { count: images.length }) }}
         </button>
       </div>
 
       <!-- 容器列表 -->
       <section v-if="activeTab === 'containers'" class="space-y-3">
         <div v-if="containers.length === 0" class="fluent-card rounded-2xl p-10 text-center text-sm text-zinc-400">
-          宿主机当前没有任何 Docker 容器
+          {{ t('docker.emptyContainers') }}
         </div>
 
         <div
@@ -95,7 +95,7 @@
             </div>
 
             <div class="text-xs text-zinc-400 truncate">
-              镜像: <code class="text-zinc-300">{{ c.image }}</code> · {{ c.status }}
+              {{ t('docker.imageLabel') }} <code class="text-zinc-300">{{ c.image }}</code> · {{ c.status }}
             </div>
 
             <div v-if="(c.ports ?? []).length > 0" class="flex flex-wrap items-center gap-1.5 pt-1">
@@ -118,7 +118,7 @@
               @click="openPublishModal(c)"
             >
               <Sparkles class="w-3.5 h-3.5" />
-              <span>一键上墙</span>
+              <span>{{ t('docker.publishToPortal') }}</span>
             </button>
 
             <button
@@ -129,7 +129,7 @@
               @click="runAction(c, 'start')"
             >
               <Play class="w-3.5 h-3.5 text-emerald-400" />
-              <span>启动</span>
+              <span>{{ t('docker.start') }}</span>
             </button>
 
             <button
@@ -140,7 +140,7 @@
               @click="runAction(c, 'stop')"
             >
               <Square class="w-3.5 h-3.5 text-amber-400" />
-              <span>停止</span>
+              <span>{{ t('docker.stop') }}</span>
             </button>
 
             <button
@@ -150,7 +150,7 @@
               @click="runAction(c, 'restart')"
             >
               <RotateCw class="w-3.5 h-3.5" />
-              <span>重启</span>
+              <span>{{ t('docker.restart') }}</span>
             </button>
 
             <button
@@ -159,7 +159,7 @@
               @click="openLogs(c)"
             >
               <Terminal class="w-3.5 h-3.5" />
-              <span>日志</span>
+              <span>{{ t('docker.logs') }}</span>
             </button>
 
             <button
@@ -178,18 +178,18 @@
       <!-- 镜像列表 -->
       <section v-else class="fluent-acrylic rounded-2xl overflow-hidden">
         <div v-if="images.length === 0" class="p-10 text-center text-sm text-zinc-400">
-          暂无本地镜像
+          {{ t('docker.emptyImages') }}
         </div>
         <div v-else class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="text-zinc-400 bg-black/25 border-b border-white/8">
               <tr>
-                <th class="py-3 pl-4 pr-3 font-medium">仓库名称</th>
-                <th class="py-3 px-3 font-medium">标签</th>
-                <th class="py-3 px-3 font-medium">镜像 ID</th>
-                <th class="py-3 px-3 font-medium">体积</th>
-                <th class="py-3 px-3 font-medium">创建时间</th>
-                <th class="py-3 pl-3 pr-4 font-medium text-right">操作</th>
+                <th class="py-3 pl-4 pr-3 font-medium">{{ t('docker.colRepo') }}</th>
+                <th class="py-3 px-3 font-medium">{{ t('docker.colTag') }}</th>
+                <th class="py-3 px-3 font-medium">{{ t('docker.colId') }}</th>
+                <th class="py-3 px-3 font-medium">{{ t('docker.colSize') }}</th>
+                <th class="py-3 px-3 font-medium">{{ t('docker.colCreated') }}</th>
+                <th class="py-3 pl-3 pr-4 font-medium text-right">{{ t('files.colActions') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-white/6">
@@ -205,7 +205,7 @@
                     class="btn-danger btn-sm"
                     @click="removeImage(img)"
                   >
-                    删除
+                    {{ t('common.delete') }}
                   </button>
                 </td>
               </tr>
@@ -225,7 +225,7 @@
         <div class="fluent-acrylic w-full max-w-4xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
             <div class="text-sm font-semibold text-white">
-              容器日志 · <code class="text-sky-300">{{ logContainer.name }}</code>
+              {{ t('docker.logsTitle') }} · <code class="text-sky-300">{{ logContainer.name }}</code>
             </div>
             <div class="flex items-center gap-2">
               <button
@@ -233,7 +233,7 @@
                 class="btn-secondary btn-sm"
                 @click="fetchLogs(logContainer.id)"
               >
-                刷新日志
+                {{ t('docker.refreshLogs') }}
               </button>
               <button type="button" class="btn-ghost btn-icon-sm" @click="logContainer = null">
                 ✕
@@ -242,7 +242,7 @@
           </div>
           <pre
             class="flex-1 overflow-auto p-4 bg-[#07090f] font-mono text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap"
-          >{{ logsLoading ? '正在从特权 Helper 读取容器日志...' : logsText || '(暂无日志输出)' }}</pre>
+          >{{ logsLoading ? t('docker.loadingLogs') : logsText || t('docker.emptyLogs') }}</pre>
         </div>
       </div>
     </Teleport>
@@ -270,10 +270,12 @@ import {
 } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
+const { t } = useI18n()
 const telemetry = useTelemetryStore()
 const portal = usePortalStore()
 const toast = useToastStore()

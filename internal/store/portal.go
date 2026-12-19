@@ -48,6 +48,7 @@ type PortalSettings struct {
 	DockAutoHide  bool   `json:"dock_auto_hide"`  // desktop dock auto-hide (mobile always auto-hides)
 	ThemeMode     string `json:"theme_mode"`      // "dark" | "light" | "system"
 	AccentColor   string `json:"accent_color"`    // "blue" | "indigo" | "violet" | "emerald" | "teal" | "amber" | "rose" | "slate"
+	Locale        string `json:"locale"`          // "zh-CN" | "zh-TW" | "en-US"
 	WallpaperURL  string `json:"wallpaper_url"`   // "", "preset:*", "/api/v1/portal/wallpaper?v=...", or "https://..."
 	WallpaperBlur int    `json:"wallpaper_blur"`  // 0..24 px
 	WallpaperDim  int    `json:"wallpaper_dim"`   // 0..80 percent overlay veil
@@ -220,6 +221,7 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		DockAutoHide:  false,
 		ThemeMode:     "dark",
 		AccentColor:   "blue",
+		Locale:        "zh-CN",
 		WallpaperURL:  "",
 		WallpaperBlur: 0,
 		WallpaperDim:  35,
@@ -257,6 +259,10 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		case "portal.accent_color":
 			if isValidAccentColor(v) {
 				out.AccentColor = v
+			}
+		case "portal.locale":
+			if isValidLocale(v) {
+				out.Locale = v
 			}
 		case "portal.wallpaper_url":
 			out.WallpaperURL = v
@@ -308,6 +314,10 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 	if !isValidAccentColor(accentColor) {
 		accentColor = "blue"
 	}
+	locale := strings.TrimSpace(in.Locale)
+	if !isValidLocale(locale) {
+		locale = "zh-CN"
+	}
 	wpURL := strings.TrimSpace(in.WallpaperURL)
 	if wpURL != "" {
 		lower := strings.ToLower(wpURL)
@@ -354,6 +364,7 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 		"portal.dock_auto_hide":  dockAutoHideVal,
 		"portal.theme_mode":      themeMode,
 		"portal.accent_color":    accentColor,
+		"portal.locale":          locale,
 		"portal.wallpaper_url":   wpURL,
 		"portal.wallpaper_blur":  strconv.Itoa(wpBlur),
 		"portal.wallpaper_dim":   strconv.Itoa(wpDim),
@@ -414,6 +425,15 @@ func normalizeAppInput(in PortalAppInput) (PortalAppInput, error) {
 func isValidAccentColor(v string) bool {
 	switch v {
 	case "blue", "indigo", "violet", "emerald", "teal", "amber", "rose", "slate":
+		return true
+	default:
+		return false
+	}
+}
+
+func isValidLocale(v string) bool {
+	switch v {
+	case "zh-CN", "zh-TW", "en-US":
 		return true
 	default:
 		return false

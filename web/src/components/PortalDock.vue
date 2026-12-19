@@ -22,7 +22,7 @@
   <button
     v-if="portal.isMobile && !dockRevealed"
     type="button"
-    aria-label="展开快捷 Dock"
+    :aria-label="t('dock.expandAria')"
     class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 fluent-dock rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
     @click="dockRevealed = true"
   >
@@ -58,7 +58,7 @@
           class="keep-light-text px-3.5 py-2 rounded-xl bg-rose-950/92 backdrop-blur-xl border border-rose-400/45 shadow-2xl shadow-rose-950/60 text-xs font-medium text-rose-100 inline-flex items-center gap-2"
         >
           <Trash2 class="w-3.5 h-3.5 text-rose-300" />
-          <span>松开鼠标将「{{ draggingTitle }}」移出 Dock 栏</span>
+          <span>{{ t('dock.releaseToRemove', { title: draggingTitle }) }}</span>
         </div>
       </div>
     </Transition>
@@ -73,10 +73,10 @@
       <!-- 门户桌面主页按钮（与所有应用图标统一外框 px-1 pt-1 pb-3，水平严格对齐、底部光点留足间距） -->
       <button
         type="button"
-        aria-label="个人门户桌面"
+        :aria-label="t('dock.home')"
         class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent shrink-0"
-        @mouseenter="scheduleTooltip($event, '个人门户桌面')"
-        @focus="scheduleTooltip($event, '个人门户桌面')"
+        @mouseenter="scheduleTooltip($event, t('dock.home'))"
+        @focus="scheduleTooltip($event, t('dock.home'))"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
         @click="goHome"
@@ -101,7 +101,7 @@
         :key="item.id"
         type="button"
         :draggable="!portal.isMobile"
-        :aria-label="item.title"
+        :aria-label="localizeAppTitle(item)"
         class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent select-none shrink-0 cursor-pointer active:cursor-grabbing"
         :class="[
           draggingId === item.id
@@ -110,8 +110,8 @@
               : 'opacity-40 scale-90'
             : '',
         ]"
-        @mouseenter="scheduleTooltip($event, item.title)"
-        @focus="scheduleTooltip($event, item.title)"
+        @mouseenter="scheduleTooltip($event, localizeAppTitle(item))"
+        @focus="scheduleTooltip($event, localizeAppTitle(item))"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
         @click="openApp(item)"
@@ -144,10 +144,10 @@
       <!-- 全局搜索唤醒 (Ctrl+K) -->
       <button
         type="button"
-        aria-label="快速搜索 (Ctrl + K)"
+        :aria-label="t('dock.search')"
         class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent text-zinc-300 hover:text-white shrink-0"
-        @mouseenter="scheduleTooltip($event, '快速搜索 (Ctrl + K)')"
-        @focus="scheduleTooltip($event, '快速搜索 (Ctrl + K)')"
+        @mouseenter="scheduleTooltip($event, t('dock.search'))"
+        @focus="scheduleTooltip($event, t('dock.search'))"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
         @click="openPalette"
@@ -160,13 +160,13 @@
       <!-- 实时连接指示灯 -->
       <div
         class="flex items-center gap-1.5 pl-2 pr-1 mb-2 text-[11px] text-zinc-400 select-none shrink-0"
-        :title="telemetry.sseConnected ? 'SSE 实时事件总线已连接' : '实时事件流重连中'"
+        :title="telemetry.sseConnected ? t('dock.sseConnected') : t('dock.sseReconnecting')"
       >
         <span
           class="w-2 h-2 rounded-full"
           :class="telemetry.sseConnected ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-amber-400'"
         />
-        <span class="hidden sm:inline">{{ telemetry.sseConnected ? '实时' : '同步中' }}</span>
+        <span class="hidden sm:inline">{{ telemetry.sseConnected ? t('dock.live') : t('dock.syncing') }}</span>
       </div>
     </nav>
 
@@ -205,11 +205,13 @@ import { ChevronUp, Home, Search, Trash2 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
+import { localizeAppTitle, useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { normalizeCoreAppPath } from '@/utils/coreApps'
 
+const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const portal = usePortalStore()
@@ -413,7 +415,7 @@ function openPalette() {
 function onDockDragStart(e: DragEvent, item: PortalApp) {
   hideTooltip()
   draggingId.value = item.id
-  draggingTitle.value = item.title
+  draggingTitle.value = localizeAppTitle(item)
   draggingAppSnapshot = { ...item }
   dragOverId.value = item.id
   dragOutside.value = false
@@ -456,12 +458,12 @@ async function persistDockOrder() {
   const orderedIds = portal.dockApps.map((a) => a.id)
   try {
     await portal.reorderApps('dock', orderedIds)
-    toast.success('Dock 顺序已保存')
+    toast.success(t('dock.orderSaved'))
   } catch (err) {
     if (preDragDockIds.length > 0) {
       portal.applyLocalOrder('dock', preDragDockIds)
     }
-    toast.error(err instanceof Error ? err.message : '保存 Dock 排序失败')
+    toast.error(err instanceof Error ? err.message : t('dock.orderFailed'))
   }
 }
 
@@ -471,9 +473,9 @@ async function removeDraggedFromDock(app: PortalApp) {
   }
   try {
     await portal.unpinFromDock(app)
-    toast.success(`已将「${app.title}」移出 Dock 栏（可在首页「整理卡片」中重新固定）`)
+    toast.success(t('dock.removed', { title: localizeAppTitle(app) }))
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '移出 Dock 栏失败')
+    toast.error(err instanceof Error ? err.message : t('dock.removeFailed'))
   }
 }
 

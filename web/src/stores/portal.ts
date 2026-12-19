@@ -9,6 +9,7 @@ import {
   type PortalSettings,
 } from '@/api/client'
 import { normalizeCoreAppPath } from '@/utils/coreApps'
+import { applyLocaleToDOM, initCachedLocale, normalizeLocale, type Locale } from '@/i18n'
 import {
   applyAccentColorToDOM,
   applyGlassVarsToDOM,
@@ -24,6 +25,7 @@ const MOBILE_QUERY = '(max-width: 767px)'
 
 export const usePortalStore = defineStore('portal', () => {
   const cached = initCachedTheme()
+  const cachedLocale = initCachedLocale()
 
   const settings = ref<PortalSettings>({
     title: '明月私人云门户',
@@ -33,6 +35,7 @@ export const usePortalStore = defineStore('portal', () => {
     dock_auto_hide: false,
     theme_mode: cached.mode,
     accent_color: cached.accent,
+    locale: cachedLocale,
     wallpaper_url: '',
     wallpaper_blur: 0,
     wallpaper_dim: 35,
@@ -59,6 +62,14 @@ export const usePortalStore = defineStore('portal', () => {
     () => [settings.value.theme_mode, settings.value.accent_color] as const,
     () => {
       syncThemeDOM()
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => settings.value.locale,
+    (loc) => {
+      applyLocaleToDOM(normalizeLocale(loc))
     },
     { immediate: true },
   )
@@ -109,6 +120,7 @@ export const usePortalStore = defineStore('portal', () => {
       dock_auto_hide: Boolean(raw.dock_auto_hide),
       theme_mode: normalizeThemeMode(raw.theme_mode),
       accent_color: normalizeAccentColor(raw.accent_color),
+      locale: normalizeLocale(raw.locale),
       wallpaper_url: raw.wallpaper_url ?? '',
       wallpaper_blur: typeof raw.wallpaper_blur === 'number' ? raw.wallpaper_blur : 0,
       wallpaper_dim: typeof raw.wallpaper_dim === 'number' ? raw.wallpaper_dim : 35,
@@ -147,6 +159,15 @@ export const usePortalStore = defineStore('portal', () => {
     const nextSettings: PortalSettings = {
       ...settings.value,
       theme_mode: nextMode,
+    }
+    settings.value = nextSettings
+    return saveSettings(nextSettings)
+  }
+
+  async function setQuickLocale(nextLocale: Locale) {
+    const nextSettings: PortalSettings = {
+      ...settings.value,
+      locale: nextLocale,
     }
     settings.value = nextSettings
     return saveSettings(nextSettings)
@@ -322,6 +343,7 @@ export const usePortalStore = defineStore('portal', () => {
     fetchHome,
     saveSettings,
     toggleQuickTheme,
+    setQuickLocale,
     uploadWallpaper,
     clearWallpaper,
     createApp,

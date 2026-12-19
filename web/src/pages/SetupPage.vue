@@ -1,5 +1,8 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center px-4 py-12">
+  <div class="min-h-screen flex items-center justify-center px-4 py-12 relative">
+    <div class="fixed top-4 right-4 z-20">
+      <LocaleSwitcher />
+    </div>
     <div class="fluent-acrylic w-full max-w-md rounded-3xl p-8 border border-white/15 space-y-6">
       <div class="text-center space-y-2">
         <div
@@ -7,25 +10,25 @@
         >
           <Sparkles class="w-7 h-7 text-white" />
         </div>
-        <h1 class="text-2xl font-semibold text-white tracking-tight">欢迎使用明月 MingYue</h1>
+        <h1 class="text-2xl font-semibold text-white tracking-tight">{{ t('setup.title') }}</h1>
         <p class="text-xs text-zinc-400 leading-relaxed">
-          单二进制私人 Linux 服务器管家与个人云门户 · 30 秒完成首次初始化，告别手抄长密钥
+          {{ t('setup.subtitle') }}
         </p>
       </div>
 
       <form class="space-y-4" @submit.prevent="submitSetup">
         <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">门户桌面名称</label>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.portalTitle') }}</label>
           <input
             v-model="form.portalTitle"
-            placeholder="明月Portal"
+            placeholder="MingYue Portal"
             class="ui-input ui-input-md"
           />
         </div>
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">管理员账号 *</label>
+            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.adminUsername') }}</label>
             <input
               v-model="form.username"
               required
@@ -35,7 +38,7 @@
             />
           </div>
           <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">显示名称</label>
+            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.displayName') }}</label>
             <input
               v-model="form.displayName"
               placeholder=""
@@ -45,7 +48,7 @@
         </div>
 
         <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">管理员密码 (至少 8 位) *</label>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.password') }}</label>
           <input
             v-model="form.password"
             type="password"
@@ -57,7 +60,7 @@
         </div>
 
         <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">确认密码 *</label>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.confirmPassword') }}</label>
           <input
             v-model="form.confirmPassword"
             type="password"
@@ -73,7 +76,7 @@
           :disabled="loading"
           class="btn-primary btn-lg w-full font-semibold"
         >
-          {{ loading ? '正在初始化...' : '完成初始化并进入主页' }}
+          {{ loading ? t('setup.submitting') : t('setup.submit') }}
         </button>
       </form>
     </div>
@@ -84,9 +87,12 @@
 import { reactive, ref } from 'vue'
 import { Sparkles } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
+import { useI18n } from '@/i18n'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 
+const { t } = useI18n()
 const router = useRouter()
 const session = useSessionStore()
 const toast = useToastStore()
@@ -102,7 +108,7 @@ const form = reactive({
 
 async function submitSetup() {
   if (form.password !== form.confirmPassword) {
-    toast.error('两次输入的密码不一致')
+    toast.error(t('setup.passwordMismatch'))
     return
   }
   loading.value = true
@@ -113,10 +119,10 @@ async function submitSetup() {
       password: form.password,
       portal_title: form.portalTitle,
     })
-    toast.success('明月Portal初始化成功！')
+    toast.success(t('setup.success'))
     router.replace('/')
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '初始化失败')
+    toast.error(err instanceof Error ? err.message : t('setup.failed'))
   } finally {
     loading.value = false
   }

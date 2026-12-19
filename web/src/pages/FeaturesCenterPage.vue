@@ -5,13 +5,11 @@
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
           <h2 class="text-xl font-semibold text-white flex items-center gap-2">
-            <ShieldCheck class="w-5 h-5 text-sky-400" />
-            <span>双进程特权分离与模块自举中心</span>
+            <ShieldCheck class="w-5 h-5 ui-accent-text" />
+            <span>{{ t('features.title') }}</span>
           </h2>
           <p class="text-xs text-zinc-400 leading-relaxed max-w-3xl">
-            当前 Web 服务以普通宿主账号非特权运行（文件属主与日常 SSH / Docker 天然一致）；敏感系统操作由终端
-            <code class="text-sky-300">sudo mingyue feature enable &lt;模块&gt;</code>
-            一键完成软件依赖安装、隔离配置打补丁与 UNIX Socket 特权白名单解锁。
+            {{ t('features.subtitle') }}
           </p>
         </div>
 
@@ -21,32 +19,32 @@
           @click="refreshAll"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-          <span>刷新体检</span>
+          <span>{{ t('features.refreshBtn') }}</span>
         </button>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
         <div class="rounded-xl bg-black/30 border border-white/6 px-4 py-3 space-y-1">
-          <span class="text-zinc-400">宿主机发行版 & 包管理器</span>
+          <span class="text-zinc-400">{{ t('features.distroLabel') }}</span>
           <div class="text-sm font-medium text-white truncate">
-            {{ telemetry.distro?.pretty_name || '检测中...' }}
+            {{ telemetry.distro?.pretty_name || t('features.detecting') }}
           </div>
           <div class="text-zinc-400">
-            包管理器:
+            {{ t('features.pkgManager') }}
             <code class="text-sky-300">{{ telemetry.distro?.package_manager || 'unknown' }}</code>
-            · systemd: {{ telemetry.distro?.has_systemd ? '支持' : '本地开发模式' }}
+            · systemd: {{ telemetry.distro?.has_systemd ? t('features.systemdOk') : t('features.systemdDev') }}
           </div>
         </div>
 
         <div class="rounded-xl bg-black/30 border border-white/6 px-4 py-3 space-y-1">
-          <span class="text-zinc-400">特权 Helper UNIX Socket 通道</span>
+          <span class="text-zinc-400">{{ t('features.socketLabel') }}</span>
           <div class="flex items-center gap-2 text-sm font-medium">
             <span
               class="w-2 h-2 rounded-full"
               :class="telemetry.helperReachable ? 'bg-emerald-400' : 'bg-amber-400'"
             />
             <span :class="telemetry.helperReachable ? 'text-emerald-300' : 'text-amber-200'">
-              {{ telemetry.helperReachable ? '在线就绪 (白名单受控)' : '未启动 (执行 --dev 或 systemd socket)' }}
+              {{ telemetry.helperReachable ? t('features.socketOnline') : t('features.socketOffline') }}
             </span>
           </div>
           <div class="text-zinc-400 font-mono truncate" :title="telemetry.helperSocket">
@@ -55,9 +53,9 @@
         </div>
 
         <div class="rounded-xl bg-black/30 border border-white/6 px-4 py-3 space-y-1">
-          <span class="text-zinc-400">特权能力锁文件 (仅 root 可写)</span>
+          <span class="text-zinc-400">{{ t('features.lockFileLabel') }}</span>
           <div class="text-sm font-medium text-white">
-            已解锁 {{ enabledCount }} / {{ telemetry.features.length }} 个特权模块
+            {{ t('features.unlockedCount', { enabled: enabledCount, total: telemetry.features.length }) }}
           </div>
           <div class="text-zinc-400 font-mono truncate" :title="telemetry.featuresFile">
             {{ telemetry.featuresFile || '/etc/mingyue/features.json' }}
@@ -80,28 +78,28 @@
     <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-semibold text-white">安全与特权操作审计流水</h3>
+          <h3 class="text-base font-semibold text-white">{{ t('features.auditTitle') }}</h3>
           <p class="text-xs text-zinc-400 mt-0.5">
-            记录所有管理员登录、CLI 赋权变更以及 UNIX Socket 特权 Helper 调用与拦截事件
+            {{ t('features.auditDesc') }}
           </p>
         </div>
-        <span class="text-xs text-zinc-400">最近 {{ auditEntries.length }} 条</span>
+        <span class="text-xs text-zinc-400">{{ t('features.auditRecent', { count: auditEntries.length }) }}</span>
       </div>
 
       <div v-if="auditEntries.length === 0" class="py-8 text-center text-sm text-zinc-500">
-        暂无审计记录
+        {{ t('features.auditEmpty') }}
       </div>
 
       <div v-else class="overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead class="text-zinc-400 border-b border-white/10">
             <tr>
-              <th class="py-2.5 pr-4 font-medium">时间</th>
-              <th class="py-2.5 px-3 font-medium">执行主体</th>
-              <th class="py-2.5 px-3 font-medium">来源通道</th>
-              <th class="py-2.5 px-3 font-medium">模块 / 动作</th>
-              <th class="py-2.5 px-3 font-medium">状态</th>
-              <th class="py-2.5 pl-3 font-medium">详情</th>
+              <th class="py-2.5 pr-4 font-medium">{{ t('features.colTime') }}</th>
+              <th class="py-2.5 px-3 font-medium">{{ t('features.colActor') }}</th>
+              <th class="py-2.5 px-3 font-medium">{{ t('features.colSource') }}</th>
+              <th class="py-2.5 px-3 font-medium">{{ t('features.colAction') }}</th>
+              <th class="py-2.5 px-3 font-medium">{{ t('features.colStatus') }}</th>
+              <th class="py-2.5 pl-3 font-medium">{{ t('features.colDetail') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-white/6 text-zinc-200">
@@ -146,8 +144,10 @@ import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import { apiClient, type AuditEntry } from '@/api/client'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 
+const { t, locale } = useI18n()
 const telemetry = useTelemetryStore()
 const auditEntries = ref<AuditEntry[]>([])
 const loading = ref(false)
@@ -174,7 +174,7 @@ async function refreshAll() {
 
 function formatTime(iso: string): string {
   try {
-    return new Date(iso).toLocaleString('zh-CN', { hour12: false })
+    return new Date(iso).toLocaleString(locale.value, { hour12: false })
   } catch {
     return iso
   }

@@ -12,7 +12,7 @@
     >
       <div class="fluent-acrylic rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-10 h-10 text-sky-300 mx-auto" />
-        <p class="text-lg font-semibold text-white">松开即可流式上传到当前目录</p>
+        <p class="text-lg font-semibold text-white">{{ t('files.dropTitle') }}</p>
         <p class="text-xs text-zinc-300 font-mono">{{ currentPath }}</p>
       </div>
     </div>
@@ -24,7 +24,7 @@
           <button
             type="button"
             :disabled="!parentPath"
-            title="返回上一级目录"
+            :title="t('files.parentDir')"
             class="btn-secondary btn-icon"
             @click="parentPath && loadDir(parentPath)"
           >
@@ -54,14 +54,14 @@
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="筛选当前目录..."
+            :placeholder="t('files.filterPlaceholder')"
             class="ui-input !w-full sm:!w-44"
           />
 
-          <div class="ui-segmented !p-0.5 !rounded-xl" role="group" aria-label="视图切换">
+          <div class="ui-segmented !p-0.5 !rounded-xl" role="group">
             <button
               type="button"
-              title="列表视图"
+              :title="t('files.listView')"
               class="ui-tab !p-1.5 !rounded-lg"
               :class="viewMode === 'list' ? 'ui-tab-active' : ''"
               @click="setViewMode('list')"
@@ -70,7 +70,7 @@
             </button>
             <button
               type="button"
-              title="网格视图"
+              :title="t('files.gridView')"
               class="ui-tab !p-1.5 !rounded-lg"
               :class="viewMode === 'grid' ? 'ui-tab-active' : ''"
               @click="setViewMode('grid')"
@@ -81,12 +81,12 @@
 
           <button
             type="button"
-            title="收藏当前目录"
+            :title="t('files.bookmark')"
             class="btn-secondary"
             @click="bookmarkCurrentDir"
           >
             <Star class="w-3.5 h-3.5 text-amber-400" />
-            <span class="hidden sm:inline">收藏</span>
+            <span class="hidden sm:inline">{{ t('files.bookmark') }}</span>
           </button>
 
           <button
@@ -95,7 +95,7 @@
             @click="promptMkdir"
           >
             <FolderPlus class="w-3.5 h-3.5 text-blue-400" />
-            <span>新建文件夹</span>
+            <span>{{ t('files.newFolder') }}</span>
           </button>
 
           <button
@@ -104,7 +104,7 @@
             @click="fileInputRef?.click()"
           >
             <Upload class="w-3.5 h-3.5" />
-            <span>流式上传</span>
+            <span>{{ t('files.streamUpload') }}</span>
           </button>
           <input
             ref="fileInputRef"
@@ -120,12 +120,12 @@
             @click="webdavModalOpen = true"
           >
             <Cloud class="w-3.5 h-3.5" :class="webdav.enabled ? 'text-emerald-400' : ''" />
-            <span>WebDAV {{ webdav.enabled ? '已开' : '' }}</span>
+            <span>WebDAV {{ webdav.enabled ? t('files.webdavOn') : '' }}</span>
           </button>
 
           <button
             type="button"
-            title="刷新"
+            :title="t('common.refresh')"
             class="btn-secondary btn-icon"
             @click="loadDir(currentPath)"
           >
@@ -141,12 +141,12 @@
       >
         <div class="flex items-center gap-2.5 text-xs">
           <span class="keep-light-text px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-semibold">
-            已选 {{ selectedCount }} 项
+            {{ t('files.selectedCount', { count: selectedCount }) }}
           </span>
           <span v-if="selectedFileBytes > 0" class="text-zinc-300">
-            文件总计 {{ formatBytes(selectedFileBytes) }}
+            {{ t('files.selectedSize', { size: formatBytes(selectedFileBytes) }) }}
           </span>
-          <span class="text-zinc-500 hidden md:inline">提示：按住 Shift 点击复选框可连续多选</span>
+          <span class="text-zinc-500 hidden md:inline">{{ t('files.shiftHint') }}</span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -157,7 +157,7 @@
             @click="triggerBatchZipDownload"
           >
             <FileArchive class="w-3.5 h-3.5" />
-            <span>打包下载 (.zip)</span>
+            <span>{{ t('files.batchZip') }}</span>
           </button>
 
           <button
@@ -167,7 +167,7 @@
             @click="openBatchDestModal('move')"
           >
             <FolderInput class="w-3.5 h-3.5 text-blue-400" />
-            <span>移动到...</span>
+            <span>{{ t('files.batchMove') }}</span>
           </button>
 
           <button
@@ -177,7 +177,7 @@
             @click="openBatchDestModal('copy')"
           >
             <Copy class="w-3.5 h-3.5 text-emerald-400" />
-            <span>复制到...</span>
+            <span>{{ t('files.batchCopy') }}</span>
           </button>
 
           <button
@@ -187,7 +187,7 @@
             @click="runBatchDelete"
           >
             <Trash2 class="w-3.5 h-3.5" />
-            <span>批量删除</span>
+            <span>{{ t('files.batchDelete') }}</span>
           </button>
 
           <button
@@ -195,7 +195,7 @@
             class="btn-ghost btn-sm"
             @click="clearSelection"
           >
-            取消选择
+            {{ t('files.clearSelect') }}
           </button>
         </div>
       </div>
@@ -203,8 +203,8 @@
       <!-- 上传实时进度条 -->
       <div v-if="uploading" class="space-y-1.5 pt-1">
         <div class="flex items-center justify-between text-xs text-sky-300">
-          <span>正在流式写入磁盘 ({{ uploadPercent }}%)...</span>
-          <span>支持 GB 级大文件 · 恒定低内存占用</span>
+          <span>{{ t('files.uploadingProgress', { percent: uploadPercent }) }}</span>
+          <span>{{ t('files.uploadingNote') }}</span>
         </div>
         <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
           <div
@@ -221,7 +221,7 @@
       <aside class="fluent-acrylic rounded-2xl p-3 sm:p-3.5 space-y-3 xl:space-y-4 h-fit">
         <div class="space-y-1.5 xl:space-y-1">
           <div class="px-1.5 xl:px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-            常用位置
+            {{ t('files.quickRoots') }}
           </div>
           <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0">
             <button
@@ -244,7 +244,7 @@
 
         <div v-if="bookmarks.length > 0" class="space-y-1.5 xl:space-y-1 pt-2 border-t border-white/8">
           <div class="px-1.5 xl:px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-            我的收藏夹 ({{ bookmarks.length }})
+            {{ t('files.bookmarks', { count: bookmarks.length }) }}
           </div>
           <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0">
             <div
@@ -271,10 +271,10 @@
         </div>
         <div v-else class="hidden xl:block space-y-1 pt-2 border-t border-white/8">
           <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-            我的收藏夹 (0)
+            {{ t('files.bookmarks', { count: 0 }) }}
           </div>
           <div class="px-2 py-2 text-[11px] text-zinc-500">
-            点击顶部「收藏」即可固定常用目录
+            {{ t('files.bookmarksEmpty') }}
           </div>
         </div>
       </aside>
@@ -283,11 +283,11 @@
       <section class="fluent-acrylic rounded-2xl overflow-hidden min-h-[460px]">
         <div v-if="errorMsg" class="p-6 text-sm text-rose-300">{{ errorMsg }}</div>
         <div v-else-if="loading && entries.length === 0" class="p-8 text-center text-sm text-zinc-400">
-          正在读取目录...
+          {{ t('files.readingDir') }}
         </div>
         <div v-else-if="filteredEntries.length === 0" class="p-12 text-center space-y-2">
           <FolderOpen class="w-10 h-10 text-zinc-600 mx-auto" />
-          <p class="text-sm text-zinc-400">当前目录为空，拖拽文件到此处即可上传</p>
+          <p class="text-sm text-zinc-400">{{ t('files.emptyDir') }}</p>
         </div>
 
         <!-- 网格视图 -->
@@ -382,11 +382,11 @@
                     @change="toggleSelectAll"
                   />
                 </th>
-                <th class="py-3 px-2 font-medium">名称</th>
-                <th class="py-3 px-3 font-medium w-28">大小</th>
-                <th class="py-3 px-3 font-medium w-28 hidden md:table-cell">权限</th>
-                <th class="py-3 px-3 font-medium w-44 hidden sm:table-cell">修改时间</th>
-                <th class="py-3 pl-3 pr-4 font-medium text-right w-40">操作</th>
+                <th class="py-3 px-2 font-medium">{{ t('files.colName') }}</th>
+                <th class="py-3 px-3 font-medium w-28">{{ t('files.colSize') }}</th>
+                <th class="py-3 px-3 font-medium w-28 hidden md:table-cell">{{ t('files.colPerms') }}</th>
+                <th class="py-3 px-3 font-medium w-44 hidden sm:table-cell">{{ t('files.colModTime') }}</th>
+                <th class="py-3 pl-3 pr-4 font-medium text-right w-40">{{ t('files.colActions') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-white/6">
@@ -496,8 +496,8 @@
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
-              {{ batchModalMode === 'move' ? '批量移动到目标目录' : '批量复制到目标目录' }}
-              <span class="text-xs font-normal text-blue-300 ml-1">({{ selectedCount }} 项)</span>
+              {{ batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle') }}
+              <span class="text-xs font-normal ui-accent-text ml-1">({{ selectedCount }})</span>
             </h3>
             <button type="button" class="btn-ghost btn-icon-sm" @click="batchModalMode = null">
               ✕
@@ -505,7 +505,7 @@
           </div>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">目标文件夹绝对路径</label>
+            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('files.targetDir') }}</label>
             <input
               v-model="batchDestDir"
               required
@@ -516,7 +516,7 @@
 
           <!-- 快捷选择目标目录（常用位置 + 收藏夹 + 当前目录下的子目录） -->
           <div class="space-y-2">
-            <div class="text-[11px] text-zinc-400">快速填入目标位置：</div>
+            <div class="text-[11px] text-zinc-400">{{ t('files.quickTargets') }}</div>
             <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
               <button
                 v-for="cand in destSuggestions"
@@ -538,14 +538,14 @@
               class="btn-ghost"
               @click="batchModalMode = null"
             >
-              取消
+              {{ t('common.cancel') }}
             </button>
             <button
               type="submit"
               :disabled="batchBusy"
               class="btn-primary px-5"
             >
-              {{ batchBusy ? '执行中...' : batchModalMode === 'move' ? '确认移动' : '确认复制' }}
+              {{ batchBusy ? t('common.loading') : batchModalMode === 'move' ? t('files.confirmMove') : t('files.confirmCopy') }}
             </button>
           </div>
         </form>
@@ -577,13 +577,13 @@
                 class="btn-primary btn-sm"
                 @click="saveEditorText"
               >
-                {{ savingText ? '保存中...' : '保存修改' }}
+                {{ savingText ? t('common.saving') : t('files.saveChanges') }}
               </button>
               <a
                 :href="rawUrl(previewEntry.path, true)"
                 class="btn-secondary btn-sm"
               >
-                下载
+                {{ t('common.download') }}
               </a>
               <button
                 type="button"
@@ -628,12 +628,12 @@
             />
             <div v-else class="py-12 text-center space-y-3">
               <FileText class="w-12 h-12 text-zinc-500 mx-auto" />
-              <p class="text-sm text-zinc-300">此二进制文件不支持浏览器直接预览</p>
+              <p class="text-sm text-zinc-300">{{ t('files.noPreview') }}</p>
               <a
                 :href="rawUrl(previewEntry.path, true)"
                 class="btn-primary"
               >
-                立即流式下载 ({{ formatBytes(previewEntry.size) }})
+                {{ t('files.downloadNow', { size: formatBytes(previewEntry.size) }) }}
               </a>
             </div>
           </div>
@@ -654,8 +654,8 @@
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <Cloud class="w-4 h-4 text-blue-400" />
-              <span>内置零依赖 WebDAV 网盘</span>
+              <Cloud class="w-4 h-4 ui-accent-text" />
+              <span>{{ t('files.webdavTitle') }}</span>
             </h3>
             <button type="button" class="btn-ghost btn-icon-sm" @click="webdavModalOpen = false">
               ✕
@@ -663,16 +663,16 @@
           </div>
 
           <p class="text-xs text-zinc-400 leading-relaxed">
-            无需安装 Samba 或任何外部软件，开启后 Windows / macOS / iOS「文件」/ Infuse 可直接使用你的明月管理员账号密码挂载私人网盘。
+            {{ t('files.webdavDesc') }}
           </p>
 
           <label class="flex items-center gap-2.5 text-sm text-zinc-200 cursor-pointer">
             <input v-model="webdavForm.enabled" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
-            <span>启用内置 WebDAV 服务 (<code class="text-sky-300">/dav/</code>)</span>
+            <span>{{ t('files.webdavEnable') }} (<code class="text-sky-300">/dav/</code>)</span>
           </label>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">WebDAV 挂载根目录</label>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.webdavRoot') }}</label>
             <input
               v-model="webdavForm.root_dir"
               required
@@ -684,7 +684,7 @@
             v-if="webdavForm.enabled"
             class="rounded-xl bg-black/35 border border-white/8 p-3 text-xs space-y-1"
           >
-            <div class="text-zinc-400">客户端挂载地址：</div>
+            <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
             <div class="flex items-center justify-between gap-2">
               <code class="text-emerald-300 font-mono truncate">{{ webdavEndpoint }}</code>
               <button
@@ -692,7 +692,7 @@
                 class="btn-secondary btn-sm shrink-0"
                 @click="copyWebDAVUrl"
               >
-                复制
+                {{ t('common.copy') }}
               </button>
             </div>
           </div>
@@ -703,14 +703,14 @@
               class="btn-ghost"
               @click="webdavModalOpen = false"
             >
-              关闭
+              {{ t('common.close') }}
             </button>
             <button
               type="submit"
               :disabled="savingWebDAV"
               class="btn-primary px-5"
             >
-              {{ savingWebDAV ? '保存中...' : '保存并立即生效' }}
+              {{ savingWebDAV ? t('common.saving') : t('files.webdavSave') }}
             </button>
           </div>
         </form>
@@ -753,10 +753,12 @@ import {
   type QuickRoot,
   type WebDAVSettings,
 } from '@/api/client'
+import { useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
+const { t } = useI18n()
 const toast = useToastStore()
 
 const currentPath = ref('')

@@ -260,28 +260,30 @@ func TestPortalAccentColorAndDockAutoHide(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetPortalSettings default: %v", err)
 	}
-	if def.AccentColor != "blue" || def.DockAutoHide {
-		t.Fatalf("unexpected defaults: accent=%q dock_auto_hide=%v", def.AccentColor, def.DockAutoHide)
+	if def.AccentColor != "blue" || def.DockAutoHide || def.Locale != "zh-CN" {
+		t.Fatalf("unexpected defaults: accent=%q dock_auto_hide=%v locale=%q", def.AccentColor, def.DockAutoHide, def.Locale)
 	}
 
 	def.AccentColor = "emerald"
 	def.DockAutoHide = true
+	def.Locale = "zh-TW"
 	updated, err := st.UpdatePortalSettings(ctx, def)
 	if err != nil {
 		t.Fatalf("UpdatePortalSettings: %v", err)
 	}
-	if updated.AccentColor != "emerald" || !updated.DockAutoHide {
-		t.Fatalf("expected persisted emerald + dock_auto_hide=true, got %+v", updated)
+	if updated.AccentColor != "emerald" || !updated.DockAutoHide || updated.Locale != "zh-TW" {
+		t.Fatalf("expected persisted emerald + dock_auto_hide=true + zh-TW, got %+v", updated)
 	}
 
-	// Invalid accent falls back to "blue".
+	// Invalid accent and locale fall back cleanly.
 	updated.AccentColor = "neon-invalid"
 	updated.DockAutoHide = false
+	updated.Locale = "fr-FR"
 	fallback, err := st.UpdatePortalSettings(ctx, updated)
 	if err != nil {
 		t.Fatalf("UpdatePortalSettings fallback: %v", err)
 	}
-	if fallback.AccentColor != "blue" || fallback.DockAutoHide {
-		t.Fatalf("expected fallback accent=blue + dock_auto_hide=false, got %+v", fallback)
+	if fallback.AccentColor != "blue" || fallback.DockAutoHide || fallback.Locale != "zh-CN" {
+		t.Fatalf("expected fallback accent=blue + dock_auto_hide=false + locale=zh-CN, got %+v", fallback)
 	}
 }

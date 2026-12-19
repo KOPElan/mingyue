@@ -27,7 +27,7 @@
             class="w-1.5 h-1.5 rounded-full"
             :class="feature.enabled ? 'bg-emerald-400' : 'bg-zinc-500'"
           />
-          {{ feature.enabled ? '特权已解锁' : '默认锁定 (零侵入)' }}
+          {{ feature.enabled ? t('gate.unlocked') : t('gate.locked') }}
         </span>
       </div>
 
@@ -36,19 +36,19 @@
       <!-- 依赖二进制检查状态 -->
       <div class="rounded-xl bg-black/30 border border-white/6 p-3 text-xs space-y-1.5">
         <div class="flex items-center justify-between">
-          <span class="text-zinc-400">宿主机软件依赖</span>
+          <span class="text-zinc-400">{{ t('gate.depsLabel') }}</span>
           <span v-if="feature.deps_satisfied" class="text-emerald-400 font-medium">
-            ✔ 已就绪
+            {{ t('gate.depsReady') }}
           </span>
           <span v-else class="text-amber-300 font-medium">
-            ⚠ 缺少命令: {{ (feature.missing_bins ?? []).join(', ') }}
+            {{ t('gate.depsMissing', { bins: (feature.missing_bins ?? []).join(', ') }) }}
           </span>
         </div>
         <div
           v-if="!feature.deps_satisfied && (feature.install_pkgs ?? []).length > 0"
           class="text-zinc-400"
         >
-          CLI 启用时将自动安装:
+          {{ t('gate.autoInstall') }}
           <code class="text-sky-300">{{ (feature.install_pkgs ?? []).join(' ') }}</code>
         </div>
         <p class="text-zinc-400/90 leading-snug pt-0.5">{{ feature.config_notes }}</p>
@@ -70,13 +70,13 @@
         >
           <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
           <Copy v-else class="w-3.5 h-3.5" />
-          <span>{{ copied ? '已复制' : '复制命令' }}</span>
+          <span>{{ copied ? t('common.copied') : t('gate.copyCmd') }}</span>
         </button>
       </div>
 
       <div class="flex items-center justify-between gap-2">
         <span class="text-[11px] text-zinc-500">
-          {{ feature.updated_at ? `最近变更: ${feature.updated_at}` : '尚未执行过 CLI 赋权' }}
+          {{ feature.updated_at ? t('gate.lastUpdated', { time: feature.updated_at }) : t('gate.neverUpdated') }}
         </span>
         <button
           type="button"
@@ -84,7 +84,7 @@
           class="btn-secondary btn-sm"
           @click="runProbe"
         >
-          {{ probing ? '检测中...' : '实测 Helper 通道' }}
+          {{ probing ? t('gate.probing') : t('gate.probe') }}
         </button>
       </div>
 
@@ -107,8 +107,11 @@
 import { ref } from 'vue'
 import { Check, Copy } from 'lucide-vue-next'
 import { apiClient, type FeatureStatus } from '@/api/client'
+import { useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 import { copyToClipboard } from '@/utils/clipboard'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   feature: FeatureStatus
@@ -132,9 +135,9 @@ async function copyCommand() {
     window.setTimeout(() => {
       copied.value = false
     }, 1800)
-    toast.success(`已复制命令: ${cmd}`)
+    toast.success(t('common.copiedText', { text: cmd }))
   } else {
-    toast.info(`复制受限，请手动复制: ${cmd}`)
+    toast.info(t('common.copyFailedManual', { text: cmd }))
   }
 }
 
@@ -147,7 +150,7 @@ async function runProbe() {
     })
     if (error || !data) {
       probeOk.value = false
-      probeMessage.value = '调用失败，请检查服务连接'
+      probeMessage.value = t('gate.probeFailed')
       return
     }
     probeOk.value = data.ok

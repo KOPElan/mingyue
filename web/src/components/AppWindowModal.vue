@@ -26,8 +26,8 @@
           <div class="flex items-center gap-2.5 min-w-0">
             <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" size="sm" />
             <div class="min-w-0">
-              <h2 class="text-sm font-semibold text-white truncate">{{ currentApp.title }}</h2>
-              <p class="text-[11px] text-zinc-400 truncate hidden sm:block">{{ currentApp.subtitle }}</p>
+              <h2 class="text-sm font-semibold text-white truncate">{{ t(currentApp.titleKey) }}</h2>
+              <p class="text-[11px] text-zinc-400 truncate hidden sm:block">{{ t(currentApp.subtitleKey) }}</p>
             </div>
           </div>
 
@@ -35,17 +35,17 @@
             <button
               type="button"
               class="btn-secondary btn-sm"
-              title="切换至独立全屏页面打开"
+              :title="t('window.fullscreenTitle')"
               @click="openFullscreenPage"
             >
               <ExternalLink class="w-3.5 h-3.5" />
-              <span class="hidden sm:inline">全屏页</span>
+              <span class="hidden sm:inline">{{ t('window.fullscreen') }}</span>
             </button>
 
             <button
               type="button"
               class="btn-secondary btn-icon-sm"
-              :title="maximized ? '还原窗口尺寸' : '最大化窗口'"
+              :title="maximized ? t('window.restore') : t('window.maximize')"
               @click="maximized = !maximized"
             >
               <Minimize2 v-if="maximized" class="w-3.5 h-3.5" />
@@ -55,7 +55,7 @@
             <button
               type="button"
               class="btn-secondary btn-icon-sm hover:!bg-rose-500/20 hover:!border-rose-400/35 hover:!text-rose-400"
-              title="关闭窗口"
+              :title="t('window.close')"
               @click="closeWindow"
             >
               <X class="w-3.5 h-3.5" />
@@ -78,7 +78,7 @@
             <component :is="currentApp.component" :key="currentApp.path" />
             <template #fallback>
               <div class="flex-1 h-full flex items-center justify-center text-sm text-zinc-400 py-16">
-                正在加载 {{ currentApp.title }}...
+                {{ t('window.loading', { title: t(currentApp.titleKey) }) }}
               </div>
             </template>
           </Suspense>
@@ -93,11 +93,13 @@ import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { getCoreApp } from '@/utils/coreApps'
 
 provide('inAppModal', true)
 
+const { t } = useI18n()
 const portal = usePortalStore()
 const router = useRouter()
 const maximized = ref(false)

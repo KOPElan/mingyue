@@ -1669,6 +1669,7 @@ export interface components {
             /** Format: int64 */
             glass_opacity: number;
             greeting: string;
+            locale: string;
             theme_mode: string;
             title: string;
             /** Format: int64 */

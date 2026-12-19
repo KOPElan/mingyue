@@ -11,7 +11,7 @@
       >
         <div class="flex items-center justify-between">
           <h3 class="text-lg font-semibold text-white">
-            {{ editingApp ? '编辑门户快捷应用' : '新增门户快捷应用' }}
+            {{ editingApp ? t('appForm.editTitle') : t('appForm.createTitle') }}
           </h3>
           <button type="button" class="btn-ghost btn-icon-sm" @click="$emit('close')">
             ✕
@@ -20,46 +20,46 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">应用名称 *</label>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.name') }}</label>
             <input
               v-model="form.title"
               required
-              placeholder="例如：Jellyfin 影院"
+              :placeholder="t('appForm.namePlaceholder')"
               class="ui-input ui-input-md"
             />
           </div>
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">分类分组</label>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.category') }}</label>
             <input
               v-model="form.category"
-              placeholder="例如：影音娱乐 / 常用服务"
+              :placeholder="t('appForm.categoryPlaceholder')"
               class="ui-input ui-input-md"
             />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs text-zinc-400 mb-1">访问地址 (URL 或站内路径) *</label>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.url') }}</label>
           <input
             v-model="form.url"
             required
-            placeholder="http://192.168.100.200:8096 或 /apps/files"
+            placeholder="http://192.168.100.200:8096 or /apps/files"
             class="ui-input ui-input-md font-mono"
           />
         </div>
 
         <div>
-          <label class="block text-xs text-zinc-400 mb-1">副标题 / 备注说明</label>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.subtitle') }}</label>
           <input
             v-model="form.subtitle"
-            placeholder="简短描述用途或端口号"
+            :placeholder="t('appForm.subtitlePlaceholder')"
             class="ui-input ui-input-md"
           />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">图标</label>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.icon') }}</label>
             <select v-model="form.icon" class="ui-select">
               <option v-for="ic in iconOptions" :key="ic.value" :value="ic.value">
                 {{ ic.label }}
@@ -68,26 +68,26 @@
           </div>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">主题光效色</label>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.accent') }}</label>
             <select v-model="form.accent" class="ui-select">
-              <option value="sky">晴空蓝 (Sky)</option>
-              <option value="indigo">靛海蓝 (Indigo)</option>
-              <option value="cyan">极光青 (Cyan)</option>
-              <option value="violet">星云紫 (Violet)</option>
-              <option value="emerald">翡翠绿 (Emerald)</option>
-              <option value="amber">琥珀橙 (Amber)</option>
-              <option value="rose">霓虹粉 (Rose)</option>
-              <option value="obsidian">黑曜石 (Obsidian)</option>
-              <option value="slate">深空灰 (Slate)</option>
+              <option value="sky">Sky</option>
+              <option value="indigo">Indigo</option>
+              <option value="cyan">Cyan</option>
+              <option value="violet">Violet</option>
+              <option value="emerald">Emerald</option>
+              <option value="amber">Amber</option>
+              <option value="rose">Rose</option>
+              <option value="obsidian">Obsidian</option>
+              <option value="slate">Slate</option>
             </select>
           </div>
 
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">打开方式</label>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.openMode') }}</label>
             <select v-model="form.open_mode" class="ui-select">
-              <option value="new_tab">新标签页</option>
-              <option value="same_tab">当前页跳转</option>
-              <option value="workspace">站内工作台路由</option>
+              <option value="new_tab">{{ t('appForm.openNewTab') }}</option>
+              <option value="same_tab">{{ t('appForm.openSameTab') }}</option>
+              <option value="workspace">{{ t('appForm.openWorkspace') }}</option>
             </select>
           </div>
         </div>
@@ -95,11 +95,11 @@
         <div class="flex items-center justify-between pt-1">
           <label class="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
             <input v-model="form.is_dock" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
-            <span>同时固定到底部常驻 Dock 栏</span>
+            <span>{{ t('appForm.pinDock') }}</span>
           </label>
 
           <div class="flex items-center gap-2">
-            <span class="text-xs text-zinc-500">排序权重</span>
+            <span class="text-xs text-zinc-500">{{ t('appForm.sortOrder') }}</span>
             <input
               v-model.number="form.sort_order"
               type="number"
@@ -110,10 +110,10 @@
 
         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10">
           <button type="button" class="btn-ghost" @click="$emit('close')">
-            取消
+            {{ t('common.cancel') }}
           </button>
           <button type="submit" :disabled="submitting" class="btn-primary px-5">
-            {{ submitting ? '保存中...' : '保存应用' }}
+            {{ submitting ? t('common.saving') : t('appForm.saveBtn') }}
           </button>
         </div>
       </form>
@@ -124,6 +124,9 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue'
 import type { PortalApp, PortalAppInput } from '@/api/client'
+import { useI18n } from '@/i18n'
+
+const { t } = useI18n()
 
 const props = defineProps<{
   open: boolean

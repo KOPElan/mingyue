@@ -7,12 +7,12 @@
     >
       <div class="fluent-acrylic w-full max-w-xl rounded-2xl overflow-hidden border border-white/15">
         <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
-          <Search class="w-4 h-4 text-sky-400 shrink-0" />
+          <Search class="w-4 h-4 ui-accent-text shrink-0" />
           <input
             ref="inputRef"
             v-model="query"
             type="text"
-            placeholder="搜索应用快捷方式、系统工作台或页面..."
+            :placeholder="t('palette.placeholder')"
             class="w-full bg-transparent text-sm text-white placeholder-zinc-500 focus:outline-none"
             @keydown.esc="close"
             @keydown.enter="activateFirst"
@@ -22,7 +22,7 @@
 
         <div class="max-h-80 overflow-y-auto p-2">
           <div v-if="filtered.length === 0" class="py-8 text-center text-sm text-zinc-500">
-            没有找到匹配的入口
+            {{ t('palette.empty') }}
           </div>
           <button
             v-for="item in filtered"
@@ -51,8 +51,10 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Search } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 
+const { t } = useI18n()
 const portal = usePortalStore()
 const router = useRouter()
 const query = ref('')
@@ -72,20 +74,20 @@ const allItems = computed<PaletteItem[]>(() => {
   const staticItems: PaletteItem[] = [
     {
       key: 'nav-home',
-      title: '返回个人门户桌面',
-      subtitle: '时间 · 实时资源微件 · 快捷应用墙',
+      title: t('palette.homeTitle'),
+      subtitle: t('palette.homeSub'),
       icon: 'globe',
       accent: 'sky',
-      badge: '门户',
+      badge: t('palette.portalBadge'),
       action: () => router.push('/'),
     },
     {
       key: 'nav-features',
-      title: '特权与系统中心',
-      subtitle: '查看特权模块体检状态、CLI 启用命令与审计日志',
+      title: t('layout.navFeatures'),
+      subtitle: t('palette.featuresSub'),
       icon: 'shield-check',
       accent: 'cyan',
-      badge: '系统设置',
+      badge: t('palette.settingsBadge'),
       action: () => {
         portal.closeModalApp()
         void router.push('/system/features')
@@ -93,11 +95,11 @@ const allItems = computed<PaletteItem[]>(() => {
     },
     {
       key: 'nav-portal-settings',
-      title: '门户设置',
-      subtitle: '门户标题、问候语、时钟与核心应用打开方式',
+      title: t('layout.navPortal'),
+      subtitle: t('palette.portalSettingsSub'),
       icon: 'settings',
       accent: 'sky',
-      badge: '系统设置',
+      badge: t('palette.settingsBadge'),
       action: () => {
         portal.closeModalApp()
         void router.push('/system/portal')
@@ -105,11 +107,11 @@ const allItems = computed<PaletteItem[]>(() => {
     },
     {
       key: 'nav-account-settings',
-      title: '账户设置',
-      subtitle: '管理员账号信息与登录密码修改',
+      title: t('layout.navAccount'),
+      subtitle: t('palette.accountSub'),
       icon: 'settings',
       accent: 'slate',
-      badge: '系统设置',
+      badge: t('palette.settingsBadge'),
       action: () => {
         portal.closeModalApp()
         void router.push('/system/account')
@@ -117,11 +119,11 @@ const allItems = computed<PaletteItem[]>(() => {
     },
     {
       key: 'nav-app-settings',
-      title: '应用设置',
-      subtitle: '文件管理目录边界 · Anydrop 迁移 · 终端 sudo · 外部共享策略',
+      title: t('layout.navApps'),
+      subtitle: t('palette.appsSub'),
       icon: 'settings',
       accent: 'indigo',
-      badge: '系统设置',
+      badge: t('palette.settingsBadge'),
       action: () => {
         portal.closeModalApp()
         void router.push('/system/apps')
@@ -131,11 +133,11 @@ const allItems = computed<PaletteItem[]>(() => {
 
   const appItems: PaletteItem[] = portal.apps.map((a) => ({
     key: `app-${a.id}`,
-    title: a.title,
-    subtitle: a.subtitle || a.url,
+    title: localizeAppTitle(a),
+    subtitle: localizeAppSubtitle(a),
     icon: a.icon,
     accent: a.accent,
-    badge: a.category,
+    badge: localizeCategory(a.category),
     action: () => {
       portal.launchApp(a, router)
     },

@@ -10,13 +10,13 @@
             @click="router.push('/')"
           >
             <ArrowLeft class="w-4 h-4" />
-            <span>返回门户桌面</span>
+            <span>{{ t('layout.backHome') }}</span>
           </button>
-          <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/8 text-zinc-400">系统</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/8 text-zinc-400">{{ t('common.system') }}</span>
         </div>
 
         <div class="hidden lg:block px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-          系统设置
+          {{ t('layout.systemSettings') }}
         </div>
 
         <nav class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar pb-0.5 lg:pb-0">
@@ -33,7 +33,7 @@
           >
             <div class="flex items-center gap-2 lg:gap-2.5">
               <component :is="item.icon" class="w-4 h-4 shrink-0" />
-              <span>{{ item.label }}</span>
+              <span>{{ t(item.labelKey) }}</span>
             </div>
           </RouterLink>
         </nav>
@@ -47,11 +47,11 @@
             <span class="truncate font-medium text-zinc-200">
               {{ telemetry.snapshot.hostname || 'Local Host' }}
             </span>
-            <span class="text-emerald-400">● 在线</span>
+            <span class="text-emerald-400">● {{ t('common.online') }}</span>
           </div>
           <div class="flex items-center justify-between text-zinc-400">
             <span>CPU {{ telemetry.snapshot.cpu_percent.toFixed(0) }}%</span>
-            <span>内存 {{ telemetry.snapshot.mem_percent.toFixed(0) }}%</span>
+            <span>{{ t('home.memory', { percent: telemetry.snapshot.mem_percent.toFixed(0) }) }}</span>
           </div>
         </div>
       </div>
@@ -67,16 +67,18 @@
 <script setup lang="ts">
 import { ArrowLeft, LayoutGrid, ShieldCheck, SlidersHorizontal, UserCog } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n, type MessageKey } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 
+const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const telemetry = useTelemetryStore()
 
-const navItems = [
-  { to: '/system/features', label: '特权与系统中心', icon: ShieldCheck },
-  { to: '/system/portal', label: '门户设置', icon: LayoutGrid },
-  { to: '/system/account', label: '账户设置', icon: UserCog },
-  { to: '/system/apps', label: '应用设置', icon: SlidersHorizontal },
+const navItems: { to: string; labelKey: MessageKey; icon: typeof ShieldCheck }[] = [
+  { to: '/system/features', labelKey: 'layout.navFeatures', icon: ShieldCheck },
+  { to: '/system/portal', labelKey: 'layout.navPortal', icon: LayoutGrid },
+  { to: '/system/account', labelKey: 'layout.navAccount', icon: UserCog },
+  { to: '/system/apps', labelKey: 'layout.navApps', icon: SlidersHorizontal },
 ]
 </script>

@@ -13,9 +13,9 @@
             {{ portal.settings.title }}
           </h1>
           <p class="text-xs text-zinc-400 truncate">
-            {{ portal.settings.greeting || `你好，${session.user?.display_name ?? 'Admin'}` }}
+            {{ portal.settings.greeting || t('home.hello', { name: session.user?.display_name ?? 'Admin' }) }}
             <span v-if="snap?.hostname" class="text-zinc-500 hidden sm:inline">
-              · {{ snap.hostname }} (运行 {{ formatUptime(snap.uptime_sec) }})
+              · {{ snap.hostname }} ({{ t('home.uptime', { uptime: formatUptime(snap.uptime_sec) }) }})
             </span>
           </p>
         </div>
@@ -24,19 +24,21 @@
       <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <button
           type="button"
-          aria-label="快速搜索"
+          :aria-label="t('home.quickSearch')"
           class="fluent-card rounded-xl p-2 sm:px-3.5 sm:py-1.5 text-xs text-zinc-300 hover:text-white flex items-center gap-2"
           @click="portal.paletteOpen = true"
         >
           <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
-          <span class="hidden sm:inline">快速搜索...</span>
+          <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
           <kbd class="hidden sm:inline px-1.5 py-0.5 rounded bg-white/8 text-[10px] text-zinc-400">Ctrl K</kbd>
         </button>
 
+        <LocaleSwitcher persist @change="handleQuickLocale" />
+
         <button
           type="button"
-          :title="portal.resolvedTheme === 'dark' ? '切换浅色主题' : '切换深色主题'"
-          :aria-label="portal.resolvedTheme === 'dark' ? '切换浅色主题' : '切换深色主题'"
+          :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
+          :aria-label="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
           class="fluent-card rounded-xl p-2 text-zinc-300 hover:text-amber-300 transition-colors"
           @click="handleToggleTheme"
         >
@@ -46,8 +48,8 @@
 
         <button
           type="button"
-          title="系统设置"
-          aria-label="系统设置"
+          :title="t('home.systemSettings')"
+          :aria-label="t('home.systemSettings')"
           class="fluent-card rounded-xl p-2 text-zinc-300 hover:text-sky-300 transition-colors"
           @click="router.push('/system/features')"
         >
@@ -56,7 +58,7 @@
 
         <button
           type="button"
-          title="退出登录"
+          :title="t('home.logout')"
           class="fluent-card rounded-xl p-2 text-zinc-400 hover:text-rose-300"
           @click="handleLogout"
         >
@@ -83,14 +85,14 @@
           class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-sky-500/10 blur-2xl pointer-events-none"
         />
         <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-zinc-400">处理器与系统负载</span>
+          <span class="text-xs font-medium text-zinc-400">{{ t('home.cpuLoad') }}</span>
           <Cpu class="w-4 h-4 text-sky-400" />
         </div>
         <div class="flex items-baseline justify-between">
           <div class="text-3xl font-semibold text-white">
             {{ (snap?.cpu_percent ?? 0).toFixed(1) }}<span class="text-base text-sky-300 ml-0.5">%</span>
           </div>
-          <span class="text-xs text-zinc-400">{{ snap?.cpu_cores ?? '-' }} 核心</span>
+          <span class="text-xs text-zinc-400">{{ t('home.cores', { count: snap?.cpu_cores ?? '-' }) }}</span>
         </div>
         <div class="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
           <div
@@ -99,7 +101,7 @@
           />
         </div>
         <div class="flex items-center justify-between text-[11px] text-zinc-400">
-          <span>系统架构: {{ snap?.os ?? 'linux' }}/{{ snap?.arch ?? 'amd64' }}</span>
+          <span>{{ t('home.arch', { os: snap?.os ?? 'linux', arch: snap?.arch ?? 'amd64' }) }}</span>
           <span v-if="snap && (snap.load1 > 0 || snap.os === 'linux')">
             Load: {{ snap.load1 }} / {{ snap.load5 }} / {{ snap.load15 }}
           </span>
@@ -112,13 +114,13 @@
           class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-violet-500/10 blur-2xl pointer-events-none"
         />
         <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-zinc-400">物理内存与主存储</span>
+          <span class="text-xs font-medium text-zinc-400">{{ t('home.memStorage') }}</span>
           <HardDrive class="w-4 h-4 text-violet-400" />
         </div>
 
         <div class="space-y-1.5">
           <div class="flex items-center justify-between text-xs">
-            <span class="text-zinc-300">内存 ({{ (snap?.mem_percent ?? 0).toFixed(0) }}%)</span>
+            <span class="text-zinc-300">{{ t('home.memory', { percent: (snap?.mem_percent ?? 0).toFixed(0) }) }}</span>
             <span class="text-zinc-400">
               {{ formatBytes(snap?.mem_used) }} / {{ formatBytes(snap?.mem_total) }}
             </span>
@@ -134,7 +136,7 @@
         <div class="space-y-1.5 pt-1">
           <div class="flex items-center justify-between text-xs">
             <span class="text-zinc-300">
-              磁盘 {{ snap?.disk_mount ?? '/' }} ({{ (snap?.disk_percent ?? 0).toFixed(0) }}%)
+              {{ t('home.disk', { mount: snap?.disk_mount ?? '/', percent: (snap?.disk_percent ?? 0).toFixed(0) }) }}
             </span>
             <span class="text-zinc-400">
               {{ formatBytes(snap?.disk_used) }} / {{ formatBytes(snap?.disk_total) }}
@@ -155,7 +157,7 @@
           class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"
         />
         <div class="flex items-center justify-between">
-          <span class="text-xs font-medium text-zinc-400">实时网络吞吐</span>
+          <span class="text-xs font-medium text-zinc-400">{{ t('home.network') }}</span>
           <Activity class="w-4 h-4 text-emerald-400" />
         </div>
 
@@ -163,7 +165,7 @@
           <div class="rounded-xl bg-black/25 border border-white/6 px-3 py-2.5">
             <div class="flex items-center gap-1 text-[11px] text-emerald-400">
               <ArrowDown class="w-3.5 h-3.5" />
-              <span>下行速率</span>
+              <span>{{ t('home.rxSpeed') }}</span>
             </div>
             <div class="mt-1 text-xl font-semibold text-white">
               {{ rxSpeed.value }}
@@ -174,7 +176,7 @@
           <div class="rounded-xl bg-black/25 border border-white/6 px-3 py-2.5">
             <div class="flex items-center gap-1 text-[11px] text-sky-400">
               <ArrowUp class="w-3.5 h-3.5" />
-              <span>上行速率</span>
+              <span>{{ t('home.txSpeed') }}</span>
             </div>
             <div class="mt-1 text-xl font-semibold text-white">
               {{ txSpeed.value }}
@@ -184,8 +186,8 @@
         </div>
 
         <div class="flex items-center justify-between text-[11px] text-zinc-400">
-          <span>累计接收: {{ formatBytes(snap?.net_rx_total) }}</span>
-          <span>累计发送: {{ formatBytes(snap?.net_tx_total) }}</span>
+          <span>{{ t('home.rxTotal', { bytes: formatBytes(snap?.net_rx_total) }) }}</span>
+          <span>{{ t('home.txTotal', { bytes: formatBytes(snap?.net_tx_total) }) }}</span>
         </div>
       </div>
     </section>
@@ -193,14 +195,14 @@
     <!-- 自建应用与工作台快捷面板 -->
     <section class="space-y-3.5 sm:space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 max-w-full">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 max-w-full">
           <button
             type="button"
             class="ui-pill"
             :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
             @click="activeCategory = 'ALL'"
           >
-            全部入口 ({{ portal.apps.length }})
+            {{ t('home.allApps', { count: portal.apps.length }) }}
           </button>
           <button
             v-for="cat in portal.categories"
@@ -210,7 +212,7 @@
             :class="activeCategory === cat ? 'ui-pill-active' : ''"
             @click="activeCategory = cat"
           >
-            {{ cat }}
+            {{ localizeCategory(cat) }}
           </button>
         </div>
 
@@ -220,7 +222,7 @@
             :class="manageMode ? 'btn-soft' : 'btn-secondary'"
             @click="manageMode = !manageMode"
           >
-            {{ manageMode ? '完成编辑' : '整理卡片' }}
+            {{ manageMode ? t('home.doneManage') : t('home.manageCards') }}
           </button>
 
           <button
@@ -229,7 +231,7 @@
             @click="openCreateModal"
           >
             <Plus class="w-3.5 h-3.5" />
-            <span>添加快捷方式</span>
+            <span>{{ t('home.addShortcut') }}</span>
           </button>
         </div>
       </div>
@@ -241,7 +243,7 @@
       >
         <div class="flex items-center gap-2">
           <GripVertical class="w-3.5 h-3.5 text-amber-300 shrink-0" />
-          <span>按住任意卡片自由拖动即可调整顺序，松手后自动保存；点击编辑/删除按钮可修改卡片内容。</span>
+          <span>{{ t('home.dragHint') }}</span>
         </div>
       </div>
 
@@ -273,9 +275,9 @@
 
           <AppIcon :icon="app.icon" :accent="app.accent" size="md" />
           <div class="w-full space-y-0.5">
-            <div class="text-sm font-medium text-white truncate">{{ app.title }}</div>
+            <div class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</div>
             <div class="text-[11px] text-zinc-400 truncate">
-              {{ app.subtitle || app.category }}
+              {{ localizeAppSubtitle(app) }}
             </div>
           </div>
 
@@ -289,7 +291,7 @@
           >
             <button
               type="button"
-              title="编辑"
+              :title="t('common.edit')"
               draggable="false"
               class="keep-light-text p-1.5 rounded-lg bg-black/65 hover:bg-blue-600 text-zinc-100 hover:text-white text-xs transition-colors"
               @click="openEditModal(app)"
@@ -298,7 +300,7 @@
             </button>
             <button
               type="button"
-              title="删除"
+              :title="t('common.delete')"
               draggable="false"
               class="keep-light-text p-1.5 rounded-lg bg-black/65 hover:bg-rose-600 text-zinc-100 hover:text-white text-xs transition-colors"
               @click="removeApp(app)"
@@ -319,7 +321,7 @@
           >
             <Plus class="w-5 h-5" />
           </div>
-          <span class="text-xs font-medium">新增服务卡片</span>
+          <span class="text-xs font-medium">{{ t('home.addCardTile') }}</span>
         </button>
       </div>
     </section>
@@ -355,12 +357,15 @@ import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
+import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n, type Locale } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes, formatSpeed, formatUptime } from '@/utils/format'
 
+const { t, locale } = useI18n()
 const router = useRouter()
 const session = useSessionStore()
 const portal = usePortalStore()
@@ -387,7 +392,7 @@ const rxSpeed = computed(() => formatSpeed(snap.value?.net_rx_bytes_per_sec))
 const txSpeed = computed(() => formatSpeed(snap.value?.net_tx_bytes_per_sec))
 
 const timeString = computed(() => {
-  return now.value.toLocaleTimeString('zh-CN', {
+  return now.value.toLocaleTimeString(locale.value, {
     hour12: !portal.settings.clock_24h,
     hour: '2-digit',
     minute: '2-digit',
@@ -395,7 +400,7 @@ const timeString = computed(() => {
 })
 
 const dateString = computed(() => {
-  return now.value.toLocaleDateString('zh-CN', {
+  return now.value.toLocaleDateString(locale.value, {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
@@ -462,12 +467,12 @@ async function persistDesktopOrder() {
   const orderedIds = portal.apps.map((a) => a.id)
   try {
     await portal.reorderApps('desktop', orderedIds)
-    toast.success('卡片顺序已保存')
+    toast.success(t('home.orderSaved'))
   } catch (err) {
     if (preDragDesktopIds.length > 0) {
       portal.applyLocalOrder('desktop', preDragDesktopIds)
     }
-    toast.error(err instanceof Error ? err.message : '保存排序失败')
+    toast.error(err instanceof Error ? err.message : t('home.orderFailed'))
   }
 }
 
@@ -502,24 +507,24 @@ async function saveApp(payload: PortalAppInput) {
   try {
     if (editingApp.value) {
       await portal.updateApp(editingApp.value.id, payload)
-      toast.success('快捷方式已更新')
+      toast.success(t('home.shortcutUpdated'))
     } else {
       await portal.createApp(payload)
-      toast.success('快捷方式已添加')
+      toast.success(t('home.shortcutAdded'))
     }
     modalOpen.value = false
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '保存失败')
+    toast.error(err instanceof Error ? err.message : t('common.save'))
   }
 }
 
 async function removeApp(app: PortalApp) {
-  if (!window.confirm(`确定要移除快捷方式「${app.title}」吗？`)) return
+  if (!window.confirm(t('home.confirmRemove', { title: localizeAppTitle(app) }))) return
   try {
     await portal.deleteApp(app.id)
-    toast.success('已移除快捷方式')
+    toast.success(t('home.shortcutRemoved'))
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '删除失败')
+    toast.error(err instanceof Error ? err.message : t('common.delete'))
   }
 }
 
@@ -527,7 +532,15 @@ async function handleToggleTheme() {
   try {
     await portal.toggleQuickTheme()
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '切换主题失败')
+    toast.error(err instanceof Error ? err.message : t('home.themeFailed'))
+  }
+}
+
+async function handleQuickLocale(next: Locale) {
+  try {
+    await portal.setQuickLocale(next)
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : 'Failed to switch language')
   }
 }
 

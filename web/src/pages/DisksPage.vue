@@ -5,10 +5,10 @@
       <div class="flex flex-wrap items-center gap-2.5 text-xs">
         <div class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-200 inline-flex items-center gap-2 font-medium">
           <HardDrive class="w-4 h-4 text-emerald-300" />
-          <span>物理设备 {{ devices.length }}</span>
+          <span>{{ t('disks.devicesCount', { count: devices.length }) }}</span>
         </div>
         <div class="px-3.5 py-2 rounded-xl bg-white/6 border border-white/10 text-zinc-200 inline-flex items-center gap-2">
-          <span>活跃挂载点 {{ mounts.length }}</span>
+          <span>{{ t('disks.mountsCount', { count: mounts.length }) }}</span>
         </div>
         <span
           class="px-3 py-1.5 rounded-full text-[11px] font-medium"
@@ -18,7 +18,7 @@
               : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
           "
         >
-          {{ diskFeatureEnabled ? '● disk 特权已解锁' : '○ 只读拓扑模式' }}
+          {{ diskFeatureEnabled ? t('disks.unlocked') : t('disks.readOnlyMode') }}
         </span>
       </div>
 
@@ -30,13 +30,13 @@
           @click="openMountModal()"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>新建挂载</span>
+          <span>{{ t('disks.newMount') }}</span>
         </button>
 
         <button
           type="button"
           class="btn-secondary btn-icon"
-          title="刷新磁盘与挂载状态"
+          :title="t('common.refresh')"
           @click="loadDisks"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
@@ -53,16 +53,16 @@
     <section class="fluent-acrylic rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-base font-semibold text-white">物理磁盘与分区拓扑</h3>
+          <h3 class="text-base font-semibold text-white">{{ t('disks.topologyTitle') }}</h3>
           <p class="text-xs text-zinc-400 mt-0.5">
-            块设备结构只读查看免特权；SMART 健康检测、休眠待机与挂载变更由 <code class="text-emerald-300">disk</code> 特权模块受控执行
+            {{ t('disks.topologySub') }}
           </p>
         </div>
-        <span class="text-xs text-zinc-400">{{ devices.length }} 个顶层设备</span>
+        <span class="text-xs text-zinc-400">{{ t('disks.topDevices', { count: devices.length }) }}</span>
       </div>
 
       <div v-if="devices.length === 0" class="py-10 text-center text-sm text-zinc-500">
-        未检测到物理块设备
+        {{ t('disks.emptyDevices') }}
       </div>
 
       <div v-else class="space-y-3">
@@ -107,7 +107,7 @@
                 @click="openSmartModal(dev.path)"
               >
                 <Activity class="w-3.5 h-3.5 text-sky-400" />
-                <span>SMART 健康</span>
+                <span>{{ t('disks.smartBtn') }}</span>
               </button>
               <button
                 v-if="diskFeatureEnabled && dev.type === 'disk'"
@@ -116,7 +116,7 @@
                 @click="openPowerModal(dev.path)"
               >
                 <Moon class="w-3.5 h-3.5 text-amber-400" />
-                <span>电源 / 休眠</span>
+                <span>{{ t('disks.powerBtn') }}</span>
               </button>
               <button
                 v-if="diskFeatureEnabled && !dev.mount_point && (dev.children ?? []).length === 0"
@@ -124,7 +124,7 @@
                 class="btn-soft btn-sm"
                 @click="openMountModal(dev.path, dev.fs_type)"
               >
-                挂载
+                {{ t('disks.mount') }}
               </button>
             </div>
           </div>
@@ -134,11 +134,11 @@
             <table class="w-full text-left text-xs">
               <thead class="text-zinc-500 border-b border-white/8">
                 <tr>
-                  <th class="py-2 pr-3 font-medium">分区设备</th>
-                  <th class="py-2 px-3 font-medium">文件系统</th>
-                  <th class="py-2 px-3 font-medium">容量 / 已用</th>
-                  <th class="py-2 px-3 font-medium">挂载路径</th>
-                  <th class="py-2 pl-3 font-medium text-right">操作</th>
+                  <th class="py-2 pr-3 font-medium">{{ t('disks.colPartition') }}</th>
+                  <th class="py-2 px-3 font-medium">{{ t('disks.colFs') }}</th>
+                  <th class="py-2 px-3 font-medium">{{ t('disks.colUsage') }}</th>
+                  <th class="py-2 px-3 font-medium">{{ t('disks.colMountPoint') }}</th>
+                  <th class="py-2 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-white/6 text-zinc-200">
@@ -162,7 +162,7 @@
                       </template>
                     </div>
                   </td>
-                  <td class="py-2.5 px-3 font-mono text-sky-300">{{ part.mount_point || '未挂载' }}</td>
+                  <td class="py-2.5 px-3 font-mono text-sky-300">{{ part.mount_point || t('disks.unmounted') }}</td>
                   <td class="py-2.5 pl-3 text-right">
                     <button
                       v-if="diskFeatureEnabled && !part.mount_point && part.fs_type"
@@ -170,7 +170,7 @@
                       class="btn-soft btn-sm"
                       @click="openMountModal(part.path, part.fs_type)"
                     >
-                      挂载
+                      {{ t('disks.mount') }}
                     </button>
                     <button
                       v-else-if="diskFeatureEnabled && part.mount_point && isRemovableMount(part.mount_point)"
@@ -178,9 +178,9 @@
                       class="btn-danger btn-sm"
                       @click="handleUmount(part.mount_point, true)"
                     >
-                      卸载
+                      {{ t('disks.unmount') }}
                     </button>
-                    <span v-else class="text-zinc-500 text-[11px]">系统分区</span>
+                    <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.sysPart') }}</span>
                   </td>
                 </tr>
               </tbody>
@@ -193,20 +193,20 @@
     <!-- 当前活跃挂载点（含本地/CIFS/NFS） -->
     <section class="fluent-acrylic rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold text-white">当前活跃挂载点 (本地 / CIFS / NFS)</h3>
-        <span class="text-xs text-zinc-400">{{ mounts.length }} 个挂载点</span>
+        <h3 class="text-base font-semibold text-white">{{ t('disks.activeMountsTitle') }}</h3>
+        <span class="text-xs text-zinc-400">{{ t('disks.mountsBadge', { count: mounts.length }) }}</span>
       </div>
 
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs">
           <thead class="text-zinc-400 border-b border-white/10">
             <tr>
-              <th class="py-2.5 pr-3 font-medium">类型</th>
-              <th class="py-2.5 px-3 font-medium">挂载源</th>
-              <th class="py-2.5 px-3 font-medium">挂载路径</th>
-              <th class="py-2.5 px-3 font-medium">空间占用</th>
-              <th class="py-2.5 px-3 font-medium">开机持久化</th>
-              <th class="py-2.5 pl-3 font-medium text-right">操作</th>
+              <th class="py-2.5 pr-3 font-medium">{{ t('disks.colType') }}</th>
+              <th class="py-2.5 px-3 font-medium">{{ t('disks.colSource') }}</th>
+              <th class="py-2.5 px-3 font-medium">{{ t('disks.colMountPoint') }}</th>
+              <th class="py-2.5 px-3 font-medium">{{ t('disks.colSpace') }}</th>
+              <th class="py-2.5 px-3 font-medium">{{ t('disks.colPersist') }}</th>
+              <th class="py-2.5 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-white/6 text-zinc-200">
@@ -230,7 +230,7 @@
               </td>
               <td class="py-2.5 px-3">
                 <span :class="m.persistent ? 'text-emerald-400' : 'text-zinc-500'">
-                  {{ m.persistent ? '✔ 已写入 fstab' : '临时挂载' }}
+                  {{ m.persistent ? t('disks.persisted') : t('disks.tempMount') }}
                 </span>
               </td>
               <td class="py-2.5 pl-3 text-right">
@@ -240,9 +240,9 @@
                   class="btn-danger btn-sm"
                   @click="handleUmount(m.mount_point, m.persistent)"
                 >
-                  卸载
+                  {{ t('disks.unmount') }}
                 </button>
-                <span v-else class="text-zinc-500 text-[11px]">受保护</span>
+                <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.protected') }}</span>
               </td>
             </tr>
           </tbody>
@@ -262,7 +262,7 @@
           @submit.prevent="submitMount"
         >
           <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">新建磁盘 / 网络存储挂载</h3>
+            <h3 class="text-base font-semibold text-white">{{ t('disks.mountModalTitle') }}</h3>
             <button type="button" class="btn-ghost btn-icon-sm" @click="mountModalOpen = false">✕</button>
           </div>
 
@@ -275,7 +275,7 @@
               :class="mountForm.kind === k ? 'ui-tab-active' : ''"
               @click="mountForm.kind = k"
             >
-              {{ k === 'local' ? '本地磁盘' : k === 'cifs' ? 'CIFS / SMB' : 'NFS 共享' }}
+              {{ k === 'local' ? t('disks.kindLocal') : k === 'cifs' ? t('disks.kindCifs') : t('disks.kindNfs') }}
             </button>
           </div>
 
@@ -352,14 +352,14 @@
 
           <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
             <button type="button" class="btn-ghost" @click="mountModalOpen = false">
-              取消
+              {{ t('common.cancel') }}
             </button>
             <button
               type="submit"
               :disabled="submittingMount"
               class="btn-primary px-5"
             >
-              {{ submittingMount ? '挂载中...' : '确认挂载' }}
+              {{ submittingMount ? t('disks.mounting') : t('disks.confirmMount') }}
             </button>
           </div>
         </form>
@@ -456,14 +456,14 @@
               class="btn-soft"
               @click="triggerPowerAction('standby')"
             >
-              立即停转待机
+              {{ t('disks.standby') }}
             </button>
             <button
               type="button"
               class="btn-secondary"
               @click="triggerPowerAction('sleep')"
             >
-              深度睡眠
+              {{ t('disks.sleep') }}
             </button>
           </div>
         </div>
@@ -483,10 +483,12 @@ import {
   type SmartInfo,
 } from '@/api/client'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 
+const { t } = useI18n()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

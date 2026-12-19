@@ -1,17 +1,17 @@
 <template>
   <div class="space-y-6 max-w-3xl">
-    <!-- 1. 门户基础信息与打开方式 -->
-    <form class="fluent-acrylic rounded-2xl p-6 space-y-5" @submit.prevent="savePortalConfig">
+    <!-- 1. 门户基础信息、语言与打开方式 -->
+    <form class="fluent-acrylic rounded-2xl p-5 sm:p-6 space-y-5" @submit.prevent="savePortalConfig">
       <div>
-        <h2 class="text-lg font-semibold text-white">门户设置</h2>
+        <h2 class="text-lg font-semibold text-white">{{ t('portalSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
-          自定义门户桌面品牌标题、欢迎问候语、时钟制式、核心应用打开方式以及外观主题与背景壁纸
+          {{ t('portalSet.subtitle') }}
         </p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">门户桌面标题</label>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.portalTitle') }}</label>
           <input
             v-model="portalForm.title"
             required
@@ -19,7 +19,7 @@
           />
         </div>
         <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">顶部问候语</label>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.greeting') }}</label>
           <input
             v-model="portalForm.greeting"
             class="ui-input ui-input-md"
@@ -33,15 +33,49 @@
           type="checkbox"
           class="rounded accent-blue-500 w-4 h-4"
         />
-        <span>使用 24 小时制数字时钟</span>
+        <span>{{ t('portalSet.clock24h') }}</span>
       </label>
+
+      <!-- 界面语言配置 -->
+      <div class="space-y-2.5 pt-3 border-t border-white/10">
+        <div>
+          <label class="block text-xs font-medium text-zinc-200">{{ t('portalSet.languageTitle') }}</label>
+          <p class="text-[11px] text-zinc-400 mt-0.5">
+            {{ t('portalSet.languageDesc') }}
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5">
+          <button
+            v-for="lang in LOCALE_OPTIONS"
+            :key="lang.id"
+            type="button"
+            class="rounded-xl px-3.5 py-2.5 border text-left transition-all flex items-center justify-between gap-2"
+            :class="
+              portalForm.locale === lang.id
+                ? 'ui-accent-active'
+                : 'bg-white/4 border-white/10 hover:bg-white/8'
+            "
+            @click="selectLocale(lang.id)"
+          >
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-medium text-white truncate">{{ lang.nativeLabel }}</div>
+              <div class="text-[10px] text-zinc-400 font-mono">{{ lang.id }}</div>
+            </div>
+            <span
+              v-if="portalForm.locale === lang.id"
+              class="w-2 h-2 rounded-full ui-accent-dot shrink-0"
+            />
+          </button>
+        </div>
+      </div>
 
       <!-- 核心应用打开方式与 Dock 行为配置 -->
       <div class="space-y-3 pt-3 border-t border-white/10">
         <div>
-          <label class="block text-xs font-medium text-zinc-200">核心应用默认打开方式（桌面端）</label>
+          <label class="block text-xs font-medium text-zinc-200">{{ t('portalSet.launchTitle') }}</label>
           <p class="text-[11px] text-zinc-400 mt-0.5">
-            控制桌面端点击文件管理器、Anydrop、Docker、磁盘、共享、终端等内置应用时的呈现方式；移动端一律自动采用全屏模式
+            {{ t('portalSet.launchDesc') }}
           </p>
         </div>
 
@@ -57,14 +91,14 @@
             @click="portalForm.app_launch_mode = 'modal'"
           >
             <div class="flex items-center justify-between">
-              <span class="text-sm font-medium text-white">窗口模式 (Modal)</span>
+              <span class="text-sm font-medium text-white">{{ t('portalSet.launchModal') }}</span>
               <span
                 v-if="portalForm.app_launch_mode === 'modal'"
                 class="w-2 h-2 rounded-full ui-accent-dot"
               />
             </div>
             <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
-              在当前页面上方以毛玻璃窗口弹出，随时可通过底部 Dock 切换应用或一键切全屏页。
+              {{ t('portalSet.launchModalDesc') }}
             </p>
           </button>
 
@@ -79,14 +113,14 @@
             @click="portalForm.app_launch_mode = 'fullscreen'"
           >
             <div class="flex items-center justify-between">
-              <span class="text-sm font-medium text-white">全屏页面模式</span>
+              <span class="text-sm font-medium text-white">{{ t('portalSet.launchFullscreen') }}</span>
               <span
                 v-if="portalForm.app_launch_mode === 'fullscreen'"
                 class="w-2 h-2 rounded-full ui-accent-dot"
               />
             </div>
             <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
-              点击后直接路由跳转至独立全宽页面（/apps/*），最大化内容操作视野。
+              {{ t('portalSet.launchFullscreenDesc') }}
             </p>
           </button>
         </div>
@@ -94,9 +128,9 @@
         <!-- 底部 Dock 栏自动隐藏开关 -->
         <div class="rounded-xl bg-black/25 border border-white/8 p-4 flex items-center justify-between gap-4">
           <div class="space-y-0.5 min-w-0">
-            <div class="text-xs font-medium text-zinc-200">底部 Dock 栏自动隐藏</div>
+            <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.dockAutoHide') }}</div>
             <p class="text-[11px] text-zinc-400 leading-relaxed">
-              开启后桌面端默认收起 Dock，鼠标移至屏幕底部边缘自动滑出；移动端默认始终自动隐藏以释放更多可视空间
+              {{ t('portalSet.dockAutoHideDesc') }}
             </p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer shrink-0">
@@ -107,7 +141,7 @@
               @change="syncLiveWallpaperPreview"
             />
             <div
-              class="ui-toggle-track w-11 h-6 rounded-full bg-white/15 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
+              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
             />
           </label>
         </div>
@@ -116,9 +150,9 @@
       <!-- 2. 外观主题模式与主题色 -->
       <div class="space-y-3.5 pt-3 border-t border-white/10">
         <div>
-          <label class="block text-xs font-medium text-zinc-200">外观主题与主题色</label>
+          <label class="block text-xs font-medium text-zinc-200">{{ t('portalSet.themeTitle') }}</label>
           <p class="text-[11px] text-zinc-400 mt-0.5">
-            点击即时预览亮/暗 Fluent 磨砂主题与全站主题色效果，保存后全设备同步生效
+            {{ t('portalSet.themeDesc') }}
           </p>
         </div>
 
@@ -138,14 +172,14 @@
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <component :is="opt.icon" class="w-4 h-4 ui-accent-text" />
-                <span class="text-sm font-medium text-white">{{ opt.label }}</span>
+                <span class="text-sm font-medium text-white">{{ t(opt.labelKey) }}</span>
               </div>
               <span
                 v-if="portalForm.theme_mode === opt.value"
                 class="w-2 h-2 rounded-full ui-accent-dot"
               />
             </div>
-            <p class="text-[11px] text-zinc-400">{{ opt.desc }}</p>
+            <p class="text-[11px] text-zinc-400">{{ t(opt.descKey) }}</p>
           </button>
         </div>
 
@@ -153,8 +187,8 @@
         <div class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-medium text-zinc-200">系统主题色 (Accent Color)</div>
-              <div class="text-[11px] text-zinc-400">统一驱动全站主按钮、激活标签、开关、滑块与 Dock 指示点颜色</div>
+              <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.accentTitle') }}</div>
+              <div class="text-[11px] text-zinc-400">{{ t('portalSet.accentDesc') }}</div>
             </div>
             <span class="text-[11px] font-medium ui-accent-text shrink-0">
               {{ activeAccentLabel }}
@@ -180,7 +214,7 @@
               >
                 <Check v-if="portalForm.accent_color === pal.id" class="w-3.5 h-3.5 text-white stroke-[2.75]" />
               </span>
-              <span class="text-[11px] text-zinc-300 truncate max-w-full">{{ pal.label }}</span>
+              <span class="text-[11px] text-zinc-300 truncate max-w-full">{{ accentLabel(pal.id) }}</span>
             </button>
           </div>
         </div>
@@ -189,23 +223,23 @@
         <div class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3 mt-2">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <div class="text-xs font-medium text-zinc-200">毛玻璃卡片与面板材质</div>
-              <div class="text-[11px] text-zinc-400">自由拖动调节全站卡片、侧边栏与 Dock 栏的模糊程度和不透明度</div>
+              <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.glassTitle') }}</div>
+              <div class="text-[11px] text-zinc-400">{{ t('portalSet.glassDesc') }}</div>
             </div>
             <button
               type="button"
-              class="btn-ghost btn-sm shrink-0 text-blue-300"
+              class="btn-ghost btn-sm shrink-0 ui-accent-text"
               @click="resetGlassDefaults"
             >
-              恢复默认
+              {{ t('common.resetDefault') }}
             </button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-zinc-300">毛玻璃模糊度 (Blur)</span>
-                <span class="font-mono text-sky-300">{{ portalForm.glass_blur }} px</span>
+                <span class="text-zinc-300">{{ t('portalSet.glassBlur') }}</span>
+                <span class="font-mono ui-accent-text">{{ portalForm.glass_blur }} px</span>
               </div>
               <input
                 v-model.number="portalForm.glass_blur"
@@ -213,15 +247,15 @@
                 min="0"
                 max="40"
                 step="1"
-                class="w-full accent-sky-400 cursor-pointer"
+                class="w-full cursor-pointer"
                 @input="syncLiveWallpaperPreview"
               />
             </div>
 
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs">
-                <span class="text-zinc-300">毛玻璃不透明度 (Opacity)</span>
-                <span class="font-mono text-sky-300">{{ portalForm.glass_opacity }}%</span>
+                <span class="text-zinc-300">{{ t('portalSet.glassOpacity') }}</span>
+                <span class="font-mono ui-accent-text">{{ portalForm.glass_opacity }}%</span>
               </div>
               <input
                 v-model.number="portalForm.glass_opacity"
@@ -229,7 +263,7 @@
                 min="10"
                 max="95"
                 step="1"
-                class="w-full accent-sky-400 cursor-pointer"
+                class="w-full cursor-pointer"
                 @input="syncLiveWallpaperPreview"
               />
             </div>
@@ -241,9 +275,9 @@
       <div class="space-y-4 pt-3 border-t border-white/10">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <label class="block text-xs font-medium text-zinc-200">桌面背景图像 (Wallpaper)</label>
+            <label class="block text-xs font-medium text-zinc-200">{{ t('portalSet.wallpaperTitle') }}</label>
             <p class="text-[11px] text-zinc-400 mt-0.5">
-              支持上传本地图片（≤15 MB）、填入在线图片直链，或选用内置氛围预设
+              {{ t('portalSet.wallpaperDesc') }}
             </p>
           </div>
           <div class="flex items-center gap-2">
@@ -254,7 +288,7 @@
               @click="wallpaperInputRef?.click()"
             >
               <Upload class="w-3.5 h-3.5" />
-              <span>{{ uploadingWallpaper ? '上传中...' : '上传本地壁纸' }}</span>
+              <span>{{ uploadingWallpaper ? t('common.uploading') : t('portalSet.uploadWallpaper') }}</span>
             </button>
             <input
               ref="wallpaperInputRef"
@@ -270,7 +304,7 @@
               @click="handleClearWallpaper"
             >
               <Trash2 class="w-3.5 h-3.5" />
-              <span>恢复默认</span>
+              <span>{{ t('common.resetDefault') }}</span>
             </button>
           </div>
         </div>
@@ -284,7 +318,7 @@
             class="group relative h-16 rounded-xl overflow-hidden border transition-all text-left"
             :class="
               portalForm.wallpaper_url === preset.id
-                ? 'border-sky-400 ring-2 ring-sky-400/40 scale-[1.02]'
+                ? 'ui-accent-active scale-[1.02]'
                 : 'border-white/12 hover:border-white/30'
             "
             @click="selectPreset(preset.id)"
@@ -296,18 +330,18 @@
             <span
               class="keep-light-text absolute inset-x-0 bottom-0 px-2 py-1 text-[11px] font-medium text-white bg-gradient-to-t from-black/65 to-transparent"
             >
-              {{ preset.label }}
+              {{ presetLabel(preset.id) }}
             </span>
           </button>
         </div>
 
         <!-- 在线图片 URL 输入 -->
         <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">自定义背景图像地址 (本地上传后自动填充，也可填入 https:// 图片直链)</label>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.wallpaperUrlLabel') }}</label>
           <div class="flex gap-2">
             <input
               v-model="portalForm.wallpaper_url"
-              placeholder="例如 https://images.unsplash.com/... 或留空使用默认氛围"
+              :placeholder="t('portalSet.wallpaperUrlPlaceholder')"
               class="ui-input flex-1 font-mono"
               @input="syncLiveWallpaperPreview"
             />
@@ -321,8 +355,8 @@
         >
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="text-zinc-300">背景模糊度 (Blur)</span>
-              <span class="font-mono text-sky-300">{{ portalForm.wallpaper_blur }} px</span>
+              <span class="text-zinc-300">{{ t('portalSet.wallpaperBlur') }}</span>
+              <span class="font-mono ui-accent-text">{{ portalForm.wallpaper_blur }} px</span>
             </div>
             <input
               v-model.number="portalForm.wallpaper_blur"
@@ -330,15 +364,15 @@
               min="0"
               max="24"
               step="1"
-              class="w-full accent-sky-400 cursor-pointer"
+              class="w-full cursor-pointer"
               @input="syncLiveWallpaperPreview"
             />
           </div>
 
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
-              <span class="text-zinc-300">背景遮罩浓度 (增强文字对比)</span>
-              <span class="font-mono text-sky-300">{{ portalForm.wallpaper_dim }}%</span>
+              <span class="text-zinc-300">{{ t('portalSet.wallpaperDim') }}</span>
+              <span class="font-mono ui-accent-text">{{ portalForm.wallpaper_dim }}%</span>
             </div>
             <input
               v-model.number="portalForm.wallpaper_dim"
@@ -346,7 +380,7 @@
               min="0"
               max="80"
               step="5"
-              class="w-full accent-sky-400 cursor-pointer"
+              class="w-full cursor-pointer"
               @input="syncLiveWallpaperPreview"
             />
           </div>
@@ -359,7 +393,7 @@
           :disabled="savingPortal"
           class="btn-primary btn-lg"
         >
-          {{ savingPortal ? '保存中...' : '保存门户设置' }}
+          {{ savingPortal ? t('common.saving') : t('portalSet.saveBtn') }}
         </button>
       </div>
     </form>
@@ -369,6 +403,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
+import { LOCALE_OPTIONS, normalizeLocale, useI18n, type Locale, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
 import {
@@ -380,6 +415,7 @@ import {
   type ThemeMode,
 } from '@/utils/theme'
 
+const { t } = useI18n()
 const portal = usePortalStore()
 const toast = useToastStore()
 
@@ -387,10 +423,10 @@ const savingPortal = ref(false)
 const uploadingWallpaper = ref(false)
 const wallpaperInputRef = ref<HTMLInputElement | null>(null)
 
-const themeOptions: { value: ThemeMode; label: string; desc: string; icon: typeof Moon }[] = [
-  { value: 'dark', label: '深色模式', desc: '深邃星空亚克力，夜间护眼通透', icon: Moon },
-  { value: 'light', label: '浅色模式', desc: '明亮晨曦 Mica 磨砂，清爽高对比', icon: Sun },
-  { value: 'system', label: '跟随系统', desc: '自动跟随操作系统日夜外观切换', icon: Monitor },
+const themeOptions: { value: ThemeMode; labelKey: MessageKey; descKey: MessageKey; icon: typeof Moon }[] = [
+  { value: 'dark', labelKey: 'portalSet.themeDark', descKey: 'portalSet.themeDarkDesc', icon: Moon },
+  { value: 'light', labelKey: 'portalSet.themeLight', descKey: 'portalSet.themeLightDesc', icon: Sun },
+  { value: 'system', labelKey: 'portalSet.themeSystem', descKey: 'portalSet.themeSystemDesc', icon: Monitor },
 ]
 
 const portalForm = reactive({
@@ -401,6 +437,7 @@ const portalForm = reactive({
   dock_auto_hide: Boolean(portal.settings.dock_auto_hide),
   theme_mode: (portal.settings.theme_mode || 'dark') as ThemeMode,
   accent_color: normalizeAccentColor(portal.settings.accent_color),
+  locale: normalizeLocale(portal.settings.locale),
   wallpaper_url: portal.settings.wallpaper_url || '',
   wallpaper_blur: portal.settings.wallpaper_blur ?? 0,
   wallpaper_dim: portal.settings.wallpaper_dim ?? 35,
@@ -409,9 +446,22 @@ const portalForm = reactive({
 })
 
 const hasCustomImage = computed(() => isImageWallpaper(portalForm.wallpaper_url))
-const activeAccentLabel = computed(
-  () => ACCENT_PALETTES.find((p) => p.id === portalForm.accent_color)?.label ?? '晴海蓝',
-)
+const activeAccentLabel = computed(() => accentLabel(portalForm.accent_color))
+
+function accentLabel(id: AccentColor): string {
+  return t(`accent.${id}` as MessageKey)
+}
+
+function presetLabel(id: string): string {
+  const keyMap: Record<string, MessageKey> = {
+    '': 'preset.default',
+    'preset:aurora': 'preset.aurora',
+    'preset:ocean': 'preset.ocean',
+    'preset:sunset': 'preset.sunset',
+    'preset:forest': 'preset.forest',
+  }
+  return t(keyMap[id] ?? 'preset.default')
+}
 
 watch(
   () => portal.settings,
@@ -423,6 +473,7 @@ watch(
     portalForm.dock_auto_hide = Boolean(s.dock_auto_hide)
     portalForm.theme_mode = (s.theme_mode === 'light' || s.theme_mode === 'system' ? s.theme_mode : 'dark') as ThemeMode
     portalForm.accent_color = normalizeAccentColor(s.accent_color)
+    portalForm.locale = normalizeLocale(s.locale)
     portalForm.wallpaper_url = s.wallpaper_url || ''
     portalForm.wallpaper_blur = s.wallpaper_blur ?? 0
     portalForm.wallpaper_dim = s.wallpaper_dim ?? 35
@@ -438,6 +489,7 @@ function syncLiveWallpaperPreview() {
     dock_auto_hide: portalForm.dock_auto_hide,
     theme_mode: portalForm.theme_mode,
     accent_color: portalForm.accent_color,
+    locale: portalForm.locale,
     wallpaper_url: portalForm.wallpaper_url,
     wallpaper_blur: portalForm.wallpaper_blur,
     wallpaper_dim: portalForm.wallpaper_dim,
@@ -462,6 +514,11 @@ function selectAccentColor(color: AccentColor) {
   syncLiveWallpaperPreview()
 }
 
+function selectLocale(next: Locale) {
+  portalForm.locale = next
+  syncLiveWallpaperPreview()
+}
+
 function selectPreset(presetId: string) {
   portalForm.wallpaper_url = presetId
   syncLiveWallpaperPreview()
@@ -477,9 +534,9 @@ async function handleWallpaperFileChange(ev: Event) {
   try {
     const updated = await portal.uploadWallpaper(file)
     portalForm.wallpaper_url = updated.wallpaper_url
-    toast.success('自定义背景图片已上传并生效')
+    toast.success(t('portalSet.wallpaperUploaded'))
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '上传壁纸失败')
+    toast.error(err instanceof Error ? err.message : t('common.upload'))
   } finally {
     uploadingWallpaper.value = false
   }
@@ -489,9 +546,9 @@ async function handleClearWallpaper() {
   try {
     await portal.clearWallpaper()
     portalForm.wallpaper_url = ''
-    toast.success('已恢复默认背景')
+    toast.success(t('portalSet.wallpaperCleared'))
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '清除背景失败')
+    toast.error(err instanceof Error ? err.message : t('common.resetDefault'))
   }
 }
 
@@ -499,9 +556,9 @@ async function savePortalConfig() {
   savingPortal.value = true
   try {
     await portal.saveSettings({ ...portalForm })
-    toast.success('门户与主题设置已保存')
+    toast.success(t('portalSet.saved'))
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '保存失败')
+    toast.error(err instanceof Error ? err.message : t('common.save'))
   } finally {
     savingPortal.value = false
   }

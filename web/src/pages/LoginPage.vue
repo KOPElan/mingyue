@@ -1,5 +1,8 @@
 <template>
-  <div class="min-h-screen flex items-center justify-center px-4 py-12">
+  <div class="min-h-screen flex items-center justify-center px-4 py-12 relative">
+    <div class="fixed top-4 right-4 z-20">
+      <LocaleSwitcher />
+    </div>
     <div class="fluent-acrylic w-full max-w-sm rounded-3xl p-8 border border-white/15 space-y-6">
       <div class="text-center space-y-2">
         <div
@@ -7,24 +10,24 @@
         >
           <Moon class="w-7 h-7 text-white" />
         </div>
-        <h1 class="text-2xl font-semibold text-white tracking-tight">登录明月门户</h1>
-        <p class="text-xs text-zinc-400">输入管理员账号与密码进入私人服务器工作台</p>
+        <h1 class="text-2xl font-semibold text-white tracking-tight">{{ t('login.title') }}</h1>
+        <p class="text-xs text-zinc-400">{{ t('login.subtitle') }}</p>
       </div>
 
       <form class="space-y-4" @submit.prevent="submitLogin">
         <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">用户名</label>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('login.username') }}</label>
           <input
             v-model="username"
             required
             autocomplete="username"
-            placeholder="输入管理员用户名"
+            :placeholder="t('login.usernamePlaceholder')"
             class="ui-input ui-input-md"
           />
         </div>
 
         <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">密码</label>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('login.password') }}</label>
           <input
             v-model="password"
             type="password"
@@ -40,13 +43,13 @@
           :disabled="loading"
           class="btn-primary btn-lg w-full font-semibold"
         >
-          {{ loading ? '验证中...' : '登 录' }}
+          {{ loading ? t('login.verifying') : t('login.submit') }}
         </button>
       </form>
 
       <div class="pt-2 border-t border-white/8 text-center">
         <p class="text-[11px] text-zinc-500">
-          忘记密码？可在宿主机终端执行
+          {{ t('login.forgotHint') }}
           <code class="text-zinc-300">mingyue user reset-password</code>
         </p>
       </div>
@@ -58,9 +61,12 @@
 import { ref } from 'vue'
 import { Moon } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
+import { useI18n } from '@/i18n'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 
+const { t } = useI18n()
 const router = useRouter()
 const session = useSessionStore()
 const toast = useToastStore()
@@ -75,7 +81,7 @@ async function submitLogin() {
     await session.login(username.value, password.value)
     router.replace('/')
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '登录失败')
+    toast.error(err instanceof Error ? err.message : t('login.failed'))
   } finally {
     loading.value = false
   }

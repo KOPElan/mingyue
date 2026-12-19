@@ -10,7 +10,7 @@
           @click="switchTab('samba')"
         >
           <Share2 class="w-3.5 h-3.5 text-sky-400" />
-          <span>Samba 共享 ({{ sambaShares.length }})</span>
+          <span>{{ t('shares.tabSamba', { count: sambaShares.length }) }}</span>
         </button>
 
         <button
@@ -20,7 +20,7 @@
           @click="switchTab('nfs')"
         >
           <Network class="w-3.5 h-3.5 text-violet-400" />
-          <span>NFS 导出 ({{ nfsExports.length }})</span>
+          <span>{{ t('shares.tabNfs', { count: nfsExports.length }) }}</span>
         </button>
       </div>
 
@@ -32,7 +32,7 @@
           @click="openSambaModal(null)"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>新建 Samba 共享</span>
+          <span>{{ t('shares.newSamba') }}</span>
         </button>
 
         <button
@@ -42,13 +42,13 @@
           @click="openNFSModal(null)"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>新建 NFS 导出</span>
+          <span>{{ t('shares.newNfs') }}</span>
         </button>
 
         <button
           type="button"
           class="btn-secondary btn-icon"
-          title="刷新状态"
+          :title="t('common.refresh')"
           @click="refreshCurrentTab"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
@@ -68,9 +68,9 @@
           <section class="fluent-acrylic rounded-2xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="text-base font-semibold text-white">Samba (SMB/CIFS) 共享目录</h3>
+                <h3 class="text-base font-semibold text-white">{{ t('shares.sambaTitle') }}</h3>
                 <p class="text-xs text-zinc-400 mt-0.5">
-                  配置独立托管于 <code class="text-sky-300">/etc/samba/smb.conf.d/mingyue.conf</code>，保存前自动 <code class="text-sky-300">testparm</code> 校验防损坏
+                  <code class="text-sky-300">/etc/samba/smb.conf.d/mingyue.conf</code> · <code class="text-sky-300">testparm</code>
                 </p>
               </div>
               <span
@@ -81,7 +81,7 @@
                     : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
                 "
               >
-                smbd {{ sambaActive ? '● 运行中' : '○ 未运行' }}
+                smbd {{ sambaActive ? t('shares.running') : t('shares.stopped') }}
               </span>
             </div>
 
@@ -90,7 +90,7 @@
             </div>
 
             <div v-if="sambaShares.length === 0" class="py-12 text-center text-sm text-zinc-500">
-              尚未创建 Samba 共享，点击右上角「新建 Samba 共享」快速配置
+              {{ t('shares.sambaEmpty') }}
             </div>
 
             <div v-else class="space-y-3">
@@ -107,19 +107,19 @@
                         class="text-[10px] px-2 py-0.5 rounded-full"
                         :class="sh.enabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-700 text-zinc-400'"
                       >
-                        {{ sh.enabled ? '已启用' : '已停用' }}
+                        {{ sh.enabled ? t('common.enabled') : t('common.disabled') }}
                       </span>
                       <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/8 text-zinc-300">
-                        {{ sh.read_only ? '只读' : '可读写' }}
+                        {{ sh.read_only ? t('common.readOnly') : t('common.readWrite') }}
                       </span>
                       <span v-if="sh.guest_ok" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">
-                        允许访客
+                        {{ t('shares.guestOk') }}
                       </span>
                       <span
                         v-if="!sh.managed"
                         class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/25"
                       >
-                        系统已有 · {{ sambaManageExternal ? '可纳管' : '只读' }}
+                        {{ sambaManageExternal ? t('shares.externalManageable') : t('shares.externalReadOnly') }}
                       </span>
                     </div>
                     <div class="text-xs font-mono text-zinc-400 truncate">{{ sh.path }}</div>
@@ -182,9 +182,9 @@
           <!-- Samba 独立访问账号面板 -->
           <aside class="fluent-acrylic rounded-2xl p-5 space-y-4 h-fit">
             <div>
-              <h3 class="text-base font-semibold text-white">Samba 访问账号</h3>
+              <h3 class="text-base font-semibold text-white">{{ t('shares.sambaUsersTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">
-                自动补建无登录权限系统基础账号并设置独立 SMB 密码
+                {{ t('shares.sambaUsersDesc') }}
               </p>
             </div>
 
@@ -192,7 +192,7 @@
               <input
                 v-model="smbUserForm.username"
                 required
-                placeholder="用户名 (例如 elan 或 media)"
+                placeholder="elan / media"
                 class="ui-input"
               />
               <input
@@ -200,7 +200,7 @@
                 type="password"
                 required
                 minlength="4"
-                placeholder="设置或重置 SMB 访问密码 (≥4位)"
+                placeholder="SMB Password (≥4)"
                 class="ui-input"
               />
               <button
@@ -208,13 +208,13 @@
                 :disabled="savingSmbUser"
                 class="btn-primary w-full"
               >
-                {{ savingSmbUser ? '提交中...' : '创建 / 更新 SMB 账号' }}
+                {{ savingSmbUser ? t('common.submitting') : t('shares.saveSmbUser') }}
               </button>
             </form>
 
             <div class="space-y-1.5 pt-2 border-t border-white/10">
-              <div class="text-[11px] text-zinc-500">已有账号 ({{ sambaUsers.length }})</div>
-              <div v-if="sambaUsers.length === 0" class="text-xs text-zinc-500 py-2">暂无 Samba 用户</div>
+              <div class="text-[11px] text-zinc-500">{{ t('shares.existingUsers', { count: sambaUsers.length }) }}</div>
+              <div v-if="sambaUsers.length === 0" class="text-xs text-zinc-500 py-2">{{ t('shares.noSmbUsers') }}</div>
               <div
                 v-for="u in sambaUsers"
                 :key="u.username"
@@ -245,9 +245,9 @@
       <section v-else class="fluent-acrylic rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 class="text-base font-semibold text-white">NFS 高速网络导出</h3>
+            <h3 class="text-base font-semibold text-white">{{ t('shares.nfsTitle') }}</h3>
             <p class="text-xs text-zinc-400 mt-0.5">
-              配置独立托管于 <code class="text-violet-300">/etc/exports.d/mingyue.exports</code>，变更后自动 <code class="text-violet-300">exportfs -ra</code> 热生效
+              <code class="text-violet-300">/etc/exports.d/mingyue.exports</code> · <code class="text-violet-300">exportfs -ra</code>
             </p>
           </div>
           <span
@@ -258,7 +258,7 @@
                 : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
             "
           >
-            nfs-server {{ nfsActive ? '● 运行中' : '○ 未运行' }}
+            nfs-server {{ nfsActive ? t('shares.running') : t('shares.stopped') }}
           </span>
         </div>
 
@@ -267,7 +267,7 @@
         </div>
 
         <div v-if="nfsExports.length === 0" class="py-12 text-center text-sm text-zinc-500">
-          尚未创建 NFS 导出，点击右上角「新建 NFS 导出」开始配置
+          {{ t('shares.nfsEmpty') }}
         </div>
 
         <div v-else class="space-y-3">
@@ -400,10 +400,10 @@
           </div>
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
             <button type="button" class="btn-ghost" @click="sambaModalOpen = false">
-              取消
+              {{ t('common.cancel') }}
             </button>
             <button type="submit" class="btn-primary px-5">
-              保存并重载 Samba
+              {{ t('shares.saveSamba') }}
             </button>
           </div>
         </form>
@@ -470,10 +470,10 @@
           </div>
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
             <button type="button" class="btn-ghost" @click="nfsModalOpen = false">
-              取消
+              {{ t('common.cancel') }}
             </button>
             <button type="submit" class="btn-primary px-5">
-              保存并重载 NFS
+              {{ t('shares.saveNfs') }}
             </button>
           </div>
         </form>
@@ -493,10 +493,12 @@ import {
   type SambaUser,
 } from '@/api/client'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { copyToClipboard } from '@/utils/clipboard'
 
+const { t } = useI18n()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

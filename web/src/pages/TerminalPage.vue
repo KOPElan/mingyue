@@ -8,7 +8,7 @@
       <div class="flex items-center gap-2.5 min-w-0">
         <ShieldAlert class="w-4 h-4 text-amber-300 shrink-0" />
         <span>
-          当前通过明文 <code class="font-mono text-amber-100">HTTP / WS</code> 访问，仅推荐在可信局域网内使用；如需公网访问，请务必前置 HTTPS 反向代理或通过 VPN 接入。
+          {{ t('term.httpWarn') }}
         </span>
       </div>
       <button
@@ -16,7 +16,7 @@
         class="text-amber-300/80 hover:text-amber-100 shrink-0 px-2 py-0.5 rounded-lg hover:bg-amber-400/15"
         @click="httpWarningDismissed = true"
       >
-        知道了
+        {{ t('term.gotIt') }}
       </button>
     </div>
 
@@ -29,22 +29,22 @@
         <section class="fluent-acrylic rounded-2xl p-5 space-y-4 border border-white/10">
           <div class="space-y-1">
             <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <TerminalIcon class="w-4 h-4 text-sky-400" />
-              <span>由你决定终端权限边界</span>
+              <TerminalIcon class="w-4 h-4 ui-accent-text" />
+              <span>{{ t('term.boundaryTitle') }}</span>
             </h3>
             <p class="text-xs text-zinc-400 leading-relaxed">
-              网页终端默认保持严格受限（普通宿主账号运行、内核硬禁止 <code class="text-zinc-200">sudo</code>）。你可以在宿主机 CLI 按需自由切换模式，Web 端永远无法自行提权：
+              {{ t('term.boundaryDesc') }}
             </p>
           </div>
 
           <div class="space-y-3">
             <div class="rounded-xl bg-black/30 border border-emerald-400/20 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-emerald-300">模式 1：默认安全受限（推荐）</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">禁止 sudo</span>
+                <span class="text-xs font-semibold text-emerald-300">{{ t('term.mode1Title') }}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">{{ t('term.mode1Badge') }}</span>
               </div>
               <p class="text-[11px] text-zinc-400">
-                适合日常查状态、看日志、编辑个人文件与应急排障，即使 Web 会话泄露也绝对无法提权到 root。
+                {{ t('term.mode1Desc') }}
               </p>
               <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
                 <code class="text-xs font-mono text-sky-300 truncate">{{ status.enable_command }}</code>
@@ -54,18 +54,18 @@
                   @click="copyCmd(status.enable_command)"
                 >
                   <Copy class="w-3 h-3" />
-                  <span>复制</span>
+                  <span>{{ t('common.copy') }}</span>
                 </button>
               </div>
             </div>
 
             <div class="rounded-xl bg-black/30 border border-amber-400/20 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-amber-200">模式 2：允许应急手输密码 sudo</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">显式授权</span>
+                <span class="text-xs font-semibold text-amber-200">{{ t('term.mode2Title') }}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{{ t('term.mode2Badge') }}</span>
               </div>
               <p class="text-[11px] text-zinc-400">
-                通过 systemd 隔离配置放开 <code class="text-zinc-200">NoNewPrivileges</code>，应急时可在网页终端手输系统密码执行 sudo；执行 <code class="text-zinc-200">disable</code> 时自动恢复锁定。
+                {{ t('term.mode2Desc') }}
               </p>
               <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
                 <code class="text-xs font-mono text-amber-200 truncate">{{ status.enable_sudo_command }}</code>
@@ -75,7 +75,7 @@
                   @click="copyCmd(status.enable_sudo_command)"
                 >
                   <Copy class="w-3 h-3" />
-                  <span>复制</span>
+                  <span>{{ t('common.copy') }}</span>
                 </button>
               </div>
             </div>
@@ -132,7 +132,7 @@
               @click="createTab"
             >
               <Plus class="w-3.5 h-3.5" />
-              <span>新建 ({{ tabs.length }}/{{ status.max_sessions }})</span>
+              <span>{{ t('term.newTab', { current: tabs.length, max: status.max_sessions }) }}</span>
             </button>
           </div>
 
@@ -154,7 +154,7 @@
               "
               @click="copyCmd(status.allow_sudo ? status.enable_command : status.enable_sudo_command)"
             >
-              <span>{{ status.allow_sudo ? '⚠ 允许应急 sudo' : '🔒 受限模式 (禁止 sudo)' }}</span>
+              <span>{{ status.allow_sudo ? t('appSet.termSudo') : t('appSet.termRestricted') }}</span>
             </button>
 
             <span v-if="status.os_user" class="hidden md:inline text-[11px] font-mono text-zinc-400 px-2 py-1 rounded-lg bg-white/5">
@@ -185,21 +185,19 @@
             <button
               type="button"
               class="btn-secondary btn-sm"
-              title="清空当前终端屏幕"
               @click="clearActiveTab"
             >
               <Eraser class="w-3.5 h-3.5" />
-              <span class="hidden sm:inline">清屏</span>
+              <span class="hidden sm:inline">{{ t('term.clearScreen') }}</span>
             </button>
 
             <button
               type="button"
               class="btn-secondary btn-sm"
-              title="重新连接当前终端"
               @click="reconnectActiveTab"
             >
               <RotateCw class="w-3.5 h-3.5" />
-              <span class="hidden sm:inline">重连</span>
+              <span class="hidden sm:inline">{{ t('term.reconnect') }}</span>
             </button>
 
             <button
@@ -220,9 +218,9 @@
           v-if="!status.supported"
           class="p-12 text-center space-y-2 bg-[#090c14]"
         >
-          <p class="text-sm font-medium text-amber-200">本地 PTY 仿真终端仅支持在 Linux 宿主机运行</p>
+          <p class="text-sm font-medium text-amber-200">{{ t('term.linuxOnlyTitle') }}</p>
           <p class="text-xs text-zinc-400">
-            请将 MingYue 单二进制部署到 Ubuntu / Debian / Fedora / Arch 等 Linux 服务器后体验完整网页终端。
+            {{ t('term.linuxOnlyDesc') }}
           </p>
         </div>
 
@@ -234,14 +232,14 @@
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >
           <TerminalIcon class="w-10 h-10 text-zinc-600" />
-          <p class="text-sm text-zinc-400">当前没有打开的终端会话</p>
+          <p class="text-sm text-zinc-400">{{ t('term.noTabs') }}</p>
           <button
             type="button"
             class="btn-primary"
             @click="createTab"
           >
             <Plus class="w-4 h-4" />
-            <span>开启新终端</span>
+            <span>{{ t('term.openNew') }}</span>
           </button>
         </div>
 
@@ -265,13 +263,13 @@
         <!-- 底部状态栏 -->
         <div class="px-4 py-2 bg-black/40 border-t border-white/8 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
           <div class="flex items-center gap-3">
-            <span>选中文本后按 <kbd class="px-1.5 py-0.5 rounded bg-white/8 text-zinc-200">Ctrl+Shift+C</kbd> 复制</span>
-            <span class="hidden sm:inline">空闲超过 {{ Math.round(status.idle_timeout_sec / 60) }} 分钟自动断开保护</span>
+            <span>{{ t('term.copyShortcutHint') }}</span>
+            <span class="hidden sm:inline">{{ t('term.idleHint', { mins: Math.round(status.idle_timeout_sec / 60) }) }}</span>
           </div>
           <div v-if="activeTab" class="font-mono">
-            <span v-if="activeTab.state === 'connected'" class="text-emerald-400">● 已连接</span>
-            <span v-else-if="activeTab.state === 'connecting'" class="text-amber-300">◌ 正在建立安全通道...</span>
-            <span v-else class="text-rose-300">○ {{ activeTab.closeReason || '连接已断开' }}</span>
+            <span v-if="activeTab.state === 'connected'" class="text-emerald-400">{{ t('term.connected') }}</span>
+            <span v-else-if="activeTab.state === 'connecting'" class="text-amber-300">{{ t('term.connecting') }}</span>
+            <span v-else class="text-rose-300">○ {{ activeTab.closeReason || t('term.disconnected') }}</span>
           </div>
         </div>
       </section>
@@ -299,9 +297,12 @@ import '@xterm/xterm/css/xterm.css'
 
 import { apiClient, extractApiError } from '@/api/client'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { copyToClipboard } from '@/utils/clipboard'
+
+const { t } = useI18n()
 
 interface TerminalTab {
   id: number

@@ -7,6 +7,7 @@ import {
   type PortalApp,
   type PortalAppInput,
   type PortalSettings,
+  type PortalWidget,
 } from '@/api/client'
 import { normalizeCoreAppPath } from '@/utils/coreApps'
 import { applyLocaleToDOM, initCachedLocale, normalizeLocale, type Locale } from '@/i18n'
@@ -41,6 +42,11 @@ export const usePortalStore = defineStore('portal', () => {
     wallpaper_dim: 35,
     glass_blur: 24,
     glass_opacity: 45,
+    widgets: [
+      { id: 'w-cpu-load', type: 'cpu_load', span: 2 },
+      { id: 'w-mem-storage', type: 'mem_storage', span: 2 },
+      { id: 'w-network-io', type: 'network_io', span: 2 },
+    ],
   })
   const resolvedTheme = ref<ResolvedTheme>(resolveTheme(cached.mode))
   const isMobile = ref<boolean>(
@@ -49,6 +55,7 @@ export const usePortalStore = defineStore('portal', () => {
   const apps = ref<PortalApp[]>([])
   const loading = ref(false)
   const paletteOpen = ref(false)
+  const customizeMode = ref(false)
   const activeModalAppPath = ref<string | null>(null)
 
   function syncThemeDOM() {
@@ -98,6 +105,13 @@ export const usePortalStore = defineStore('portal', () => {
 
   const effectiveDockAutoHide = computed(() => isMobile.value || !!settings.value.dock_auto_hide)
 
+  const homeApps = computed(() =>
+    apps.value
+      .filter((a) => a.is_home !== false)
+      .slice()
+      .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id),
+  )
+
   const dockApps = computed(() =>
     apps.value
       .filter((a) => a.is_dock)
@@ -107,7 +121,7 @@ export const usePortalStore = defineStore('portal', () => {
 
   const categories = computed(() => {
     const set = new Set<string>()
-    for (const a of apps.value) {
+    for (const a of homeApps.value) {
       set.add(a.category || '常用服务')
     }
     return Array.from(set)
@@ -126,6 +140,7 @@ export const usePortalStore = defineStore('portal', () => {
       wallpaper_dim: typeof raw.wallpaper_dim === 'number' ? raw.wallpaper_dim : 35,
       glass_blur: typeof raw.glass_blur === 'number' ? raw.glass_blur : 24,
       glass_opacity: typeof raw.glass_opacity === 'number' && raw.glass_opacity > 0 ? raw.glass_opacity : 45,
+      widgets: Array.isArray(raw.widgets) ? raw.widgets : [],
     }
   }
 
@@ -329,19 +344,63 @@ export const usePortalStore = defineStore('portal', () => {
     window.open(app.url, '_blank', 'noopener,noreferrer')
   }
 
+  async function updateWidgets(nextWidgets: PortalWidget[]) {
+    settings.value = {
+      ...settings.value,
+      widgets: nextWidgets,
+    }
+    const { data, error } = await apiClient.PUT('/api/v1/portal/widgets', {
+      body: { widgets: nextWidgets },
+    })
+    if (error || !data) {
+      throw new Error(extractApiError(error, '保存信息卡片布局失败'))
+    }
+    settings.value = {
+      ...settings.value,
+      widgets: data.widgets ?? [],
+    }
+    return settings.value.widgets
+  }
+
+  async function batchAppsAction(
+    action: 'add_home' | 'remove_home' | 'add_dock' | 'remove_dock' | 'delete',
+    ids: number[],
+  ) {
+    const { data, error } = await apiClient.POST('/api/v1/portal/apps/batch', {
+      body: { action, ids },
+    })
+    if (error || !data) {
+      throw new Error(extractApiError(error, '批量操作失败'))
+    }
+    apps.value = data.apps ?? []
+    return data.affected
+  }
+
+  function openAllApps(router: Router) {
+    if (!isMobile.value) {
+      activeModalAppPath.value = '/apps/all'
+      return
+    }
+    closeModalApp()
+    void router.push('/apps/all')
+  }
+
   return {
     settings,
     resolvedTheme,
     isMobile,
     effectiveDockAutoHide,
     apps,
+    homeApps,
     loading,
     paletteOpen,
+    customizeMode,
     activeModalAppPath,
     dockApps,
     categories,
     fetchHome,
     saveSettings,
+    updateWidgets,
     toggleQuickTheme,
     setQuickLocale,
     uploadWallpaper,
@@ -350,10 +409,12 @@ export const usePortalStore = defineStore('portal', () => {
     updateApp,
     unpinFromDock,
     deleteApp,
+    batchAppsAction,
     applyLocalOrder,
     reorderApps,
     openModalApp,
     closeModalApp,
+    openAllApps,
     launchApp,
   }
 })

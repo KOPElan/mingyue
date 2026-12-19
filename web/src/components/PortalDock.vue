@@ -93,17 +93,41 @@
         />
       </button>
 
+      <!-- 固定「全部应用」入口（不可拖动、不可删除，窗口模式打开全部应用） -->
+      <button
+        type="button"
+        :aria-label="t('dock.allApps')"
+        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent shrink-0"
+        @mouseenter="scheduleTooltip($event, t('dock.allApps'))"
+        @focus="scheduleTooltip($event, t('dock.allApps'))"
+        @mouseleave="hideTooltip"
+        @blur="hideTooltip"
+        @click="openAllApps"
+      >
+        <span
+          class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/12 pointer-events-none"
+          :class="isAllAppsActive ? 'ui-accent-active' : 'bg-white/6'"
+        >
+          <LayoutGrid class="w-4 h-4 ui-accent-text" />
+        </span>
+        <span
+          v-if="isAllAppsActive"
+          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ui-accent-dot pointer-events-none"
+        />
+      </button>
+
       <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
 
-      <!-- 固定的 Dock 应用项（桌面端左右拖动排序 · 拖出移除 · 上浮到位后显示标题） -->
+      <!-- 固定的 Dock 应用项（定制模式下可拖动排序 · 拖出或点角标移除） -->
       <button
         v-for="item in portal.dockApps"
         :key="item.id"
         type="button"
-        :draggable="!portal.isMobile"
+        :draggable="portal.customizeMode && !portal.isMobile"
         :aria-label="localizeAppTitle(item)"
-        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent select-none shrink-0 cursor-pointer active:cursor-grabbing"
+        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent select-none shrink-0"
         :class="[
+          portal.customizeMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
           draggingId === item.id
             ? dragOutside
               ? 'opacity-30 scale-75'
@@ -131,6 +155,18 @@
           ]"
         >
           <AppIcon :icon="item.icon" :accent="item.accent" size="sm" />
+        </span>
+        <!-- 定制模式快捷移除角标 -->
+        <span
+          v-if="portal.customizeMode && draggingId === null"
+          role="button"
+          tabindex="0"
+          :title="t('common.delete')"
+          class="keep-light-text absolute top-0 right-0 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110"
+          @mousedown.stop
+          @click.stop="removeFromDock(item)"
+        >
+          <X class="w-2.5 h-2.5" />
         </span>
         <!-- 活跃应用底部主题色光点指示（位于图标下方，留足间距绝不重叠） -->
         <span
@@ -201,7 +237,7 @@
 
 <script setup lang="ts">
 import { computed, onUnmounted, reactive, ref, watch } from 'vue'
-import { ChevronUp, Home, Search, Trash2 } from 'lucide-vue-next'
+import { ChevronUp, Home, LayoutGrid, Search, Trash2, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
@@ -225,9 +261,30 @@ const dockRevealed = ref(false)
 let hideDockTimer: ReturnType<typeof setTimeout> | null = null
 
 const isDockVisible = computed(() => {
+  if (portal.customizeMode) return true
   if (!portal.effectiveDockAutoHide) return true
   return dockRevealed.value || draggingId.value !== null
 })
+
+const isAllAppsActive = computed(
+  () => portal.activeModalAppPath === '/apps/all' || (!portal.activeModalAppPath && route.path === '/apps/all'),
+)
+
+function openAllApps() {
+  hideTooltip()
+  if (portal.isMobile) collapseDockNow()
+  portal.openAllApps(router)
+}
+
+async function removeFromDock(item: PortalApp) {
+  hideTooltip()
+  try {
+    await portal.unpinFromDock(item)
+    toast.success(t('dock.removed', { title: localizeAppTitle(item) }))
+  } catch (err) {
+    toast.error(err instanceof Error ? err.message : t('dock.removeFailed'))
+  }
+}
 
 function cancelHideDock() {
   if (hideDockTimer !== null) {

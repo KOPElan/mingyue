@@ -62,6 +62,32 @@ type ReorderPortalAppsOutput struct {
 	}
 }
 
+type UpdatePortalWidgetsInput struct {
+	Body struct {
+		Widgets []store.PortalWidget `json:"widgets"`
+	}
+}
+
+type UpdatePortalWidgetsOutput struct {
+	Body struct {
+		Widgets []store.PortalWidget `json:"widgets"`
+	}
+}
+
+type BatchPortalAppsInput struct {
+	Body struct {
+		Action string  `json:"action" enum:"add_home,remove_home,add_dock,remove_dock,delete"`
+		IDs    []int64 `json:"ids" minItems:"1"`
+	}
+}
+
+type BatchPortalAppsOutput struct {
+	Body struct {
+		Affected int               `json:"affected"`
+		Apps     []store.PortalApp `json:"apps"`
+	}
+}
+
 func (s *Server) registerPortalRoutes() {
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "getPortalHome",
@@ -155,6 +181,9 @@ func (s *Server) registerPortalRoutes() {
 		if errors.Is(err, store.ErrNotFound) {
 			return nil, huma.Error404NotFound("快捷应用不存在")
 		}
+		if errors.Is(err, store.ErrSystemAppProtected) {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
 		if err != nil {
 			return nil, huma.Error500InternalServerError("删除失败")
 		}
@@ -178,6 +207,45 @@ func (s *Server) registerPortalRoutes() {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
 		out := &ReorderPortalAppsOutput{}
+		out.Body.Apps = apps
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "updatePortalWidgets",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/portal/widgets",
+		Summary:     "保存首页 6 格信息卡片布局（支持增删与拖拽排序，允许全部删除）",
+		Tags:        []string{"Portal"},
+	}, func(ctx context.Context, in *UpdatePortalWidgetsInput) (*UpdatePortalWidgetsOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		saved, err := s.deps.Store.UpdatePortalWidgets(ctx, in.Body.Widgets)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		out := &UpdatePortalWidgetsOutput{}
+		out.Body.Widgets = saved
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "batchPortalApps",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/portal/apps/batch",
+		Summary:     "对多个应用执行批量操作（添加到主页/移出主页/添加到Dock/移出Dock/删除）",
+		Tags:        []string{"Portal"},
+	}, func(ctx context.Context, in *BatchPortalAppsInput) (*BatchPortalAppsOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		apps, affected, err := s.deps.Store.BatchAppsAction(ctx, in.Body.Action, in.Body.IDs)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		out := &BatchPortalAppsOutput{}
+		out.Body.Affected = affected
 		out.Body.Apps = apps
 		return out, nil
 	})

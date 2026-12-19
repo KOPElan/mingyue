@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS portal_apps (
 	accent      TEXT NOT NULL DEFAULT 'sky',
 	category    TEXT NOT NULL DEFAULT '常用服务',
 	open_mode   TEXT NOT NULL DEFAULT 'new_tab',
+	is_home     INTEGER NOT NULL DEFAULT 1,
 	is_dock     INTEGER NOT NULL DEFAULT 0,
 	sort_order  INTEGER NOT NULL DEFAULT 0,
 	dock_order  INTEGER NOT NULL DEFAULT 0,
@@ -211,7 +212,10 @@ CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(id DESC
 	}
 	_, _ = s.db.ExecContext(ctx, `CREATE INDEX IF NOT EXISTS idx_anydrop_topic_id ON anydrop_messages(topic_id, id DESC)`)
 
-	// Ensure dock_order column exists on pre-existing databases so Dock and Desktop cards can be sorted independently.
+	// Ensure is_home and dock_order columns exist on pre-existing databases.
+	if err := s.ensureColumn(ctx, "portal_apps", "is_home", "INTEGER NOT NULL DEFAULT 1"); err != nil {
+		return fmt.Errorf("migrate portal_apps.is_home: %w", err)
+	}
 	if err := s.ensureColumn(ctx, "portal_apps", "dock_order", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return fmt.Errorf("migrate portal_apps.dock_order: %w", err)
 	}

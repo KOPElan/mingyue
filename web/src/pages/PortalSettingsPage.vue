@@ -555,7 +555,7 @@ async function handleClearWallpaper() {
 async function savePortalConfig() {
   savingPortal.value = true
   try {
-    await portal.saveSettings({ ...portalForm })
+    await portal.saveSettings({ ...portalForm, widgets: portal.settings.widgets })
     toast.success(t('portalSet.saved'))
   } catch (err) {
     toast.error(err instanceof Error ? err.message : t('common.save'))

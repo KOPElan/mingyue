@@ -771,6 +771,78 @@
         ],
         "type": "object"
       },
+      "BatchPortalAppsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/BatchPortalAppsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "add_home",
+              "remove_home",
+              "add_dock",
+              "remove_dock",
+              "delete"
+            ],
+            "type": "string"
+          },
+          "ids": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "action",
+          "ids"
+        ],
+        "type": "object"
+      },
+      "BatchPortalAppsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/BatchPortalAppsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "affected": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/PortalApp"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "affected",
+          "apps"
+        ],
+        "type": "object"
+      },
       "BatchResult": {
         "additionalProperties": false,
         "properties": {
@@ -3229,6 +3301,12 @@
           "is_dock": {
             "type": "boolean"
           },
+          "is_home": {
+            "type": "boolean"
+          },
+          "is_system": {
+            "type": "boolean"
+          },
           "open_mode": {
             "type": "string"
           },
@@ -3259,7 +3337,9 @@
           "accent",
           "category",
           "open_mode",
+          "is_home",
           "is_dock",
+          "is_system",
           "sort_order",
           "dock_order",
           "created_at",
@@ -3289,6 +3369,9 @@
             "type": "string"
           },
           "is_dock": {
+            "type": "boolean"
+          },
+          "is_home": {
             "type": "boolean"
           },
           "open_mode": {
@@ -3406,6 +3489,15 @@
           },
           "wallpaper_url": {
             "type": "string"
+          },
+          "widgets": {
+            "items": {
+              "$ref": "#/components/schemas/PortalWidget"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -3421,7 +3513,29 @@
           "wallpaper_blur",
           "wallpaper_dim",
           "glass_blur",
-          "glass_opacity"
+          "glass_opacity",
+          "widgets"
+        ],
+        "type": "object"
+      },
+      "PortalWidget": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "span": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "span"
         ],
         "type": "object"
       },
@@ -4372,6 +4486,60 @@
         "required": [
           "ticket",
           "expires_at"
+        ],
+        "type": "object"
+      },
+      "UpdatePortalWidgetsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UpdatePortalWidgetsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "widgets": {
+            "items": {
+              "$ref": "#/components/schemas/PortalWidget"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "widgets"
+        ],
+        "type": "object"
+      },
+      "UpdatePortalWidgetsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UpdatePortalWidgetsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "widgets": {
+            "items": {
+              "$ref": "#/components/schemas/PortalWidget"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "widgets"
         ],
         "type": "object"
       },
@@ -7421,6 +7589,47 @@
         ]
       }
     },
+    "/api/v1/portal/apps/batch": {
+      "post": {
+        "operationId": "batchPortalApps",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchPortalAppsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPortalAppsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "对多个应用执行批量操作（添加到主页/移出主页/添加到Dock/移出Dock/删除）",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
     "/api/v1/portal/apps/reorder": {
       "put": {
         "operationId": "reorderPortalApps",
@@ -7652,6 +7861,47 @@
           }
         },
         "summary": "清除已上传的自定义背景图片并恢复默认背景",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/widgets": {
+      "put": {
+        "operationId": "updatePortalWidgets",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePortalWidgetsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdatePortalWidgetsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "保存首页 6 格信息卡片布局（支持增删与拖拽排序，允许全部删除）",
         "tags": [
           "Portal"
         ]

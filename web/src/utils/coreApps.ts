@@ -75,6 +75,14 @@ export const CORE_APPS: Record<string, CoreAppDefinition> = {
     accent: 'teal',
     component: defineAsyncComponent(() => import('@/pages/CronPage.vue')),
   },
+  '/apps/all': {
+    path: '/apps/all',
+    titleKey: 'app.all.title',
+    subtitleKey: 'app.all.subtitle',
+    icon: 'layout-grid',
+    accent: 'indigo',
+    component: defineAsyncComponent(() => import('@/pages/AllAppsPage.vue')),
+  },
 }
 
 export function normalizeCoreAppPath(rawUrl: string): string | null {

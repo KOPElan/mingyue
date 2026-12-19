@@ -3,11 +3,77 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strconv"
 	"strings"
 	"time"
 )
+
+// ErrSystemAppProtected is returned when attempting to delete a built-in system core app.
+var ErrSystemAppProtected = errors.New("系统核心应用受保护，无法删除")
+
+// IsSystemAppURL reports whether a portal app URL points to a built-in MingYue core/system app.
+func IsSystemAppURL(rawURL string) bool {
+	u := strings.TrimSpace(rawURL)
+	switch u {
+	case "/apps/files", "/apps/anydrop", "/apps/docker", "/apps/disks",
+		"/apps/shares", "/apps/terminal", "/apps/ops", "/apps/cron",
+		"/system/features", "/system/settings", "/system/portal":
+		return true
+	}
+	return false
+}
+
+// PortalWidget defines one info card on the 6-column portal dashboard grid.
+type PortalWidget struct {
+	ID   string `json:"id"`
+	Type string `json:"type"` // cpu_load | mem_storage | network_io | cpu_mini | mem_mini | disk_mini | net_mini | uptime_mini | load_mini
+	Span int    `json:"span"` // 1 | 2
+}
+
+// DefaultPortalWidgets returns the initial 3x2-col (6-col) telemetry widget layout.
+func DefaultPortalWidgets() []PortalWidget {
+	return []PortalWidget{
+		{ID: "w-cpu-load", Type: "cpu_load", Span: 2},
+		{ID: "w-mem-storage", Type: "mem_storage", Span: 2},
+		{ID: "w-network-io", Type: "network_io", Span: 2},
+	}
+}
+
+func normalizePortalWidgets(in []PortalWidget) []PortalWidget {
+	allowedSpan := map[string]int{
+		"cpu_load":    2,
+		"mem_storage": 2,
+		"network_io":  2,
+		"cpu_mini":    1,
+		"mem_mini":    1,
+		"disk_mini":   1,
+		"net_mini":    1,
+		"uptime_mini": 1,
+		"load_mini":   1,
+	}
+	out := make([]PortalWidget, 0, len(in))
+	seen := make(map[string]bool)
+	for i, w := range in {
+		wt := strings.TrimSpace(w.Type)
+		defSpan, ok := allowedSpan[wt]
+		if !ok {
+			continue
+		}
+		id := strings.TrimSpace(w.ID)
+		if id == "" || seen[id] {
+			id = "w-" + wt + "-" + strconv.Itoa(i+1)
+		}
+		seen[id] = true
+		out = append(out, PortalWidget{
+			ID:   id,
+			Type: wt,
+			Span: defSpan,
+		})
+	}
+	return out
+}
 
 // PortalApp represents a shortcut card on the Portal desktop and/or item in the bottom Dock.
 type PortalApp struct {
@@ -19,7 +85,9 @@ type PortalApp struct {
 	Accent    string    `json:"accent"`
 	Category  string    `json:"category"`
 	OpenMode  string    `json:"open_mode"` // "new_tab" | "same_tab" | "workspace"
+	IsHome    bool      `json:"is_home"`
 	IsDock    bool      `json:"is_dock"`
+	IsSystem  bool      `json:"is_system"`
 	SortOrder int       `json:"sort_order"`
 	DockOrder int       `json:"dock_order"`
 	CreatedAt time.Time `json:"created_at"`
@@ -35,31 +103,33 @@ type PortalAppInput struct {
 	Accent    string `json:"accent"`
 	Category  string `json:"category"`
 	OpenMode  string `json:"open_mode"`
+	IsHome    *bool  `json:"is_home,omitempty"`
 	IsDock    bool   `json:"is_dock"`
 	SortOrder int    `json:"sort_order"`
 }
 
 // PortalSettings holds customizable visual, theme, wallpaper & greeting settings for the home portal.
 type PortalSettings struct {
-	Title         string `json:"title"`
-	Greeting      string `json:"greeting"`
-	Clock24h      bool   `json:"clock_24h"`
-	AppLaunchMode string `json:"app_launch_mode"` // "modal" | "fullscreen"
-	DockAutoHide  bool   `json:"dock_auto_hide"`  // desktop dock auto-hide (mobile always auto-hides)
-	ThemeMode     string `json:"theme_mode"`      // "dark" | "light" | "system"
-	AccentColor   string `json:"accent_color"`    // "blue" | "indigo" | "violet" | "emerald" | "teal" | "amber" | "rose" | "slate"
-	Locale        string `json:"locale"`          // "zh-CN" | "zh-TW" | "en-US"
-	WallpaperURL  string `json:"wallpaper_url"`   // "", "preset:*", "/api/v1/portal/wallpaper?v=...", or "https://..."
-	WallpaperBlur int    `json:"wallpaper_blur"`  // 0..24 px
-	WallpaperDim  int    `json:"wallpaper_dim"`   // 0..80 percent overlay veil
-	GlassBlur     int    `json:"glass_blur"`      // 0..40 px frosted glass blur
-	GlassOpacity  int    `json:"glass_opacity"`   // 10..95 percent frosted glass opacity
+	Title         string         `json:"title"`
+	Greeting      string         `json:"greeting"`
+	Clock24h      bool           `json:"clock_24h"`
+	AppLaunchMode string         `json:"app_launch_mode"` // "modal" | "fullscreen"
+	DockAutoHide  bool           `json:"dock_auto_hide"`  // desktop dock auto-hide (mobile always auto-hides)
+	ThemeMode     string         `json:"theme_mode"`      // "dark" | "light" | "system"
+	AccentColor   string         `json:"accent_color"`    // "blue" | "indigo" | "violet" | "emerald" | "teal" | "amber" | "rose" | "slate"
+	Locale        string         `json:"locale"`          // "zh-CN" | "zh-TW" | "en-US"
+	WallpaperURL  string         `json:"wallpaper_url"`   // "", "preset:*", "/api/v1/portal/wallpaper?v=...", or "https://..."
+	WallpaperBlur int            `json:"wallpaper_blur"`  // 0..24 px
+	WallpaperDim  int            `json:"wallpaper_dim"`   // 0..80 percent overlay veil
+	GlassBlur     int            `json:"glass_blur"`      // 0..40 px frosted glass blur
+	GlassOpacity  int            `json:"glass_opacity"`   // 10..95 percent frosted glass opacity
+	Widgets       []PortalWidget `json:"widgets"`         // 6-column home dashboard info widgets
 }
 
 // ListApps returns all portal shortcut cards ordered by sort_order, then id.
 func (s *Store) ListApps(ctx context.Context) ([]PortalApp, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at
+		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at
 		 FROM portal_apps
 		 ORDER BY sort_order ASC, id ASC`,
 	)
@@ -71,15 +141,17 @@ func (s *Store) ListApps(ctx context.Context) ([]PortalApp, error) {
 	apps := make([]PortalApp, 0)
 	for rows.Next() {
 		var a PortalApp
-		var isDockInt int
+		var isHomeInt, isDockInt int
 		var createdStr, updatedStr string
 		if err := rows.Scan(
 			&a.ID, &a.Title, &a.Subtitle, &a.URL, &a.Icon, &a.Accent,
-			&a.Category, &a.OpenMode, &isDockInt, &a.SortOrder, &a.DockOrder, &createdStr, &updatedStr,
+			&a.Category, &a.OpenMode, &isHomeInt, &isDockInt, &a.SortOrder, &a.DockOrder, &createdStr, &updatedStr,
 		); err != nil {
 			return nil, err
 		}
+		a.IsHome = isHomeInt != 0
 		a.IsDock = isDockInt != 0
+		a.IsSystem = IsSystemAppURL(a.URL)
 		a.CreatedAt, _ = time.Parse(time.RFC3339, createdStr)
 		a.UpdatedAt, _ = time.Parse(time.RFC3339, updatedStr)
 		apps = append(apps, a)
@@ -94,15 +166,19 @@ func (s *Store) CreateApp(ctx context.Context, in PortalAppInput) (*PortalApp, e
 		return nil, err
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
+	isHome := 1
+	if normalized.IsHome != nil && !*normalized.IsHome {
+		isHome = 0
+	}
 	isDock := 0
 	if normalized.IsDock {
 		isDock = 1
 	}
 	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		normalized.Title, normalized.Subtitle, normalized.URL, normalized.Icon, normalized.Accent,
-		normalized.Category, normalized.OpenMode, isDock, normalized.SortOrder, normalized.SortOrder, now, now,
+		normalized.Category, normalized.OpenMode, isHome, isDock, normalized.SortOrder, normalized.SortOrder, now, now,
 	)
 	if err != nil {
 		return nil, err
@@ -114,15 +190,15 @@ func (s *Store) CreateApp(ctx context.Context, in PortalAppInput) (*PortalApp, e
 // GetApp returns a single portal app by ID.
 func (s *Store) GetApp(ctx context.Context, id int64) (*PortalApp, error) {
 	var a PortalApp
-	var isDockInt int
+	var isHomeInt, isDockInt int
 	var createdStr, updatedStr string
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at
+		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at
 		 FROM portal_apps WHERE id = ?`,
 		id,
 	).Scan(
 		&a.ID, &a.Title, &a.Subtitle, &a.URL, &a.Icon, &a.Accent,
-		&a.Category, &a.OpenMode, &isDockInt, &a.SortOrder, &a.DockOrder, &createdStr, &updatedStr,
+		&a.Category, &a.OpenMode, &isHomeInt, &isDockInt, &a.SortOrder, &a.DockOrder, &createdStr, &updatedStr,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -130,7 +206,9 @@ func (s *Store) GetApp(ctx context.Context, id int64) (*PortalApp, error) {
 	if err != nil {
 		return nil, err
 	}
+	a.IsHome = isHomeInt != 0
 	a.IsDock = isDockInt != 0
+	a.IsSystem = IsSystemAppURL(a.URL)
 	a.CreatedAt, _ = time.Parse(time.RFC3339, createdStr)
 	a.UpdatedAt, _ = time.Parse(time.RFC3339, updatedStr)
 	return &a, nil
@@ -142,17 +220,29 @@ func (s *Store) UpdateApp(ctx context.Context, id int64, in PortalAppInput) (*Po
 	if err != nil {
 		return nil, err
 	}
+	existing, err := s.GetApp(ctx, id)
+	if err != nil {
+		return nil, err
+	}
 	now := time.Now().UTC().Format(time.RFC3339)
+	isHome := 0
+	if normalized.IsHome != nil {
+		if *normalized.IsHome {
+			isHome = 1
+		}
+	} else if existing.IsHome {
+		isHome = 1
+	}
 	isDock := 0
 	if normalized.IsDock {
 		isDock = 1
 	}
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE portal_apps
-		 SET title = ?, subtitle = ?, url = ?, icon = ?, accent = ?, category = ?, open_mode = ?, is_dock = ?, sort_order = ?, updated_at = ?
+		 SET title = ?, subtitle = ?, url = ?, icon = ?, accent = ?, category = ?, open_mode = ?, is_home = ?, is_dock = ?, sort_order = ?, updated_at = ?
 		 WHERE id = ?`,
 		normalized.Title, normalized.Subtitle, normalized.URL, normalized.Icon, normalized.Accent,
-		normalized.Category, normalized.OpenMode, isDock, normalized.SortOrder, now, id,
+		normalized.Category, normalized.OpenMode, isHome, isDock, normalized.SortOrder, now, id,
 	)
 	if err != nil {
 		return nil, err
@@ -164,8 +254,15 @@ func (s *Store) UpdateApp(ctx context.Context, id int64, in PortalAppInput) (*Po
 	return s.GetApp(ctx, id)
 }
 
-// DeleteApp removes a portal shortcut card by ID.
+// DeleteApp removes a custom portal shortcut card by ID (system core apps are protected).
 func (s *Store) DeleteApp(ctx context.Context, id int64) error {
+	app, err := s.GetApp(ctx, id)
+	if err != nil {
+		return err
+	}
+	if app.IsSystem {
+		return ErrSystemAppProtected
+	}
 	res, err := s.db.ExecContext(ctx, `DELETE FROM portal_apps WHERE id = ?`, id)
 	if err != nil {
 		return err
@@ -175,6 +272,68 @@ func (s *Store) DeleteApp(ctx context.Context, id int64) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+// BatchAppsAction applies a batch operation (add_home | remove_home | add_dock | remove_dock | delete) to selected apps.
+func (s *Store) BatchAppsAction(ctx context.Context, action string, ids []int64) ([]PortalApp, int, error) {
+	if len(ids) == 0 {
+		apps, err := s.ListApps(ctx)
+		return apps, 0, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	affected := 0
+
+	switch action {
+	case "add_home":
+		for _, id := range ids {
+			if res, err := s.db.ExecContext(ctx, `UPDATE portal_apps SET is_home = 1, updated_at = ? WHERE id = ?`, now, id); err == nil {
+				if n, _ := res.RowsAffected(); n > 0 {
+					affected++
+				}
+			}
+		}
+	case "remove_home":
+		for _, id := range ids {
+			if res, err := s.db.ExecContext(ctx, `UPDATE portal_apps SET is_home = 0, updated_at = ? WHERE id = ?`, now, id); err == nil {
+				if n, _ := res.RowsAffected(); n > 0 {
+					affected++
+				}
+			}
+		}
+	case "add_dock":
+		for _, id := range ids {
+			if res, err := s.db.ExecContext(ctx, `UPDATE portal_apps SET is_dock = 1, updated_at = ? WHERE id = ?`, now, id); err == nil {
+				if n, _ := res.RowsAffected(); n > 0 {
+					affected++
+				}
+			}
+		}
+	case "remove_dock":
+		for _, id := range ids {
+			if res, err := s.db.ExecContext(ctx, `UPDATE portal_apps SET is_dock = 0, updated_at = ? WHERE id = ?`, now, id); err == nil {
+				if n, _ := res.RowsAffected(); n > 0 {
+					affected++
+				}
+			}
+		}
+	case "delete":
+		for _, id := range ids {
+			app, err := s.GetApp(ctx, id)
+			if err != nil || app.IsSystem {
+				continue
+			}
+			if res, err := s.db.ExecContext(ctx, `DELETE FROM portal_apps WHERE id = ?`, id); err == nil {
+				if n, _ := res.RowsAffected(); n > 0 {
+					affected++
+				}
+			}
+		}
+	default:
+		return nil, 0, errors.New("不支持的批量操作类型")
+	}
+
+	apps, err := s.ListApps(ctx)
+	return apps, affected, err
 }
 
 // ReorderApps atomically updates either desktop card order ("desktop") or bottom Dock order ("dock").
@@ -227,6 +386,7 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		WallpaperDim:  35,
 		GlassBlur:     24,
 		GlassOpacity:  45,
+		Widgets:       DefaultPortalWidgets(),
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT key, value FROM settings WHERE key LIKE 'portal.%'`)
 	if err != nil {
@@ -282,9 +442,32 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 			if n, err := strconv.Atoi(v); err == nil && n >= 10 && n <= 95 {
 				out.GlassOpacity = n
 			}
+		case "portal.widgets":
+			var parsed []PortalWidget
+			if err := json.Unmarshal([]byte(v), &parsed); err == nil {
+				out.Widgets = normalizePortalWidgets(parsed)
+			}
 		}
 	}
 	return out, rows.Err()
+}
+
+// UpdatePortalWidgets persists the home dashboard info widget layout (supports empty slice).
+func (s *Store) UpdatePortalWidgets(ctx context.Context, widgets []PortalWidget) ([]PortalWidget, error) {
+	clean := normalizePortalWidgets(widgets)
+	raw, err := json.Marshal(clean)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := s.db.ExecContext(ctx,
+		`INSERT INTO settings (key, value, updated_at) VALUES ('portal.widgets', ?, ?)
+		 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+		string(raw), now,
+	); err != nil {
+		return nil, err
+	}
+	return clean, nil
 }
 
 // UpdatePortalSettings persists portal customization settings.
@@ -370,6 +553,11 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 		"portal.wallpaper_dim":   strconv.Itoa(wpDim),
 		"portal.glass_blur":      strconv.Itoa(glassBlur),
 		"portal.glass_opacity":   strconv.Itoa(glassOpacity),
+	}
+	if in.Widgets != nil {
+		if raw, err := json.Marshal(normalizePortalWidgets(in.Widgets)); err == nil {
+			pairs["portal.widgets"] = string(raw)
+		}
 	}
 	for k, v := range pairs {
 		if _, err := s.db.ExecContext(ctx,

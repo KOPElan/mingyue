@@ -1018,6 +1018,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/apps/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 对多个应用执行批量操作（添加到主页/移出主页/添加到Dock/移出Dock/删除） */
+        post: operations["batchPortalApps"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/apps/reorder": {
         parameters: {
             query?: never;
@@ -1099,6 +1116,23 @@ export interface paths {
         post?: never;
         /** 清除已上传的自定义背景图片并恢复默认背景 */
         delete: operations["deletePortalWallpaper"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/portal/widgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 保存首页 6 格信息卡片布局（支持增删与拖拽排序，允许全部删除） */
+        put: operations["updatePortalWidgets"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1763,6 +1797,28 @@ export interface components {
         BatchFailure: {
             error: string;
             path: string;
+        };
+        BatchPortalAppsInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/BatchPortalAppsInputBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            action: "add_home" | "remove_home" | "add_dock" | "remove_dock" | "delete";
+            ids: number[] | null;
+        };
+        BatchPortalAppsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/BatchPortalAppsOutputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            affected: number;
+            apps: components["schemas"]["PortalApp"][] | null;
         };
         BatchResult: {
             /**
@@ -2605,6 +2661,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             is_dock: boolean;
+            is_home: boolean;
+            is_system: boolean;
             open_mode: string;
             /** Format: int64 */
             sort_order: number;
@@ -2625,6 +2683,7 @@ export interface components {
             category: string;
             icon: string;
             is_dock: boolean;
+            is_home?: boolean;
             open_mode: string;
             /** Format: int64 */
             sort_order: number;
@@ -2666,6 +2725,13 @@ export interface components {
             /** Format: int64 */
             wallpaper_dim: number;
             wallpaper_url: string;
+            widgets: components["schemas"]["PortalWidget"][] | null;
+        };
+        PortalWidget: {
+            id: string;
+            /** Format: int64 */
+            span: number;
+            type: string;
         };
         ProbeFeatureOutputBody: {
             /**
@@ -2982,6 +3048,24 @@ export interface components {
             readonly $schema?: string;
             expires_at: string;
             ticket: string;
+        };
+        UpdatePortalWidgetsInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpdatePortalWidgetsInputBody.json
+             */
+            readonly $schema?: string;
+            widgets: components["schemas"]["PortalWidget"][] | null;
+        };
+        UpdatePortalWidgetsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpdatePortalWidgetsOutputBody.json
+             */
+            readonly $schema?: string;
+            widgets: components["schemas"]["PortalWidget"][] | null;
         };
         User: {
             /** Format: date-time */
@@ -5263,6 +5347,39 @@ export interface operations {
             };
         };
     };
+    batchPortalApps: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BatchPortalAppsInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchPortalAppsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     reorderPortalApps: {
         parameters: {
             query?: never;
@@ -5440,6 +5557,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PortalSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updatePortalWidgets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePortalWidgetsInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatePortalWidgetsOutputBody"];
                 };
             };
             /** @description Error */

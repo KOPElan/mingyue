@@ -1,7 +1,7 @@
 <template>
   <div
     :class="[
-      'app-icon-tile flex items-center justify-center rounded-2xl ring-1 ring-white/15 transition-transform duration-200 overflow-hidden',
+      'app-icon-tile flex items-center justify-center rounded-[22.5%] ring-1 ring-white/15 transition-transform duration-200 overflow-hidden',
       sizeClass,
       showLibraryImg ? ['app-icon-tile-lib', libAccentClass] : ['shadow-lg', accentGradient],
     ]"
@@ -113,10 +113,13 @@ const gradientMap: Record<string, string> = {
 }
 
 const libAccentMap: Record<string, string> = {
+  white: 'app-icon-lib-white',
+  silver: 'app-icon-lib-silver',
   glass: '',
   'mist-blue': 'app-icon-lib-blue',
   sky: 'app-icon-lib-blue',
-  indigo: 'app-icon-lib-blue',
+  navy: 'app-icon-lib-navy',
+  indigo: 'app-icon-lib-navy',
   'mist-cyan': 'app-icon-lib-cyan',
   cyan: 'app-icon-lib-cyan',
   'mist-violet': 'app-icon-lib-violet',
@@ -139,13 +142,13 @@ const libAccentClass = computed(() => libAccentMap[props.accent] ?? '')
 const sizeClass = computed(() => {
   switch (props.size) {
     case 'sm':
-      return 'w-9 h-9 rounded-xl'
+      return 'w-9 h-9 rounded-[22.5%]'
     case 'lg':
-      return 'w-14 h-14 rounded-2xl'
+      return 'w-14 h-14 rounded-[22.5%]'
     case 'xl':
-      return 'w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-[22%]'
+      return 'w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-[22.5%]'
     default:
-      return 'w-12 h-12 rounded-2xl'
+      return 'w-12 h-12 rounded-[22.5%]'
   }
 })
 

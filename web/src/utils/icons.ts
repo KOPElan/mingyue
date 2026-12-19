@@ -72,20 +72,23 @@ export const BUILTIN_ACCENT_OPTIONS: AccentOption[] = [
 ]
 
 export const LIBRARY_ACCENT_OPTIONS: AccentOption[] = [
-  { value: 'glass', label: '磨砂默认 (Glass)' },
-  { value: 'mist-blue', label: '静谧蓝灰 (Mist Blue)' },
-  { value: 'mist-cyan', label: '雾青 (Mist Cyan)' },
-  { value: 'mist-violet', label: '浅紫灰 (Mist Violet)' },
-  { value: 'mist-emerald', label: '灰青绿 (Mist Emerald)' },
-  { value: 'mist-amber', label: '暖砂金 (Mist Amber)' },
-  { value: 'mist-rose', label: '暮玫灰 (Mist Rose)' },
-  { value: 'slate', label: '雾灰 (Slate)' },
-  { value: 'obsidian', label: '曜黑 (Obsidian)' },
+  { value: 'white', label: '纯白 (White)' },
+  { value: 'silver', label: '灰白 (Silver)' },
+  { value: 'glass', label: '磨砂透黑 (Glass)' },
+  { value: 'mist-blue', label: '清蓝 (Soft Blue)' },
+  { value: 'navy', label: '深海蓝 (Navy)' },
+  { value: 'mist-cyan', label: '青碧 (Teal)' },
+  { value: 'mist-emerald', label: '柔绿 (Sage)' },
+  { value: 'mist-amber', label: '暖橙 (Amber)' },
+  { value: 'mist-violet', label: '柔紫 (Lavender)' },
+  { value: 'mist-rose', label: '绯粉 (Rose)' },
+  { value: 'slate', label: '石墨灰 (Graphite)' },
+  { value: 'obsidian', label: '纯黑 (Black)' },
 ]
 
 const BRIGHT_TO_MUTED: Record<string, string> = {
-  sky: 'mist-blue',
-  indigo: 'mist-blue',
+  sky: 'white',
+  indigo: 'navy',
   cyan: 'mist-cyan',
   teal: 'mist-emerald',
   violet: 'mist-violet',
@@ -93,11 +96,14 @@ const BRIGHT_TO_MUTED: Record<string, string> = {
   amber: 'mist-amber',
   rose: 'mist-rose',
   obsidian: 'obsidian',
-  slate: 'slate',
+  slate: 'silver',
 }
 
 const MUTED_TO_BRIGHT: Record<string, string> = {
-  glass: 'sky',
+  white: 'sky',
+  silver: 'slate',
+  glass: 'slate',
+  navy: 'indigo',
   'mist-blue': 'sky',
   'mist-cyan': 'cyan',
   'mist-violet': 'violet',
@@ -111,7 +117,7 @@ const MUTED_TO_BRIGHT: Record<string, string> = {
 export function normalizeAccentForIcon(icon: string, accent: string): string {
   if (isLibraryIcon(icon)) {
     if (LIBRARY_ACCENT_OPTIONS.some((o) => o.value === accent)) return accent
-    return BRIGHT_TO_MUTED[accent] ?? 'glass'
+    return BRIGHT_TO_MUTED[accent] ?? 'white'
   }
   if (BUILTIN_ACCENT_OPTIONS.some((o) => o.value === accent)) return accent
   return MUTED_TO_BRIGHT[accent] ?? 'sky'

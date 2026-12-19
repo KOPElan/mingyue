@@ -195,6 +195,14 @@
         <div class="flex items-center gap-2">
           <button
             type="button"
+            class="btn-soft"
+            @click="appManagerOpen = true"
+          >
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('allApps.addApp') }}</span>
+          </button>
+          <button
+            type="button"
             class="btn-secondary"
             @click="portal.openAllApps(router)"
           >

@@ -199,6 +199,49 @@
     </div>
   </div>
 
+  <!-- 1格：CPU 折线图紧凑卡 -->
+  <div v-else-if="type === 'cpu_chart_mini'" class="flex flex-col justify-between h-full space-y-1.5">
+    <div class="flex items-center justify-between gap-1">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.cpu_chart_mini.title') }}</span>
+      <Cpu class="w-3.5 h-3.5 text-sky-400 shrink-0" />
+    </div>
+    <div class="text-xl font-semibold text-white leading-none">
+      {{ (snap?.cpu_percent ?? 0).toFixed(1) }}<span class="text-[11px] text-sky-300 ml-0.5">%</span>
+    </div>
+    <SparklineChart :values="cpuSeries" :max="100" color="#38bdf8" :height="32" />
+  </div>
+
+  <!-- 1格：内存折线图紧凑卡 -->
+  <div v-else-if="type === 'mem_chart_mini'" class="flex flex-col justify-between h-full space-y-1.5">
+    <div class="flex items-center justify-between gap-1">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.mem_chart_mini.title') }}</span>
+      <MemoryStick class="w-3.5 h-3.5 text-violet-400 shrink-0" />
+    </div>
+    <div class="text-xl font-semibold text-white leading-none">
+      {{ (snap?.mem_percent ?? 0).toFixed(0) }}<span class="text-[11px] text-violet-300 ml-0.5">%</span>
+    </div>
+    <SparklineChart :values="memSeries" :max="100" color="#a78bfa" :height="32" />
+  </div>
+
+  <!-- 1格：实时网速折线图紧凑卡 -->
+  <div v-else-if="type === 'net_chart_mini'" class="flex flex-col justify-between h-full space-y-1.5">
+    <div class="flex items-center justify-between gap-1">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.net_chart_mini.title') }}</span>
+      <Activity class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+    </div>
+    <div class="flex items-center justify-between text-[10px] font-mono leading-none">
+      <span class="text-emerald-300 truncate">↓{{ rxSpeed.value }}{{ rxSpeed.unit }}</span>
+      <span class="text-sky-300 truncate">↑{{ txSpeed.value }}{{ txSpeed.unit }}</span>
+    </div>
+    <SparklineChart
+      :values="netRxSeries"
+      :secondary="netTxSeries"
+      color="#34d399"
+      secondary-color="#38bdf8"
+      :height="32"
+    />
+  </div>
+
   <!-- 1格：CPU 紧凑卡 -->
   <div v-else-if="type === 'cpu_mini'" class="flex flex-col justify-between h-full space-y-2.5">
     <div class="flex items-center justify-between">

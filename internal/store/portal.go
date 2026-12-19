@@ -43,19 +43,22 @@ func DefaultPortalWidgets() []PortalWidget {
 
 func normalizePortalWidgets(in []PortalWidget) []PortalWidget {
 	allowedSpan := map[string]int{
-		"cpu_load":    2,
-		"mem_storage": 2,
-		"network_io":  2,
-		"cpu_chart":   2,
-		"mem_chart":   2,
-		"net_chart":   2,
-		"cpu_mini":    1,
-		"mem_mini":    1,
-		"disk_mini":   1,
-		"net_mini":    1,
-		"uptime_mini": 1,
-		"load_mini":   1,
-		"docker_mini": 1,
+		"cpu_load":       2,
+		"mem_storage":    2,
+		"network_io":     2,
+		"cpu_chart":      2,
+		"mem_chart":      2,
+		"net_chart":      2,
+		"cpu_mini":       1,
+		"mem_mini":       1,
+		"disk_mini":      1,
+		"net_mini":       1,
+		"uptime_mini":    1,
+		"load_mini":      1,
+		"docker_mini":    1,
+		"cpu_chart_mini": 1,
+		"mem_chart_mini": 1,
+		"net_chart_mini": 1,
 	}
 	out := make([]PortalWidget, 0, len(in))
 	seen := make(map[string]bool)

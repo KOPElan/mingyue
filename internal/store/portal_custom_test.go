@@ -28,15 +28,16 @@ func TestPortalWidgetsAndBatchApps(t *testing.T) {
 		{ID: "w-cpu", Type: "cpu_mini", Span: 1},
 		{ID: "w-docker", Type: "docker_mini", Span: 1},
 		{ID: "w-net-chart", Type: "net_chart", Span: 2},
-		{ID: "w-cpu-chart", Type: "cpu_chart", Span: 2},
-		{ID: "w-mem-chart", Type: "mem_chart", Span: 2},
+		{ID: "w-cpu-chart-m", Type: "cpu_chart_mini", Span: 1},
+		{ID: "w-mem-chart-m", Type: "mem_chart_mini", Span: 1},
+		{ID: "w-net-chart-m", Type: "net_chart_mini", Span: 1},
 		{ID: "w-bad", Type: "unknown_type", Span: 1},
 	}
 	saved, err := s.UpdatePortalWidgets(ctx, customWidgets)
 	if err != nil {
 		t.Fatalf("UpdatePortalWidgets custom: %v", err)
 	}
-	if len(saved) != 5 || saved[0].Type != "cpu_mini" || saved[1].Type != "docker_mini" || saved[1].Span != 1 || saved[2].Span != 2 {
+	if len(saved) != 6 || saved[0].Type != "cpu_mini" || saved[1].Type != "docker_mini" || saved[3].Type != "cpu_chart_mini" || saved[3].Span != 1 || saved[2].Span != 2 {
 		t.Fatalf("unexpected saved widgets: %+v", saved)
 	}
 

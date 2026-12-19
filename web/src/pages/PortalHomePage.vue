@@ -538,6 +538,9 @@ const widgetCatalog: { type: string; span: 1 | 2; titleKey: MessageKey; descKey:
   { type: 'uptime_mini', span: 1, titleKey: 'widget.uptime_mini.title', descKey: 'widget.uptime_mini.desc' },
   { type: 'load_mini', span: 1, titleKey: 'widget.load_mini.title', descKey: 'widget.load_mini.desc' },
   { type: 'docker_mini', span: 1, titleKey: 'widget.docker_mini.title', descKey: 'widget.docker_mini.desc' },
+  { type: 'cpu_chart_mini', span: 1, titleKey: 'widget.cpu_chart_mini.title', descKey: 'widget.cpu_chart_mini.desc' },
+  { type: 'mem_chart_mini', span: 1, titleKey: 'widget.mem_chart_mini.title', descKey: 'widget.mem_chart_mini.desc' },
+  { type: 'net_chart_mini', span: 1, titleKey: 'widget.net_chart_mini.title', descKey: 'widget.net_chart_mini.desc' },
 ]
 const widgetCatalog2Col = computed(() => widgetCatalog.filter((w) => w.span === 2))
 const widgetCatalog1Col = computed(() => widgetCatalog.filter((w) => w.span === 1))

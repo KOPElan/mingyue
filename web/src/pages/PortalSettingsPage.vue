@@ -12,30 +12,19 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.portalTitle') }}</label>
-          <input
-            v-model="portalForm.title"
-            required
-            class="ui-input ui-input-md"
-          />
+          <input v-model="portalForm.title" required class="ui-input ui-input-md" />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.greeting') }}</label>
-          <input
-            v-model="portalForm.greeting"
-            class="ui-input ui-input-md"
-          />
+          <input v-model="portalForm.greeting" class="ui-input ui-input-md" />
         </div>
       </div>
 
       <div>
         <div class="flex items-center justify-between mb-1.5">
           <label class="block text-xs text-zinc-400">{{ t('portalSet.logoIcon') }}</label>
-          <button
-            v-if="portalForm.logo_icon"
-            type="button"
-            class="text-[11px] text-sky-400 hover:underline"
-            @click="portalForm.logo_icon = ''"
-          >
+          <button v-if="portalForm.logo_icon" type="button" class="text-[11px] text-sky-400 hover:underline"
+            @click="portalForm.logo_icon = ''">
             {{ t('common.resetDefault') }}
           </button>
         </div>
@@ -43,13 +32,66 @@
       </div>
 
       <label class="inline-flex items-center gap-2.5 text-sm text-zinc-300 cursor-pointer pt-1">
-        <input
-          v-model="portalForm.clock_24h"
-          type="checkbox"
-          class="rounded accent-blue-500 w-4 h-4"
-        />
+        <input v-model="portalForm.clock_24h" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
         <span>{{ t('portalSet.clock24h') }}</span>
       </label>
+
+
+      <!-- 天气显示与地区配置（Open-Meteo 免费免 Key） -->
+      <div class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3">
+        <div class="flex items-center justify-between gap-4">
+          <div class="space-y-0.5 min-w-0">
+            <div class="text-xs font-medium text-zinc-200">{{ t('weather.settingsTitle') }}</div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">
+              {{ t('weather.settingsDesc') }}
+            </p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input v-model="portalForm.weather_enabled" type="checkbox" class="sr-only peer" />
+            <div
+              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+          </label>
+        </div>
+
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center gap-2">
+            <input v-model="weatherQuery" type="text" :placeholder="t('weather.searchPlaceholder')"
+              class="ui-input ui-input-sm flex-1" @keydown.enter.prevent="searchWeatherCity" />
+            <button type="button" :disabled="searchingWeather" class="btn-secondary btn-sm shrink-0"
+              @click="searchWeatherCity">
+              {{ searchingWeather ? t('common.loading') : t('weather.searchBtn') }}
+            </button>
+          </div>
+
+          <div v-if="portalForm.weather_city"
+            class="text-[11px] text-emerald-300 flex items-center justify-between gap-2 px-1">
+            <span>
+              {{ t('weather.currentCity', {
+                city: portalForm.weather_city, lat: portalForm.weather_lat.toFixed(2), lon:
+                  portalForm.weather_lon.toFixed(2) }) }}
+            </span>
+            <button type="button" class="text-zinc-400 hover:text-white" @click="clearWeatherCity">
+              {{ t('common.delete') }}
+            </button>
+          </div>
+
+          <div v-if="weatherResults.length > 0"
+            class="rounded-xl bg-black/35 border border-white/10 divide-y divide-white/6 max-h-48 overflow-y-auto">
+            <button v-for="loc in weatherResults" :key="`${loc.latitude}-${loc.longitude}`" type="button"
+              class="w-full px-3 py-2 text-left text-xs hover:bg-white/10 flex items-center justify-between gap-2 transition-colors"
+              @click="pickWeatherCity(loc)">
+              <span class="text-white truncate">
+                {{ loc.name }}
+                <span v-if="loc.admin1" class="text-zinc-400"> · {{ loc.admin1 }}</span>
+                <span v-if="loc.country" class="text-zinc-500"> · {{ loc.country }}</span>
+              </span>
+              <span class="text-[10px] font-mono text-zinc-500 shrink-0">
+                {{ loc.latitude.toFixed(2) }}, {{ loc.longitude.toFixed(2) }}
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- 界面语言配置 -->
       <div class="space-y-2.5 pt-3 border-t border-white/10">
@@ -61,26 +103,17 @@
         </div>
 
         <div class="grid grid-cols-3 gap-2.5">
-          <button
-            v-for="lang in LOCALE_OPTIONS"
-            :key="lang.id"
-            type="button"
+          <button v-for="lang in LOCALE_OPTIONS" :key="lang.id" type="button"
             class="rounded-xl px-3.5 py-2.5 border text-left transition-all flex items-center justify-between gap-2"
-            :class="
-              portalForm.locale === lang.id
+            :class="portalForm.locale === lang.id
                 ? 'ui-accent-active'
                 : 'bg-white/4 border-white/10 hover:bg-white/8'
-            "
-            @click="selectLocale(lang.id)"
-          >
+              " @click="selectLocale(lang.id)">
             <div class="min-w-0">
               <div class="text-xs sm:text-sm font-medium text-white truncate">{{ lang.nativeLabel }}</div>
               <div class="text-[10px] text-zinc-400 font-mono">{{ lang.id }}</div>
             </div>
-            <span
-              v-if="portalForm.locale === lang.id"
-              class="w-2 h-2 rounded-full ui-accent-dot shrink-0"
-            />
+            <span v-if="portalForm.locale === lang.id" class="w-2 h-2 rounded-full ui-accent-dot shrink-0" />
           </button>
         </div>
       </div>
@@ -95,44 +128,26 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <button
-            type="button"
-            class="text-left rounded-xl p-3.5 border transition-all"
-            :class="
-              portalForm.app_launch_mode === 'modal'
-                ? 'ui-accent-active'
-                : 'bg-white/4 border-white/10 hover:bg-white/8'
-            "
-            @click="portalForm.app_launch_mode = 'modal'"
-          >
+          <button type="button" class="text-left rounded-xl p-3.5 border transition-all" :class="portalForm.app_launch_mode === 'modal'
+              ? 'ui-accent-active'
+              : 'bg-white/4 border-white/10 hover:bg-white/8'
+            " @click="portalForm.app_launch_mode = 'modal'">
             <div class="flex items-center justify-between">
               <span class="text-sm font-medium text-white">{{ t('portalSet.launchModal') }}</span>
-              <span
-                v-if="portalForm.app_launch_mode === 'modal'"
-                class="w-2 h-2 rounded-full ui-accent-dot"
-              />
+              <span v-if="portalForm.app_launch_mode === 'modal'" class="w-2 h-2 rounded-full ui-accent-dot" />
             </div>
             <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
               {{ t('portalSet.launchModalDesc') }}
             </p>
           </button>
 
-          <button
-            type="button"
-            class="text-left rounded-xl p-3.5 border transition-all"
-            :class="
-              portalForm.app_launch_mode === 'fullscreen'
-                ? 'ui-accent-active'
-                : 'bg-white/4 border-white/10 hover:bg-white/8'
-            "
-            @click="portalForm.app_launch_mode = 'fullscreen'"
-          >
+          <button type="button" class="text-left rounded-xl p-3.5 border transition-all" :class="portalForm.app_launch_mode === 'fullscreen'
+              ? 'ui-accent-active'
+              : 'bg-white/4 border-white/10 hover:bg-white/8'
+            " @click="portalForm.app_launch_mode = 'fullscreen'">
             <div class="flex items-center justify-between">
               <span class="text-sm font-medium text-white">{{ t('portalSet.launchFullscreen') }}</span>
-              <span
-                v-if="portalForm.app_launch_mode === 'fullscreen'"
-                class="w-2 h-2 rounded-full ui-accent-dot"
-              />
+              <span v-if="portalForm.app_launch_mode === 'fullscreen'" class="w-2 h-2 rounded-full ui-accent-dot" />
             </div>
             <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
               {{ t('portalSet.launchFullscreenDesc') }}
@@ -149,82 +164,11 @@
             </p>
           </div>
           <label class="relative inline-flex items-center cursor-pointer shrink-0">
-            <input
-              v-model="portalForm.dock_auto_hide"
-              type="checkbox"
-              class="sr-only peer"
-              @change="syncLiveWallpaperPreview"
-            />
+            <input v-model="portalForm.dock_auto_hide" type="checkbox" class="sr-only peer"
+              @change="syncLiveWallpaperPreview" />
             <div
-              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
-            />
+              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
           </label>
-        </div>
-
-        <!-- 天气显示与地区配置（Open-Meteo 免费免 Key） -->
-        <div class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3">
-          <div class="flex items-center justify-between gap-4">
-            <div class="space-y-0.5 min-w-0">
-              <div class="text-xs font-medium text-zinc-200">{{ t('weather.settingsTitle') }}</div>
-              <p class="text-[11px] text-zinc-400 leading-relaxed">
-                {{ t('weather.settingsDesc') }}
-              </p>
-            </div>
-            <label class="relative inline-flex items-center cursor-pointer shrink-0">
-              <input v-model="portalForm.weather_enabled" type="checkbox" class="sr-only peer" />
-              <div
-                class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
-              />
-            </label>
-          </div>
-
-          <div class="space-y-2 pt-1">
-            <div class="flex items-center gap-2">
-              <input
-                v-model="weatherQuery"
-                type="text"
-                :placeholder="t('weather.searchPlaceholder')"
-                class="ui-input ui-input-sm flex-1"
-                @keydown.enter.prevent="searchWeatherCity"
-              />
-              <button
-                type="button"
-                :disabled="searchingWeather"
-                class="btn-secondary btn-sm shrink-0"
-                @click="searchWeatherCity"
-              >
-                {{ searchingWeather ? t('common.loading') : t('weather.searchBtn') }}
-              </button>
-            </div>
-
-            <div v-if="portalForm.weather_city" class="text-[11px] text-emerald-300 flex items-center justify-between gap-2 px-1">
-              <span>
-                {{ t('weather.currentCity', { city: portalForm.weather_city, lat: portalForm.weather_lat.toFixed(2), lon: portalForm.weather_lon.toFixed(2) }) }}
-              </span>
-              <button type="button" class="text-zinc-400 hover:text-white" @click="clearWeatherCity">
-                {{ t('common.delete') }}
-              </button>
-            </div>
-
-            <div v-if="weatherResults.length > 0" class="rounded-xl bg-black/35 border border-white/10 divide-y divide-white/6 max-h-48 overflow-y-auto">
-              <button
-                v-for="loc in weatherResults"
-                :key="`${loc.latitude}-${loc.longitude}`"
-                type="button"
-                class="w-full px-3 py-2 text-left text-xs hover:bg-white/10 flex items-center justify-between gap-2 transition-colors"
-                @click="pickWeatherCity(loc)"
-              >
-                <span class="text-white truncate">
-                  {{ loc.name }}
-                  <span v-if="loc.admin1" class="text-zinc-400"> · {{ loc.admin1 }}</span>
-                  <span v-if="loc.country" class="text-zinc-500"> · {{ loc.country }}</span>
-                </span>
-                <span class="text-[10px] font-mono text-zinc-500 shrink-0">
-                  {{ loc.latitude.toFixed(2) }}, {{ loc.longitude.toFixed(2) }}
-                </span>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -238,27 +182,17 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button
-            v-for="opt in themeOptions"
-            :key="opt.value"
-            type="button"
-            class="text-left rounded-xl p-3.5 border transition-all space-y-1.5"
-            :class="
-              portalForm.theme_mode === opt.value
+          <button v-for="opt in themeOptions" :key="opt.value" type="button"
+            class="text-left rounded-xl p-3.5 border transition-all space-y-1.5" :class="portalForm.theme_mode === opt.value
                 ? 'ui-accent-active'
                 : 'bg-white/4 border-white/10 hover:bg-white/8'
-            "
-            @click="selectThemeMode(opt.value)"
-          >
+              " @click="selectThemeMode(opt.value)">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
                 <component :is="opt.icon" class="w-4 h-4 ui-accent-text" />
                 <span class="text-sm font-medium text-white">{{ t(opt.labelKey) }}</span>
               </div>
-              <span
-                v-if="portalForm.theme_mode === opt.value"
-                class="w-2 h-2 rounded-full ui-accent-dot"
-              />
+              <span v-if="portalForm.theme_mode === opt.value" class="w-2 h-2 rounded-full ui-accent-dot" />
             </div>
             <p class="text-[11px] text-zinc-400">{{ t(opt.descKey) }}</p>
           </button>
@@ -277,22 +211,14 @@
           </div>
 
           <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
-            <button
-              v-for="pal in ACCENT_PALETTES"
-              :key="pal.id"
-              type="button"
-              class="group flex flex-col items-center gap-1.5 rounded-xl py-2 px-1 border transition-all"
-              :class="
-                portalForm.accent_color === pal.id
+            <button v-for="pal in ACCENT_PALETTES" :key="pal.id" type="button"
+              class="group flex flex-col items-center gap-1.5 rounded-xl py-2 px-1 border transition-all" :class="portalForm.accent_color === pal.id
                   ? 'ui-accent-active'
                   : 'bg-white/4 border-transparent hover:bg-white/8'
-              "
-              @click="selectAccentColor(pal.id)"
-            >
+                " @click="selectAccentColor(pal.id)">
               <span
                 class="keep-light-text w-6 h-6 rounded-full flex items-center justify-center shadow-sm transition-transform group-hover:scale-110"
-                :style="{ backgroundColor: pal.swatch }"
-              >
+                :style="{ backgroundColor: pal.swatch }">
                 <Check v-if="portalForm.accent_color === pal.id" class="w-3.5 h-3.5 text-white stroke-[2.75]" />
               </span>
               <span class="text-[11px] text-zinc-300 truncate max-w-full">{{ accentLabel(pal.id) }}</span>
@@ -307,11 +233,7 @@
               <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.glassTitle') }}</div>
               <div class="text-[11px] text-zinc-400">{{ t('portalSet.glassDesc') }}</div>
             </div>
-            <button
-              type="button"
-              class="btn-ghost btn-sm shrink-0 ui-accent-text"
-              @click="resetGlassDefaults"
-            >
+            <button type="button" class="btn-ghost btn-sm shrink-0 ui-accent-text" @click="resetGlassDefaults">
               {{ t('common.resetDefault') }}
             </button>
           </div>
@@ -322,15 +244,8 @@
                 <span class="text-zinc-300">{{ t('portalSet.glassBlur') }}</span>
                 <span class="font-mono ui-accent-text">{{ portalForm.glass_blur }} px</span>
               </div>
-              <input
-                v-model.number="portalForm.glass_blur"
-                type="range"
-                min="0"
-                max="40"
-                step="1"
-                class="w-full cursor-pointer"
-                @input="syncLiveWallpaperPreview"
-              />
+              <input v-model.number="portalForm.glass_blur" type="range" min="0" max="40" step="1"
+                class="w-full cursor-pointer" @input="syncLiveWallpaperPreview" />
             </div>
 
             <div class="space-y-1.5">
@@ -338,15 +253,8 @@
                 <span class="text-zinc-300">{{ t('portalSet.glassOpacity') }}</span>
                 <span class="font-mono ui-accent-text">{{ portalForm.glass_opacity }}%</span>
               </div>
-              <input
-                v-model.number="portalForm.glass_opacity"
-                type="range"
-                min="10"
-                max="95"
-                step="1"
-                class="w-full cursor-pointer"
-                @input="syncLiveWallpaperPreview"
-              />
+              <input v-model.number="portalForm.glass_opacity" type="range" min="10" max="95" step="1"
+                class="w-full cursor-pointer" @input="syncLiveWallpaperPreview" />
             </div>
           </div>
         </div>
@@ -362,28 +270,13 @@
             </p>
           </div>
           <div class="flex items-center gap-2">
-            <button
-              type="button"
-              :disabled="uploadingWallpaper"
-              class="btn-soft"
-              @click="wallpaperInputRef?.click()"
-            >
+            <button type="button" :disabled="uploadingWallpaper" class="btn-soft" @click="wallpaperInputRef?.click()">
               <Upload class="w-3.5 h-3.5" />
               <span>{{ uploadingWallpaper ? t('common.uploading') : t('portalSet.uploadWallpaper') }}</span>
             </button>
-            <input
-              ref="wallpaperInputRef"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
-              class="hidden"
-              @change="handleWallpaperFileChange"
-            />
-            <button
-              v-if="portalForm.wallpaper_url"
-              type="button"
-              class="btn-danger"
-              @click="handleClearWallpaper"
-            >
+            <input ref="wallpaperInputRef" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif"
+              class="hidden" @change="handleWallpaperFileChange" />
+            <button v-if="portalForm.wallpaper_url" type="button" class="btn-danger" @click="handleClearWallpaper">
               <Trash2 class="w-3.5 h-3.5" />
               <span>{{ t('common.resetDefault') }}</span>
             </button>
@@ -392,25 +285,15 @@
 
         <!-- 内置精选氛围预设 -->
         <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-          <button
-            v-for="preset in WALLPAPER_PRESETS"
-            :key="preset.id || 'default'"
-            type="button"
-            class="group relative h-16 rounded-xl overflow-hidden border transition-all text-left"
-            :class="
-              portalForm.wallpaper_url === preset.id
+          <button v-for="preset in WALLPAPER_PRESETS" :key="preset.id || 'default'" type="button"
+            class="group relative h-16 rounded-xl overflow-hidden border transition-all text-left" :class="portalForm.wallpaper_url === preset.id
                 ? 'ui-accent-active scale-[1.02]'
                 : 'border-white/12 hover:border-white/30'
-            "
-            @click="selectPreset(preset.id)"
-          >
-            <div
-              class="absolute inset-0"
-              :style="{ background: portal.resolvedTheme === 'light' ? preset.lightBg : preset.darkBg }"
-            />
+              " @click="selectPreset(preset.id)">
+            <div class="absolute inset-0"
+              :style="{ background: portal.resolvedTheme === 'light' ? preset.lightBg : preset.darkBg }" />
             <span
-              class="keep-light-text absolute inset-x-0 bottom-0 px-2 py-1 text-[11px] font-medium text-white bg-gradient-to-t from-black/65 to-transparent"
-            >
+              class="keep-light-text absolute inset-x-0 bottom-0 px-2 py-1 text-[11px] font-medium text-white bg-gradient-to-t from-black/65 to-transparent">
               {{ presetLabel(preset.id) }}
             </span>
           </button>
@@ -420,34 +303,21 @@
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.wallpaperUrlLabel') }}</label>
           <div class="flex gap-2">
-            <input
-              v-model="portalForm.wallpaper_url"
-              :placeholder="t('portalSet.wallpaperUrlPlaceholder')"
-              class="ui-input flex-1 font-mono"
-              @input="syncLiveWallpaperPreview"
-            />
+            <input v-model="portalForm.wallpaper_url" :placeholder="t('portalSet.wallpaperUrlPlaceholder')"
+              class="ui-input flex-1 font-mono" @input="syncLiveWallpaperPreview" />
           </div>
         </div>
 
         <!-- 壁纸实时调节滑块（仅当使用图片壁纸时展示） -->
-        <div
-          v-if="hasCustomImage"
-          class="rounded-xl bg-black/25 border border-white/8 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4"
-        >
+        <div v-if="hasCustomImage"
+          class="rounded-xl bg-black/25 border border-white/8 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
               <span class="text-zinc-300">{{ t('portalSet.wallpaperBlur') }}</span>
               <span class="font-mono ui-accent-text">{{ portalForm.wallpaper_blur }} px</span>
             </div>
-            <input
-              v-model.number="portalForm.wallpaper_blur"
-              type="range"
-              min="0"
-              max="24"
-              step="1"
-              class="w-full cursor-pointer"
-              @input="syncLiveWallpaperPreview"
-            />
+            <input v-model.number="portalForm.wallpaper_blur" type="range" min="0" max="24" step="1"
+              class="w-full cursor-pointer" @input="syncLiveWallpaperPreview" />
           </div>
 
           <div class="space-y-1.5">
@@ -455,25 +325,14 @@
               <span class="text-zinc-300">{{ t('portalSet.wallpaperDim') }}</span>
               <span class="font-mono ui-accent-text">{{ portalForm.wallpaper_dim }}%</span>
             </div>
-            <input
-              v-model.number="portalForm.wallpaper_dim"
-              type="range"
-              min="0"
-              max="80"
-              step="5"
-              class="w-full cursor-pointer"
-              @input="syncLiveWallpaperPreview"
-            />
+            <input v-model.number="portalForm.wallpaper_dim" type="range" min="0" max="80" step="5"
+              class="w-full cursor-pointer" @input="syncLiveWallpaperPreview" />
           </div>
         </div>
       </div>
 
       <div class="pt-2">
-        <button
-          type="submit"
-          :disabled="savingPortal"
-          class="btn-primary btn-lg"
-        >
+        <button type="submit" :disabled="savingPortal" class="btn-primary btn-lg">
           {{ savingPortal ? t('common.saving') : t('portalSet.saveBtn') }}
         </button>
       </div>

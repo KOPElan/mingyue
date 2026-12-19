@@ -282,13 +282,12 @@
             </button>
             <button
               type="button"
-              :title="app.is_system ? t('home.removeFromHome') : t('common.delete')"
+              :title="t('home.removeFromHome')"
               draggable="false"
               class="keep-light-text p-1.5 rounded-lg bg-black/65 hover:bg-rose-600 text-zinc-100 hover:text-white text-xs transition-colors"
-              @click="removeAppFromHomeOrDelete(app)"
+              @click="removeAppFromHome(app)"
             >
-              <X v-if="app.is_system" class="w-3 h-3" />
-              <Trash2 v-else class="w-3 h-3" />
+              <X class="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -514,7 +513,6 @@ import {
   Settings,
   SlidersHorizontal,
   Sun,
-  Trash2,
   X,
 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
@@ -834,20 +832,10 @@ async function saveApp(payload: PortalAppInput) {
   }
 }
 
-async function removeAppFromHomeOrDelete(app: PortalApp) {
-  if (app.is_system) {
-    try {
-      await portal.batchAppsAction('remove_home', [app.id])
-      toast.success(t('home.removedFromHome', { title: localizeAppTitle(app) }))
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('common.delete'))
-    }
-    return
-  }
-  if (!window.confirm(t('home.confirmRemove', { title: localizeAppTitle(app) }))) return
+async function removeAppFromHome(app: PortalApp) {
   try {
-    await portal.deleteApp(app.id)
-    toast.success(t('home.shortcutRemoved'))
+    await portal.batchAppsAction('remove_home', [app.id])
+    toast.success(t('home.removedFromHome', { title: localizeAppTitle(app) }))
   } catch (err) {
     toast.error(err instanceof Error ? err.message : t('common.delete'))
   }

@@ -37,15 +37,15 @@
     <!-- 3. 默认星云 / Fluent Mica 氛围背景 -->
     <template v-else>
       <template v-if="isLight">
-        <div class="absolute inset-0 bg-gradient-to-br from-[#e8f2ff] via-[#f4f7fb] to-[#e9eef6]" />
+        <div class="absolute inset-0 bg-gradient-to-br from-[#dcebff] via-[#eef3fb] to-[#e2e7f7]" />
         <div
-          class="absolute -top-[18%] -left-[12%] w-[58vw] h-[58vw] rounded-full bg-gradient-to-br from-sky-400/24 via-indigo-300/18 to-transparent blur-[110px]"
+          class="absolute -top-[16%] -left-[10%] w-[60vw] h-[60vw] rounded-full bg-gradient-to-br from-sky-400/42 via-indigo-400/28 to-transparent blur-[100px]"
         />
         <div
-          class="absolute -bottom-[22%] -right-[10%] w-[64vw] h-[64vw] rounded-full bg-gradient-to-tl from-cyan-300/22 via-violet-300/18 to-transparent blur-[120px]"
+          class="absolute -bottom-[20%] -right-[8%] w-[64vw] h-[64vw] rounded-full bg-gradient-to-tl from-cyan-400/35 via-violet-400/28 to-transparent blur-[110px]"
         />
         <div
-          class="absolute top-[36%] left-[25%] w-[44vw] h-[34vw] -rotate-12 rounded-full bg-gradient-to-r from-transparent via-rose-200/25 to-transparent blur-[95px]"
+          class="absolute top-[34%] left-[24%] w-[46vw] h-[36vw] -rotate-12 rounded-full bg-gradient-to-r from-transparent via-rose-300/35 to-transparent blur-[90px]"
         />
         <div
           class="absolute inset-0 opacity-[0.07]"

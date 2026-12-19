@@ -58,29 +58,39 @@
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
-/* ── Fluent Mica & Frosted Light Theme Overrides ── */
+/* ── Fluent Frosted Crystal Glass Light Theme Overrides ── */
 html.light .fluent-acrylic {
-  background: rgba(255, 255, 255, 0.78);
-  border-color: rgba(15, 23, 42, 0.1);
-  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.28) 100%);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.56);
+  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 
 html.light .fluent-card {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(248, 250, 252, 0.7) 100%);
-  border-color: rgba(15, 23, 42, 0.09);
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.24) 100%);
+  backdrop-filter: blur(20px) saturate(175%);
+  -webkit-backdrop-filter: blur(20px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.75);
 }
 
 html.light .fluent-card-hover:hover {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(2, 132, 199, 0.38);
-  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12), 0 0 22px rgba(14, 165, 233, 0.12);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.38) 100%);
+  border-color: rgba(14, 165, 233, 0.45);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.1), 0 0 24px rgba(14, 165, 233, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.88);
 }
 
 html.light .fluent-dock {
-  background: rgba(255, 255, 255, 0.82);
-  border-color: rgba(15, 23, 42, 0.12);
-  box-shadow: 0 16px 44px rgba(15, 23, 42, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.32) 100%);
+  backdrop-filter: blur(36px) saturate(190%);
+  -webkit-backdrop-filter: blur(36px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.64);
+  box-shadow: 0 16px 46px rgba(15, 23, 42, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+}
+
+html.light .app-modal-backdrop {
+  background-color: rgba(15, 23, 42, 0.24);
 }
 
 /* Light-mode readable ink tokens (while preserving white text on colored tiles/buttons & dark code boxes) */
@@ -164,12 +174,16 @@ html.light .bg-\[\#151824\] {
   color: #0f172a;
 }
 html.light .bg-\[\#0c0f18\]\/92 {
-  background-color: rgba(255, 255, 255, 0.92);
+  background-color: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
 }
 html.light .bg-\[\#0d1018\]\/92 {
-  background-color: rgba(255, 255, 255, 0.95);
+  background-color: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
   color: #0f172a;
-  border-color: rgba(15, 23, 42, 0.12);
+  border-color: rgba(255, 255, 255, 0.72);
 }
 
 /* Light-mode dark code & CLI command strips keep dark aesthetic with crisp light text */

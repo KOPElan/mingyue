@@ -1,7 +1,11 @@
 <template>
   <div
-    class="fluent-acrylic rounded-3xl overflow-hidden flex border border-white/12 relative"
-    :class="inAppModal ? 'flex-1 h-full min-h-[420px]' : 'h-[calc(100vh-175px)] min-h-[560px]'"
+    class="flex relative min-h-0"
+    :class="
+      inAppModal
+        ? 'flex-1 h-full overflow-hidden'
+        : 'h-[calc(100vh-165px)] min-h-[560px] gap-4'
+    "
     @dragover.prevent="dragActive = true"
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDrop"
@@ -9,71 +13,75 @@
     <!-- 全区拖拽上传高亮层 -->
     <div
       v-if="dragActive"
-      class="absolute inset-0 z-40 bg-sky-950/70 backdrop-blur-md flex items-center justify-center pointer-events-none"
+      class="absolute inset-0 z-40 bg-sky-500/15 backdrop-blur-md flex items-center justify-center pointer-events-none"
+      :class="inAppModal ? '' : 'rounded-2xl'"
     >
-      <div class="fluent-acrylic rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
-        <Upload class="w-10 h-10 text-sky-300 mx-auto" />
+      <div class="fluent-acrylic rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+        <Upload class="w-9 h-9 text-sky-400 mx-auto" />
         <p class="text-base font-semibold text-white">
           松开即发送到「{{ activeTopic?.name || '当前主题' }}」
         </p>
-        <p class="text-xs text-zinc-300">支持图片、视频与 GB 级大文件流式落盘</p>
+        <p class="text-xs text-zinc-400">支持图片、视频与大文件流式落盘</p>
       </div>
     </div>
 
-    <!-- 左侧：主题列表栏 (Recent Topics + Archived) -->
+    <!-- 左侧：主题列表栏 -->
     <aside
-      class="w-64 lg:w-72 shrink-0 border-r border-white/8 bg-black/25 flex flex-col"
-      :class="mobileSidebarOpen ? 'flex absolute inset-y-0 left-0 z-30 bg-[#0d1019]/95 backdrop-blur-xl' : 'hidden md:flex'"
+      class="w-60 lg:w-64 shrink-0 flex flex-col overflow-hidden"
+      :class="[
+        inAppModal ? 'border-r border-white/8 bg-white/[0.02]' : 'fluent-acrylic rounded-2xl',
+        mobileSidebarOpen
+          ? 'flex absolute inset-y-0 left-0 z-30 fluent-acrylic shadow-2xl'
+          : 'hidden md:flex',
+      ]"
     >
-      <!-- 品牌头 + 新建主题按钮 -->
-      <div class="p-4 flex items-center justify-between border-b border-white/8">
-        <div class="text-base font-semibold text-white tracking-tight">主题</div>
-
+      <!-- 侧边栏头 + 新建主题 -->
+      <div class="px-4 py-3.5 flex items-center justify-between border-b border-white/8 shrink-0">
+        <span class="text-xs font-medium uppercase tracking-wider text-zinc-400">
+          主题 ({{ activeTopics.length }})
+        </span>
         <button
           type="button"
           title="新建主题（如：日常、工作、素材）"
-          class="w-8 h-8 rounded-xl bg-white/8 hover:bg-sky-500 hover:text-slate-950 text-zinc-200 flex items-center justify-center transition-colors"
+          class="px-2.5 py-1 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-medium inline-flex items-center gap-1 transition-colors"
           @click="openCreateTopicModal"
         >
-          <Plus class="w-4 h-4" />
+          <Plus class="w-3.5 h-3.5" />
+          <span>新建</span>
         </button>
       </div>
 
       <!-- 活跃主题列表 -->
-      <div class="flex-1 overflow-y-auto p-3 space-y-4">
-        <div class="space-y-1.5">
-          <div class="px-2 text-[10px] font-semibold uppercase tracking-widest text-zinc-500">
-            最近主题 ({{ activeTopics.length }})
-          </div>
-
+      <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
+        <div class="space-y-1">
           <button
             v-for="tp in activeTopics"
             :key="tp.id"
             type="button"
-            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl text-left transition-all"
+            class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors"
             :class="
               tp.id === activeTopicId
-                ? 'bg-gradient-to-r from-sky-500/22 to-blue-600/14 ring-1 ring-sky-400/40 shadow-lg shadow-sky-950/30'
-                : 'hover:bg-white/6'
+                ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/35'
+                : 'text-zinc-300 hover:bg-white/8'
             "
             @click="selectTopic(tp.id)"
           >
             <div
-              class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
               :class="
                 tp.id === activeTopicId
-                  ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/30'
-                  : 'bg-white/8 text-zinc-300'
+                  ? 'bg-sky-400/22 text-sky-300'
+                  : 'bg-white/6 text-zinc-400'
               "
             >
               <component :is="topicIconComponent(tp.icon)" class="w-4 h-4" />
             </div>
 
             <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center justify-between gap-1.5">
                 <span
-                  class="text-sm font-medium truncate"
-                  :class="tp.id === activeTopicId ? 'text-sky-200' : 'text-zinc-100'"
+                  class="text-sm truncate"
+                  :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
                 >
                   {{ tp.name }}
                 </span>
@@ -81,26 +89,23 @@
                   {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
                 </span>
               </div>
-              <div
-                class="text-[11px] truncate mt-0.5"
-                :class="tp.id === activeTopicId ? 'text-sky-300/80' : 'text-zinc-400'"
-              >
-                {{ tp.last_preview || (tp.id === activeTopicId ? '当前活跃会话' : '暂无消息') }}
+              <div class="text-[11px] text-zinc-400 truncate mt-0.5">
+                {{ tp.last_preview || '暂无消息' }}
               </div>
             </div>
           </button>
         </div>
 
         <!-- 已归档主题折叠分组 -->
-        <div v-if="archivedTopics.length > 0" class="space-y-1.5 pt-2 border-t border-white/8">
+        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-white/8">
           <button
             type="button"
-            class="w-full flex items-center justify-between px-2 py-1.5 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 hover:bg-white/5 transition-colors"
+            class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 hover:bg-white/6 transition-colors"
             @click="showArchived = !showArchived"
           >
             <span class="inline-flex items-center gap-2">
               <Archive class="w-3.5 h-3.5" />
-              <span>已归档主题 ({{ archivedTopics.length }})</span>
+              <span>已归档 ({{ archivedTopics.length }})</span>
             </span>
             <ChevronDown
               class="w-3.5 h-3.5 transition-transform"
@@ -108,7 +113,7 @@
             />
           </button>
 
-          <div v-if="showArchived" class="space-y-1 pl-1">
+          <div v-if="showArchived" class="space-y-1">
             <button
               v-for="tp in archivedTopics"
               :key="tp.id"
@@ -116,8 +121,8 @@
               class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs transition-colors"
               :class="
                 tp.id === activeTopicId
-                  ? 'bg-sky-500/18 text-sky-200 ring-1 ring-sky-400/35'
-                  : 'text-zinc-400 hover:bg-white/6 hover:text-zinc-200'
+                  ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/35'
+                  : 'text-zinc-400 hover:bg-white/8 hover:text-zinc-200'
               "
               @click="selectTopic(tp.id)"
             >
@@ -130,39 +135,44 @@
       </div>
 
       <!-- 底部存储路径提示 -->
-      <div class="p-3 border-t border-white/8 text-[11px] text-zinc-500 flex items-center gap-2">
+      <div class="px-3.5 py-2.5 border-t border-white/8 text-[11px] text-zinc-400 flex items-center gap-2 shrink-0">
         <FolderOpen class="w-3.5 h-3.5 text-zinc-400 shrink-0" />
         <span class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
       </div>
     </aside>
 
     <!-- 中间：主题聊天室主视图 -->
-    <section class="flex-1 flex flex-col min-w-0 bg-black/10 relative">
+    <section
+      class="flex-1 flex flex-col min-w-0 relative overflow-hidden"
+      :class="inAppModal ? '' : 'fluent-acrylic rounded-2xl'"
+    >
       <!-- 顶部聊天室 Header -->
-      <header class="px-5 py-3.5 border-b border-white/8 flex items-center justify-between gap-3 bg-black/15">
-        <div class="flex items-center gap-3 min-w-0">
+      <header class="px-4 sm:px-5 py-3 border-b border-white/8 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
-            class="md:hidden p-2 rounded-xl bg-white/8 text-zinc-200"
+            class="md:hidden p-2 rounded-xl bg-white/6 hover:bg-white/12 text-zinc-200"
             @click="mobileSidebarOpen = !mobileSidebarOpen"
           >
             <Menu class="w-4 h-4" />
           </button>
           <div class="min-w-0">
             <div class="flex items-center gap-2">
-              <h2 class="text-base font-semibold text-white truncate">
+              <h2 class="text-sm font-semibold text-white truncate">
                 {{ activeTopic?.name || '默认空间' }}
               </h2>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/6 text-zinc-400 shrink-0">
+                {{ messages.length }} 条
+              </span>
               <span
                 v-if="activeTopic?.archived"
-                class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/18 text-amber-300"
+                class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 shrink-0"
               >
                 已归档
               </span>
             </div>
-            <div class="text-[11px] text-zinc-400 tracking-wide truncate">
-              STORAGE TOPIC · {{ messages.length }} 条记录
-              <span v-if="activeTopic?.description"> · {{ activeTopic.description }}</span>
+            <div v-if="activeTopic?.description" class="text-[11px] text-zinc-400 truncate mt-0.5">
+              {{ activeTopic.description }}
             </div>
           </div>
         </div>
@@ -318,18 +328,16 @@
           />
 
           <div class="max-w-xl w-full space-y-1.5">
-            <!-- 聊天气泡主体 -->
+            <!-- 聊天气泡主体（与全站统一的 Fluent 卡片风格） -->
             <div
-              class="rounded-2xl overflow-hidden transition-all duration-500 border"
+              class="fluent-card rounded-2xl overflow-hidden transition-all duration-300"
               :class="[
                 highlightedId === msg.id
-                  ? 'ring-2 ring-sky-400 border-sky-300 shadow-[0_0_32px_rgba(56,189,248,0.45)] scale-[1.01]'
+                  ? 'ring-2 ring-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.3)] scale-[1.01]'
                   : msg.pinned
-                    ? 'border-amber-400/40'
-                    : 'border-sky-400/25',
-                msg.kind === 'image' || msg.kind === 'video'
-                  ? 'bg-gradient-to-br from-sky-500/22 via-blue-600/20 to-indigo-700/22 p-2.5'
-                  : 'bg-gradient-to-br from-sky-500/20 via-blue-600/18 to-indigo-700/20 px-4 py-3.5',
+                    ? 'ring-1 ring-amber-400/45'
+                    : '',
+                msg.kind === 'image' || msg.kind === 'video' ? 'p-2.5' : 'px-4 py-3',
               ]"
             >
               <!-- 图片气泡（呼应参考图：顶部大图 + 底部文件名/大小/下载按钮条） -->
@@ -474,9 +482,9 @@
         </div>
       </div>
 
-      <!-- 底部悬浮毛玻璃输入栏（呼应参考图底部圆角输入胶囊） -->
-      <footer class="p-4 pt-2">
-        <div v-if="uploading" class="mb-2 px-2 space-y-1">
+      <!-- 底部输入栏 -->
+      <footer class="px-4 py-3 border-t border-white/8 shrink-0">
+        <div v-if="uploading" class="mb-2 px-1 space-y-1">
           <div class="flex justify-between text-xs text-sky-300">
             <span>正在流式上传附件到「{{ activeTopic?.name }}」({{ uploadPercent }}%)...</span>
           </div>
@@ -488,9 +496,7 @@
           </div>
         </div>
 
-        <div
-          class="fluent-card rounded-2xl px-3 py-2 flex items-end gap-2 border border-white/12 shadow-xl"
-        >
+        <div class="rounded-2xl bg-white/6 border border-white/10 px-3 py-2 flex items-end gap-2">
           <div class="flex items-center gap-1 pb-0.5 shrink-0">
             <button
               type="button"
@@ -549,10 +555,11 @@
       </footer>
     </section>
 
-    <!-- 右侧滑出抽屉：当前主题检索 + 分类选项卡 + 点击精准跳转定位 -->
+    <!-- 右侧检索抽屉：当前主题检索 + 分类与日期筛选 + 点击精准跳转定位 -->
     <aside
       v-if="searchDrawerOpen"
-      class="w-80 lg:w-96 shrink-0 border-l border-white/10 bg-[#0c0f18]/92 backdrop-blur-xl flex flex-col"
+      class="w-72 lg:w-80 shrink-0 flex flex-col overflow-hidden"
+      :class="inAppModal ? 'border-l border-white/8 bg-white/[0.02]' : 'fluent-acrylic rounded-2xl'"
     >
       <div class="p-4 border-b border-white/8 flex items-center justify-between gap-2">
         <div>

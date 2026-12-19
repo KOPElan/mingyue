@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex flex-col gap-4 relative min-h-0"
+    class="flex gap-4 relative min-h-0"
     :class="
       inAppModal
         ? 'flex-1 h-full overflow-hidden'
@@ -32,261 +32,261 @@
       </div>
     </div>
 
-    <!-- 模块 1：顶部独立工具栏卡片（与文件管理器一致的模块化顶栏结构） -->
-    <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-3 shrink-0 relative z-20">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
+    <!-- 模块 1：左侧独立主题列表卡片（贯穿顶底全高） -->
+    <aside
+      class="fluent-acrylic rounded-2xl w-56 lg:w-60 shrink-0 flex flex-col overflow-hidden"
+      :class="
+        mobileSidebarOpen
+          ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl'
+          : 'hidden md:flex'
+      "
+    >
+      <!-- 侧边栏头 + 新建主题 -->
+      <div class="px-3.5 py-3 flex items-center justify-between border-b border-white/8 shrink-0">
+        <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+          {{ t('anydrop.topics', { count: activeTopics.length }) }}
+        </span>
+        <button
+          type="button"
+          :title="t('anydrop.createTopicTitle')"
+          class="btn-soft btn-sm"
+          @click="openCreateTopicModal"
+        >
+          <Plus class="w-3.5 h-3.5" />
+          <span>{{ t('common.create') }}</span>
+        </button>
+      </div>
+
+      <!-- 活跃主题列表 -->
+      <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
+        <div class="space-y-1">
           <button
+            v-for="tp in activeTopics"
+            :key="tp.id"
             type="button"
-            class="md:hidden btn-secondary btn-icon-sm shrink-0"
-            @click="mobileSidebarOpen = !mobileSidebarOpen"
+            class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors"
+            :class="
+              tp.id === activeTopicId
+                ? 'ui-accent-active'
+                : 'text-zinc-300 hover:bg-white/8'
+            "
+            @click="selectTopic(tp.id)"
           >
-            <Menu class="w-4 h-4" />
-          </button>
-
-          <div
-            class="w-8 h-8 rounded-xl ui-accent-active flex items-center justify-center shrink-0"
-          >
-            <component :is="topicIconComponent(activeTopic?.icon || 'message-square')" class="w-4 h-4" />
-          </div>
-
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <h2 class="text-sm font-semibold text-white truncate">
-                {{ activeTopic?.name || 'Default' }}
-              </h2>
-              <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/6 text-zinc-400 shrink-0">
-                {{ t('anydrop.msgCount', { count: messages.length }) }}
-              </span>
-              <span
-                v-if="activeTopic?.archived"
-                class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 shrink-0"
-              >
-                {{ t('anydrop.archivedTag') }}
-              </span>
-            </div>
-            <div v-if="activeTopic?.description" class="text-[11px] text-zinc-400 truncate mt-0.5">
-              {{ activeTopic.description }}
-            </div>
-          </div>
-        </div>
-
-        <!-- 右侧操作按钮组 -->
-        <div class="flex items-center gap-2 shrink-0 relative">
-          <button
-            type="button"
-            class="btn-sm"
-            :class="selectMode ? 'btn-primary' : 'btn-secondary'"
-            @click="toggleSelectMode"
-          >
-            <CheckSquare class="w-3.5 h-3.5" />
-            <span>{{ selectMode ? t('anydrop.doneSelect', { count: selectedIds.size }) : t('anydrop.select') }}</span>
-          </button>
-
-          <button
-            type="button"
-            :title="t('anydrop.searchMedia')"
-            class="btn-sm"
-            :class="searchDrawerOpen ? 'btn-soft' : 'btn-secondary'"
-            @click="toggleSearchDrawer"
-          >
-            <Search class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">{{ t('anydrop.searchMedia') }}</span>
-          </button>
-
-          <button
-            type="button"
-            class="btn-secondary btn-icon-sm"
-            @click="topicMenuOpen = !topicMenuOpen"
-          >
-            <MoreVertical class="w-4 h-4" />
-          </button>
-
-          <!-- 主题下拉菜单 -->
-          <div
-            v-if="topicMenuOpen && activeTopic"
-            class="absolute right-0 top-10 z-30 w-48 fluent-acrylic rounded-xl p-1.5 border border-white/15 shadow-2xl text-xs space-y-0.5"
-          >
-            <button
-              type="button"
-              class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-white/10 text-left"
-              @click="openEditTopicModal"
-            >
-              <Pencil class="w-3.5 h-3.5 text-sky-300" />
-              <span>{{ t('anydrop.renameTopic') }}</span>
-            </button>
-            <button
-              v-if="!activeTopic.is_default"
-              type="button"
-              class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-white/10 text-left"
-              @click="toggleArchiveTopic"
-            >
-              <Archive class="w-3.5 h-3.5 text-amber-300" />
-              <span>{{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}</span>
-            </button>
-            <div class="my-1 border-t border-white/10" />
-            <button
-              type="button"
-              :disabled="activeTopic.is_default"
-              class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors"
+            <div
+              class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
               :class="
-                activeTopic.is_default
-                  ? 'text-zinc-500 cursor-not-allowed'
-                  : 'text-rose-300 hover:bg-rose-500/20'
+                tp.id === activeTopicId
+                  ? 'bg-white/12 ui-accent-text'
+                  : 'bg-white/6 text-zinc-400'
               "
-              @click="openDeleteTopicConfirm"
             >
-              <Trash2 class="w-3.5 h-3.5" />
-              <span>{{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
+              <component :is="topicIconComponent(tp.icon)" class="w-4 h-4" />
+            </div>
 
-      <!-- 多选批量操作悬浮条（选中多选模式时展开，与文件管理器一致） -->
-      <div
-        v-if="selectMode"
-        class="rounded-xl bg-blue-500/10 border border-blue-400/25 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
-      >
-        <div class="ui-accent-text font-medium">{{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}</div>
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="btn-secondary btn-sm"
-            @click="selectAllMessages"
-          >
-            {{ t('anydrop.selectAll') }}
-          </button>
-          <button
-            type="button"
-            :disabled="selectedIds.size === 0"
-            class="btn-danger btn-sm"
-            @click="batchDeleteSelected"
-          >
-            {{ t('anydrop.batchDelete', { count: selectedIds.size }) }}
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 下方多模块主区：左侧主题卡片 + 中间聊天窗口卡片 + 右侧可选检索卡片 -->
-    <div class="flex-1 min-h-0 flex gap-4 relative">
-      <!-- 模块 2：左侧独立主题列表卡片 -->
-      <aside
-        class="fluent-acrylic rounded-2xl w-56 lg:w-60 shrink-0 flex flex-col overflow-hidden"
-        :class="
-          mobileSidebarOpen
-            ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl'
-            : 'hidden md:flex'
-        "
-      >
-        <!-- 侧边栏头 + 新建主题 -->
-        <div class="px-3.5 py-3 flex items-center justify-between border-b border-white/8 shrink-0">
-          <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
-            {{ t('anydrop.topics', { count: activeTopics.length }) }}
-          </span>
-          <button
-            type="button"
-            :title="t('anydrop.createTopicTitle')"
-            class="btn-soft btn-sm"
-            @click="openCreateTopicModal"
-          >
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ t('common.create') }}</span>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1.5">
+                <span
+                  class="text-xs sm:text-sm truncate"
+                  :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
+                >
+                  {{ tp.name }}
+                </span>
+                <span class="text-[10px] text-zinc-500 shrink-0">
+                  {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
+                </span>
+              </div>
+              <div class="text-[11px] text-zinc-400 truncate mt-0.5">
+                {{ tp.last_preview || t('anydrop.noMessages') }}
+              </div>
+            </div>
           </button>
         </div>
 
-        <!-- 活跃主题列表 -->
-        <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
-          <div class="space-y-1">
+        <!-- 已归档主题折叠分组 -->
+        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-white/8">
+          <button
+            type="button"
+            class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 hover:bg-white/6 transition-colors"
+            @click="showArchived = !showArchived"
+          >
+            <span class="inline-flex items-center gap-2">
+              <Archive class="w-3.5 h-3.5" />
+              <span>{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
+            </span>
+            <ChevronDown
+              class="w-3.5 h-3.5 transition-transform"
+              :class="showArchived ? 'rotate-180' : ''"
+            />
+          </button>
+
+          <div v-if="showArchived" class="space-y-1">
             <button
-              v-for="tp in activeTopics"
+              v-for="tp in archivedTopics"
               :key="tp.id"
               type="button"
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors"
+              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-colors"
               :class="
                 tp.id === activeTopicId
                   ? 'ui-accent-active'
-                  : 'text-zinc-300 hover:bg-white/8'
+                  : 'text-zinc-400 hover:bg-white/8 hover:text-zinc-200'
               "
               @click="selectTopic(tp.id)"
             >
-              <div
-                class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-                :class="
-                  tp.id === activeTopicId
-                    ? 'bg-white/12 ui-accent-text'
-                    : 'bg-white/6 text-zinc-400'
-                "
-              >
-                <component :is="topicIconComponent(tp.icon)" class="w-4 h-4" />
-              </div>
-
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <span
-                    class="text-xs sm:text-sm truncate"
-                    :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
-                  >
-                    {{ tp.name }}
-                  </span>
-                  <span class="text-[10px] text-zinc-500 shrink-0">
-                    {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
-                  </span>
-                </div>
-                <div class="text-[11px] text-zinc-400 truncate mt-0.5">
-                  {{ tp.last_preview || t('anydrop.noMessages') }}
-                </div>
-              </div>
+              <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
+              <span class="truncate flex-1">{{ tp.name }}</span>
+              <span class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
             </button>
           </div>
+        </div>
+      </div>
 
-          <!-- 已归档主题折叠分组 -->
-          <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-white/8">
+      <!-- 底部存储路径提示 -->
+      <div class="px-3.5 py-2.5 border-t border-white/8 text-[11px] text-zinc-400 flex items-center gap-2 shrink-0">
+        <FolderOpen class="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+        <span class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
+      </div>
+    </aside>
+
+    <!-- 中间主列：顶部主题标题栏卡片 + 下方聊天记录卡片（严格等宽对齐） -->
+    <div class="flex-1 min-w-0 flex flex-col gap-4">
+      <!-- 模块 2：顶部当前主题标题与工具栏卡片 -->
+      <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-3 shrink-0 relative z-20">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
-              class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 hover:bg-white/6 transition-colors"
-              @click="showArchived = !showArchived"
+              class="md:hidden btn-secondary btn-icon-sm shrink-0"
+              @click="mobileSidebarOpen = !mobileSidebarOpen"
             >
-              <span class="inline-flex items-center gap-2">
-                <Archive class="w-3.5 h-3.5" />
-                <span>{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
-              </span>
-              <ChevronDown
-                class="w-3.5 h-3.5 transition-transform"
-                :class="showArchived ? 'rotate-180' : ''"
-              />
+              <Menu class="w-4 h-4" />
             </button>
 
-            <div v-if="showArchived" class="space-y-1">
+            <div
+              class="w-8 h-8 rounded-xl ui-accent-active flex items-center justify-center shrink-0"
+            >
+              <component :is="topicIconComponent(activeTopic?.icon || 'message-square')" class="w-4 h-4" />
+            </div>
+
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-semibold text-white truncate">
+                  {{ activeTopic?.name || 'Default' }}
+                </h2>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/6 text-zinc-400 shrink-0">
+                  {{ t('anydrop.msgCount', { count: messages.length }) }}
+                </span>
+                <span
+                  v-if="activeTopic?.archived"
+                  class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 shrink-0"
+                >
+                  {{ t('anydrop.archivedTag') }}
+                </span>
+              </div>
+              <div v-if="activeTopic?.description" class="text-[11px] text-zinc-400 truncate mt-0.5">
+                {{ activeTopic.description }}
+              </div>
+            </div>
+          </div>
+
+          <!-- 右侧操作按钮组 -->
+          <div class="flex items-center gap-2 shrink-0 relative">
+            <button
+              type="button"
+              class="btn-sm"
+              :class="selectMode ? 'btn-primary' : 'btn-secondary'"
+              @click="toggleSelectMode"
+            >
+              <CheckSquare class="w-3.5 h-3.5" />
+              <span>{{ selectMode ? t('anydrop.doneSelect', { count: selectedIds.size }) : t('anydrop.select') }}</span>
+            </button>
+
+            <button
+              type="button"
+              :title="t('anydrop.searchMedia')"
+              class="btn-sm"
+              :class="searchDrawerOpen ? 'btn-soft' : 'btn-secondary'"
+              @click="toggleSearchDrawer"
+            >
+              <Search class="w-3.5 h-3.5" />
+              <span class="hidden sm:inline">{{ t('anydrop.searchMedia') }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn-secondary btn-icon-sm"
+              @click="topicMenuOpen = !topicMenuOpen"
+            >
+              <MoreVertical class="w-4 h-4" />
+            </button>
+
+            <!-- 主题下拉菜单 -->
+            <div
+              v-if="topicMenuOpen && activeTopic"
+              class="absolute right-0 top-10 z-30 w-48 fluent-acrylic rounded-xl p-1.5 border border-white/15 shadow-2xl text-xs space-y-0.5"
+            >
               <button
-                v-for="tp in archivedTopics"
-                :key="tp.id"
                 type="button"
-                class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-colors"
-                :class="
-                  tp.id === activeTopicId
-                    ? 'ui-accent-active'
-                    : 'text-zinc-400 hover:bg-white/8 hover:text-zinc-200'
-                "
-                @click="selectTopic(tp.id)"
+                class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-white/10 text-left"
+                @click="openEditTopicModal"
               >
-                <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
-                <span class="truncate flex-1">{{ tp.name }}</span>
-                <span class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
+                <Pencil class="w-3.5 h-3.5 text-sky-300" />
+                <span>{{ t('anydrop.renameTopic') }}</span>
+              </button>
+              <button
+                v-if="!activeTopic.is_default"
+                type="button"
+                class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-white/10 text-left"
+                @click="toggleArchiveTopic"
+              >
+                <Archive class="w-3.5 h-3.5 text-amber-300" />
+                <span>{{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}</span>
+              </button>
+              <div class="my-1 border-t border-white/10" />
+              <button
+                type="button"
+                :disabled="activeTopic.is_default"
+                class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors"
+                :class="
+                  activeTopic.is_default
+                    ? 'text-zinc-500 cursor-not-allowed'
+                    : 'text-rose-300 hover:bg-rose-500/20'
+                "
+                @click="openDeleteTopicConfirm"
+              >
+                <Trash2 class="w-3.5 h-3.5" />
+                <span>{{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}</span>
               </button>
             </div>
           </div>
         </div>
 
-        <!-- 底部存储路径提示 -->
-        <div class="px-3.5 py-2.5 border-t border-white/8 text-[11px] text-zinc-400 flex items-center gap-2 shrink-0">
-          <FolderOpen class="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
+        <!-- 多选批量操作悬浮条 -->
+        <div
+          v-if="selectMode"
+          class="rounded-xl bg-blue-500/10 border border-blue-400/25 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
+        >
+          <div class="ui-accent-text font-medium">{{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}</div>
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="btn-secondary btn-sm"
+              @click="selectAllMessages"
+            >
+              {{ t('anydrop.selectAll') }}
+            </button>
+            <button
+              type="button"
+              :disabled="selectedIds.size === 0"
+              class="btn-danger btn-sm"
+              @click="batchDeleteSelected"
+            >
+              {{ t('anydrop.batchDelete', { count: selectedIds.size }) }}
+            </button>
+          </div>
         </div>
-      </aside>
+      </section>
 
-      <!-- 模块 3：中间独立聊天窗口卡片 -->
+      <!-- 模块 3：下方独立聊天记录与输入栏卡片 -->
       <section class="fluent-acrylic rounded-2xl flex-1 flex flex-col min-w-0 relative overflow-hidden">
         <!-- 中间可滚动聊天时间流 -->
         <div
@@ -557,9 +557,10 @@
           </button>
         </div>
       </footer>
-    </section>
+      </section>
+    </div>
 
-    <!-- 模块 4：右侧独立检索与媒体卡片（移动端抽屉覆盖 / 桌面端独立圆角卡片） -->
+    <!-- 模块 4：右侧独立检索与媒体卡片（与左侧主题栏对称，贯穿顶底全高） -->
     <aside
       v-if="searchDrawerOpen"
       class="fluent-acrylic rounded-2xl shrink-0 flex flex-col overflow-hidden absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none"
@@ -714,7 +715,6 @@
         </button>
       </div>
     </aside>
-    </div>
 
     <!-- 新建 / 编辑主题弹窗 -->
     <Teleport to="body">

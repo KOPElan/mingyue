@@ -720,6 +720,8 @@ const zhTW: Record<MessageKey, string> = {
   'docker.emptyCompose': '暫無 Docker Compose 堆疊，點擊「新增 Compose 堆疊」快速編排服務',
   'docker.composeManaged': 'MingYue 託管',
   'docker.composeExternal': '外部偵測',
+  'docker.composeContainers': '{count} 個容器',
+  'docker.composeNoContainers': '該堆疊目前沒有運行或已建立的容器',
   'docker.composeName': '堆疊名稱（小寫字母/數字/-/_）',
   'docker.composeYaml': 'compose.yml 設定',
   'docker.composePullLatest': '部署前強制拉取最新映像 (--pull always)',

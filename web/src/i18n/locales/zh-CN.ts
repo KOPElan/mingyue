@@ -718,6 +718,8 @@ const zhCN = {
   'docker.emptyCompose': '暂无 Docker Compose 栈，点击「新建 Compose 栈」快速编排服务',
   'docker.composeManaged': 'MingYue 托管',
   'docker.composeExternal': '外部发现',
+  'docker.composeContainers': '{count} 个容器',
+  'docker.composeNoContainers': '该堆栈当前没有运行或已创建的容器',
   'docker.composeName': '栈名称（小写字母/数字/-/_）',
   'docker.composeYaml': 'compose.yml 配置',
   'docker.composePullLatest': '部署前强制拉取最新镜像 (--pull always)',

@@ -720,6 +720,8 @@ const enUS: Record<MessageKey, string> = {
   'docker.emptyCompose': 'No Docker Compose stacks yet. Click "New Compose Stack" to deploy one.',
   'docker.composeManaged': 'Managed',
   'docker.composeExternal': 'External',
+  'docker.composeContainers': '{count} containers',
+  'docker.composeNoContainers': 'No containers deployed for this stack',
   'docker.composeName': 'Stack Name (lowercase, digits, -, _)',
   'docker.composeYaml': 'compose.yml',
   'docker.composePullLatest': 'Pull latest images before deploy (--pull always)',

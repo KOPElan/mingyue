@@ -223,89 +223,192 @@
         <div
           v-for="st in composeStacks"
           :key="st.name"
-          class="fluent-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
+          class="fluent-card rounded-2xl overflow-hidden"
         >
-          <div class="space-y-1 min-w-0 flex-1">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="text-sm font-semibold text-white font-mono">{{ st.name }}</span>
-              <span
-                class="text-[11px] px-2 py-0.5 rounded-full font-medium"
-                :class="
-                  st.status.toLowerCase().includes('running')
-                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25'
-                    : 'bg-white/8 text-zinc-400'
-                "
+          <div class="p-4 flex flex-wrap items-center justify-between gap-4">
+            <button
+              type="button"
+              class="flex items-start gap-2.5 min-w-0 flex-1 text-left group cursor-pointer"
+              @click="toggleComposeExpand(st.name)"
+            >
+              <ChevronDown
+                v-if="expandedStacks.has(st.name)"
+                class="w-4 h-4 text-zinc-400 group-hover:text-white mt-0.5 shrink-0 transition-transform"
+              />
+              <ChevronRight
+                v-else
+                class="w-4 h-4 text-zinc-400 group-hover:text-white mt-0.5 shrink-0 transition-transform"
+              />
+              <div class="space-y-1 min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-sm font-semibold text-white font-mono">{{ st.name }}</span>
+                  <span
+                    class="text-[11px] px-2 py-0.5 rounded-full font-medium"
+                    :class="
+                      st.status.toLowerCase().includes('running')
+                        ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25'
+                        : 'bg-white/8 text-zinc-400'
+                    "
+                  >
+                    {{ st.status || 'stopped' }}
+                  </span>
+                  <span
+                    class="text-[10px] px-2 py-0.5 rounded-full"
+                    :class="st.managed ? 'bg-cyan-500/15 text-cyan-300' : 'bg-white/8 text-zinc-400'"
+                  >
+                    {{ st.managed ? t('docker.composeManaged') : t('docker.composeExternal') }}
+                  </span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/6 text-zinc-300 font-mono">
+                    {{ t('docker.composeContainers', { count: stackContainers(st.name).length }) }}
+                  </span>
+                </div>
+                <div v-if="st.config_files" class="text-[11px] font-mono text-zinc-400 truncate">
+                  {{ st.config_files }}
+                </div>
+              </div>
+            </button>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                v-if="st.managed"
+                type="button"
+                class="btn-secondary btn-xs"
+                @click="openComposeModal(st.name)"
               >
-                {{ st.status || 'stopped' }}
-              </span>
-              <span
-                class="text-[10px] px-2 py-0.5 rounded-full"
-                :class="st.managed ? 'bg-cyan-500/15 text-cyan-300' : 'bg-white/8 text-zinc-400'"
+                <Pencil class="w-3 h-3" />
+                <span>{{ t('common.edit') }}</span>
+              </button>
+              <button
+                type="button"
+                :disabled="busyCompose === st.name"
+                class="btn-soft btn-xs"
+                @click="runComposeAction(st.name, 'up')"
               >
-                {{ st.managed ? t('docker.composeManaged') : t('docker.composeExternal') }}
-              </span>
-            </div>
-            <div v-if="st.config_files" class="text-[11px] font-mono text-zinc-400 truncate">
-              {{ st.config_files }}
+                <Play class="w-3 h-3" />
+                <span>{{ t('docker.composeUp') }}</span>
+              </button>
+              <button
+                type="button"
+                :disabled="busyCompose === st.name"
+                class="btn-secondary btn-xs"
+                @click="runComposeAction(st.name, 'pull')"
+              >
+                <Download class="w-3 h-3" />
+                <span>{{ t('docker.composePull') }}</span>
+              </button>
+              <button
+                type="button"
+                :disabled="busyCompose === st.name"
+                class="btn-secondary btn-xs"
+                @click="runComposeAction(st.name, 'restart')"
+              >
+                <RotateCw class="w-3 h-3" />
+                <span>{{ t('docker.composeRestart') }}</span>
+              </button>
+              <button
+                type="button"
+                :disabled="busyCompose === st.name"
+                class="btn-danger btn-xs"
+                @click="runComposeAction(st.name, 'down')"
+              >
+                <Square class="w-3 h-3" />
+                <span>{{ t('docker.composeDown') }}</span>
+              </button>
+              <button
+                v-if="st.managed"
+                type="button"
+                :disabled="busyCompose === st.name"
+                class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+                :title="t('common.delete')"
+                @click="deleteComposeStack(st.name)"
+              >
+                <Trash2 class="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button
-              v-if="st.managed"
-              type="button"
-              class="btn-secondary btn-xs"
-              @click="openComposeModal(st.name)"
+          <!-- 展开的已部署容器列表 -->
+          <div
+            v-if="expandedStacks.has(st.name)"
+            class="border-t border-white/8 bg-black/20 px-4 py-3 space-y-2"
+          >
+            <div v-if="stackContainers(st.name).length === 0" class="text-xs text-zinc-500 py-2 text-center">
+              {{ t('docker.composeNoContainers') }}
+            </div>
+            <div
+              v-for="c in stackContainers(st.name)"
+              :key="c.id"
+              class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/6 px-3 py-2 text-xs transition-colors"
             >
-              <Pencil class="w-3 h-3" />
-              <span>{{ t('common.edit') }}</span>
-            </button>
-            <button
-              type="button"
-              :disabled="busyCompose === st.name"
-              class="btn-soft btn-xs"
-              @click="runComposeAction(st.name, 'up')"
-            >
-              <Play class="w-3 h-3" />
-              <span>{{ t('docker.composeUp') }}</span>
-            </button>
-            <button
-              type="button"
-              :disabled="busyCompose === st.name"
-              class="btn-secondary btn-xs"
-              @click="runComposeAction(st.name, 'pull')"
-            >
-              <Download class="w-3 h-3" />
-              <span>{{ t('docker.composePull') }}</span>
-            </button>
-            <button
-              type="button"
-              :disabled="busyCompose === st.name"
-              class="btn-secondary btn-xs"
-              @click="runComposeAction(st.name, 'restart')"
-            >
-              <RotateCw class="w-3 h-3" />
-              <span>{{ t('docker.composeRestart') }}</span>
-            </button>
-            <button
-              type="button"
-              :disabled="busyCompose === st.name"
-              class="btn-danger btn-xs"
-              @click="runComposeAction(st.name, 'down')"
-            >
-              <Square class="w-3 h-3" />
-              <span>{{ t('docker.composeDown') }}</span>
-            </button>
-            <button
-              v-if="st.managed"
-              type="button"
-              :disabled="busyCompose === st.name"
-              class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
-              :title="t('common.delete')"
-              @click="deleteComposeStack(st.name)"
-            >
-              <Trash2 class="w-3.5 h-3.5" />
-            </button>
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <span
+                  class="w-2 h-2 rounded-full shrink-0"
+                  :class="c.state === 'running' ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.5)]' : 'bg-zinc-500'"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium text-white truncate">{{ c.name }}</span>
+                    <span class="text-[11px] font-mono text-zinc-400 truncate">{{ c.image }}</span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400 mt-0.5">
+                    <span>{{ c.status }}</span>
+                    <span v-if="statsById[c.id] || statsById[c.name]" class="font-mono text-sky-300/90">
+                      CPU {{ (statsById[c.id] || statsById[c.name])?.cpu_perc }} · MEM {{ (statsById[c.id] || statsById[c.name])?.mem_usage }}
+                    </span>
+                    <span v-if="c.ports_raw" class="font-mono text-zinc-500 truncate max-w-xs">{{ c.ports_raw }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  v-if="c.state !== 'running'"
+                  type="button"
+                  :disabled="busyId === c.id"
+                  class="btn-ghost btn-icon-sm hover:!text-emerald-300"
+                  :title="t('docker.start')"
+                  @click="runAction(c, 'start')"
+                >
+                  <Play class="w-3.5 h-3.5" />
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  :disabled="busyId === c.id"
+                  class="btn-ghost btn-icon-sm hover:!text-amber-300"
+                  :title="t('docker.stop')"
+                  @click="runAction(c, 'stop')"
+                >
+                  <Square class="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  :disabled="busyId === c.id"
+                  class="btn-ghost btn-icon-sm"
+                  :title="t('docker.restart')"
+                  @click="runAction(c, 'restart')"
+                >
+                  <RotateCw class="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  class="btn-ghost btn-icon-sm"
+                  :title="t('docker.logs')"
+                  @click="openLogs(c)"
+                >
+                  <Terminal class="w-3.5 h-3.5" />
+                </button>
+                <button
+                  v-if="(c.ports ?? []).length > 0"
+                  type="button"
+                  class="btn-ghost btn-icon-sm hover:!text-sky-300"
+                  :title="t('docker.publishToPortal')"
+                  @click="openPublishModal(c)"
+                >
+                  <Sparkles class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -479,6 +582,8 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   Box,
+  ChevronDown,
+  ChevronRight,
   Download,
   Pencil,
   Play,
@@ -525,6 +630,18 @@ const statsById = ref<Record<string, DockerContainerStats>>({})
 const activeTab = ref<'containers' | 'compose' | 'images'>('containers')
 const busyId = ref('')
 const busyCompose = ref('')
+const expandedStacks = ref<Set<string>>(new Set())
+
+function toggleComposeExpand(name: string) {
+  const next = new Set(expandedStacks.value)
+  if (next.has(name)) next.delete(name)
+  else next.add(name)
+  expandedStacks.value = next
+}
+
+function stackContainers(name: string): DockerContainer[] {
+  return containers.value.filter((c) => c.compose_project === name)
+}
 
 const pullImageRef = ref('')
 const pullingImage = ref(false)

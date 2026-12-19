@@ -1,5 +1,7 @@
 # 明月 MingYue (v3) — 私人 Linux 服务器管家与个人云门户
 
+**[简体中文](README.md) | [English](README.en.md)**
+
 > 单二进制交付 · 零侵入起步 · 双进程最小特权分离 · CLI 按需一键自举 · Fluent 毛玻璃门户桌面
 
 MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。

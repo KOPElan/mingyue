@@ -27,6 +27,7 @@ import (
 	"github.com/KOPElan/mingyue/internal/service/anydrop"
 	"github.com/KOPElan/mingyue/internal/service/cron"
 	"github.com/KOPElan/mingyue/internal/service/files"
+	"github.com/KOPElan/mingyue/internal/service/notify"
 	"github.com/KOPElan/mingyue/internal/service/terminal"
 	"github.com/KOPElan/mingyue/internal/store"
 	"github.com/KOPElan/mingyue/web"
@@ -36,7 +37,10 @@ const sessionCookieName = "mingyue_session"
 
 type ctxKey int
 
-const userContextKey ctxKey = 1
+const (
+	userContextKey       ctxKey = 1
+	tokenScopeContextKey ctxKey = 2
+)
 
 // Dependencies bundles all runtime services required by the HTTP server.
 type Dependencies struct {
@@ -50,6 +54,7 @@ type Dependencies struct {
 	AnydropService  *anydrop.Service
 	TerminalManager *terminal.Manager
 	CronScheduler   *cron.Scheduler
+	Notifier        *notify.Service
 }
 
 // Server wraps the HTTP router, Huma OpenAPI instance, and background SSE poller.
@@ -79,6 +84,10 @@ func NewServer(deps Dependencies) (*Server, error) {
 	if deps.CronScheduler == nil {
 		deps.CronScheduler = cron.NewScheduler(deps.Store, deps.EventHub)
 	}
+	if deps.Notifier == nil {
+		deps.Notifier = notify.NewService(deps.Store, deps.EventHub)
+	}
+	deps.CronScheduler.SetFailureHook(deps.Notifier.NotifyCronFailure)
 
 	if deps.Store != nil {
 		defAnydrop := filepath.Join(deps.FileManager.DefaultHome(), "Anydrop")
@@ -117,8 +126,10 @@ func NewServer(deps Dependencies) (*Server, error) {
 
 	s.registerHealthRoutes()
 	s.registerAuthRoutes()
+	s.registerTokenRoutes()
 	s.registerPortalRoutes()
 	s.registerSystemRoutes()
+	s.registerNotificationRoutes()
 	s.registerFileRoutes()
 	s.registerAnydropRoutes()
 	s.registerDockerRoutes()
@@ -130,6 +141,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)
 	r.Get("/api/v1/files/raw", s.handleRawFileStream)
+	r.Get("/api/v1/files/thumb", s.handleFileThumbnail)
 	r.Post("/api/v1/files/batch/download", s.handleBatchZipDownload)
 	r.Post("/api/v1/anydrop/upload", s.handleAnydropUpload)
 	r.Get("/api/v1/anydrop/messages/{id}/raw", s.handleAnydropRaw)
@@ -166,6 +178,7 @@ func (s *Server) StartBackgroundPublisher(ctx context.Context) {
 	go func() {
 		defer ticker.Stop()
 		lastFeaturesHash := hashFileQuick(s.deps.Paths.FeaturesFile)
+		lastAlertCheck := time.Time{}
 
 		for {
 			select {
@@ -186,9 +199,18 @@ func (s *Server) StartBackgroundPublisher(ctx context.Context) {
 					}
 				}
 
-				if s.deps.EventHub.SubscriberCount() > 0 {
+				needAlertCheck := time.Since(lastAlertCheck) >= 30*time.Second
+				if s.deps.EventHub.SubscriberCount() > 0 || needAlertCheck {
 					snap := s.deps.Monitor.Collect(ctx)
-					s.deps.EventHub.Publish("system.metrics", snap)
+					if s.deps.EventHub.SubscriberCount() > 0 {
+						s.deps.EventHub.Publish("system.metrics", snap)
+					}
+					if needAlertCheck {
+						lastAlertCheck = time.Now()
+						if s.deps.Notifier != nil {
+							s.deps.Notifier.EvaluateSnapshot(ctx, snap)
+						}
+					}
 				}
 			}
 		}
@@ -198,6 +220,11 @@ func (s *Server) StartBackgroundPublisher(ctx context.Context) {
 func userFromContext(ctx context.Context) *store.User {
 	u, _ := ctx.Value(userContextKey).(*store.User)
 	return u
+}
+
+func tokenScopeFromContext(ctx context.Context) string {
+	sc, _ := ctx.Value(tokenScopeContextKey).(string)
+	return sc
 }
 
 func requireAuth(ctx context.Context) (*store.User, error) {
@@ -212,15 +239,56 @@ func sessionContextMiddleware(st *store.Store) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if st != nil {
+				authed := false
 				if c, err := r.Cookie(sessionCookieName); err == nil && c.Value != "" {
 					if u, err := st.ValidateSession(r.Context(), c.Value); err == nil && u != nil {
 						ctx := context.WithValue(r.Context(), userContextKey, u)
 						r = r.WithContext(ctx)
+						authed = true
+					}
+				}
+				if !authed {
+					rawPAT := extractPATFromRequest(r)
+					if rawPAT != "" {
+						if u, scope, err := st.ValidateAPIToken(r.Context(), rawPAT); err == nil && u != nil {
+							if !patScopeAllows(scope, r.Method, r.URL.Path) {
+								http.Error(w, `{"title":"Forbidden","status":403,"detail":"当前个人访问令牌权限范围不允许访问该接口"}`, http.StatusForbidden)
+								return
+							}
+							ctx := context.WithValue(r.Context(), userContextKey, u)
+							ctx = context.WithValue(ctx, tokenScopeContextKey, scope)
+							r = r.WithContext(ctx)
+						}
 					}
 				}
 			}
 			next.ServeHTTP(w, r)
 		})
+	}
+}
+
+func extractPATFromRequest(r *http.Request) string {
+	if auth := strings.TrimSpace(r.Header.Get("Authorization")); auth != "" {
+		if strings.HasPrefix(strings.ToLower(auth), "bearer ") {
+			return strings.TrimSpace(auth[7:])
+		}
+	}
+	if key := strings.TrimSpace(r.Header.Get("X-API-Key")); key != "" {
+		return key
+	}
+	return ""
+}
+
+func patScopeAllows(scope, method, path string) bool {
+	switch scope {
+	case "full":
+		return true
+	case "readonly":
+		return method == http.MethodGet || method == http.MethodHead
+	case "anydrop":
+		return strings.HasPrefix(path, "/api/v1/anydrop") || path == "/api/v1/auth/status"
+	default:
+		return false
 	}
 }
 

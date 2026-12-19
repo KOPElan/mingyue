@@ -25,6 +25,7 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <NotificationBell />
         <button
           type="button"
           :aria-label="t('layout.systemSettings')"
@@ -49,6 +50,7 @@ import { computed } from 'vue'
 import { ArrowLeft, ShieldCheck } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
+import NotificationBell from '@/components/NotificationBell.vue'
 import { useI18n, type MessageKey } from '@/i18n'
 import { CORE_APPS } from '@/utils/coreApps'
 

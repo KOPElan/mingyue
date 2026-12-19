@@ -1,0 +1,68 @@
+package notify
+
+import (
+	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/KOPElan/mingyue/internal/store"
+)
+
+func TestNotifyEmitCooldownAndWebhook(t *testing.T) {
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open memory store: %v", err)
+	}
+	defer st.Close()
+
+	var receivedBody string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		receivedBody = string(b)
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	ctx := context.Background()
+	_, err = st.SaveAlertSettings(ctx, store.AlertSettings{
+		Enabled:           true,
+		CPUThreshold:      85,
+		MemThreshold:      90,
+		DiskThreshold:     90,
+		NotifyCronFailure: true,
+		WebhookType:       "feishu",
+		WebhookURL:        srv.URL,
+		CooldownMin:       10,
+	})
+	if err != nil {
+		t.Fatalf("SaveAlertSettings: %v", err)
+	}
+
+	svc := NewService(st, nil)
+	msg, err := svc.SendTest(ctx)
+	if err != nil {
+		t.Fatalf("SendTest: %v", err)
+	}
+	if !strings.Contains(msg, "Webhook") {
+		t.Errorf("unexpected test message: %q", msg)
+	}
+	if !strings.Contains(receivedBody, `"msg_type":"text"`) {
+		t.Errorf("expected feishu payload, got %q", receivedBody)
+	}
+
+	// Verify cooldown deduplication.
+	svc.EmitWithCooldown(ctx, "metric.cpu", "warning", "system", "CPU High", "92%", "monitor", time.Minute)
+	svc.EmitWithCooldown(ctx, "metric.cpu", "warning", "system", "CPU High", "95%", "monitor", time.Minute)
+
+	items, unread, err := st.ListNotifications(ctx, 20)
+	if err != nil {
+		t.Fatalf("ListNotifications: %v", err)
+	}
+	if len(items) != 2 || unread != 2 {
+		t.Fatalf("expected 2 notifications (1 test + 1 deduplicated cpu), got len=%d unread=%d", len(items), unread)
+	}
+}

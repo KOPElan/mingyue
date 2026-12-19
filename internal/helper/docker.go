@@ -7,8 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -17,8 +20,9 @@ import (
 )
 
 var (
-	safeDockerIDRe  = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.:/@-]{0,127}$`)
-	publishedPortRe = regexp.MustCompile(`(?:[\d.]+|\[::\]|::):(\d+)->(\d+)/(tcp|udp)`)
+	safeDockerIDRe    = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.:/@-]{0,127}$`)
+	safeComposeNameRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,63}$`)
+	publishedPortRe   = regexp.MustCompile(`(?:[\d.]+|\[::\]|::):(\d+)->(\d+)/(tcp|udp)`)
 )
 
 // DockerPortBinding describes one host-published port extracted for Portal quick publishing.
@@ -79,10 +83,72 @@ type DockerImageRemoveParams struct {
 	Force   bool   `json:"force"`
 }
 
+// DockerContainerStats captures one container's live CPU/memory/IO snapshot.
+type DockerContainerStats struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	CPUPerc  string `json:"cpu_perc"`
+	MemUsage string `json:"mem_usage"`
+	MemPerc  string `json:"mem_perc"`
+	NetIO    string `json:"net_io"`
+	BlockIO  string `json:"block_io"`
+	PIDs     string `json:"pids"`
+}
+
+type DockerImagePullParams struct {
+	Image string `json:"image"`
+}
+
+type DockerCommandOutput struct {
+	OK     bool   `json:"ok"`
+	Output string `json:"output"`
+}
+
+// DockerComposeStack describes one managed or discovered Docker Compose project.
+type DockerComposeStack struct {
+	Name        string `json:"name"`
+	Status      string `json:"status"`
+	ConfigFiles string `json:"config_files"`
+	Managed     bool   `json:"managed"`
+	Content     string `json:"content,omitempty"`
+}
+
+type DockerComposeListParams struct {
+	ComposeRoot string `json:"compose_root,omitempty"`
+}
+
+type DockerComposeGetParams struct {
+	Name        string `json:"name"`
+	ComposeRoot string `json:"compose_root,omitempty"`
+}
+
+type DockerComposeDeployParams struct {
+	Name        string `json:"name"`
+	Content     string `json:"content"`
+	ComposeRoot string `json:"compose_root,omitempty"`
+	Deploy      bool   `json:"deploy"`
+	Pull        bool   `json:"pull,omitempty"`
+}
+
+type DockerComposeActionParams struct {
+	Name        string `json:"name"`
+	Action      string `json:"action"` // up | down | restart | pull
+	ComposeRoot string `json:"compose_root,omitempty"`
+}
+
+type DockerComposeDeleteParams struct {
+	Name        string `json:"name"`
+	ComposeRoot string `json:"compose_root,omitempty"`
+}
+
 func (s *Server) registerDockerMethods() {
 	s.methods["docker.summary"] = methodSpec{
 		RequiredFeature: "docker",
 		Handler:         handleDockerSummary,
+	}
+	s.methods["docker.stats"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerStats,
 	}
 	s.methods["docker.container.action"] = methodSpec{
 		RequiredFeature: "docker",
@@ -95,6 +161,34 @@ func (s *Server) registerDockerMethods() {
 	s.methods["docker.image.remove"] = methodSpec{
 		RequiredFeature: "docker",
 		Handler:         handleDockerImageRemove,
+	}
+	s.methods["docker.image.pull"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerImagePull,
+	}
+	s.methods["docker.image.prune"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerImagePrune,
+	}
+	s.methods["docker.compose.list"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerComposeList,
+	}
+	s.methods["docker.compose.get"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerComposeGet,
+	}
+	s.methods["docker.compose.deploy"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerComposeDeploy,
+	}
+	s.methods["docker.compose.action"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerComposeAction,
+	}
+	s.methods["docker.compose.delete"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerComposeDelete,
 	}
 }
 
@@ -306,4 +400,324 @@ func extractComposeProject(labels string) string {
 		}
 	}
 	return ""
+}
+
+// ValidateComposeName enforces a safe lowercase Docker Compose project name.
+func ValidateComposeName(name string) (string, error) {
+	n := strings.ToLower(strings.TrimSpace(name))
+	if n == "" || !safeComposeNameRe.MatchString(n) {
+		return "", fmt.Errorf("Compose 栈名称不合法（仅允许小写字母、数字、-、_，且以字母或数字开头）: %q", name)
+	}
+	return n, nil
+}
+
+func resolveComposeRoot(root string) string {
+	r := strings.TrimSpace(root)
+	if r == "" {
+		r = "/var/lib/mingyue/compose"
+	}
+	return filepath.Clean(r)
+}
+
+func runDockerCompose(ctx context.Context, args ...string) ([]byte, error) {
+	if bootstrap.CommandExists("docker") {
+		fullArgs := append([]string{"compose"}, args...)
+		out, err := exec.CommandContext(ctx, "docker", fullArgs...).CombinedOutput()
+		if err == nil || !strings.Contains(string(out), "is not a docker command") {
+			return out, err
+		}
+	}
+	if bootstrap.CommandExists("docker-compose") {
+		return exec.CommandContext(ctx, "docker-compose", args...).CombinedOutput()
+	}
+	return nil, errors.New("宿主机未安装 docker compose 插件或 docker-compose")
+}
+
+func handleDockerStats(ctx context.Context, _ json.RawMessage) (any, error) {
+	if !bootstrap.CommandExists("docker") {
+		return []DockerContainerStats{}, nil
+	}
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(cctx, "docker", "stats", "--no-stream", "--format", "{{json .}}").Output()
+	if err != nil {
+		return []DockerContainerStats{}, nil
+	}
+	stats := make([]DockerContainerStats, 0)
+	scanner := bufio.NewScanner(bytes.NewReader(out))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" {
+			continue
+		}
+		var raw struct {
+			ID       string `json:"ID"`
+			Name     string `json:"Name"`
+			CPUPerc  string `json:"CPUPerc"`
+			MemUsage string `json:"MemUsage"`
+			MemPerc  string `json:"MemPerc"`
+			NetIO    string `json:"NetIO"`
+			BlockIO  string `json:"BlockIO"`
+			PIDs     string `json:"PIDs"`
+		}
+		if err := json.Unmarshal([]byte(line), &raw); err != nil {
+			continue
+		}
+		shortID := raw.ID
+		if len(shortID) > 12 {
+			shortID = shortID[:12]
+		}
+		stats = append(stats, DockerContainerStats{
+			ID:       shortID,
+			Name:     strings.TrimPrefix(raw.Name, "/"),
+			CPUPerc:  raw.CPUPerc,
+			MemUsage: raw.MemUsage,
+			MemPerc:  raw.MemPerc,
+			NetIO:    raw.NetIO,
+			BlockIO:  raw.BlockIO,
+			PIDs:     raw.PIDs,
+		})
+	}
+	return stats, nil
+}
+
+func handleDockerImagePull(ctx context.Context, raw json.RawMessage) (any, error) {
+	var p DockerImagePullParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, errors.New("参数格式无效")
+	}
+	img := strings.TrimSpace(p.Image)
+	if !safeDockerIDRe.MatchString(img) || strings.HasPrefix(img, "-") {
+		return nil, fmt.Errorf("非法的镜像名称: %q", p.Image)
+	}
+	cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	defer cancel()
+	out, err := exec.CommandContext(cctx, "docker", "pull", img).CombinedOutput()
+	if err != nil {
+		return nil, fmt.Errorf("拉取镜像 %s 失败: %s", img, strings.TrimSpace(string(out)))
+	}
+	return DockerCommandOutput{
+		OK:     true,
+		Output: strings.TrimSpace(string(out)),
+	}, nil
+}
+
+func handleDockerImagePrune(ctx context.Context, _ json.RawMessage) (any, error) {
+	cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	out, err := exec.CommandContext(cctx, "docker", "image", "prune", "-f").CombinedOutput()
+	if err != nil {
+		return nil, fmt.Errorf("清理悬空镜像失败: %s", strings.TrimSpace(string(out)))
+	}
+	return DockerCommandOutput{
+		OK:     true,
+		Output: strings.TrimSpace(string(out)),
+	}, nil
+}
+
+func handleDockerComposeList(ctx context.Context, raw json.RawMessage) (any, error) {
+	var p DockerComposeListParams
+	if len(raw) > 0 {
+		_ = json.Unmarshal(raw, &p)
+	}
+	root := resolveComposeRoot(p.ComposeRoot)
+
+	byName := make(map[string]DockerComposeStack)
+
+	// 1. Scan MingYue-managed stacks on disk.
+	if entries, err := os.ReadDir(root); err == nil {
+		for _, e := range entries {
+			if !e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			if _, err := ValidateComposeName(name); err != nil {
+				continue
+			}
+			ymlPath := filepath.Join(root, name, "compose.yml")
+			if _, err := os.Stat(ymlPath); err == nil {
+				byName[name] = DockerComposeStack{
+					Name:        name,
+					Status:      "stopped",
+					ConfigFiles: ymlPath,
+					Managed:     true,
+				}
+			}
+		}
+	}
+
+	// 2. Merge live `docker compose ls --all --format json`.
+	cctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	if out, err := runDockerCompose(cctx, "ls", "--all", "--format", "json"); err == nil {
+		var live []struct {
+			Name        string `json:"Name"`
+			Status      string `json:"Status"`
+			ConfigFiles string `json:"ConfigFiles"`
+		}
+		if err := json.Unmarshal(bytes.TrimSpace(out), &live); err == nil {
+			for _, item := range live {
+				if item.Name == "" {
+					continue
+				}
+				if existing, ok := byName[item.Name]; ok {
+					existing.Status = item.Status
+					if item.ConfigFiles != "" {
+						existing.ConfigFiles = item.ConfigFiles
+					}
+					byName[item.Name] = existing
+				} else {
+					byName[item.Name] = DockerComposeStack{
+						Name:        item.Name,
+						Status:      item.Status,
+						ConfigFiles: item.ConfigFiles,
+						Managed:     false,
+					}
+				}
+			}
+		}
+	}
+
+	res := make([]DockerComposeStack, 0, len(byName))
+	for _, st := range byName {
+		res = append(res, st)
+	}
+	sort.Slice(res, func(i, j int) bool {
+		if res[i].Managed != res[j].Managed {
+			return res[i].Managed
+		}
+		return res[i].Name < res[j].Name
+	})
+	return res, nil
+}
+
+func handleDockerComposeGet(_ context.Context, raw json.RawMessage) (any, error) {
+	var p DockerComposeGetParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, errors.New("参数格式无效")
+	}
+	name, err := ValidateComposeName(p.Name)
+	if err != nil {
+		return nil, err
+	}
+	root := resolveComposeRoot(p.ComposeRoot)
+	ymlPath := filepath.Join(root, name, "compose.yml")
+	data, err := os.ReadFile(ymlPath)
+	if err != nil {
+		return nil, fmt.Errorf("未找到托管的 Compose 文件 (%s): %w", ymlPath, err)
+	}
+	return DockerComposeStack{
+		Name:        name,
+		ConfigFiles: ymlPath,
+		Managed:     true,
+		Content:     string(data),
+	}, nil
+}
+
+func handleDockerComposeDeploy(ctx context.Context, raw json.RawMessage) (any, error) {
+	var p DockerComposeDeployParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, errors.New("参数格式无效")
+	}
+	name, err := ValidateComposeName(p.Name)
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(p.Content) == "" {
+		return nil, errors.New("compose.yml 内容不能为空")
+	}
+	if len(p.Content) > 256*1024 {
+		return nil, errors.New("compose.yml 内容不能超过 256KB")
+	}
+
+	root := resolveComposeRoot(p.ComposeRoot)
+	stackDir := filepath.Join(root, name)
+	if err := os.MkdirAll(stackDir, 0o755); err != nil {
+		return nil, fmt.Errorf("创建 Compose 目录失败: %w", err)
+	}
+	ymlPath := filepath.Join(stackDir, "compose.yml")
+	if err := os.WriteFile(ymlPath, []byte(p.Content), 0o640); err != nil {
+		return nil, fmt.Errorf("写入 compose.yml 失败: %w", err)
+	}
+
+	if !p.Deploy {
+		return DockerCommandOutput{OK: true, Output: "已保存 " + ymlPath}, nil
+	}
+
+	args := []string{"-p", name, "-f", ymlPath, "up", "-d", "--remove-orphans"}
+	if p.Pull {
+		args = append(args, "--pull", "always")
+	}
+	cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	defer cancel()
+	out, err := runDockerCompose(cctx, args...)
+	if err != nil {
+		return nil, fmt.Errorf("部署 Compose 栈 %s 失败: %s", name, strings.TrimSpace(string(out)))
+	}
+	return DockerCommandOutput{OK: true, Output: strings.TrimSpace(string(out))}, nil
+}
+
+func handleDockerComposeAction(ctx context.Context, raw json.RawMessage) (any, error) {
+	var p DockerComposeActionParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, errors.New("参数格式无效")
+	}
+	name, err := ValidateComposeName(p.Name)
+	if err != nil {
+		return nil, err
+	}
+	act := strings.ToLower(strings.TrimSpace(p.Action))
+	root := resolveComposeRoot(p.ComposeRoot)
+	ymlPath := filepath.Join(root, name, "compose.yml")
+
+	baseArgs := []string{"-p", name}
+	if _, err := os.Stat(ymlPath); err == nil {
+		baseArgs = append(baseArgs, "-f", ymlPath)
+	}
+
+	var args []string
+	switch act {
+	case "up":
+		args = append(baseArgs, "up", "-d")
+	case "down":
+		args = append(baseArgs, "down")
+	case "restart":
+		args = append(baseArgs, "restart")
+	case "pull":
+		args = append(baseArgs, "pull")
+	default:
+		return nil, fmt.Errorf("不支持的 Compose 操作: %q", p.Action)
+	}
+
+	cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	defer cancel()
+	out, err := runDockerCompose(cctx, args...)
+	if err != nil {
+		return nil, fmt.Errorf("执行 compose %s 失败: %s", act, strings.TrimSpace(string(out)))
+	}
+	return DockerCommandOutput{OK: true, Output: strings.TrimSpace(string(out))}, nil
+}
+
+func handleDockerComposeDelete(ctx context.Context, raw json.RawMessage) (any, error) {
+	var p DockerComposeDeleteParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, errors.New("参数格式无效")
+	}
+	name, err := ValidateComposeName(p.Name)
+	if err != nil {
+		return nil, err
+	}
+	root := resolveComposeRoot(p.ComposeRoot)
+	stackDir := filepath.Join(root, name)
+	ymlPath := filepath.Join(stackDir, "compose.yml")
+
+	cctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	defer cancel()
+	if _, err := os.Stat(ymlPath); err == nil {
+		_, _ = runDockerCompose(cctx, "-p", name, "-f", ymlPath, "down")
+		if err := os.RemoveAll(stackDir); err != nil {
+			return nil, fmt.Errorf("删除 Compose 栈目录失败: %w", err)
+		}
+	}
+	return DockerCommandOutput{OK: true, Output: "已移除 Compose 栈 " + name}, nil
 }

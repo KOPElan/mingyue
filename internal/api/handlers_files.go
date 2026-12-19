@@ -111,7 +111,60 @@ type FileBatchResultOutput struct {
 	Body files.BatchResult
 }
 
+type FileArchiveCreateInput struct {
+	Body struct {
+		Paths    []string `json:"paths" minItems:"1"`
+		DestPath string   `json:"dest_path" minLength:"1"`
+		Format   string   `json:"format" default:"zip" enum:"zip,tar.gz"`
+	}
+}
+
+type FileArchiveExtractInput struct {
+	Body struct {
+		ArchivePath string `json:"archive_path" minLength:"1"`
+		DestDir     string `json:"dest_dir,omitempty"`
+	}
+}
+
+type FileArchiveResultOutput struct {
+	Body files.ArchiveResult
+}
+
 func (s *Server) registerFileRoutes() {
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "createFileArchive",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/files/archive",
+		Summary:     "将选中的文件与目录在线压缩为 .zip 或 .tar.gz 归档文件",
+		Tags:        []string{"Files"},
+	}, func(ctx context.Context, in *FileArchiveCreateInput) (*FileArchiveResultOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		res, err := s.deps.FileManager.CreateArchive(in.Body.Paths, in.Body.DestPath, in.Body.Format)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &FileArchiveResultOutput{Body: *res}, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "extractFileArchive",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/files/extract",
+		Summary:     "在线安全解压 .zip / .tar.gz / .tgz / .tar 归档（内置 Zip-Slip 防护）",
+		Tags:        []string{"Files"},
+	}, func(ctx context.Context, in *FileArchiveExtractInput) (*FileArchiveResultOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		res, err := s.deps.FileManager.ExtractArchive(in.Body.ArchivePath, in.Body.DestDir)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &FileArchiveResultOutput{Body: *res}, nil
+	})
+
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "getFileRoots",
 		Method:      http.MethodGet,
@@ -496,6 +549,39 @@ func (s *Server) handleRawFileStream(w http.ResponseWriter, r *http.Request) {
 	}
 
 	serveUserFile(w, r, filepath.Base(target), r.URL.Query().Get("download") == "1", f, info.ModTime())
+}
+
+// handleFileThumbnail serves a disk-cached 240px JPEG thumbnail for images (falling back to original file).
+func (s *Server) handleFileThumbnail(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	rawPath := r.URL.Query().Get("path")
+	if rawPath == "" {
+		writeJSONError(w, http.StatusBadRequest, "缺少 path 参数")
+		return
+	}
+	cacheDir := filepath.Join(s.deps.Paths.DataDir, "thumb-cache")
+	thumbPath, ok, err := s.deps.FileManager.GetOrCreateThumbnail(rawPath, cacheDir)
+	if err != nil {
+		writeJSONError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	if ok && thumbPath != "" {
+		f, err := os.Open(thumbPath)
+		if err == nil {
+			defer f.Close()
+			if info, err := f.Stat(); err == nil {
+				w.Header().Set("Content-Type", "image/jpeg")
+				http.ServeContent(w, r, filepath.Base(thumbPath), info.ModTime(), f)
+				return
+			}
+		}
+	}
+	// Fallback to original image (e.g. webp / small / unsupported).
+	s.handleRawFileStream(w, r)
 }
 
 func writeJSONError(w http.ResponseWriter, code int, detail string) {

@@ -48,22 +48,42 @@
 
     <!-- 容器与镜像管理主工作区 -->
     <template v-else-if="enabled">
-      <div class="ui-segmented">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="ui-segmented">
+          <button
+            type="button"
+            class="ui-tab"
+            :class="activeTab === 'containers' ? 'ui-tab-active' : ''"
+            @click="activeTab = 'containers'"
+          >
+            {{ t('docker.tabContainers', { count: containers.length }) }}
+          </button>
+          <button
+            type="button"
+            class="ui-tab"
+            :class="activeTab === 'compose' ? 'ui-tab-active' : ''"
+            @click="switchToCompose"
+          >
+            {{ t('docker.tabCompose', { count: composeStacks.length }) }}
+          </button>
+          <button
+            type="button"
+            class="ui-tab"
+            :class="activeTab === 'images' ? 'ui-tab-active' : ''"
+            @click="activeTab = 'images'"
+          >
+            {{ t('docker.tabImages', { count: images.length }) }}
+          </button>
+        </div>
+
         <button
+          v-if="activeTab === 'compose'"
           type="button"
-          class="ui-tab"
-          :class="activeTab === 'containers' ? 'ui-tab-active' : ''"
-          @click="activeTab = 'containers'"
+          class="btn-primary btn-sm"
+          @click="openComposeModal()"
         >
-          {{ t('docker.tabContainers', { count: containers.length }) }}
-        </button>
-        <button
-          type="button"
-          class="ui-tab"
-          :class="activeTab === 'images' ? 'ui-tab-active' : ''"
-          @click="activeTab = 'images'"
-        >
-          {{ t('docker.tabImages', { count: images.length }) }}
+          <Plus class="w-3.5 h-3.5" />
+          <span>{{ t('docker.newCompose') }}</span>
         </button>
       </div>
 
@@ -96,6 +116,21 @@
 
             <div class="text-xs text-zinc-400 truncate">
               {{ t('docker.imageLabel') }} <code class="text-zinc-300">{{ c.image }}</code> · {{ c.status }}
+            </div>
+
+            <div
+              v-if="statsById[c.id] || statsById[c.name]"
+              class="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] font-mono"
+            >
+              <span class="px-2 py-0.5 rounded bg-sky-500/12 text-sky-300 border border-sky-400/20">
+                CPU {{ (statsById[c.id] ?? statsById[c.name])?.cpu_perc }}
+              </span>
+              <span class="px-2 py-0.5 rounded bg-violet-500/12 text-violet-300 border border-violet-400/20">
+                MEM {{ (statsById[c.id] ?? statsById[c.name])?.mem_usage }} ({{ (statsById[c.id] ?? statsById[c.name])?.mem_perc }})
+              </span>
+              <span class="px-2 py-0.5 rounded bg-white/6 text-zinc-300 hidden sm:inline">
+                NET {{ (statsById[c.id] ?? statsById[c.name])?.net_io }}
+              </span>
             </div>
 
             <div v-if="(c.ports ?? []).length > 0" class="flex flex-wrap items-center gap-1.5 pt-1">
@@ -175,8 +210,129 @@
         </div>
       </section>
 
+      <!-- Compose 栈列表 -->
+      <section v-else-if="activeTab === 'compose'" class="space-y-3">
+        <div v-if="composeStacks.length === 0" class="fluent-card rounded-2xl p-10 text-center space-y-3">
+          <p class="text-sm text-zinc-400">{{ t('docker.emptyCompose') }}</p>
+          <button type="button" class="btn-primary btn-sm" @click="openComposeModal()">
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('docker.newCompose') }}</span>
+          </button>
+        </div>
+
+        <div
+          v-for="st in composeStacks"
+          :key="st.name"
+          class="fluent-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
+        >
+          <div class="space-y-1 min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-sm font-semibold text-white font-mono">{{ st.name }}</span>
+              <span
+                class="text-[11px] px-2 py-0.5 rounded-full font-medium"
+                :class="
+                  st.status.toLowerCase().includes('running')
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25'
+                    : 'bg-white/8 text-zinc-400'
+                "
+              >
+                {{ st.status || 'stopped' }}
+              </span>
+              <span
+                class="text-[10px] px-2 py-0.5 rounded-full"
+                :class="st.managed ? 'bg-cyan-500/15 text-cyan-300' : 'bg-white/8 text-zinc-400'"
+              >
+                {{ st.managed ? t('docker.composeManaged') : t('docker.composeExternal') }}
+              </span>
+            </div>
+            <div v-if="st.config_files" class="text-[11px] font-mono text-zinc-400 truncate">
+              {{ st.config_files }}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              v-if="st.managed"
+              type="button"
+              class="btn-secondary btn-xs"
+              @click="openComposeModal(st.name)"
+            >
+              <Pencil class="w-3 h-3" />
+              <span>{{ t('common.edit') }}</span>
+            </button>
+            <button
+              type="button"
+              :disabled="busyCompose === st.name"
+              class="btn-soft btn-xs"
+              @click="runComposeAction(st.name, 'up')"
+            >
+              <Play class="w-3 h-3" />
+              <span>{{ t('docker.composeUp') }}</span>
+            </button>
+            <button
+              type="button"
+              :disabled="busyCompose === st.name"
+              class="btn-secondary btn-xs"
+              @click="runComposeAction(st.name, 'pull')"
+            >
+              <Download class="w-3 h-3" />
+              <span>{{ t('docker.composePull') }}</span>
+            </button>
+            <button
+              type="button"
+              :disabled="busyCompose === st.name"
+              class="btn-secondary btn-xs"
+              @click="runComposeAction(st.name, 'restart')"
+            >
+              <RotateCw class="w-3 h-3" />
+              <span>{{ t('docker.composeRestart') }}</span>
+            </button>
+            <button
+              type="button"
+              :disabled="busyCompose === st.name"
+              class="btn-danger btn-xs"
+              @click="runComposeAction(st.name, 'down')"
+            >
+              <Square class="w-3 h-3" />
+              <span>{{ t('docker.composeDown') }}</span>
+            </button>
+            <button
+              v-if="st.managed"
+              type="button"
+              :disabled="busyCompose === st.name"
+              class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+              :title="t('common.delete')"
+              @click="deleteComposeStack(st.name)"
+            >
+              <Trash2 class="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </section>
+
       <!-- 镜像列表 -->
       <section v-else class="fluent-acrylic rounded-2xl overflow-hidden">
+        <!-- 镜像拉取与清理工具栏 -->
+        <div class="p-3.5 sm:p-4 border-b border-white/8 flex flex-wrap items-center justify-between gap-2.5">
+          <form class="flex items-center gap-2 flex-1 min-w-[220px] max-w-md" @submit.prevent="pullImage">
+            <input
+              v-model="pullImageRef"
+              type="text"
+              :placeholder="t('docker.pullPlaceholder')"
+              class="ui-input ui-input-sm font-mono flex-1"
+            />
+            <button type="submit" :disabled="pullingImage || !pullImageRef.trim()" class="btn-primary btn-sm shrink-0">
+              <Download class="w-3.5 h-3.5" />
+              <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
+            </button>
+          </form>
+
+          <button type="button" :disabled="pruningImages" class="btn-secondary btn-sm shrink-0" @click="pruneImages">
+            <Trash2 class="w-3.5 h-3.5 text-amber-400" />
+            <span>{{ pruningImages ? t('docker.pruning') : t('docker.pruneBtn') }}</span>
+          </button>
+        </div>
+
         <div v-if="images.length === 0" class="p-10 text-center text-sm text-zinc-400">
           {{ t('docker.emptyImages') }}
         </div>
@@ -247,6 +403,68 @@
       </div>
     </Teleport>
 
+    <!-- Compose 编辑与部署弹窗 -->
+    <Teleport to="body">
+      <div
+        v-if="composeModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
+        @click.self="composeModalOpen = false"
+      >
+        <form
+          class="fluent-acrylic w-full max-w-3xl max-h-[90dvh] flex flex-col rounded-2xl overflow-hidden"
+          @submit.prevent="submitCompose(true)"
+        >
+          <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+            <h3 class="text-base font-semibold text-white">
+              {{ editingCompose ? t('docker.editCompose') : t('docker.newCompose') }}
+            </h3>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="composeModalOpen = false">✕</button>
+          </div>
+
+          <div class="p-5 space-y-4 overflow-y-auto flex-1">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeName') }}</label>
+              <input
+                v-model="composeForm.name"
+                required
+                :readonly="editingCompose"
+                placeholder="my-app"
+                class="ui-input ui-input-md font-mono"
+              />
+            </div>
+
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeYaml') }}</label>
+              <textarea
+                v-model="composeForm.content"
+                required
+                rows="14"
+                spellcheck="false"
+                class="ui-input ui-input-md font-mono text-xs leading-relaxed"
+              />
+            </div>
+
+            <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+              <input v-model="composeForm.pull" type="checkbox" class="rounded accent-sky-500" />
+              <span>{{ t('docker.composePullLatest') }}</span>
+            </label>
+          </div>
+
+          <div class="px-5 py-3.5 border-t border-white/10 flex flex-wrap items-center justify-end gap-2">
+            <button type="button" class="btn-secondary btn-sm" @click="composeModalOpen = false">
+              {{ t('common.cancel') }}
+            </button>
+            <button type="button" :disabled="savingCompose" class="btn-secondary btn-sm" @click="submitCompose(false)">
+              {{ t('docker.composeSaveOnly') }}
+            </button>
+            <button type="submit" :disabled="savingCompose" class="btn-primary btn-sm">
+              {{ savingCompose ? t('docker.composeDeploying') : t('docker.composeDeployBtn') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </Teleport>
+
     <!-- 一键上墙到门户桌面弹窗 -->
     <AppFormModal
       :open="publishModalOpen"
@@ -258,12 +476,26 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import { Box, Play, RefreshCw, RotateCw, Sparkles, Square, Terminal, Trash2 } from 'lucide-vue-next'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import {
+  Box,
+  Download,
+  Pencil,
+  Play,
+  Plus,
+  RefreshCw,
+  RotateCw,
+  Sparkles,
+  Square,
+  Terminal,
+  Trash2,
+} from 'lucide-vue-next'
 import {
   apiClient,
   extractApiError,
+  type DockerComposeStack,
   type DockerContainer,
+  type DockerContainerStats,
   type DockerImage,
   type PortalApp,
   type PortalAppInput,
@@ -288,8 +520,32 @@ const serverVersion = ref('')
 const errorMessage = ref('')
 const containers = ref<DockerContainer[]>([])
 const images = ref<DockerImage[]>([])
-const activeTab = ref<'containers' | 'images'>('containers')
+const composeStacks = ref<DockerComposeStack[]>([])
+const statsById = ref<Record<string, DockerContainerStats>>({})
+const activeTab = ref<'containers' | 'compose' | 'images'>('containers')
 const busyId = ref('')
+const busyCompose = ref('')
+
+const pullImageRef = ref('')
+const pullingImage = ref(false)
+const pruningImages = ref(false)
+
+const composeModalOpen = ref(false)
+const editingCompose = ref(false)
+const savingCompose = ref(false)
+const composeForm = reactive({
+  name: '',
+  content: '',
+  pull: false,
+})
+
+const defaultComposeTemplate = `services:
+  app:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+`
 
 const logContainer = ref<DockerContainer | null>(null)
 const logsText = ref('')
@@ -317,8 +573,151 @@ async function loadSummary() {
     errorMessage.value = data.error_message ?? ''
     containers.value = data.containers ?? []
     images.value = data.images ?? []
+    if (data.enabled && data.running) {
+      void loadStats()
+      void loadComposeStacks()
+    }
   } finally {
     loading.value = false
+  }
+}
+
+async function loadStats() {
+  const { data } = await apiClient.GET('/api/v1/docker/stats')
+  if (!data?.stats) return
+  const map: Record<string, DockerContainerStats> = {}
+  for (const st of data.stats) {
+    if (st.id) map[st.id] = st
+    if (st.name) map[st.name] = st
+  }
+  statsById.value = map
+}
+
+async function loadComposeStacks() {
+  const { data } = await apiClient.GET('/api/v1/docker/compose')
+  if (data?.stacks) {
+    composeStacks.value = data.stacks
+  }
+}
+
+function switchToCompose() {
+  activeTab.value = 'compose'
+  void loadComposeStacks()
+}
+
+async function pullImage() {
+  const refName = pullImageRef.value.trim()
+  if (!refName) return
+  pullingImage.value = true
+  try {
+    const { error } = await apiClient.POST('/api/v1/docker/images/pull', {
+      body: { image: refName },
+    })
+    if (error) {
+      toast.error(extractApiError(error))
+      return
+    }
+    toast.success(t('docker.pullSuccess', { image: refName }))
+    pullImageRef.value = ''
+    await loadSummary()
+  } finally {
+    pullingImage.value = false
+  }
+}
+
+async function pruneImages() {
+  pruningImages.value = true
+  try {
+    const { data, error } = await apiClient.POST('/api/v1/docker/images/prune')
+    if (error) {
+      toast.error(extractApiError(error))
+      return
+    }
+    toast.success(data?.output || t('docker.pruneSuccess'))
+    await loadSummary()
+  } finally {
+    pruningImages.value = false
+  }
+}
+
+async function openComposeModal(name?: string) {
+  if (name) {
+    editingCompose.value = true
+    composeForm.name = name
+    composeForm.content = ''
+    composeForm.pull = false
+    const { data, error } = await apiClient.GET('/api/v1/docker/compose/{name}', {
+      params: { path: { name } },
+    })
+    if (error || !data) {
+      toast.error(extractApiError(error))
+      return
+    }
+    composeForm.content = data.content ?? ''
+  } else {
+    editingCompose.value = false
+    composeForm.name = ''
+    composeForm.content = defaultComposeTemplate
+    composeForm.pull = false
+  }
+  composeModalOpen.value = true
+}
+
+async function submitCompose(deploy: boolean) {
+  savingCompose.value = true
+  try {
+    const { error } = await apiClient.POST('/api/v1/docker/compose', {
+      body: {
+        name: composeForm.name,
+        content: composeForm.content,
+        deploy,
+        pull: composeForm.pull,
+      },
+    })
+    if (error) {
+      toast.error(extractApiError(error))
+      return
+    }
+    toast.success(t('docker.composeActionDone', { name: composeForm.name, action: deploy ? 'up -d' : 'save' }))
+    composeModalOpen.value = false
+    await loadSummary()
+  } finally {
+    savingCompose.value = false
+  }
+}
+
+async function runComposeAction(name: string, action: 'up' | 'down' | 'restart' | 'pull') {
+  busyCompose.value = name
+  try {
+    const { error } = await apiClient.POST('/api/v1/docker/compose/{name}/{action}', {
+      params: { path: { name, action } },
+    })
+    if (error) {
+      toast.error(extractApiError(error))
+      return
+    }
+    toast.success(t('docker.composeActionDone', { name, action }))
+    await loadSummary()
+  } finally {
+    busyCompose.value = ''
+  }
+}
+
+async function deleteComposeStack(name: string) {
+  if (!window.confirm(t('docker.composeConfirmDelete', { name }))) return
+  busyCompose.value = name
+  try {
+    const { error } = await apiClient.DELETE('/api/v1/docker/compose/{name}', {
+      params: { path: { name } },
+    })
+    if (error) {
+      toast.error(extractApiError(error))
+      return
+    }
+    toast.success(t('docker.composeActionDone', { name, action: 'delete' }))
+    await loadSummary()
+  } finally {
+    busyCompose.value = ''
   }
 }
 

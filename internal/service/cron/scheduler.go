@@ -214,11 +214,22 @@ func (s *Schedule) NextRun(from time.Time) time.Time {
 
 // Scheduler runs due SQLite-persisted cron tasks under the regular server OS user.
 type Scheduler struct {
-	store      *store.Store
-	hub        *events.Hub
-	httpClient *http.Client
-	mu         sync.Mutex
-	running    map[int64]bool
+	store       *store.Store
+	hub         *events.Hub
+	httpClient  *http.Client
+	onFailure   func(ctx context.Context, task store.CronTask, run store.CronRun)
+	mu          sync.Mutex
+	running     map[int64]bool
+}
+
+// SetFailureHook registers a callback invoked whenever a cron task finishes with failed status.
+func (s *Scheduler) SetFailureHook(fn func(ctx context.Context, task store.CronTask, run store.CronRun)) {
+	if s == nil {
+		return
+	}
+	s.mu.Lock()
+	s.onFailure = fn
+	s.mu.Unlock()
 }
 
 // NewScheduler constructs a built-in zero-privilege Cron scheduler.
@@ -345,6 +356,14 @@ func (s *Scheduler) ExecuteTask(ctx context.Context, task store.CronTask) (*stor
 		FinishedAt: finished.Format(time.RFC3339),
 	})
 	s.publishUpdate(task.ID, status)
+	if status == "failed" && rec != nil {
+		s.mu.Lock()
+		hook := s.onFailure
+		s.mu.Unlock()
+		if hook != nil {
+			go hook(context.Background(), task, *rec)
+		}
+	}
 	return rec, err
 }
 

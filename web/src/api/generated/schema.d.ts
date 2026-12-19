@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/anydrop/connect-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取宿主机局域网 IPv4 地址列表（供手机扫码直连 Anydrop） */
+        get: operations["getAnydropConnectInfo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/anydrop/messages": {
         parameters: {
             query?: never;
@@ -211,6 +228,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出当前用户的个人访问令牌 (PAT) */
+        get: operations["listAPITokens"];
+        put?: never;
+        /** 签发新的个人访问令牌 (明文仅展示一次，适用于手机快捷指令与脚本) */
+        post: operations["createAPIToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 立即吊销指定个人访问令牌 */
+        delete: operations["deleteAPIToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/docker/compose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出宿主机托管与运行中的 Docker Compose 栈 */
+        get: operations["listDockerComposeStacks"];
+        put?: never;
+        /** 保存并可选立即部署 Docker Compose 栈 (up -d) */
+        post: operations["deployDockerComposeStack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/docker/compose/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取指定托管 Compose 栈的 compose.yml 内容 */
+        get: operations["getDockerComposeStack"];
+        put?: never;
+        post?: never;
+        /** 停止并删除指定托管 Compose 栈配置目录 */
+        delete: operations["deleteDockerComposeStack"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/docker/compose/{name}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 对指定 Compose 栈执行 up / down / restart / pull */
+        post: operations["actionDockerComposeStack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/docker/containers/{id}/logs": {
         parameters: {
             query?: never;
@@ -245,6 +350,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/docker/images/prune": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 一键清理未使用的悬空 Docker 镜像 */
+        post: operations["pruneDockerImages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/docker/images/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 拉取指定 Docker 镜像（走特权 Helper 通道） */
+        post: operations["pullDockerImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/docker/images/{id}": {
         parameters: {
             query?: never;
@@ -257,6 +396,23 @@ export interface paths {
         post?: never;
         /** 清理指定的本地 Docker 镜像 */
         delete: operations["removeDockerImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/docker/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取所有运行中 Docker 容器的实时 CPU 与内存占用 */
+        get: operations["getDockerStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -291,6 +447,23 @@ export interface paths {
         post?: never;
         /** 删除文件或目录 */
         delete: operations["deleteFile"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 将选中的文件与目录在线压缩为 .zip 或 .tar.gz 归档文件 */
+        post: operations["createFileArchive"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -392,6 +565,23 @@ export interface paths {
         put?: never;
         /** 复制文件或递归复制目录 */
         post: operations["copyFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/files/extract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 在线安全解压 .zip / .tar.gz / .tgz / .tar 归档（内置 Zip-Slip 防护） */
+        post: operations["extractFileArchive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -512,6 +702,76 @@ export interface paths {
         get: operations["getHealth"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取站内通知列表与未读数量 */
+        get: operations["listNotifications"];
+        put?: never;
+        post?: never;
+        /** 清空站内通知（支持仅清空已读） */
+        delete: operations["clearNotifications"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 将指定或全部站内通知标记为已读 */
+        post: operations["markNotificationsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取资源告警阈值与外部 Webhook 转发配置 */
+        get: operations["getAlertSettings"];
+        /** 更新资源告警阈值与外部 Webhook 转发配置 */
+        put: operations["updateAlertSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 发送一条测试站内通知并实测 Webhook 转发通道 */
+        post: operations["sendTestNotification"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1152,6 +1412,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/metrics/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取最近 60 个采样点的 CPU / 内存 / 磁盘 / 实时网速历史曲线 */
+        get: operations["getSystemMetricsHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/system/overview": {
         parameters: {
             query?: never;
@@ -1207,6 +1484,46 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        APIToken: {
+            created_at: string;
+            expires_at: string;
+            /** Format: int64 */
+            id: number;
+            last_used_at: string;
+            name: string;
+            scope: string;
+            token_prefix: string;
+            /** Format: int64 */
+            user_id: number;
+        };
+        APITokenCreateInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/APITokenCreateInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            expire_days: number;
+            name: string;
+            /**
+             * @default anydrop
+             * @enum {string}
+             */
+            scope: "anydrop" | "readonly" | "full";
+        };
+        APITokensListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/APITokensListOutputBody.json
+             */
+            readonly $schema?: string;
+            tokens: components["schemas"]["APIToken"][] | null;
+        };
         AddBookmarkInputBody: {
             /**
              * Format: uri
@@ -1216,6 +1533,36 @@ export interface components {
             readonly $schema?: string;
             name?: string;
             path: string;
+        };
+        AlertSettings: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AlertSettings.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            cooldown_min: number;
+            /** Format: double */
+            cpu_threshold: number;
+            /** Format: double */
+            disk_threshold: number;
+            enabled: boolean;
+            /** Format: double */
+            mem_threshold: number;
+            notify_cron_failure: boolean;
+            webhook_type: string;
+            webhook_url: string;
+        };
+        AlertTestOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AlertTestOutputBody.json
+             */
+            readonly $schema?: string;
+            message: string;
+            ok: boolean;
         };
         AnydropBatchDeleteInputBody: {
             /**
@@ -1236,6 +1583,15 @@ export interface components {
             readonly $schema?: string;
             /** Format: int64 */
             deleted: number;
+        };
+        AnydropConnectInfoOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AnydropConnectInfoOutputBody.json
+             */
+            readonly $schema?: string;
+            lan_ips: string[] | null;
         };
         AnydropListOutputBody: {
             /**
@@ -1362,6 +1718,19 @@ export interface components {
             shares_include_external: boolean;
             shares_manage_external: boolean;
         };
+        ArchiveResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ArchiveResult.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            entry_count: number;
+            path: string;
+            /** Format: int64 */
+            size_bytes: number;
+        };
         AuditListOutputBody: {
             /**
              * Format: uri
@@ -1437,6 +1806,16 @@ export interface components {
             readonly $schema?: string;
             current_password: string;
             new_password: string;
+        };
+        CreateAPITokenResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CreateAPITokenResult.json
+             */
+            readonly $schema?: string;
+            raw_token: string;
+            token: components["schemas"]["APIToken"];
         };
         CronRun: {
             /**
@@ -1562,6 +1941,50 @@ export interface components {
             pretty_name: string;
             version_id: string;
         };
+        DockerCommandOutput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DockerCommandOutput.json
+             */
+            readonly $schema?: string;
+            ok: boolean;
+            output: string;
+        };
+        DockerComposeDeployInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DockerComposeDeployInputBody.json
+             */
+            readonly $schema?: string;
+            content: string;
+            deploy: boolean;
+            name: string;
+            pull?: boolean;
+        };
+        DockerComposeListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DockerComposeListOutputBody.json
+             */
+            readonly $schema?: string;
+            stacks: components["schemas"]["DockerComposeStack"][] | null;
+        };
+        DockerComposeStack: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DockerComposeStack.json
+             */
+            readonly $schema?: string;
+            config_files: string;
+            content?: string;
+            managed: boolean;
+            name: string;
+            status: string;
+        };
         DockerContainer: {
             compose_project?: string;
             created_at: string;
@@ -1573,12 +1996,31 @@ export interface components {
             state: string;
             status: string;
         };
+        DockerContainerStats: {
+            block_io: string;
+            cpu_perc: string;
+            id: string;
+            mem_perc: string;
+            mem_usage: string;
+            name: string;
+            net_io: string;
+            pids: string;
+        };
         DockerImage: {
             created: string;
             id: string;
             repository: string;
             size: string;
             tag: string;
+        };
+        DockerImagePullInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DockerImagePullInputBody.json
+             */
+            readonly $schema?: string;
+            image: string;
         };
         DockerLogsResult: {
             /**
@@ -1596,6 +2038,15 @@ export interface components {
             /** Format: int64 */
             host_port: number;
             protocol: string;
+        };
+        DockerStatsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DockerStatsOutputBody.json
+             */
+            readonly $schema?: string;
+            stats: components["schemas"]["DockerContainerStats"][] | null;
         };
         DockerSummaryOutputBody: {
             /**
@@ -1686,6 +2137,31 @@ export interface components {
             summary: string;
             title: string;
             updated_at?: string;
+        };
+        FileArchiveCreateInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FileArchiveCreateInputBody.json
+             */
+            readonly $schema?: string;
+            dest_path: string;
+            /**
+             * @default zip
+             * @enum {string}
+             */
+            format: "zip" | "tar.gz";
+            paths: string[] | null;
+        };
+        FileArchiveExtractInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/FileArchiveExtractInputBody.json
+             */
+            readonly $schema?: string;
+            archive_path: string;
+            dest_dir?: string;
         };
         FileBatchDeleteInputBody: {
             /**
@@ -1839,6 +2315,28 @@ export interface components {
             readonly $schema?: string;
             ok: boolean;
         };
+        MetricPoint: {
+            /** Format: double */
+            cpu_percent: number;
+            /** Format: double */
+            disk_percent: number;
+            /** Format: double */
+            mem_percent: number;
+            /** Format: double */
+            net_rx: number;
+            /** Format: double */
+            net_tx: number;
+            timestamp: string;
+        };
+        MetricsHistoryOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MetricsHistoryOutputBody.json
+             */
+            readonly $schema?: string;
+            points: components["schemas"]["MetricPoint"][] | null;
+        };
         MigrateAnydropDirInputBody: {
             /**
              * Format: uri
@@ -1945,6 +2443,38 @@ export interface components {
             revert_action?: string;
             started_at?: string;
             token?: string;
+        };
+        Notification: {
+            category: string;
+            created_at: string;
+            /** Format: int64 */
+            id: number;
+            level: string;
+            message: string;
+            read: boolean;
+            source: string;
+            title: string;
+        };
+        NotificationsListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/NotificationsListOutputBody.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["Notification"][] | null;
+            /** Format: int64 */
+            unread_count: number;
+        };
+        NotificationsReadInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/NotificationsReadInputBody.json
+             */
+            readonly $schema?: string;
+            all?: boolean;
+            ids?: number[] | null;
         };
         OpsCronListOutputBody: {
             /**
@@ -2482,6 +3012,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAnydropConnectInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnydropConnectInfoOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     listAnydropMessages: {
         parameters: {
             query?: {
@@ -2989,6 +3548,255 @@ export interface operations {
             };
         };
     };
+    listAPITokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["APITokensListOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createAPIToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["APITokenCreateInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateAPITokenResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteAPIToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listDockerComposeStacks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerComposeListOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deployDockerComposeStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DockerComposeDeployInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerCommandOutput"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getDockerComposeStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerComposeStack"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteDockerComposeStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerCommandOutput"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    actionDockerComposeStack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+                action: "up" | "down" | "restart" | "pull";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerCommandOutput"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getDockerContainerLogs: {
         parameters: {
             query?: {
@@ -3054,6 +3862,68 @@ export interface operations {
             };
         };
     };
+    pruneDockerImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerCommandOutput"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    pullDockerImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DockerImagePullInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerCommandOutput"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     removeDockerImage: {
         parameters: {
             query?: {
@@ -3074,6 +3944,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getDockerStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DockerStatsOutputBody"];
                 };
             };
             /** @description Error */
@@ -3134,6 +4033,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createFileArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileArchiveCreateInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveResult"];
                 };
             };
             /** @description Error */
@@ -3330,6 +4262,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    extractFileArchive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileArchiveExtractInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveResult"];
                 };
             };
             /** @description Error */
@@ -3583,6 +4548,192 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listNotifications: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationsListOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    clearNotifications: {
+        parameters: {
+            query?: {
+                read_only?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    markNotificationsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationsReadInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getAlertSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updateAlertSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    sendTestNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertTestOutputBody"];
                 };
             };
             /** @description Error */
@@ -4926,6 +6077,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProbeFeatureOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getSystemMetricsHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetricsHistoryOutputBody"];
                 };
             };
             /** @description Error */

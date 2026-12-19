@@ -4,6 +4,8 @@ import {
   apiClient,
   type DistroInfo,
   type FeatureStatus,
+  type MetricPoint,
+  type NotificationItem,
   type SystemSnapshot,
 } from '@/api/client'
 
@@ -19,13 +21,51 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const anydropTick = ref(0)
   const featuresTick = ref(0)
   const cronTick = ref(0)
+  const history = ref<MetricPoint[]>([])
+  const notifications = ref<NotificationItem[]>([])
+  const unreadNotifications = ref(0)
 
   let source: EventSource | null = null
 
   async function fetchInitialOverview() {
-    const { data } = await apiClient.GET('/api/v1/system/overview')
+    const [ov, hist] = await Promise.all([
+      apiClient.GET('/api/v1/system/overview'),
+      apiClient.GET('/api/v1/system/metrics/history'),
+    ])
+    if (ov.data) {
+      snapshot.value = ov.data
+    }
+    if (hist.data?.points) {
+      history.value = hist.data.points
+    }
+  }
+
+  async function fetchNotifications() {
+    const { data } = await apiClient.GET('/api/v1/notifications', {
+      params: { query: { limit: 40 } },
+    })
     if (data) {
-      snapshot.value = data
+      notifications.value = data.items ?? []
+      unreadNotifications.value = data.unread_count ?? 0
+    }
+  }
+
+  async function markAllNotificationsRead() {
+    const { error } = await apiClient.POST('/api/v1/notifications/read', {
+      body: { all: true },
+    })
+    if (!error) {
+      unreadNotifications.value = 0
+      notifications.value = notifications.value.map((n) => ({ ...n, read: true }))
+    }
+  }
+
+  async function clearNotifications(readOnly = false) {
+    const { error } = await apiClient.DELETE('/api/v1/notifications', {
+      params: { query: { read_only: readOnly } },
+    })
+    if (!error) {
+      await fetchNotifications()
     }
   }
 
@@ -59,6 +99,17 @@ export const useTelemetryStore = defineStore('telemetry', () => {
         const parsed = JSON.parse((ev as MessageEvent).data) as SystemSnapshot
         snapshot.value = parsed
         sseConnected.value = true
+        history.value = [
+          ...history.value.slice(-59),
+          {
+            timestamp: parsed.timestamp,
+            cpu_percent: parsed.cpu_percent,
+            mem_percent: parsed.mem_percent,
+            disk_percent: parsed.disk_percent,
+            net_rx: parsed.net_rx_bytes_per_sec,
+            net_tx: parsed.net_tx_bytes_per_sec,
+          },
+        ]
       } catch {
         // ignore malformed frame
       }
@@ -89,6 +140,16 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     source.addEventListener('cron.updated', () => {
       cronTick.value++
     })
+
+    source.addEventListener('notification.created', (ev) => {
+      try {
+        const parsed = JSON.parse((ev as MessageEvent).data) as NotificationItem
+        notifications.value = [parsed, ...notifications.value].slice(0, 50)
+        unreadNotifications.value++
+      } catch {
+        void fetchNotifications()
+      }
+    })
   }
 
   function disconnectSSE() {
@@ -111,8 +172,14 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     anydropTick,
     featuresTick,
     cronTick,
+    history,
+    notifications,
+    unreadNotifications,
     fetchInitialOverview,
     fetchFeatures,
+    fetchNotifications,
+    markAllNotificationsRead,
+    clearNotifications,
     connectSSE,
     disconnectSSE,
   }

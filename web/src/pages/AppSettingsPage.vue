@@ -276,6 +276,83 @@
         </div>
       </div>
     </section>
+
+    <!-- 5. 站内通知与外部 Webhook 告警策略 -->
+    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <AppIcon icon="activity" accent="rose" size="sm" />
+        <div>
+          <h3 class="text-base font-semibold text-white">{{ t('alerts.title') }}</h3>
+          <p class="text-xs text-zinc-400">{{ t('alerts.subtitle') }}</p>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-black/28 border border-white/8 p-4 flex items-center justify-between gap-4">
+        <span class="text-sm font-medium text-white">{{ t('alerts.enabled') }}</span>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input v-model="alertCfg.enabled" type="checkbox" class="sr-only peer" />
+          <div class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cpuThreshold') }}</label>
+          <input v-model.number="alertCfg.cpu_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.memThreshold') }}</label>
+          <input v-model.number="alertCfg.mem_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.diskThreshold') }}</label>
+          <input v-model.number="alertCfg.disk_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cooldown') }}</label>
+          <input v-model.number="alertCfg.cooldown_min" type="number" min="1" max="1440" class="ui-input ui-input-sm font-mono" />
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-black/28 border border-white/8 p-4 flex items-center justify-between gap-4">
+        <span class="text-xs sm:text-sm text-zinc-200">{{ t('alerts.notifyCronFailure') }}</span>
+        <label class="relative inline-flex items-center cursor-pointer shrink-0">
+          <input v-model="alertCfg.notify_cron_failure" type="checkbox" class="sr-only peer" />
+          <div class="ui-toggle-track w-10 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.webhookType') }}</label>
+          <select v-model="alertCfg.webhook_type" class="ui-select !py-1.5 !text-xs">
+            <option value="generic">Generic JSON</option>
+            <option value="feishu">飞书 / Lark</option>
+            <option value="wecom">企业微信 (WeCom)</option>
+            <option value="discord">Discord</option>
+            <option value="gotify">Gotify</option>
+          </select>
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.webhookUrl') }}</label>
+          <input
+            v-model="alertCfg.webhook_url"
+            type="url"
+            placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."
+            class="ui-input ui-input-sm font-mono"
+          />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5 pt-1">
+        <button type="button" :disabled="savingAlerts" class="btn-primary btn-sm" @click="saveAlertSettings">
+          {{ savingAlerts ? t('common.saving') : t('alerts.saveBtn') }}
+        </button>
+        <button type="button" :disabled="testingAlert" class="btn-secondary btn-sm" @click="sendTestAlert">
+          {{ t('alerts.testBtn') }}
+        </button>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -454,7 +531,60 @@ watch(
   },
 )
 
+const savingAlerts = ref(false)
+const testingAlert = ref(false)
+const alertCfg = reactive({
+  enabled: true,
+  cpu_threshold: 90,
+  mem_threshold: 90,
+  disk_threshold: 90,
+  notify_cron_failure: true,
+  webhook_type: 'generic',
+  webhook_url: '',
+  cooldown_min: 15,
+})
+
+async function loadAlertSettings() {
+  const { data } = await apiClient.GET('/api/v1/notifications/settings')
+  if (data) {
+    Object.assign(alertCfg, data)
+  }
+}
+
+async function saveAlertSettings() {
+  savingAlerts.value = true
+  try {
+    const { data, error } = await apiClient.PUT('/api/v1/notifications/settings', {
+      body: { ...alertCfg },
+    })
+    if (error || !data) {
+      toast.error(extractApiError(error))
+      return
+    }
+    Object.assign(alertCfg, data)
+    toast.success(t('alerts.saved'))
+  } finally {
+    savingAlerts.value = false
+  }
+}
+
+async function sendTestAlert() {
+  testingAlert.value = true
+  try {
+    const { data, error } = await apiClient.POST('/api/v1/notifications/test')
+    if (error || !data) {
+      toast.error(extractApiError(error))
+      return
+    }
+    toast.success(data.message)
+    void telemetry.fetchNotifications()
+  } finally {
+    testingAlert.value = false
+  }
+}
+
 onMounted(() => {
   void loadAll()
+  void loadAlertSettings()
 })
 </script>

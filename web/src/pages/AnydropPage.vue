@@ -202,6 +202,16 @@
 
             <button
               type="button"
+              :title="t('anydrop.mobileConnect')"
+              class="btn-secondary btn-sm"
+              @click="openQrModal"
+            >
+              <QrCode class="w-3.5 h-3.5" />
+              <span class="hidden lg:inline">{{ t('anydrop.mobileConnect') }}</span>
+            </button>
+
+            <button
+              type="button"
               :title="t('anydrop.searchMedia')"
               class="btn-sm"
               :class="searchDrawerOpen ? 'btn-soft' : 'btn-secondary'"
@@ -850,6 +860,87 @@
         <img :src="lightboxUrl" class="max-h-[92vh] max-w-[94vw] rounded-2xl shadow-2xl" />
       </div>
     </Teleport>
+
+    <!-- 手机扫码直连 & 快捷指令弹窗 -->
+    <Teleport to="body">
+      <div
+        v-if="qrModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="qrModalOpen = false"
+      >
+        <div class="fluent-acrylic w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-semibold text-white">{{ t('anydrop.qrModalTitle') }}</h3>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="qrModalOpen = false">✕</button>
+          </div>
+
+          <p class="text-xs text-zinc-300">
+            {{ t('anydrop.qrDesc', { topic: activeTopic?.name || 'Default' }) }}
+          </p>
+
+          <!-- 二维码画布 -->
+          <div class="flex flex-col items-center gap-3 py-2">
+            <div class="p-3.5 rounded-2xl bg-white shadow-xl">
+              <svg
+                v-if="qrSvg.size > 0"
+                :viewBox="`0 0 ${qrSvg.size} ${qrSvg.size}`"
+                class="w-44 h-44 block"
+                shape-rendering="crispEdges"
+              >
+                <rect width="100%" height="100%" fill="#ffffff" />
+                <path :d="qrSvg.path" fill="#090c14" />
+              </svg>
+            </div>
+
+            <div class="w-full space-y-2">
+              <label class="block text-[11px] text-zinc-400">{{ t('anydrop.lanHostLabel') }}</label>
+              <div class="flex items-center gap-2">
+                <input v-model="qrTargetUrl" type="text" class="ui-input ui-input-sm font-mono flex-1" />
+                <button type="button" class="btn-secondary btn-sm shrink-0" @click="copyQuickText(qrTargetUrl)">
+                  <Copy class="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div v-if="lanIPs.length > 0" class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="ip in lanIPs"
+                  :key="ip"
+                  type="button"
+                  class="ui-pill !text-[11px] !py-0.5 !px-2.5 font-mono"
+                  @click="selectLanIP(ip)"
+                >
+                  {{ ip }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- iOS 快捷指令 / 脚本投递示例 -->
+          <div class="rounded-xl bg-black/30 border border-white/8 p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
+              <button
+                type="button"
+                class="text-[11px] text-sky-300 hover:underline"
+                @click="goCreatePat"
+              >
+                {{ t('anydrop.goCreatePat') }}
+              </button>
+            </div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('anydrop.shortcutDesc') }}</p>
+            <div class="relative rounded-lg bg-[#090c14] border border-white/10 p-2.5">
+              <pre class="text-[11px] font-mono text-sky-300 whitespace-pre-wrap break-all pr-8">{{ shortcutCurlSnippet }}</pre>
+              <button
+                type="button"
+                class="btn-ghost btn-icon-sm absolute top-1.5 right-1.5"
+                @click="copyQuickText(shortcutCurlSnippet)"
+              >
+                <Copy class="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -879,6 +970,7 @@ import {
   Pencil,
   Pin,
   Plus,
+  QrCode,
   Search,
   Sparkles,
   Trash2,
@@ -891,13 +983,17 @@ import {
   type AnydropMessage,
   type AnydropTopic,
 } from '@/api/client'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
+import { generateQRCodeSvgPath } from '@/utils/qrcode'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -1440,8 +1536,70 @@ watch(
   },
 )
 
+const qrModalOpen = ref(false)
+const lanIPs = ref<string[]>([])
+const qrTargetUrl = ref('')
+
+const qrSvg = computed(() => {
+  const txt = qrTargetUrl.value.trim()
+  if (!txt) return { size: 0, path: '' }
+  try {
+    return generateQRCodeSvgPath(txt)
+  } catch {
+    return { size: 0, path: '' }
+  }
+})
+
+const shortcutCurlSnippet = computed(() => {
+  let origin = window.location.origin
+  try {
+    origin = new URL(qrTargetUrl.value).origin
+  } catch {
+    // keep current origin
+  }
+  return `curl -X POST "${origin}/api/v1/anydrop/messages" \\\n  -H "Authorization: Bearer <YOUR_PAT>" \\\n  -H "Content-Type: application/json" \\\n  -d '{"topic_id":${activeTopicId.value},"content":"Hello from iPhone!","device_label":"iPhone"}'`
+})
+
+function buildTopicUrl(hostWithPort: string): string {
+  return `${window.location.protocol}//${hostWithPort}/apps/anydrop?topic=${activeTopicId.value}`
+}
+
+function selectLanIP(ip: string) {
+  const port = window.location.port ? `:${window.location.port}` : ''
+  qrTargetUrl.value = buildTopicUrl(`${ip}${port}`)
+}
+
+async function openQrModal() {
+  qrTargetUrl.value = buildTopicUrl(window.location.host)
+  qrModalOpen.value = true
+  const { data } = await apiClient.GET('/api/v1/anydrop/connect-info')
+  if (data?.lan_ips && data.lan_ips.length > 0) {
+    lanIPs.value = data.lan_ips
+    const host = window.location.hostname
+    const firstIp = data.lan_ips[0]
+    if (firstIp && (host === 'localhost' || host === '127.0.0.1')) {
+      selectLanIP(firstIp)
+    }
+  }
+}
+
+async function copyQuickText(text: string) {
+  const ok = await copyToClipboard(text)
+  if (ok) toast.success(t('common.copied'))
+  else toast.info(text)
+}
+
+function goCreatePat() {
+  qrModalOpen.value = false
+  void router.push('/system/account')
+}
+
 onMounted(async () => {
   await loadTopics()
+  const qTopic = Number(route.query.topic)
+  if (Number.isFinite(qTopic) && qTopic > 0 && topics.value.some((tp) => tp.id === qTopic)) {
+    activeTopicId.value = qTopic
+  }
   await loadTopicMessages(true)
 })
 </script>

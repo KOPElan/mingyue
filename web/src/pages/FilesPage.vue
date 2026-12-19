@@ -164,6 +164,16 @@
             type="button"
             :disabled="batchBusy"
             class="btn-secondary btn-sm"
+            @click="openArchiveModal"
+          >
+            <PackagePlus class="w-3.5 h-3.5 text-amber-400" />
+            <span>{{ t('files.batchArchive') }}</span>
+          </button>
+
+          <button
+            type="button"
+            :disabled="batchBusy"
+            class="btn-secondary btn-sm"
             @click="openBatchDestModal('move')"
           >
             <FolderInput class="w-3.5 h-3.5 text-blue-400" />
@@ -345,7 +355,7 @@
             <div class="w-full aspect-square rounded-lg bg-black/25 flex items-center justify-center overflow-hidden">
               <img
                 v-if="!item.is_dir && item.category === 'image'"
-                :src="rawUrl(item.path, false)"
+                :src="thumbUrl(item.path)"
                 :alt="item.name"
                 loading="lazy"
                 class="w-full h-full object-cover"
@@ -440,6 +450,15 @@
                 </td>
                 <td class="py-2.5 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>
                   <div class="inline-flex items-center gap-1">
+                    <button
+                      v-if="!item.is_dir && isExtractableArchive(item.name)"
+                      type="button"
+                      :title="t('files.extract')"
+                      class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-amber-300"
+                      @click="extractArchiveFile(item)"
+                    >
+                      <ArchiveRestore class="w-3.5 h-3.5" />
+                    </button>
                     <a
                       v-if="!item.is_dir"
                       :href="rawUrl(item.path, true)"
@@ -716,12 +735,73 @@
         </form>
       </div>
     </Teleport>
+
+    <!-- 在线压缩弹窗 -->
+    <Teleport to="body">
+      <div
+        v-if="archiveModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="archiveModalOpen = false"
+      >
+        <form
+          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
+          @submit.prevent="confirmCreateArchive"
+        >
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-semibold text-white">{{ t('files.archiveModalTitle') }}</h3>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="archiveModalOpen = false">✕</button>
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveName') }}</label>
+            <input
+              v-model="archiveForm.name"
+              required
+              placeholder="backup"
+              class="ui-input ui-input-md font-mono"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveFormat') }}</label>
+            <div class="ui-segmented">
+              <button
+                type="button"
+                class="ui-tab !text-xs"
+                :class="archiveForm.format === 'zip' ? 'ui-tab-active' : ''"
+                @click="archiveForm.format = 'zip'"
+              >
+                .zip
+              </button>
+              <button
+                type="button"
+                class="ui-tab !text-xs"
+                :class="archiveForm.format === 'tar.gz' ? 'ui-tab-active' : ''"
+                @click="archiveForm.format = 'tar.gz'"
+              >
+                .tar.gz
+              </button>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" class="btn-secondary btn-sm" @click="archiveModalOpen = false">
+              {{ t('common.cancel') }}
+            </button>
+            <button type="submit" :disabled="archiving" class="btn-primary btn-sm">
+              {{ archiving ? t('files.archiveCreating') : t('files.archiveConfirm') }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import {
+  ArchiveRestore,
   ArrowUp,
   Cloud,
   Copy,
@@ -738,6 +818,7 @@ import {
   LayoutGrid,
   List,
   Music,
+  PackagePlus,
   Pencil,
   RefreshCw,
   Star,
@@ -1199,6 +1280,77 @@ async function copyWebDAVUrl() {
   } else {
     toast.info(`复制受限，请手动复制: ${webdavEndpoint.value}`)
   }
+}
+
+function thumbUrl(path: string): string {
+  return `/api/v1/files/thumb?path=${encodeURIComponent(path)}`
+}
+
+function isExtractableArchive(name: string): boolean {
+  const lower = name.toLowerCase()
+  return lower.endsWith('.zip') || lower.endsWith('.tar.gz') || lower.endsWith('.tgz') || lower.endsWith('.tar')
+}
+
+const archiveModalOpen = ref(false)
+const archiving = ref(false)
+const archiveForm = reactive({
+  name: 'archive',
+  format: 'zip' as 'zip' | 'tar.gz',
+})
+
+function openArchiveModal() {
+  if (selectedPaths.value.size === 0) return
+  const now = new Date()
+  archiveForm.name = `archive-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+  archiveForm.format = 'zip'
+  archiveModalOpen.value = true
+}
+
+async function confirmCreateArchive() {
+  const paths = Array.from(selectedPaths.value)
+  if (paths.length === 0) return
+  const baseName = archiveForm.name.trim()
+  if (!baseName) return
+  const sep = currentPath.value.includes('\\') ? '\\' : '/'
+  const dir = currentPath.value.endsWith(sep) ? currentPath.value.slice(0, -1) : currentPath.value
+  const destPath = `${dir}${sep}${baseName}`
+
+  archiving.value = true
+  try {
+    const { data, error } = await apiClient.POST('/api/v1/files/archive', {
+      body: {
+        paths,
+        dest_path: destPath,
+        format: archiveForm.format,
+      },
+    })
+    if (error || !data) {
+      toast.error(extractApiError(error))
+      return
+    }
+    toast.success(t('files.archiveSuccess', { count: data.entry_count, name: data.path.split(/[/\\]/).pop() || baseName }))
+    archiveModalOpen.value = false
+    clearSelection()
+    await loadDir(currentPath.value)
+  } finally {
+    archiving.value = false
+  }
+}
+
+async function extractArchiveFile(item: FileEntry) {
+  if (!window.confirm(t('files.extractConfirm', { name: item.name }))) return
+  const { data, error } = await apiClient.POST('/api/v1/files/extract', {
+    body: {
+      archive_path: item.path,
+      dest_dir: currentPath.value,
+    },
+  })
+  if (error || !data) {
+    toast.error(extractApiError(error))
+    return
+  }
+  toast.success(t('files.extractSuccess', { count: data.entry_count }))
+  await loadDir(currentPath.value)
 }
 
 onMounted(() => {

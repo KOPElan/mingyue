@@ -42,6 +42,51 @@
       </div>
     </section>
 
+    <!-- 顶部实时资源趋势折线图 -->
+    <section
+      v-if="telemetry.history.length > 1"
+      class="fluent-acrylic rounded-2xl p-4 space-y-3"
+    >
+      <div class="flex items-center justify-between text-xs">
+        <span class="font-semibold text-white">{{ t('trends.title') }}</span>
+        <span v-if="telemetry.snapshot" class="text-zinc-400 font-mono">
+          CPU {{ telemetry.snapshot.cpu_percent.toFixed(1) }}% · MEM {{ telemetry.snapshot.mem_percent.toFixed(1) }}%
+        </span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="rounded-xl bg-black/25 border border-white/8 p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-zinc-400">{{ t('trends.cpu') }}</span>
+            <span class="font-mono text-sky-300">{{ (telemetry.snapshot?.cpu_percent ?? 0).toFixed(1) }}%</span>
+          </div>
+          <SparklineChart :values="cpuSeries" :max="100" color="#38bdf8" :height="52" show-grid />
+        </div>
+        <div class="rounded-xl bg-black/25 border border-white/8 p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-zinc-400">{{ t('trends.mem') }}</span>
+            <span class="font-mono text-violet-300">{{ (telemetry.snapshot?.mem_percent ?? 0).toFixed(1) }}%</span>
+          </div>
+          <SparklineChart :values="memSeries" :max="100" color="#a78bfa" :height="52" show-grid />
+        </div>
+        <div class="rounded-xl bg-black/25 border border-white/8 p-3 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-zinc-400">{{ t('trends.net') }}</span>
+            <span class="font-mono text-emerald-300">
+              ↓{{ formatBytes(telemetry.snapshot?.net_rx_bytes_per_sec) }}/s · ↑{{ formatBytes(telemetry.snapshot?.net_tx_bytes_per_sec) }}/s
+            </span>
+          </div>
+          <SparklineChart
+            :values="netRxSeries"
+            :secondary="netTxSeries"
+            color="#34d399"
+            secondary-color="#38bdf8"
+            :height="52"
+            show-grid
+          />
+        </div>
+      </div>
+    </section>
+
     <!-- 顶部模块化导航与操作栏 -->
     <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
       <div class="ui-segmented overflow-x-auto max-w-full">
@@ -681,6 +726,7 @@ import {
   type SystemdServiceInfo,
 } from '@/api/client'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import SparklineChart from '@/components/SparklineChart.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -698,6 +744,11 @@ const loading = ref(false)
 
 const opsFeature = computed(() => telemetry.features.find((f) => f.id === 'ops') ?? null)
 const networkFeature = computed(() => telemetry.features.find((f) => f.id === 'network') ?? null)
+
+const cpuSeries = computed(() => telemetry.history.map((p) => p.cpu_percent))
+const memSeries = computed(() => telemetry.history.map((p) => p.mem_percent))
+const netRxSeries = computed(() => telemetry.history.map((p) => p.net_rx))
+const netTxSeries = computed(() => telemetry.history.map((p) => p.net_tx))
 
 const showOpsGate = ref(false)
 const showNetworkGate = ref(false)

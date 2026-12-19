@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"path/filepath"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -41,6 +43,50 @@ type DockerContainerLogsOutput struct {
 type DockerImageRemoveInput struct {
 	ID    string `path:"id"`
 	Force bool   `query:"force" default:"false"`
+}
+
+type DockerStatsOutput struct {
+	Body struct {
+		Stats []helper.DockerContainerStats `json:"stats"`
+	}
+}
+
+type DockerImagePullInput struct {
+	Body struct {
+		Image string `json:"image" minLength:"1"`
+	}
+}
+
+type DockerCommandResp struct {
+	Body helper.DockerCommandOutput
+}
+
+type DockerComposeListOutput struct {
+	Body struct {
+		Stacks []helper.DockerComposeStack `json:"stacks"`
+	}
+}
+
+type DockerComposeNameInput struct {
+	Name string `path:"name"`
+}
+
+type DockerComposeStackOutput struct {
+	Body helper.DockerComposeStack
+}
+
+type DockerComposeDeployInput struct {
+	Body struct {
+		Name    string `json:"name" minLength:"1"`
+		Content string `json:"content" minLength:"1"`
+		Deploy  bool   `json:"deploy"`
+		Pull    bool   `json:"pull,omitempty"`
+	}
+}
+
+type DockerComposeActionInput struct {
+	Name   string `path:"name"`
+	Action string `path:"action" enum:"up,down,restart,pull"`
 }
 
 func (s *Server) registerDockerRoutes() {
@@ -168,6 +214,220 @@ func (s *Server) registerDockerRoutes() {
 		out := &SimpleOKOutput{}
 		out.Body.OK = true
 		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "getDockerStats",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/docker/stats",
+		Summary:     "获取所有运行中 Docker 容器的实时 CPU 与内存占用",
+		Tags:        []string{"Docker"},
+	}, func(ctx context.Context, _ *struct{}) (*DockerStatsOutput, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out := &DockerStatsOutput{}
+		out.Body.Stats = []helper.DockerContainerStats{}
+		if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "docker") || s.deps.HelperClient == nil {
+			return out, nil
+		}
+		cctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+		defer cancel()
+		var stats []helper.DockerContainerStats
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.stats", nil, &stats); err != nil {
+			return out, nil
+		}
+		if stats != nil {
+			out.Body.Stats = stats
+		}
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "pullDockerImage",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/docker/images/pull",
+		Summary:     "拉取指定 Docker 镜像（走特权 Helper 通道）",
+		Tags:        []string{"Docker"},
+	}, func(ctx context.Context, in *DockerImagePullInput) (*DockerCommandResp, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if s.deps.HelperClient == nil {
+			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
+		}
+		cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+		defer cancel()
+		var res helper.DockerCommandOutput
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.image.pull", helper.DockerImagePullParams{
+			Image: in.Body.Image,
+		}, &res); err != nil {
+			return nil, mapHelperErr(err)
+		}
+		return &DockerCommandResp{Body: res}, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "pruneDockerImages",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/docker/images/prune",
+		Summary:     "一键清理未使用的悬空 Docker 镜像",
+		Tags:        []string{"Docker"},
+	}, func(ctx context.Context, _ *struct{}) (*DockerCommandResp, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if s.deps.HelperClient == nil {
+			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
+		}
+		cctx, cancel := context.WithTimeout(ctx, 35*time.Second)
+		defer cancel()
+		var res helper.DockerCommandOutput
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.image.prune", nil, &res); err != nil {
+			return nil, mapHelperErr(err)
+		}
+		return &DockerCommandResp{Body: res}, nil
+	})
+
+	composeRoot := filepath.Join(s.deps.Paths.DataDir, "compose")
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "listDockerComposeStacks",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/docker/compose",
+		Summary:     "列出宿主机托管与运行中的 Docker Compose 栈",
+		Tags:        []string{"Docker"},
+	}, func(ctx context.Context, _ *struct{}) (*DockerComposeListOutput, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out := &DockerComposeListOutput{}
+		out.Body.Stacks = []helper.DockerComposeStack{}
+		if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "docker") || s.deps.HelperClient == nil {
+			return out, nil
+		}
+		cctx, cancel := context.WithTimeout(ctx, 12*time.Second)
+		defer cancel()
+		var stacks []helper.DockerComposeStack
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.list", helper.DockerComposeListParams{
+			ComposeRoot: composeRoot,
+		}, &stacks); err != nil {
+			return nil, mapHelperErr(err)
+		}
+		if stacks != nil {
+			out.Body.Stacks = stacks
+		}
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "getDockerComposeStack",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/docker/compose/{name}",
+		Summary:     "读取指定托管 Compose 栈的 compose.yml 内容",
+		Tags:        []string{"Docker"},
+	}, func(ctx context.Context, in *DockerComposeNameInput) (*DockerComposeStackOutput, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if s.deps.HelperClient == nil {
+			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
+		}
+		var stack helper.DockerComposeStack
+		if err := s.deps.HelperClient.Call(ctx, u.Username, "docker.compose.get", helper.DockerComposeGetParams{
+			Name:        in.Name,
+			ComposeRoot: composeRoot,
+		}, &stack); err != nil {
+			return nil, mapHelperErr(err)
+		}
+		return &DockerComposeStackOutput{Body: stack}, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "deployDockerComposeStack",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/docker/compose",
+		Summary:     "保存并可选立即部署 Docker Compose 栈 (up -d)",
+		Tags:        []string{"Docker"},
+	}, func(ctx context.Context, in *DockerComposeDeployInput) (*DockerCommandResp, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if s.deps.HelperClient == nil {
+			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
+		}
+		cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+		defer cancel()
+		var res helper.DockerCommandOutput
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.deploy", helper.DockerComposeDeployParams{
+			Name:        in.Body.Name,
+			Content:     in.Body.Content,
+			ComposeRoot: composeRoot,
+			Deploy:      in.Body.Deploy,
+			Pull:        in.Body.Pull,
+		}, &res); err != nil {
+			return nil, mapHelperErr(err)
+		}
+		return &DockerCommandResp{Body: res}, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "actionDockerComposeStack",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/docker/compose/{name}/{action}",
+		Summary:     "对指定 Compose 栈执行 up / down / restart / pull",
+		Tags:        []string{"Docker"},
+	}, func(ctx context.Context, in *DockerComposeActionInput) (*DockerCommandResp, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if s.deps.HelperClient == nil {
+			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
+		}
+		cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+		defer cancel()
+		var res helper.DockerCommandOutput
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.action", helper.DockerComposeActionParams{
+			Name:        in.Name,
+			Action:      in.Action,
+			ComposeRoot: composeRoot,
+		}, &res); err != nil {
+			return nil, mapHelperErr(err)
+		}
+		return &DockerCommandResp{Body: res}, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "deleteDockerComposeStack",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/docker/compose/{name}",
+		Summary:     "停止并删除指定托管 Compose 栈配置目录",
+		Tags:        []string{"Docker"},
+	}, func(ctx context.Context, in *DockerComposeNameInput) (*DockerCommandResp, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if s.deps.HelperClient == nil {
+			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
+		}
+		cctx, cancel := context.WithTimeout(ctx, 50*time.Second)
+		defer cancel()
+		var res helper.DockerCommandOutput
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.delete", helper.DockerComposeDeleteParams{
+			Name:        in.Name,
+			ComposeRoot: composeRoot,
+		}, &res); err != nil {
+			return nil, mapHelperErr(err)
+		}
+		return &DockerCommandResp{Body: res}, nil
 	})
 }
 

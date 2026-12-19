@@ -46,6 +46,18 @@ type SystemSnapshot struct {
 	NetTxTotal       uint64  `json:"net_tx_total"`
 }
 
+// MetricPoint is a compact telemetry sample stored in Monitor's in-memory trend buffer.
+type MetricPoint struct {
+	Timestamp   string  `json:"timestamp"`
+	CPUPercent  float64 `json:"cpu_percent"`
+	MemPercent  float64 `json:"mem_percent"`
+	DiskPercent float64 `json:"disk_percent"`
+	NetRx       float64 `json:"net_rx"`
+	NetTx       float64 `json:"net_tx"`
+}
+
+const maxHistoryPoints = 60
+
 // Monitor collects host resource metrics and computes live network throughput deltas.
 type Monitor struct {
 	mu         sync.Mutex
@@ -53,6 +65,16 @@ type Monitor struct {
 	lastRx     uint64
 	lastTx     uint64
 	hasLastNet bool
+	history    []MetricPoint
+}
+
+// History returns a copy of the most recent telemetry points (oldest first).
+func (m *Monitor) History() []MetricPoint {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]MetricPoint, len(m.history))
+	copy(out, m.history)
+	return out
 }
 
 // NewMonitor initializes a cross-platform system resource monitor.
@@ -162,6 +184,20 @@ func (m *Monitor) Collect(ctx context.Context) SystemSnapshot {
 		m.hasLastNet = true
 		m.mu.Unlock()
 	}
+
+	m.mu.Lock()
+	m.history = append(m.history, MetricPoint{
+		Timestamp:   snap.Timestamp,
+		CPUPercent:  snap.CPUPercent,
+		MemPercent:  snap.MemPercent,
+		DiskPercent: snap.DiskPercent,
+		NetRx:       snap.NetRxBytesPerSec,
+		NetTx:       snap.NetTxBytesPerSec,
+	})
+	if len(m.history) > maxHistoryPoints {
+		m.history = m.history[len(m.history)-maxHistoryPoints:]
+	}
+	m.mu.Unlock()
 
 	return snap
 }

@@ -27,7 +27,7 @@
             class="flex items-center justify-between px-3 py-2.5 rounded-xl text-sm transition-colors"
             :class="
               route.path === item.to
-                ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/35 font-medium'
+                ? 'bg-blue-500/15 text-blue-300 ring-1 ring-blue-400/30 font-medium'
                 : 'text-zinc-300 hover:bg-white/8 hover:text-white'
             "
           >

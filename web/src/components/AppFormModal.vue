@@ -2,18 +2,18 @@
   <Teleport to="body">
     <div
       v-if="open"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+      class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       @click.self="$emit('close')"
     >
       <form
-        class="fluent-acrylic w-full max-w-lg rounded-2xl p-6 border border-white/15 space-y-4"
+        class="fluent-acrylic w-full max-w-lg rounded-2xl p-6 space-y-4"
         @submit.prevent="handleSubmit"
       >
         <div class="flex items-center justify-between">
           <h3 class="text-lg font-semibold text-white">
             {{ editingApp ? '编辑门户快捷应用' : '新增门户快捷应用' }}
           </h3>
-          <button type="button" class="text-zinc-400 hover:text-white" @click="$emit('close')">
+          <button type="button" class="btn-ghost btn-icon-sm" @click="$emit('close')">
             ✕
           </button>
         </div>
@@ -25,7 +25,7 @@
               v-model="form.title"
               required
               placeholder="例如：Jellyfin 影院"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+              class="ui-input ui-input-md"
             />
           </div>
           <div>
@@ -33,7 +33,7 @@
             <input
               v-model="form.category"
               placeholder="例如：影音娱乐 / 常用服务"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+              class="ui-input ui-input-md"
             />
           </div>
         </div>
@@ -44,7 +44,7 @@
             v-model="form.url"
             required
             placeholder="http://192.168.100.200:8096 或 /apps/files"
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md font-mono"
           />
         </div>
 
@@ -53,17 +53,14 @@
           <input
             v-model="form.subtitle"
             placeholder="简短描述用途或端口号"
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md"
           />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
             <label class="block text-xs text-zinc-400 mb-1">图标</label>
-            <select
-              v-model="form.icon"
-              class="w-full rounded-xl bg-[#151824] border border-white/12 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
-            >
+            <select v-model="form.icon" class="ui-select">
               <option v-for="ic in iconOptions" :key="ic.value" :value="ic.value">
                 {{ ic.label }}
               </option>
@@ -72,10 +69,7 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">主题光效色</label>
-            <select
-              v-model="form.accent"
-              class="w-full rounded-xl bg-[#151824] border border-white/12 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
-            >
+            <select v-model="form.accent" class="ui-select">
               <option value="sky">晴空蓝 (Sky)</option>
               <option value="indigo">靛海蓝 (Indigo)</option>
               <option value="cyan">极光青 (Cyan)</option>
@@ -90,10 +84,7 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">打开方式</label>
-            <select
-              v-model="form.open_mode"
-              class="w-full rounded-xl bg-[#151824] border border-white/12 px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
-            >
+            <select v-model="form.open_mode" class="ui-select">
               <option value="new_tab">新标签页</option>
               <option value="same_tab">当前页跳转</option>
               <option value="workspace">站内工作台路由</option>
@@ -103,7 +94,7 @@
 
         <div class="flex items-center justify-between pt-1">
           <label class="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
-            <input v-model="form.is_dock" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+            <input v-model="form.is_dock" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
             <span>同时固定到底部常驻 Dock 栏</span>
           </label>
 
@@ -112,24 +103,16 @@
             <input
               v-model.number="form.sort_order"
               type="number"
-              class="w-20 rounded-xl bg-white/6 border border-white/12 px-2.5 py-1.5 text-sm text-white"
+              class="ui-input !w-20"
             />
           </div>
         </div>
 
-        <div class="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
-          <button
-            type="button"
-            class="px-4 py-2 rounded-xl text-sm text-zinc-300 hover:bg-white/10 transition-colors"
-            @click="$emit('close')"
-          >
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10">
+          <button type="button" class="btn-ghost" @click="$emit('close')">
             取消
           </button>
-          <button
-            type="submit"
-            :disabled="submitting"
-            class="px-5 py-2 rounded-xl text-sm font-medium bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors disabled:opacity-50"
-          >
+          <button type="submit" :disabled="submitting" class="btn-primary px-5">
             {{ submitting ? '保存中...' : '保存应用' }}
           </button>
         </div>

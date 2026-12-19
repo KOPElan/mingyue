@@ -17,7 +17,7 @@
 
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-xl text-xs bg-white/8 hover:bg-white/15 text-zinc-200 flex items-center gap-1.5 transition-colors"
+          class="btn-secondary"
           @click="refreshAll"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />

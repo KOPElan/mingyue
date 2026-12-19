@@ -26,7 +26,7 @@
         <button
           v-if="diskFeatureEnabled"
           type="button"
-          class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5"
+          class="btn-primary"
           @click="openMountModal()"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -35,7 +35,7 @@
 
         <button
           type="button"
-          class="p-2 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-300"
+          class="btn-secondary btn-icon"
           title="刷新磁盘与挂载状态"
           @click="loadDisks"
         >
@@ -103,25 +103,25 @@
               <button
                 v-if="diskFeatureEnabled && dev.type === 'disk'"
                 type="button"
-                class="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-xs text-sky-300 inline-flex items-center gap-1.5"
+                class="btn-secondary btn-sm"
                 @click="openSmartModal(dev.path)"
               >
-                <Activity class="w-3.5 h-3.5" />
+                <Activity class="w-3.5 h-3.5 text-sky-400" />
                 <span>SMART 健康</span>
               </button>
               <button
                 v-if="diskFeatureEnabled && dev.type === 'disk'"
                 type="button"
-                class="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-xs text-amber-300 inline-flex items-center gap-1.5"
+                class="btn-secondary btn-sm"
                 @click="openPowerModal(dev.path)"
               >
-                <Moon class="w-3.5 h-3.5" />
+                <Moon class="w-3.5 h-3.5 text-amber-400" />
                 <span>电源 / 休眠</span>
               </button>
               <button
                 v-if="diskFeatureEnabled && !dev.mount_point && (dev.children ?? []).length === 0"
                 type="button"
-                class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 text-xs"
+                class="btn-soft btn-sm"
                 @click="openMountModal(dev.path, dev.fs_type)"
               >
                 挂载
@@ -167,7 +167,7 @@
                     <button
                       v-if="diskFeatureEnabled && !part.mount_point && part.fs_type"
                       type="button"
-                      class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 text-xs"
+                      class="btn-soft btn-sm"
                       @click="openMountModal(part.path, part.fs_type)"
                     >
                       挂载
@@ -175,7 +175,7 @@
                     <button
                       v-else-if="diskFeatureEnabled && part.mount_point && isRemovableMount(part.mount_point)"
                       type="button"
-                      class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-xs"
+                      class="btn-danger btn-sm"
                       @click="handleUmount(part.mount_point, true)"
                     >
                       卸载
@@ -237,7 +237,7 @@
                 <button
                   v-if="diskFeatureEnabled && isRemovableMount(m.mount_point)"
                   type="button"
-                  class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 text-xs"
+                  class="btn-danger btn-sm"
                   @click="handleUmount(m.mount_point, m.persistent)"
                 >
                   卸载
@@ -254,29 +254,25 @@
     <Teleport to="body">
       <div
         v-if="mountModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="mountModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-lg rounded-2xl p-6 border border-white/15 space-y-4"
+          class="fluent-acrylic w-full max-w-lg rounded-2xl p-6 space-y-4"
           @submit.prevent="submitMount"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">新建磁盘 / 网络存储挂载</h3>
-            <button type="button" class="text-zinc-400 hover:text-white" @click="mountModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="mountModalOpen = false">✕</button>
           </div>
 
-          <div class="grid grid-cols-3 gap-2">
+          <div class="ui-segmented w-full grid grid-cols-3">
             <button
               v-for="k in (['local', 'cifs', 'nfs'] as const)"
               :key="k"
               type="button"
-              class="py-2 rounded-xl text-xs font-medium border transition-colors"
-              :class="
-                mountForm.kind === k
-                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                  : 'bg-white/5 border-white/10 text-zinc-400 hover:bg-white/10'
-              "
+              class="ui-tab"
+              :class="mountForm.kind === k ? 'ui-tab-active' : ''"
               @click="mountForm.kind = k"
             >
               {{ k === 'local' ? '本地磁盘' : k === 'cifs' ? 'CIFS / SMB' : 'NFS 共享' }}
@@ -297,7 +293,7 @@
                     ? '//192.168.100.10/media'
                     : '192.168.100.10:/srv/media'
               "
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-400"
+              class="ui-input font-mono"
             />
           </div>
 
@@ -308,7 +304,7 @@
                 v-model="mountForm.mount_point"
                 required
                 placeholder="/mnt/data"
-                class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-400"
+                class="ui-input font-mono"
               />
             </div>
             <div v-if="mountForm.kind === 'local'">
@@ -316,7 +312,7 @@
               <input
                 v-model="mountForm.fs_type"
                 placeholder="ext4 / xfs / btrfs / ntfs3"
-                class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-emerald-400"
+                class="ui-input font-mono"
               />
             </div>
           </div>
@@ -326,7 +322,7 @@
               <label class="block text-xs text-zinc-400 mb-1">SMB 用户名 (留空访客)</label>
               <input
                 v-model="mountForm.username"
-                class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs text-white"
+                class="ui-input"
               />
             </div>
             <div>
@@ -334,34 +330,34 @@
               <input
                 v-model="mountForm.password"
                 type="password"
-                class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs text-white"
+                class="ui-input"
               />
             </div>
           </div>
 
           <div class="space-y-2 pt-1 text-xs text-zinc-300">
             <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.persistent" type="checkbox" class="rounded accent-emerald-400 w-4 h-4" />
+              <input v-model="mountForm.persistent" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>开机自动挂载（安全写入 <code>/etc/fstab</code> MingYue 隔离托管块）</span>
             </label>
             <label v-if="currentOSUser" class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.alignOwner" type="checkbox" class="rounded accent-emerald-400 w-4 h-4" />
-              <span>自动授权目录给当前账号 <code class="text-emerald-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</span>
+              <input v-model="mountForm.alignOwner" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <span>自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.read_only" type="checkbox" class="rounded accent-emerald-400 w-4 h-4" />
+              <input v-model="mountForm.read_only" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>以只读模式 (ro) 挂载</span>
             </label>
           </div>
 
           <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
-            <button type="button" class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10" @click="mountModalOpen = false">
+            <button type="button" class="btn-ghost" @click="mountModalOpen = false">
               取消
             </button>
             <button
               type="submit"
               :disabled="submittingMount"
-              class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs disabled:opacity-50"
+              class="btn-primary px-5"
             >
               {{ submittingMount ? '挂载中...' : '确认挂载' }}
             </button>
@@ -374,13 +370,13 @@
     <Teleport to="body">
       <div
         v-if="smartModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="smartModalOpen = false"
       >
-        <div class="fluent-acrylic w-full max-w-2xl max-h-[85vh] rounded-2xl border border-white/15 flex flex-col overflow-hidden">
+        <div class="fluent-acrylic w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
             <h3 class="text-sm font-semibold text-white">SMART 健康检测 · {{ smartDevice }}</h3>
-            <button type="button" class="text-zinc-400 hover:text-white" @click="smartModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="smartModalOpen = false">✕</button>
           </div>
 
           <div class="flex-1 overflow-auto p-5 space-y-4">
@@ -440,13 +436,13 @@
     <Teleport to="body">
       <div
         v-if="powerModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="powerModalOpen = false"
       >
-        <div class="fluent-acrylic w-full max-w-sm rounded-2xl p-6 border border-white/15 space-y-4">
+        <div class="fluent-acrylic w-full max-w-sm rounded-2xl p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">磁盘电源管理 · {{ powerDevice }}</h3>
-            <button type="button" class="text-zinc-400 hover:text-white" @click="powerModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="powerModalOpen = false">✕</button>
           </div>
 
           <div class="rounded-xl bg-black/30 border border-white/8 p-4 text-center space-y-1">
@@ -457,17 +453,17 @@
           <div class="grid grid-cols-2 gap-2.5">
             <button
               type="button"
-              class="py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 text-xs font-medium"
+              class="btn-soft"
               @click="triggerPowerAction('standby')"
             >
-              立即停转待机 (Standby)
+              立即停转待机
             </button>
             <button
               type="button"
-              class="py-2 rounded-xl bg-white/8 hover:bg-white/15 text-zinc-200 text-xs font-medium"
+              class="btn-secondary"
               @click="triggerPowerAction('sleep')"
             >
-              深度睡眠 (Sleep)
+              深度睡眠
             </button>
           </div>
         </div>

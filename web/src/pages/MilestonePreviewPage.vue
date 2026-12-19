@@ -24,7 +24,7 @@
     <div class="pt-2">
       <button
         type="button"
-        class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-semibold transition-colors"
+        class="btn-primary"
         @click="router.push('/system/features')"
       >
         前往「特权与系统中心」查看模块底座状态

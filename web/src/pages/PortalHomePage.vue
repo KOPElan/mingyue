@@ -195,12 +195,8 @@
         <div class="flex items-center gap-2 overflow-x-auto pb-1">
           <button
             type="button"
-            class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors"
-            :class="
-              activeCategory === 'ALL'
-                ? 'bg-sky-400 text-slate-950'
-                : 'bg-white/6 text-zinc-300 hover:bg-white/12'
-            "
+            class="ui-pill"
+            :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
             @click="activeCategory = 'ALL'"
           >
             全部入口 ({{ portal.apps.length }})
@@ -209,12 +205,8 @@
             v-for="cat in portal.categories"
             :key="cat"
             type="button"
-            class="px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors"
-            :class="
-              activeCategory === cat
-                ? 'bg-sky-400 text-slate-950'
-                : 'bg-white/6 text-zinc-300 hover:bg-white/12'
-            "
+            class="ui-pill"
+            :class="activeCategory === cat ? 'ui-pill-active' : ''"
             @click="activeCategory = cat"
           >
             {{ cat }}
@@ -224,12 +216,7 @@
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="px-3 py-1.5 rounded-xl text-xs transition-colors"
-            :class="
-              manageMode
-                ? 'bg-amber-400/20 text-amber-200 ring-1 ring-amber-400/40'
-                : 'bg-white/6 text-zinc-300 hover:bg-white/12'
-            "
+            :class="manageMode ? 'btn-soft' : 'btn-secondary'"
             @click="manageMode = !manageMode"
           >
             {{ manageMode ? '完成编辑' : '整理卡片' }}
@@ -237,11 +224,11 @@
 
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-medium bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors"
+            class="btn-primary"
             @click="openCreateModal"
           >
             <Plus class="w-3.5 h-3.5" />
-            添加快捷方式
+            <span>添加快捷方式</span>
           </button>
         </div>
       </div>
@@ -303,7 +290,7 @@
               type="button"
               title="编辑"
               draggable="false"
-              class="p-1.5 rounded-lg bg-black/70 hover:bg-sky-500/80 text-zinc-200 hover:text-white text-xs"
+              class="keep-light-text p-1.5 rounded-lg bg-black/65 hover:bg-blue-600 text-zinc-100 hover:text-white text-xs transition-colors"
               @click="openEditModal(app)"
             >
               <Pencil class="w-3 h-3" />
@@ -312,7 +299,7 @@
               type="button"
               title="删除"
               draggable="false"
-              class="p-1.5 rounded-lg bg-black/70 hover:bg-rose-500/80 text-zinc-200 hover:text-white text-xs"
+              class="keep-light-text p-1.5 rounded-lg bg-black/65 hover:bg-rose-600 text-zinc-100 hover:text-white text-xs transition-colors"
               @click="removeApp(app)"
             >
               <Trash2 class="w-3 h-3" />

@@ -81,7 +81,7 @@
         <button
           type="button"
           :disabled="probing"
-          class="px-3 py-1.5 rounded-xl text-xs font-medium bg-white/8 hover:bg-white/14 text-zinc-200 transition-colors disabled:opacity-50"
+          class="btn-secondary btn-sm"
           @click="runProbe"
         >
           {{ probing ? '检测中...' : '实测 Helper 通道' }}

@@ -15,14 +15,14 @@
           <input
             v-model="portalForm.title"
             required
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md"
           />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">顶部问候语</label>
           <input
             v-model="portalForm.greeting"
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md"
           />
         </div>
       </div>
@@ -31,7 +31,7 @@
         <input
           v-model="portalForm.clock_24h"
           type="checkbox"
-          class="rounded accent-sky-400 w-4 h-4"
+          class="rounded accent-blue-500 w-4 h-4"
         />
         <span>使用 24 小时制数字时钟</span>
       </label>
@@ -141,7 +141,7 @@
             </div>
             <button
               type="button"
-              class="text-[11px] text-sky-300 hover:text-sky-200 shrink-0"
+              class="btn-ghost btn-sm shrink-0 text-blue-300"
               @click="resetGlassDefaults"
             >
               恢复默认
@@ -197,7 +197,7 @@
             <button
               type="button"
               :disabled="uploadingWallpaper"
-              class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-medium inline-flex items-center gap-1.5 disabled:opacity-50"
+              class="btn-soft"
               @click="wallpaperInputRef?.click()"
             >
               <Upload class="w-3.5 h-3.5" />
@@ -213,7 +213,7 @@
             <button
               v-if="portalForm.wallpaper_url"
               type="button"
-              class="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-rose-500/20 text-zinc-300 hover:text-rose-300 text-xs inline-flex items-center gap-1"
+              class="btn-danger"
               @click="handleClearWallpaper"
             >
               <Trash2 class="w-3.5 h-3.5" />
@@ -255,7 +255,7 @@
             <input
               v-model="portalForm.wallpaper_url"
               placeholder="例如 https://images.unsplash.com/... 或留空使用默认氛围"
-              class="flex-1 rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-sky-400"
+              class="ui-input flex-1 font-mono"
               @input="syncLiveWallpaperPreview"
             />
           </div>
@@ -304,7 +304,7 @@
         <button
           type="submit"
           :disabled="savingPortal"
-          class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-medium text-sm transition-colors disabled:opacity-50"
+          class="btn-primary btn-lg"
         >
           {{ savingPortal ? '保存中...' : '保存门户设置' }}
         </button>

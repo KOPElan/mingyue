@@ -21,7 +21,7 @@
         </span>
         <button
           type="button"
-          class="px-3.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-xs text-zinc-200 inline-flex items-center gap-1.5"
+          class="btn-secondary"
           @click="loadSummary"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
@@ -48,19 +48,19 @@
 
     <!-- 容器与镜像管理主工作区 -->
     <template v-else-if="enabled">
-      <div class="flex items-center gap-2">
+      <div class="ui-segmented">
         <button
           type="button"
-          class="px-4 py-1.5 rounded-full text-xs font-medium transition-colors"
-          :class="activeTab === 'containers' ? 'bg-cyan-400 text-slate-950' : 'bg-white/6 text-zinc-300 hover:bg-white/12'"
+          class="ui-tab"
+          :class="activeTab === 'containers' ? 'ui-tab-active' : ''"
           @click="activeTab = 'containers'"
         >
           容器列表 ({{ containers.length }})
         </button>
         <button
           type="button"
-          class="px-4 py-1.5 rounded-full text-xs font-medium transition-colors"
-          :class="activeTab === 'images' ? 'bg-cyan-400 text-slate-950' : 'bg-white/6 text-zinc-300 hover:bg-white/12'"
+          class="ui-tab"
+          :class="activeTab === 'images' ? 'ui-tab-active' : ''"
           @click="activeTab = 'images'"
         >
           本地镜像 ({{ images.length }})
@@ -114,7 +114,7 @@
             <button
               v-if="(c.ports ?? []).length > 0"
               type="button"
-              class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 text-sky-200 ring-1 ring-sky-400/30 text-xs font-medium inline-flex items-center gap-1"
+              class="btn-soft btn-sm"
               @click="openPublishModal(c)"
             >
               <Sparkles class="w-3.5 h-3.5" />
@@ -125,10 +125,10 @@
               v-if="c.state !== 'running'"
               type="button"
               :disabled="busyId === c.id"
-              class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 text-xs inline-flex items-center gap-1"
+              class="btn-secondary btn-sm"
               @click="runAction(c, 'start')"
             >
-              <Play class="w-3.5 h-3.5" />
+              <Play class="w-3.5 h-3.5 text-emerald-400" />
               <span>启动</span>
             </button>
 
@@ -136,17 +136,17 @@
               v-if="c.state === 'running'"
               type="button"
               :disabled="busyId === c.id"
-              class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 text-amber-200 text-xs inline-flex items-center gap-1"
+              class="btn-secondary btn-sm"
               @click="runAction(c, 'stop')"
             >
-              <Square class="w-3.5 h-3.5" />
+              <Square class="w-3.5 h-3.5 text-amber-400" />
               <span>停止</span>
             </button>
 
             <button
               type="button"
               :disabled="busyId === c.id"
-              class="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-zinc-200 text-xs inline-flex items-center gap-1"
+              class="btn-secondary btn-sm"
               @click="runAction(c, 'restart')"
             >
               <RotateCw class="w-3.5 h-3.5" />
@@ -155,7 +155,7 @@
 
             <button
               type="button"
-              class="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-zinc-200 text-xs inline-flex items-center gap-1"
+              class="btn-secondary btn-sm"
               @click="openLogs(c)"
             >
               <Terminal class="w-3.5 h-3.5" />
@@ -166,7 +166,7 @@
               type="button"
               :disabled="busyId === c.id"
               title="删除容器"
-              class="p-1.5 rounded-xl hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
+              class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
               @click="runAction(c, 'remove')"
             >
               <Trash2 class="w-3.5 h-3.5" />
@@ -202,7 +202,7 @@
                 <td class="py-2.5 pl-3 pr-4 text-right">
                   <button
                     type="button"
-                    class="px-2.5 py-1 rounded-lg hover:bg-rose-500/20 text-rose-300 text-xs"
+                    class="btn-danger btn-sm"
                     @click="removeImage(img)"
                   >
                     删除
@@ -219,23 +219,23 @@
     <Teleport to="body">
       <div
         v-if="logContainer"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/78 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="logContainer = null"
       >
-        <div class="fluent-acrylic w-full max-w-4xl max-h-[85vh] rounded-2xl border border-white/15 flex flex-col overflow-hidden">
+        <div class="fluent-acrylic w-full max-w-4xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
             <div class="text-sm font-semibold text-white">
-              容器日志 · <code class="text-cyan-300">{{ logContainer.name }}</code>
+              容器日志 · <code class="text-sky-300">{{ logContainer.name }}</code>
             </div>
             <div class="flex items-center gap-2">
               <button
                 type="button"
-                class="px-3 py-1 rounded-lg bg-white/8 hover:bg-white/15 text-xs text-zinc-200"
+                class="btn-secondary btn-sm"
                 @click="fetchLogs(logContainer.id)"
               >
                 刷新日志
               </button>
-              <button type="button" class="text-zinc-400 hover:text-white px-1" @click="logContainer = null">
+              <button type="button" class="btn-ghost btn-icon-sm" @click="logContainer = null">
                 ✕
               </button>
             </div>

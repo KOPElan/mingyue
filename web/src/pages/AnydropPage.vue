@@ -43,7 +43,7 @@
         <button
           type="button"
           title="新建主题（如：日常、工作、素材）"
-          class="px-2.5 py-1 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-xs font-medium inline-flex items-center gap-1 transition-colors"
+          class="btn-soft btn-sm"
           @click="openCreateTopicModal"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -181,12 +181,8 @@
         <div class="flex items-center gap-1.5 shrink-0 relative">
           <button
             type="button"
-            class="px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 transition-colors"
-            :class="
-              selectMode
-                ? 'bg-sky-500 text-slate-950 font-semibold'
-                : 'bg-white/6 hover:bg-white/12 text-zinc-200'
-            "
+            class="btn-sm"
+            :class="selectMode ? 'btn-primary' : 'btn-secondary'"
             @click="toggleSelectMode"
           >
             <CheckSquare class="w-3.5 h-3.5" />
@@ -196,12 +192,8 @@
           <button
             type="button"
             title="主题内分类检索与定位跳转"
-            class="px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 transition-colors"
-            :class="
-              searchDrawerOpen
-                ? 'bg-sky-500/22 text-sky-200 ring-1 ring-sky-400/40'
-                : 'bg-white/6 hover:bg-white/12 text-zinc-200'
-            "
+            class="btn-sm"
+            :class="searchDrawerOpen ? 'btn-soft' : 'btn-secondary'"
             @click="toggleSearchDrawer"
           >
             <Search class="w-3.5 h-3.5" />
@@ -211,7 +203,7 @@
           <button
             type="button"
             title="主题设置"
-            class="p-2 rounded-xl bg-white/6 hover:bg-white/12 text-zinc-300"
+            class="btn-secondary btn-icon-sm"
             @click="topicMenuOpen = !topicMenuOpen"
           >
             <MoreVertical class="w-4 h-4" />
@@ -268,7 +260,7 @@
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="px-3 py-1 rounded-lg bg-white/8 hover:bg-white/15 text-zinc-200"
+            class="btn-secondary btn-sm"
             @click="selectAllMessages"
           >
             全选本主题
@@ -276,7 +268,7 @@
           <button
             type="button"
             :disabled="selectedIds.size === 0"
-            class="px-3 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/40 text-rose-200 disabled:opacity-40"
+            class="btn-danger btn-sm"
             @click="batchDeleteSelected"
           >
             批量删除 ({{ selectedIds.size }})
@@ -546,7 +538,7 @@
             type="button"
             :disabled="sending || !draftText.trim()"
             title="发送 (Ctrl + Enter)"
-            class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 hover:from-sky-300 hover:to-blue-500 text-slate-950 flex items-center justify-center shrink-0 shadow-md shadow-sky-500/25 transition-all disabled:opacity-35"
+            class="btn-primary !p-0 w-9 h-9 shrink-0"
             @click="sendText"
           >
             <ArrowUp class="w-4 h-4 stroke-[2.5]" />
@@ -580,13 +572,13 @@
       <!-- 搜索框 + 分类选项卡 -->
       <div class="p-3.5 border-b border-white/8 space-y-3">
         <div class="relative">
-          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             ref="searchInputRef"
             v-model="drawerQuery"
             type="text"
             placeholder="输入关键字搜索消息或文件名..."
-            class="w-full rounded-xl bg-white/6 border border-white/12 pl-9 pr-3 py-2 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-400"
+            class="ui-input !pl-9"
           />
         </div>
 
@@ -595,12 +587,8 @@
             v-for="tab in filterTabs"
             :key="tab.value"
             type="button"
-            class="px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors"
-            :class="
-              drawerFilter === tab.value
-                ? 'bg-sky-400 text-slate-950'
-                : 'bg-white/6 text-zinc-300 hover:bg-white/12'
-            "
+            class="ui-pill ui-pill-sm"
+            :class="drawerFilter === tab.value ? 'ui-pill-active' : ''"
             @click="drawerFilter = tab.value"
           >
             {{ tab.label }}
@@ -611,13 +599,13 @@
         <div class="space-y-2 pt-2 border-t border-white/8">
           <div class="flex items-center justify-between text-[11px] text-zinc-400">
             <span class="inline-flex items-center gap-1">
-              <Calendar class="w-3 h-3 text-sky-400" />
+              <Calendar class="w-3 h-3 text-blue-400" />
               <span>按日期检索</span>
             </span>
             <button
               v-if="drawerDatePreset !== 'all' || drawerDate"
               type="button"
-              class="text-sky-300 hover:text-sky-200"
+              class="text-blue-300 hover:text-blue-200"
               @click="clearDateFilter"
             >
               重置日期
@@ -629,12 +617,8 @@
               v-for="preset in datePresets"
               :key="preset.value"
               type="button"
-              class="px-2.5 py-1 rounded-full text-[11px] transition-colors"
-              :class="
-                drawerDatePreset === preset.value && !drawerDate
-                  ? 'bg-violet-400 text-slate-950 font-medium'
-                  : 'bg-white/6 text-zinc-300 hover:bg-white/12'
-              "
+              class="ui-pill ui-pill-sm"
+              :class="drawerDatePreset === preset.value && !drawerDate ? 'ui-pill-active' : ''"
               @click="selectDatePreset(preset.value)"
             >
               {{ preset.label }}
@@ -645,13 +629,13 @@
             <input
               v-model="drawerDate"
               type="date"
-              class="flex-1 rounded-xl bg-white/6 border border-white/12 px-3 py-1.5 text-xs text-white [color-scheme:dark] focus:outline-none focus:border-sky-400"
+              class="ui-input flex-1 !py-1.5"
               @change="onExactDatePicked"
             />
             <button
               v-if="drawerDate"
               type="button"
-              class="px-2.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-[11px] text-zinc-300 shrink-0"
+              class="btn-secondary btn-sm shrink-0"
               @click="clearDateFilter"
             >
               清除
@@ -724,18 +708,18 @@
     <Teleport to="body">
       <div
         v-if="topicModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/72 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="topicModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 border border-white/15 space-y-4"
+          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="saveTopic"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
               {{ editingTopic ? '编辑主题' : '新建快传主题' }}
             </h3>
-            <button type="button" class="text-zinc-400 hover:text-white" @click="topicModalOpen = false">
+            <button type="button" class="btn-ghost btn-icon-sm" @click="topicModalOpen = false">
               ✕
             </button>
           </div>
@@ -746,7 +730,7 @@
               v-model="topicForm.name"
               required
               placeholder="例如：日常、工作、素材收集、手机相册"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+              class="ui-input ui-input-md"
             />
           </div>
 
@@ -755,7 +739,7 @@
             <input
               v-model="topicForm.description"
               placeholder="简短说明此主题用途"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+              class="ui-input ui-input-md"
             />
           </div>
 
@@ -769,7 +753,7 @@
                 class="p-2.5 rounded-xl border flex flex-col items-center gap-1 text-[11px] transition-colors"
                 :class="
                   topicForm.icon === opt.value
-                    ? 'bg-sky-500/20 border-sky-400 text-sky-200'
+                    ? 'bg-blue-500/18 border-blue-400/60 text-blue-300'
                     : 'bg-white/5 border-white/8 text-zinc-400 hover:bg-white/10'
                 "
                 @click="topicForm.icon = opt.value"
@@ -783,7 +767,7 @@
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
             <button
               type="button"
-              class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10"
+              class="btn-ghost"
               @click="topicModalOpen = false"
             >
               取消
@@ -791,7 +775,7 @@
             <button
               type="submit"
               :disabled="savingTopic"
-              class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs disabled:opacity-50"
+              class="btn-primary px-5"
             >
               {{ savingTopic ? '保存中...' : '保存主题' }}
             </button>
@@ -804,7 +788,7 @@
     <Teleport to="body">
       <div
         v-if="deleteTopicModal.open && activeTopic"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="deleteTopicModal.open = false"
       >
         <div class="fluent-acrylic w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
@@ -828,7 +812,7 @@
             <button
               type="button"
               :disabled="deleteTopicModal.busy"
-              class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10"
+              class="btn-ghost"
               @click="deleteTopicModal.open = false"
             >
               取消
@@ -836,7 +820,7 @@
             <button
               type="button"
               :disabled="deleteTopicModal.busy"
-              class="px-5 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-semibold text-xs disabled:opacity-50"
+              class="btn-danger-solid px-5"
               @click="confirmDeleteTopic"
             >
               {{ deleteTopicModal.busy ? '正在删除...' : '确认删除主题' }}

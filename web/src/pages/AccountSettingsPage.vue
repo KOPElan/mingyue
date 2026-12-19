@@ -37,7 +37,7 @@
             v-model="pwdForm.currentPassword"
             type="password"
             required
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md"
           />
         </div>
         <div>
@@ -47,7 +47,7 @@
             type="password"
             required
             minlength="8"
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md"
           />
         </div>
       </div>
@@ -56,7 +56,7 @@
         <button
           type="submit"
           :disabled="savingPwd"
-          class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-medium text-sm transition-colors disabled:opacity-50"
+          class="btn-primary btn-lg"
         >
           {{ savingPwd ? '提交中...' : '更新登录密码' }}
         </button>

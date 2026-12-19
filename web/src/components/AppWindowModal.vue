@@ -34,7 +34,7 @@
           <div class="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              class="px-2.5 py-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-xs text-zinc-300 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+              class="btn-secondary btn-sm"
               title="切换至独立全屏页面打开"
               @click="openFullscreenPage"
             >
@@ -44,7 +44,7 @@
 
             <button
               type="button"
-              class="p-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-300 hover:text-white transition-colors"
+              class="btn-secondary btn-icon-sm"
               :title="maximized ? '还原窗口尺寸' : '最大化窗口'"
               @click="maximized = !maximized"
             >
@@ -54,11 +54,11 @@
 
             <button
               type="button"
-              class="p-1.5 rounded-xl bg-white/6 hover:bg-rose-500/25 text-zinc-300 hover:text-rose-200 transition-colors"
+              class="btn-secondary btn-icon-sm hover:!bg-rose-500/20 hover:!border-rose-400/35 hover:!text-rose-400"
               title="关闭窗口"
               @click="closeWindow"
             >
-              <X class="w-4 h-4" />
+              <X class="w-3.5 h-3.5" />
             </button>
           </div>
         </header>

@@ -16,10 +16,68 @@
     --glass-light-card-bottom: 0.28;
     --glass-light-card-hover: 0.59;
     --glass-light-dock: 0.49;
+
+    /* ── Unified System Accent & Control Tokens (Dark Default) ── */
+    --accent-top: #3b82f6;
+    --accent-bottom: #2563eb;
+    --accent-hover-top: #5091f8;
+    --accent-hover-bottom: #2f6ef0;
+    --accent-ring: rgba(59, 130, 246, 0.26);
+    --accent-soft-bg: rgba(59, 130, 246, 0.15);
+    --accent-soft-bg-hover: rgba(59, 130, 246, 0.24);
+    --accent-soft-border: rgba(96, 165, 250, 0.28);
+    --accent-soft-text: #93c5fd;
+
+    --ctrl-bg: rgba(255, 255, 255, 0.075);
+    --ctrl-bg-hover: rgba(255, 255, 255, 0.13);
+    --ctrl-border: rgba(255, 255, 255, 0.09);
+    --ctrl-border-hover: rgba(255, 255, 255, 0.16);
+    --ctrl-text: #e4e4e7;
+    --ctrl-text-hover: #ffffff;
+
+    --input-bg: rgba(255, 255, 255, 0.055);
+    --input-border: rgba(255, 255, 255, 0.1);
+    --input-placeholder: #71717a;
+
+    --seg-track-bg: rgba(0, 0, 0, 0.26);
+    --seg-track-border: rgba(255, 255, 255, 0.07);
+    --seg-active-bg: rgba(255, 255, 255, 0.14);
+    --seg-active-border: rgba(255, 255, 255, 0.12);
+    --seg-active-text: #ffffff;
+    --seg-active-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
   }
 
   html.light {
     color-scheme: light;
+
+    /* ── Unified System Accent & Control Tokens (Light Frosted Glass) ── */
+    --accent-top: #2563eb;
+    --accent-bottom: #1d4ed8;
+    --accent-hover-top: #3b82f6;
+    --accent-hover-bottom: #2563eb;
+    --accent-ring: rgba(37, 99, 235, 0.22);
+    --accent-soft-bg: rgba(37, 99, 235, 0.1);
+    --accent-soft-bg-hover: rgba(37, 99, 235, 0.17);
+    --accent-soft-border: rgba(37, 99, 235, 0.22);
+    --accent-soft-text: #1d4ed8;
+
+    --ctrl-bg: rgba(255, 255, 255, 0.56);
+    --ctrl-bg-hover: rgba(255, 255, 255, 0.82);
+    --ctrl-border: rgba(15, 23, 42, 0.085);
+    --ctrl-border-hover: rgba(15, 23, 42, 0.15);
+    --ctrl-text: #334155;
+    --ctrl-text-hover: #0f172a;
+
+    --input-bg: rgba(255, 255, 255, 0.62);
+    --input-border: rgba(15, 23, 42, 0.1);
+    --input-placeholder: #94a3b8;
+
+    --seg-track-bg: rgba(15, 23, 42, 0.055);
+    --seg-track-border: rgba(15, 23, 42, 0.06);
+    --seg-active-bg: rgba(255, 255, 255, 0.88);
+    --seg-active-border: rgba(15, 23, 42, 0.06);
+    --seg-active-text: #0f172a;
+    --seg-active-shadow: 0 1px 4px rgba(15, 23, 42, 0.09);
   }
 
   body {
@@ -118,12 +176,279 @@ html.light .fluent-dock {
   box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
 }
 
-html.light .app-modal-backdrop {
-  background-color: rgba(15, 23, 42, 0.24);
+html.light .app-modal-backdrop,
+html.light .ui-modal-backdrop {
+  background-color: rgba(15, 23, 42, 0.28);
+}
+
+/* ── Unified Fluent / macOS Design System Controls ── */
+@layer components {
+  /* Base button geometry & tactile motion */
+  .btn-primary,
+  .btn-secondary,
+  .btn-soft,
+  .btn-ghost,
+  .btn-danger,
+  .btn-danger-solid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.4375rem 0.875rem;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: background-color 0.16s ease,
+                border-color 0.16s ease,
+                color 0.16s ease,
+                box-shadow 0.16s ease,
+                transform 0.12s ease,
+                filter 0.16s ease;
+  }
+
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled),
+  .btn-soft:active:not(:disabled),
+  .btn-ghost:active:not(:disabled),
+  .btn-danger:active:not(:disabled),
+  .btn-danger-solid:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-soft:disabled,
+  .btn-ghost:disabled,
+  .btn-danger:disabled,
+  .btn-danger-solid:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* 1. Primary: restrained system blue with pure white text & subtle top specular sheen */
+  .btn-primary {
+    background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent-bottom) 100%);
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2),
+                0 4px 12px rgba(37, 99, 235, 0.24),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--accent-hover-top) 0%, var(--accent-hover-bottom) 100%);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22),
+                0 6px 16px rgba(37, 99, 235, 0.32),
+                inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  }
+
+  /* 2. Secondary: native translucent glass control */
+  .btn-secondary {
+    background-color: var(--ctrl-bg);
+    color: var(--ctrl-text);
+    border: 1px solid var(--ctrl-border);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--ctrl-bg-hover);
+    border-color: var(--ctrl-border-hover);
+    color: var(--ctrl-text-hover);
+  }
+
+  /* 3. Soft Accent: calm blue-tinted secondary emphasis */
+  .btn-soft {
+    background-color: var(--accent-soft-bg);
+    color: var(--accent-soft-text);
+    border: 1px solid var(--accent-soft-border);
+  }
+  .btn-soft:hover:not(:disabled) {
+    background-color: var(--accent-soft-bg-hover);
+  }
+
+  /* 4. Ghost: minimal borderless control */
+  .btn-ghost {
+    background-color: transparent;
+    color: var(--ctrl-text);
+    border: 1px solid transparent;
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background-color: var(--ctrl-bg);
+    color: var(--ctrl-text-hover);
+  }
+
+  /* 5. Danger (soft inline & solid modal confirm) */
+  .btn-danger {
+    background-color: rgba(244, 63, 94, 0.12);
+    color: #fda4af;
+    border: 1px solid rgba(244, 63, 94, 0.24);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background-color: rgba(244, 63, 94, 0.22);
+    border-color: rgba(244, 63, 94, 0.36);
+  }
+  html.light .btn-danger {
+    background-color: rgba(225, 29, 72, 0.08);
+    color: #e11d48;
+    border-color: rgba(225, 29, 72, 0.2);
+  }
+  html.light .btn-danger:hover:not(:disabled) {
+    background-color: rgba(225, 29, 72, 0.14);
+  }
+
+  .btn-danger-solid {
+    background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18),
+                0 4px 12px rgba(225, 29, 72, 0.24),
+                inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .btn-danger-solid:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+
+  /* Size modifiers */
+  .btn-sm {
+    padding: 0.3125rem 0.625rem;
+    border-radius: 0.625rem;
+    font-size: 0.75rem;
+  }
+  .btn-lg {
+    padding: 0.625rem 1.25rem;
+    border-radius: 0.75rem;
+    font-size: 0.875rem;
+  }
+  .btn-icon {
+    padding: 0.5rem;
+    border-radius: 0.75rem;
+  }
+  .btn-icon-sm {
+    padding: 0.375rem;
+    border-radius: 0.625rem;
+  }
+
+  /* Segmented Control (macOS / Fluent Pivot) */
+  .ui-segmented {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.1875rem;
+    padding: 0.1875rem;
+    border-radius: 0.875rem;
+    background-color: var(--seg-track-bg);
+    border: 1px solid var(--seg-track-border);
+  }
+  .ui-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4375rem;
+    padding: 0.4375rem 0.875rem;
+    border-radius: 0.6875rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ctrl-text);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+  .ui-tab:hover:not(.ui-tab-active) {
+    color: var(--ctrl-text-hover);
+    background-color: rgba(255, 255, 255, 0.05);
+  }
+  html.light .ui-tab:hover:not(.ui-tab-active) {
+    background-color: rgba(15, 23, 42, 0.04);
+  }
+  .ui-tab-active {
+    background-color: var(--seg-active-bg);
+    border-color: var(--seg-active-border);
+    color: var(--seg-active-text);
+    font-weight: 600;
+    box-shadow: var(--seg-active-shadow);
+  }
+
+  /* Filter Pills / Category Chips */
+  .ui-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.375rem 0.875rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    background-color: var(--ctrl-bg);
+    color: var(--ctrl-text);
+    border: 1px solid var(--ctrl-border);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .ui-pill:hover:not(.ui-pill-active) {
+    background-color: var(--ctrl-bg-hover);
+    border-color: var(--ctrl-border-hover);
+    color: var(--ctrl-text-hover);
+  }
+  .ui-pill-active {
+    background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent-bottom) 100%);
+    color: #ffffff !important;
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .ui-pill-sm {
+    padding: 0.25rem 0.6875rem;
+    font-size: 0.6875rem;
+  }
+
+  /* Unified Form Inputs & Selects */
+  .ui-input,
+  .ui-select {
+    width: 100%;
+    border-radius: 0.75rem;
+    background-color: var(--input-bg);
+    border: 1px solid var(--input-border);
+    padding: 0.5rem 0.875rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+    color: #f4f4f5;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+  }
+  .ui-input::placeholder {
+    color: var(--input-placeholder);
+  }
+  .ui-input:focus,
+  .ui-select:focus {
+    outline: none;
+    border-color: var(--accent-top);
+    box-shadow: 0 0 0 3px var(--accent-ring);
+  }
+  .ui-input-md {
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+  }
+  .ui-select {
+    background-color: #151824;
+  }
+  html.light .ui-input,
+  html.light .ui-select {
+    color: #0f172a;
+  }
+  html.light .ui-select {
+    background-color: rgba(255, 255, 255, 0.82);
+  }
+
+  /* Unified Modal Backdrop */
+  .ui-modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.64);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
 }
 
 /* Light-mode readable ink tokens (while preserving white text on colored tiles/buttons & dark code boxes) */
-html.light .text-white:not(.app-icon-tile *):not(.keep-light-text):not(.keep-light-text *):not(.bg-rose-500):not(.bg-blue-600) {
+html.light .text-white:not(.app-icon-tile *):not(.keep-light-text):not(.keep-light-text *):not(.btn-primary):not(.btn-primary *):not(.btn-danger-solid):not(.btn-danger-solid *):not(.ui-pill-active):not(.bg-rose-500):not(.bg-blue-600) {
   color: #0f172a;
 }
 html.light .text-zinc-100:not(.keep-light-text):not(.keep-light-text *) {
@@ -143,6 +468,10 @@ html.light .text-zinc-500:not(.keep-light-text):not(.keep-light-text *) {
 }
 
 /* Light-mode accent text deepened for crisp WCAG AA+ legibility on bright frosted glass */
+html.light .text-blue-200,
+html.light .text-blue-300 {
+  color: #1d4ed8;
+}
 html.light .text-sky-200,
 html.light .text-sky-300 {
   color: #0284c7;

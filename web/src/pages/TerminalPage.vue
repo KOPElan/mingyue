@@ -127,7 +127,7 @@
             <button
               type="button"
               :disabled="tabs.length >= status.max_sessions || !status.supported"
-              class="px-2.5 py-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-xs text-zinc-200 inline-flex items-center gap-1 shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+              class="btn-secondary btn-sm shrink-0"
               :title="tabs.length >= status.max_sessions ? `最多同时打开 ${status.max_sessions} 个终端` : '新建终端标签'"
               @click="createTab"
             >
@@ -184,7 +184,7 @@
 
             <button
               type="button"
-              class="px-2.5 py-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-300 hover:text-white inline-flex items-center gap-1"
+              class="btn-secondary btn-sm"
               title="清空当前终端屏幕"
               @click="clearActiveTab"
             >
@@ -194,7 +194,7 @@
 
             <button
               type="button"
-              class="px-2.5 py-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-300 hover:text-white inline-flex items-center gap-1"
+              class="btn-secondary btn-sm"
               title="重新连接当前终端"
               @click="reconnectActiveTab"
             >
@@ -205,7 +205,7 @@
             <button
               v-if="!inAppModal"
               type="button"
-              class="p-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-300 hover:text-white"
+              class="btn-secondary btn-icon-sm"
               :title="expanded ? '恢复标准高度' : '最大化终端高度'"
               @click="toggleExpanded"
             >
@@ -237,7 +237,7 @@
           <p class="text-sm text-zinc-400">当前没有打开的终端会话</p>
           <button
             type="button"
-            class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5"
+            class="btn-primary"
             @click="createTab"
           >
             <Plus class="w-4 h-4" />

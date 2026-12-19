@@ -5,7 +5,7 @@
       <div class="flex items-center gap-3 min-w-0">
         <button
           type="button"
-          class="fluent-card rounded-xl px-3 py-1.5 text-xs text-sky-300 hover:text-sky-200 inline-flex items-center gap-1.5 shrink-0"
+          class="btn-secondary shrink-0"
           @click="router.push('/')"
         >
           <ArrowLeft class="w-3.5 h-3.5" />
@@ -26,11 +26,11 @@
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          class="fluent-card rounded-xl px-3 py-1.5 text-xs text-zinc-300 hover:text-white inline-flex items-center gap-1.5"
+          class="btn-secondary"
           @click="router.push('/system/features')"
         >
-          <ShieldCheck class="w-3.5 h-3.5 text-sky-400" />
-          <span class="hidden sm:inline">系统工作台</span>
+          <ShieldCheck class="w-3.5 h-3.5 text-blue-400" />
+          <span class="hidden sm:inline">系统设置</span>
         </button>
       </div>
     </header>

@@ -10,7 +10,7 @@
       </div>
       <button
         type="button"
-        class="px-3.5 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-xs text-zinc-200 inline-flex items-center gap-1.5"
+        class="btn-secondary"
         @click="loadAll"
       >
         <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
@@ -47,7 +47,7 @@
             @change="saveAppSettings('文件管理目录访问策略已更新')"
           />
           <div
-            class="w-11 h-6 rounded-full bg-white/15 peer-checked:bg-amber-400 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"
+            class="w-11 h-6 rounded-full bg-white/15 peer-checked:bg-blue-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
           />
         </label>
       </div>
@@ -79,11 +79,11 @@
                 v-model="anydropTargetDir"
                 required
                 placeholder="/mnt/data/Anydrop"
-                class="flex-1 min-w-[220px] rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-violet-400"
+                class="ui-input flex-1 min-w-[220px] font-mono"
               />
               <button
                 type="button"
-                class="px-3 py-2 rounded-xl bg-white/6 hover:bg-white/12 text-xs text-zinc-300"
+                class="btn-secondary"
                 @click="anydropTargetDir = defaultAnydropDir"
               >
                 填入默认路径
@@ -95,7 +95,7 @@
             <input
               v-model="anydropMoveFiles"
               type="checkbox"
-              class="rounded accent-violet-400 w-4 h-4 mt-0.5"
+              class="rounded accent-blue-500 w-4 h-4 mt-0.5"
             />
             <span>
               同时将旧目录下的历史附件迁移至新目录，并自动更新数据库中的历史消息路径（支持跨分区/跨硬盘复制迁移）
@@ -106,7 +106,7 @@
             <button
               type="submit"
               :disabled="migratingAnydrop || !anydropTargetDir.trim()"
-              class="px-4 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+              class="btn-primary"
             >
               <FolderSync class="w-3.5 h-3.5" />
               <span>{{ migratingAnydrop ? '迁移中...' : anydropMoveFiles ? '切换目录并迁移文件' : '仅切换新文件存储目录' }}</span>
@@ -241,7 +241,7 @@
               @change="onIncludeExternalChanged"
             />
             <div
-              class="w-11 h-6 rounded-full bg-white/15 peer-checked:bg-indigo-400 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5"
+              class="w-11 h-6 rounded-full bg-white/15 peer-checked:bg-blue-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
             />
           </label>
         </div>

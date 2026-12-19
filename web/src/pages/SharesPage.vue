@@ -2,32 +2,24 @@
   <div class="space-y-5">
     <!-- 顶部协议切换与操作栏 -->
     <section class="fluent-acrylic rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="ui-segmented">
         <button
           type="button"
-          class="px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-2 transition-colors"
-          :class="
-            activeTab === 'samba'
-              ? 'bg-sky-400 text-slate-950 font-semibold'
-              : 'bg-white/6 text-zinc-300 hover:bg-white/12'
-          "
+          class="ui-tab"
+          :class="activeTab === 'samba' ? 'ui-tab-active' : ''"
           @click="switchTab('samba')"
         >
-          <Share2 class="w-4 h-4" />
+          <Share2 class="w-3.5 h-3.5 text-sky-400" />
           <span>Samba 共享 ({{ sambaShares.length }})</span>
         </button>
 
         <button
           type="button"
-          class="px-4 py-2 rounded-xl text-xs font-medium inline-flex items-center gap-2 transition-colors"
-          :class="
-            activeTab === 'nfs'
-              ? 'bg-violet-400 text-slate-950 font-semibold'
-              : 'bg-white/6 text-zinc-300 hover:bg-white/12'
-          "
+          class="ui-tab"
+          :class="activeTab === 'nfs' ? 'ui-tab-active' : ''"
           @click="switchTab('nfs')"
         >
-          <Network class="w-4 h-4" />
+          <Network class="w-3.5 h-3.5 text-violet-400" />
           <span>NFS 导出 ({{ nfsExports.length }})</span>
         </button>
       </div>
@@ -36,7 +28,7 @@
         <button
           v-if="activeTab === 'samba' && sambaEnabled"
           type="button"
-          class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5"
+          class="btn-primary"
           @click="openSambaModal(null)"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -46,7 +38,7 @@
         <button
           v-if="activeTab === 'nfs' && nfsEnabled"
           type="button"
-          class="px-3.5 py-1.5 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5"
+          class="btn-primary"
           @click="openNFSModal(null)"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -55,7 +47,7 @@
 
         <button
           type="button"
-          class="p-2 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-300"
+          class="btn-secondary btn-icon"
           title="刷新状态"
           @click="refreshCurrentTab"
         >
@@ -201,7 +193,7 @@
                 v-model="smbUserForm.username"
                 required
                 placeholder="用户名 (例如 elan 或 media)"
-                class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400"
+                class="ui-input"
               />
               <input
                 v-model="smbUserForm.password"
@@ -209,12 +201,12 @@
                 required
                 minlength="4"
                 placeholder="设置或重置 SMB 访问密码 (≥4位)"
-                class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400"
+                class="ui-input"
               />
               <button
                 type="submit"
                 :disabled="savingSmbUser"
-                class="w-full py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs disabled:opacity-50"
+                class="btn-primary w-full"
               >
                 {{ savingSmbUser ? '提交中...' : '创建 / 更新 SMB 账号' }}
               </button>
@@ -349,16 +341,16 @@
     <Teleport to="body">
       <div
         v-if="sambaModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="sambaModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 border border-white/15 space-y-4"
+          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="submitSambaShare"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ sambaEditing ? '编辑 Samba 共享' : '新建 Samba 共享' }}</h3>
-            <button type="button" class="text-zinc-400 hover:text-white" @click="sambaModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="sambaModalOpen = false">✕</button>
           </div>
 
           <div>
@@ -368,7 +360,7 @@
               required
               :readonly="sambaEditing"
               placeholder="例如 media 或 backup"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs text-white disabled:opacity-60"
+              class="ui-input disabled:opacity-60"
             />
           </div>
           <div>
@@ -377,7 +369,7 @@
               v-model="sambaForm.path"
               required
               placeholder="/mnt/data/media"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs font-mono text-white"
+              class="ui-input font-mono"
             />
           </div>
           <div>
@@ -385,32 +377,32 @@
             <input
               v-model="sambaForm.valid_users"
               placeholder="elan"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs text-white"
+              class="ui-input"
             />
           </div>
           <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.enabled" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+              <input v-model="sambaForm.enabled" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>启用</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.browseable" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+              <input v-model="sambaForm.browseable" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>局域网可见</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.read_only" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+              <input v-model="sambaForm.read_only" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>仅只读</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.guest_ok" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+              <input v-model="sambaForm.guest_ok" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>允许访客</span>
             </label>
           </div>
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-            <button type="button" class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10" @click="sambaModalOpen = false">
+            <button type="button" class="btn-ghost" @click="sambaModalOpen = false">
               取消
             </button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs">
+            <button type="submit" class="btn-primary px-5">
               保存并重载 Samba
             </button>
           </div>
@@ -422,16 +414,16 @@
     <Teleport to="body">
       <div
         v-if="nfsModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="nfsModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 border border-white/15 space-y-4"
+          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="submitNFSExport"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ nfsEditing ? '编辑 NFS 导出' : '新建 NFS 导出' }}</h3>
-            <button type="button" class="text-zinc-400 hover:text-white" @click="nfsModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="nfsModalOpen = false">✕</button>
           </div>
 
           <div>
@@ -441,7 +433,7 @@
               required
               :readonly="nfsEditing"
               placeholder="例如 movies"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs text-white"
+              class="ui-input"
             />
           </div>
           <div>
@@ -450,7 +442,7 @@
               v-model="nfsForm.path"
               required
               placeholder="/mnt/data/movies"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs font-mono text-white"
+              class="ui-input font-mono"
             />
           </div>
           <div>
@@ -459,28 +451,28 @@
               v-model="nfsForm.hosts"
               required
               placeholder="192.168.100.0/24 或 *"
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs font-mono text-white"
+              class="ui-input font-mono"
             />
           </div>
           <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.enabled" type="checkbox" class="rounded accent-violet-400 w-4 h-4" />
+              <input v-model="nfsForm.enabled" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>启用</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.read_only" type="checkbox" class="rounded accent-violet-400 w-4 h-4" />
+              <input v-model="nfsForm.read_only" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>仅只读 (ro)</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.root_squash" type="checkbox" class="rounded accent-violet-400 w-4 h-4" />
+              <input v-model="nfsForm.root_squash" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
               <span>启用 root_squash</span>
             </label>
           </div>
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-            <button type="button" class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10" @click="nfsModalOpen = false">
+            <button type="button" class="btn-ghost" @click="nfsModalOpen = false">
               取消
             </button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-semibold text-xs">
+            <button type="submit" class="btn-primary px-5">
               保存并重载 NFS
             </button>
           </div>

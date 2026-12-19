@@ -25,7 +25,7 @@
             type="button"
             :disabled="!parentPath"
             title="返回上一级目录"
-            class="p-2 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-200 disabled:opacity-35 transition-colors"
+            class="btn-secondary btn-icon"
             @click="parentPath && loadDir(parentPath)"
           >
             <ArrowUp class="w-4 h-4" />
@@ -55,15 +55,15 @@
             v-model="searchQuery"
             type="text"
             placeholder="筛选当前目录..."
-            class="w-36 sm:w-44 rounded-xl bg-white/6 border border-white/10 px-3 py-1.5 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-sky-400"
+            class="ui-input !w-36 sm:!w-44"
           />
 
-          <div class="inline-flex rounded-xl bg-white/6 p-0.5" role="group" aria-label="视图切换">
+          <div class="ui-segmented !p-0.5 !rounded-xl" role="group" aria-label="视图切换">
             <button
               type="button"
               title="列表视图"
-              class="p-1.5 rounded-lg transition-colors"
-              :class="viewMode === 'list' ? 'bg-sky-400 text-slate-950' : 'text-zinc-300 hover:bg-white/10'"
+              class="ui-tab !p-1.5 !rounded-lg"
+              :class="viewMode === 'list' ? 'ui-tab-active' : ''"
               @click="setViewMode('list')"
             >
               <List class="w-3.5 h-3.5" />
@@ -71,8 +71,8 @@
             <button
               type="button"
               title="网格视图"
-              class="p-1.5 rounded-lg transition-colors"
-              :class="viewMode === 'grid' ? 'bg-sky-400 text-slate-950' : 'text-zinc-300 hover:bg-white/10'"
+              class="ui-tab !p-1.5 !rounded-lg"
+              :class="viewMode === 'grid' ? 'ui-tab-active' : ''"
               @click="setViewMode('grid')"
             >
               <LayoutGrid class="w-3.5 h-3.5" />
@@ -82,7 +82,7 @@
           <button
             type="button"
             title="收藏当前目录"
-            class="px-3 py-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-xs text-zinc-200 inline-flex items-center gap-1.5"
+            class="btn-secondary"
             @click="bookmarkCurrentDir"
           >
             <Star class="w-3.5 h-3.5 text-amber-400" />
@@ -91,16 +91,16 @@
 
           <button
             type="button"
-            class="px-3 py-1.5 rounded-xl bg-white/6 hover:bg-white/14 text-xs text-zinc-200 inline-flex items-center gap-1.5"
+            class="btn-secondary"
             @click="promptMkdir"
           >
-            <FolderPlus class="w-3.5 h-3.5 text-sky-300" />
+            <FolderPlus class="w-3.5 h-3.5 text-blue-400" />
             <span>新建文件夹</span>
           </button>
 
           <button
             type="button"
-            class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-medium text-xs inline-flex items-center gap-1.5 transition-colors"
+            class="btn-primary"
             @click="fileInputRef?.click()"
           >
             <Upload class="w-3.5 h-3.5" />
@@ -116,22 +116,17 @@
 
           <button
             type="button"
-            class="px-3 py-1.5 rounded-xl text-xs inline-flex items-center gap-1.5 transition-colors"
-            :class="
-              webdav.enabled
-                ? 'bg-emerald-500/18 text-emerald-300 ring-1 ring-emerald-400/35'
-                : 'bg-white/6 text-zinc-300 hover:bg-white/14'
-            "
+            :class="webdav.enabled ? 'btn-soft' : 'btn-secondary'"
             @click="webdavModalOpen = true"
           >
-            <Cloud class="w-3.5 h-3.5" />
+            <Cloud class="w-3.5 h-3.5" :class="webdav.enabled ? 'text-emerald-400' : ''" />
             <span>WebDAV {{ webdav.enabled ? '已开' : '' }}</span>
           </button>
 
           <button
             type="button"
             title="刷新"
-            class="p-2 rounded-xl bg-white/6 hover:bg-white/14 text-zinc-300"
+            class="btn-secondary btn-icon"
             @click="loadDir(currentPath)"
           >
             <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
@@ -142,10 +137,10 @@
       <!-- 多选批量操作悬浮条（选中 >= 1 项时动态展开） -->
       <div
         v-if="selectedCount > 0"
-        class="rounded-xl bg-sky-500/12 border border-sky-400/30 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        class="rounded-xl bg-blue-500/10 border border-blue-400/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3"
       >
         <div class="flex items-center gap-2.5 text-xs">
-          <span class="px-2 py-0.5 rounded-full bg-sky-400 text-slate-950 font-semibold">
+          <span class="keep-light-text px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-semibold">
             已选 {{ selectedCount }} 项
           </span>
           <span v-if="selectedFileBytes > 0" class="text-zinc-300">
@@ -158,7 +153,7 @@
           <button
             type="button"
             :disabled="batchBusy"
-            class="px-3 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-medium text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+            class="btn-primary btn-sm"
             @click="triggerBatchZipDownload"
           >
             <FileArchive class="w-3.5 h-3.5" />
@@ -168,27 +163,27 @@
           <button
             type="button"
             :disabled="batchBusy"
-            class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 text-zinc-100 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+            class="btn-secondary btn-sm"
             @click="openBatchDestModal('move')"
           >
-            <FolderInput class="w-3.5 h-3.5 text-sky-300" />
+            <FolderInput class="w-3.5 h-3.5 text-blue-400" />
             <span>移动到...</span>
           </button>
 
           <button
             type="button"
             :disabled="batchBusy"
-            class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/18 text-zinc-100 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+            class="btn-secondary btn-sm"
             @click="openBatchDestModal('copy')"
           >
-            <Copy class="w-3.5 h-3.5 text-emerald-300" />
+            <Copy class="w-3.5 h-3.5 text-emerald-400" />
             <span>复制到...</span>
           </button>
 
           <button
             type="button"
             :disabled="batchBusy"
-            class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 ring-1 ring-rose-400/30 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+            class="btn-danger btn-sm"
             @click="runBatchDelete"
           >
             <Trash2 class="w-3.5 h-3.5" />
@@ -197,7 +192,7 @@
 
           <button
             type="button"
-            class="px-2.5 py-1.5 rounded-xl text-xs text-zinc-400 hover:text-white hover:bg-white/8"
+            class="btn-ghost btn-sm"
             @click="clearSelection"
           >
             取消选择
@@ -483,19 +478,19 @@
     <Teleport to="body">
       <div
         v-if="batchModalMode"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="batchModalMode = null"
       >
         <form
-          class="fluent-acrylic w-full max-w-lg rounded-2xl p-6 border border-white/15 space-y-4"
+          class="fluent-acrylic w-full max-w-lg rounded-2xl p-6 space-y-4"
           @submit.prevent="confirmBatchTransfer"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
               {{ batchModalMode === 'move' ? '批量移动到目标目录' : '批量复制到目标目录' }}
-              <span class="text-xs font-normal text-sky-300 ml-1">({{ selectedCount }} 项)</span>
+              <span class="text-xs font-normal text-blue-300 ml-1">({{ selectedCount }} 项)</span>
             </h3>
-            <button type="button" class="text-zinc-400 hover:text-white" @click="batchModalMode = null">
+            <button type="button" class="btn-ghost btn-icon-sm" @click="batchModalMode = null">
               ✕
             </button>
           </div>
@@ -506,7 +501,7 @@
               v-model="batchDestDir"
               required
               placeholder="/home/elan/..."
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2 text-xs font-mono text-white focus:outline-none focus:border-sky-400"
+              class="ui-input font-mono"
             />
           </div>
 
@@ -518,12 +513,8 @@
                 v-for="cand in destSuggestions"
                 :key="cand.path"
                 type="button"
-                class="px-2.5 py-1 rounded-lg text-xs border transition-colors inline-flex items-center gap-1"
-                :class="
-                  batchDestDir === cand.path
-                    ? 'bg-sky-500/25 border-sky-400/50 text-sky-200'
-                    : 'bg-white/6 border-white/8 text-zinc-300 hover:bg-white/12'
-                "
+                class="btn-sm"
+                :class="batchDestDir === cand.path ? 'btn-soft' : 'btn-secondary'"
                 @click="batchDestDir = cand.path"
               >
                 <Folder class="w-3 h-3 text-amber-400" />
@@ -535,7 +526,7 @@
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
             <button
               type="button"
-              class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10"
+              class="btn-ghost"
               @click="batchModalMode = null"
             >
               取消
@@ -543,7 +534,7 @@
             <button
               type="submit"
               :disabled="batchBusy"
-              class="px-5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs disabled:opacity-50"
+              class="btn-primary px-5"
             >
               {{ batchBusy ? '执行中...' : batchModalMode === 'move' ? '确认移动' : '确认复制' }}
             </button>
@@ -556,11 +547,11 @@
     <Teleport to="body">
       <div
         v-if="previewEntry"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/78 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="previewEntry = null"
       >
         <div
-          class="fluent-acrylic w-full max-w-4xl max-h-[88vh] rounded-2xl border border-white/15 flex flex-col overflow-hidden"
+          class="fluent-acrylic w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden"
         >
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
             <div class="min-w-0">
@@ -574,20 +565,20 @@
                 v-if="previewEntry.category === 'text'"
                 type="button"
                 :disabled="savingText"
-                class="px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-medium text-xs disabled:opacity-50"
+                class="btn-primary btn-sm"
                 @click="saveEditorText"
               >
                 {{ savingText ? '保存中...' : '保存修改' }}
               </button>
               <a
                 :href="rawUrl(previewEntry.path, true)"
-                class="px-3 py-1.5 rounded-xl bg-white/8 hover:bg-white/15 text-xs text-zinc-200"
+                class="btn-secondary btn-sm"
               >
                 下载
               </a>
               <button
                 type="button"
-                class="p-1.5 text-zinc-400 hover:text-white"
+                class="btn-ghost btn-icon-sm"
                 @click="previewEntry = null"
               >
                 ✕
@@ -631,7 +622,7 @@
               <p class="text-sm text-zinc-300">此二进制文件不支持浏览器直接预览</p>
               <a
                 :href="rawUrl(previewEntry.path, true)"
-                class="inline-block px-4 py-2 rounded-xl bg-sky-500 text-slate-950 text-xs font-semibold"
+                class="btn-primary"
               >
                 立即流式下载 ({{ formatBytes(previewEntry.size) }})
               </a>
@@ -645,19 +636,19 @@
     <Teleport to="body">
       <div
         v-if="webdavModalOpen"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="webdavModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 border border-white/15 space-y-4"
+          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="saveWebDAV"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <Cloud class="w-4 h-4 text-sky-400" />
+              <Cloud class="w-4 h-4 text-blue-400" />
               <span>内置零依赖 WebDAV 网盘</span>
             </h3>
-            <button type="button" class="text-zinc-400 hover:text-white" @click="webdavModalOpen = false">
+            <button type="button" class="btn-ghost btn-icon-sm" @click="webdavModalOpen = false">
               ✕
             </button>
           </div>
@@ -667,7 +658,7 @@
           </p>
 
           <label class="flex items-center gap-2.5 text-sm text-zinc-200 cursor-pointer">
-            <input v-model="webdavForm.enabled" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+            <input v-model="webdavForm.enabled" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
             <span>启用内置 WebDAV 服务 (<code class="text-sky-300">/dav/</code>)</span>
           </label>
 
@@ -676,7 +667,7 @@
             <input
               v-model="webdavForm.root_dir"
               required
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3 py-2 text-xs font-mono text-white focus:outline-none focus:border-sky-400"
+              class="ui-input font-mono"
             />
           </div>
 
@@ -689,7 +680,7 @@
               <code class="text-emerald-300 font-mono truncate">{{ webdavEndpoint }}</code>
               <button
                 type="button"
-                class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-zinc-200 shrink-0"
+                class="btn-secondary btn-sm shrink-0"
                 @click="copyWebDAVUrl"
               >
                 复制
@@ -697,10 +688,10 @@
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2">
+          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
             <button
               type="button"
-              class="px-4 py-2 rounded-xl text-xs text-zinc-300 hover:bg-white/10"
+              class="btn-ghost"
               @click="webdavModalOpen = false"
             >
               关闭
@@ -708,7 +699,7 @@
             <button
               type="submit"
               :disabled="savingWebDAV"
-              class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-medium text-xs"
+              class="btn-primary px-5"
             >
               {{ savingWebDAV ? '保存中...' : '保存并立即生效' }}
             </button>

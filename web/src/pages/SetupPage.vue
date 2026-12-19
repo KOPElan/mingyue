@@ -3,7 +3,7 @@
     <div class="fluent-acrylic w-full max-w-md rounded-3xl p-8 border border-white/15 space-y-6">
       <div class="text-center space-y-2">
         <div
-          class="mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25"
+          class="keep-light-text mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25"
         >
           <Sparkles class="w-7 h-7 text-white" />
         </div>
@@ -19,7 +19,7 @@
           <input
             v-model="form.portalTitle"
             placeholder="明月Portal"
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md"
           />
         </div>
 
@@ -31,7 +31,7 @@
               required
               minlength="2"
               placeholder=""
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400"
+              class="ui-input ui-input-md"
             />
           </div>
           <div>
@@ -39,7 +39,7 @@
             <input
               v-model="form.displayName"
               placeholder=""
-              class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400"
+              class="ui-input ui-input-md"
             />
           </div>
         </div>
@@ -52,7 +52,7 @@
             required
             minlength="8"
             placeholder="••••••••"
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md"
           />
         </div>
 
@@ -64,14 +64,14 @@
             required
             minlength="8"
             placeholder="••••••••"
-            class="w-full rounded-xl bg-white/6 border border-white/12 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400"
+            class="ui-input ui-input-md"
           />
         </div>
 
         <button
           type="submit"
           :disabled="loading"
-          class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-300 hover:to-blue-400 text-slate-950 font-semibold text-sm shadow-lg shadow-sky-500/20 transition-all disabled:opacity-50"
+          class="btn-primary btn-lg w-full font-semibold"
         >
           {{ loading ? '正在初始化...' : '完成初始化并进入主页' }}
         </button>

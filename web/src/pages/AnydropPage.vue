@@ -1,10 +1,10 @@
 <template>
   <div
-    class="flex relative min-h-0"
+    class="flex flex-col gap-4 relative min-h-0"
     :class="
       inAppModal
         ? 'flex-1 h-full overflow-hidden'
-        : 'h-[calc(100dvh-106px)] sm:h-[calc(100dvh-155px)] min-h-[460px] gap-0 md:gap-4'
+        : 'h-[calc(100dvh-106px)] sm:h-[calc(100dvh-155px)] min-h-[480px]'
     "
     @dragover.prevent="dragActive = true"
     @dragleave.self="dragActive = false"
@@ -17,11 +17,11 @@
       aria-hidden="true"
       @click="mobileSidebarOpen = false; searchDrawerOpen = false"
     />
+
     <!-- 全区拖拽上传高亮层 -->
     <div
       v-if="dragActive"
-      class="absolute inset-0 z-40 bg-sky-500/15 backdrop-blur-md flex items-center justify-center pointer-events-none"
-      :class="inAppModal ? '' : 'rounded-2xl'"
+      class="absolute inset-0 z-40 rounded-2xl bg-sky-500/15 backdrop-blur-md flex items-center justify-center pointer-events-none"
     >
       <div class="fluent-acrylic rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-9 h-9 text-sky-400 mx-auto" />
@@ -32,141 +32,28 @@
       </div>
     </div>
 
-    <!-- 左侧：主题列表栏 -->
-    <aside
-      class="w-60 lg:w-64 shrink-0 flex flex-col overflow-hidden"
-      :class="[
-        inAppModal ? 'border-r border-white/8 bg-white/[0.02]' : 'fluent-acrylic rounded-2xl',
-        mobileSidebarOpen
-          ? 'flex absolute inset-y-0 left-0 z-30 fluent-acrylic shadow-2xl'
-          : 'hidden md:flex',
-      ]"
-    >
-      <!-- 侧边栏头 + 新建主题 -->
-      <div class="px-4 py-3.5 flex items-center justify-between border-b border-white/8 shrink-0">
-        <span class="text-xs font-medium uppercase tracking-wider text-zinc-400">
-          {{ t('anydrop.topics', { count: activeTopics.length }) }}
-        </span>
-        <button
-          type="button"
-          :title="t('anydrop.createTopicTitle')"
-          class="btn-soft btn-sm"
-          @click="openCreateTopicModal"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('common.create') }}</span>
-        </button>
-      </div>
-
-      <!-- 活跃主题列表 -->
-      <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
-        <div class="space-y-1">
-          <button
-            v-for="tp in activeTopics"
-            :key="tp.id"
-            type="button"
-            class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors"
-            :class="
-              tp.id === activeTopicId
-                ? 'ui-accent-active'
-                : 'text-zinc-300 hover:bg-white/8'
-            "
-            @click="selectTopic(tp.id)"
-          >
-            <div
-              class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
-              :class="
-                tp.id === activeTopicId
-                  ? 'bg-sky-400/22 text-sky-300'
-                  : 'bg-white/6 text-zinc-400'
-              "
-            >
-              <component :is="topicIconComponent(tp.icon)" class="w-4 h-4" />
-            </div>
-
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-1.5">
-                <span
-                  class="text-sm truncate"
-                  :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
-                >
-                  {{ tp.name }}
-                </span>
-                <span class="text-[10px] text-zinc-500 shrink-0">
-                  {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
-                </span>
-              </div>
-              <div class="text-[11px] text-zinc-400 truncate mt-0.5">
-                {{ tp.last_preview || t('anydrop.noMessages') }}
-              </div>
-            </div>
-          </button>
-        </div>
-
-        <!-- 已归档主题折叠分组 -->
-        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-white/8">
-          <button
-            type="button"
-            class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 hover:bg-white/6 transition-colors"
-            @click="showArchived = !showArchived"
-          >
-            <span class="inline-flex items-center gap-2">
-              <Archive class="w-3.5 h-3.5" />
-              <span>{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
-            </span>
-            <ChevronDown
-              class="w-3.5 h-3.5 transition-transform"
-              :class="showArchived ? 'rotate-180' : ''"
-            />
-          </button>
-
-          <div v-if="showArchived" class="space-y-1">
-            <button
-              v-for="tp in archivedTopics"
-              :key="tp.id"
-              type="button"
-              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs transition-colors"
-              :class="
-                tp.id === activeTopicId
-                  ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/35'
-                  : 'text-zinc-400 hover:bg-white/8 hover:text-zinc-200'
-              "
-              @click="selectTopic(tp.id)"
-            >
-              <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
-              <span class="truncate flex-1">{{ tp.name }}</span>
-              <span class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 底部存储路径提示 -->
-      <div class="px-3.5 py-2.5 border-t border-white/8 text-[11px] text-zinc-400 flex items-center gap-2 shrink-0">
-        <FolderOpen class="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-        <span class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
-      </div>
-    </aside>
-
-    <!-- 中间：主题聊天室主视图 -->
-    <section
-      class="flex-1 flex flex-col min-w-0 relative overflow-hidden"
-      :class="inAppModal ? '' : 'fluent-acrylic rounded-2xl'"
-    >
-      <!-- 顶部聊天室 Header -->
-      <header class="px-4 sm:px-5 py-3 border-b border-white/8 flex items-center justify-between gap-3 shrink-0">
+    <!-- 模块 1：顶部独立工具栏卡片（与文件管理器一致的模块化顶栏结构） -->
+    <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-3 shrink-0 relative z-20">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
-            class="md:hidden p-2 rounded-xl bg-white/6 hover:bg-white/12 text-zinc-200"
+            class="md:hidden btn-secondary btn-icon-sm shrink-0"
             @click="mobileSidebarOpen = !mobileSidebarOpen"
           >
             <Menu class="w-4 h-4" />
           </button>
+
+          <div
+            class="w-8 h-8 rounded-xl ui-accent-active flex items-center justify-center shrink-0"
+          >
+            <component :is="topicIconComponent(activeTopic?.icon || 'message-square')" class="w-4 h-4" />
+          </div>
+
           <div class="min-w-0">
             <div class="flex items-center gap-2">
               <h2 class="text-sm font-semibold text-white truncate">
-                {{ activeTopic?.name || '默认空间' }}
+                {{ activeTopic?.name || 'Default' }}
               </h2>
               <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/6 text-zinc-400 shrink-0">
                 {{ t('anydrop.msgCount', { count: messages.length }) }}
@@ -184,8 +71,8 @@
           </div>
         </div>
 
-        <!-- 右上角操作区：Select 多选 / 检索与分类抽屉 / 主题菜单 -->
-        <div class="flex items-center gap-1.5 shrink-0 relative">
+        <!-- 右侧操作按钮组 -->
+        <div class="flex items-center gap-2 shrink-0 relative">
           <button
             type="button"
             class="btn-sm"
@@ -218,7 +105,7 @@
           <!-- 主题下拉菜单 -->
           <div
             v-if="topicMenuOpen && activeTopic"
-            class="absolute right-0 top-11 z-30 w-48 fluent-acrylic rounded-xl p-1.5 border border-white/15 shadow-2xl text-xs space-y-0.5"
+            class="absolute right-0 top-10 z-30 w-48 fluent-acrylic rounded-xl p-1.5 border border-white/15 shadow-2xl text-xs space-y-0.5"
           >
             <button
               type="button"
@@ -254,14 +141,14 @@
             </button>
           </div>
         </div>
-      </header>
+      </div>
 
-      <!-- 多选批量操作条 -->
+      <!-- 多选批量操作悬浮条（选中多选模式时展开，与文件管理器一致） -->
       <div
         v-if="selectMode"
-        class="px-5 py-2.5 bg-sky-500/12 border-b border-sky-400/25 flex items-center justify-between gap-3 text-xs"
+        class="rounded-xl bg-blue-500/10 border border-blue-400/25 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
       >
-        <div class="text-sky-200">{{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}</div>
+        <div class="ui-accent-text font-medium">{{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}</div>
         <div class="flex items-center gap-2">
           <button
             type="button"
@@ -280,13 +167,133 @@
           </button>
         </div>
       </div>
+    </section>
 
-      <!-- 中间可滚动聊天时间流 -->
-      <div
-        ref="chatScrollRef"
-        class="flex-1 overflow-y-auto px-5 py-5 space-y-5"
-        @click="topicMenuOpen = false"
+    <!-- 下方多模块主区：左侧主题卡片 + 中间聊天窗口卡片 + 右侧可选检索卡片 -->
+    <div class="flex-1 min-h-0 flex gap-4 relative">
+      <!-- 模块 2：左侧独立主题列表卡片 -->
+      <aside
+        class="fluent-acrylic rounded-2xl w-56 lg:w-60 shrink-0 flex flex-col overflow-hidden"
+        :class="
+          mobileSidebarOpen
+            ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl'
+            : 'hidden md:flex'
+        "
       >
+        <!-- 侧边栏头 + 新建主题 -->
+        <div class="px-3.5 py-3 flex items-center justify-between border-b border-white/8 shrink-0">
+          <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+            {{ t('anydrop.topics', { count: activeTopics.length }) }}
+          </span>
+          <button
+            type="button"
+            :title="t('anydrop.createTopicTitle')"
+            class="btn-soft btn-sm"
+            @click="openCreateTopicModal"
+          >
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('common.create') }}</span>
+          </button>
+        </div>
+
+        <!-- 活跃主题列表 -->
+        <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
+          <div class="space-y-1">
+            <button
+              v-for="tp in activeTopics"
+              :key="tp.id"
+              type="button"
+              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors"
+              :class="
+                tp.id === activeTopicId
+                  ? 'ui-accent-active'
+                  : 'text-zinc-300 hover:bg-white/8'
+              "
+              @click="selectTopic(tp.id)"
+            >
+              <div
+                class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+                :class="
+                  tp.id === activeTopicId
+                    ? 'bg-white/12 ui-accent-text'
+                    : 'bg-white/6 text-zinc-400'
+                "
+              >
+                <component :is="topicIconComponent(tp.icon)" class="w-4 h-4" />
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span
+                    class="text-xs sm:text-sm truncate"
+                    :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
+                  >
+                    {{ tp.name }}
+                  </span>
+                  <span class="text-[10px] text-zinc-500 shrink-0">
+                    {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
+                  </span>
+                </div>
+                <div class="text-[11px] text-zinc-400 truncate mt-0.5">
+                  {{ tp.last_preview || t('anydrop.noMessages') }}
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- 已归档主题折叠分组 -->
+          <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-white/8">
+            <button
+              type="button"
+              class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 hover:bg-white/6 transition-colors"
+              @click="showArchived = !showArchived"
+            >
+              <span class="inline-flex items-center gap-2">
+                <Archive class="w-3.5 h-3.5" />
+                <span>{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
+              </span>
+              <ChevronDown
+                class="w-3.5 h-3.5 transition-transform"
+                :class="showArchived ? 'rotate-180' : ''"
+              />
+            </button>
+
+            <div v-if="showArchived" class="space-y-1">
+              <button
+                v-for="tp in archivedTopics"
+                :key="tp.id"
+                type="button"
+                class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-colors"
+                :class="
+                  tp.id === activeTopicId
+                    ? 'ui-accent-active'
+                    : 'text-zinc-400 hover:bg-white/8 hover:text-zinc-200'
+                "
+                @click="selectTopic(tp.id)"
+              >
+                <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
+                <span class="truncate flex-1">{{ tp.name }}</span>
+                <span class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部存储路径提示 -->
+        <div class="px-3.5 py-2.5 border-t border-white/8 text-[11px] text-zinc-400 flex items-center gap-2 shrink-0">
+          <FolderOpen class="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+          <span class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
+        </div>
+      </aside>
+
+      <!-- 模块 3：中间独立聊天窗口卡片 -->
+      <section class="fluent-acrylic rounded-2xl flex-1 flex flex-col min-w-0 relative overflow-hidden">
+        <!-- 中间可滚动聊天时间流 -->
+        <div
+          ref="chatScrollRef"
+          class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 sm:py-5 space-y-5"
+          @click="topicMenuOpen = false"
+        >
         <div v-if="loadingMessages && messages.length === 0" class="py-16 text-center text-sm text-zinc-400">
           {{ t('anydrop.loadingMsgs') }}
         </div>
@@ -552,15 +559,10 @@
       </footer>
     </section>
 
-    <!-- 右侧检索抽屉：移动端抽屉浮层覆盖 / 桌面端并排展开 -->
+    <!-- 模块 4：右侧独立检索与媒体卡片（移动端抽屉覆盖 / 桌面端独立圆角卡片） -->
     <aside
       v-if="searchDrawerOpen"
-      class="shrink-0 flex flex-col overflow-hidden"
-      :class="
-        inAppModal
-          ? 'absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs fluent-acrylic shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none md:border-l md:border-white/8 md:bg-white/[0.02]'
-          : 'absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs fluent-acrylic rounded-2xl shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none'
-      "
+      class="fluent-acrylic rounded-2xl shrink-0 flex flex-col overflow-hidden absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none"
     >
       <div class="p-4 border-b border-white/8 flex items-center justify-between gap-2">
         <div>
@@ -712,6 +714,7 @@
         </button>
       </div>
     </aside>
+    </div>
 
     <!-- 新建 / 编辑主题弹窗 -->
     <Teleport to="body">

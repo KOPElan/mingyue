@@ -65,14 +65,8 @@
 
         <!-- 应用主体内容区 -->
         <div
-          class="flex-1 min-h-0"
-          :class="
-            currentApp.path === '/apps/anydrop'
-              ? 'overflow-hidden flex flex-col'
-              : isFlexApp
-                ? 'overflow-hidden p-3 sm:p-4 flex flex-col'
-                : 'overflow-y-auto p-4 sm:p-5'
-          "
+          class="flex-1 min-h-0 p-4 sm:p-5"
+          :class="isFlexApp ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'"
         >
           <Suspense>
             <component :is="currentApp.component" :key="currentApp.path" />

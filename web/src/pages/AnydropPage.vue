@@ -945,7 +945,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, reactive, ref, watch, type Component } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
   Archive,
@@ -1603,11 +1603,16 @@ function goCreatePat() {
 }
 
 onMounted(async () => {
+  telemetry.anydropOpen = true
   await loadTopics()
   const qTopic = Number(route.query.topic)
   if (Number.isFinite(qTopic) && qTopic > 0 && topics.value.some((tp) => tp.id === qTopic)) {
     activeTopicId.value = qTopic
   }
   await loadTopicMessages(true)
+})
+
+onUnmounted(() => {
+  telemetry.anydropOpen = false
 })
 </script>

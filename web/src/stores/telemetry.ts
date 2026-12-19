@@ -19,6 +19,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const helperEuid = ref(-1)
   const sseConnected = ref(false)
   const anydropTick = ref(0)
+  const anydropOpen = ref(false)
   const featuresTick = ref(0)
   const cronTick = ref(0)
   const history = ref<MetricPoint[]>([])
@@ -258,8 +259,40 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       }
     })
 
-    source.addEventListener('anydrop.created', () => {
+    source.addEventListener('anydrop.created', (ev) => {
       anydropTick.value++
+      if (anydropOpen.value) return
+      try {
+        const msg = JSON.parse((ev as MessageEvent).data) as {
+          id?: number
+          kind?: string
+          content?: string
+          file_name?: string
+          device_label?: string
+          created_at?: string
+        }
+        const preview =
+          msg.kind === 'text' || msg.kind === 'link'
+            ? (msg.content || '').slice(0, 80)
+            : msg.file_name || msg.content || ''
+        const body = msg.device_label ? `${msg.device_label}: ${preview}` : preview
+        notifications.value = [
+          {
+            id: Date.now(),
+            level: 'info',
+            category: 'anydrop',
+            source: 'anydrop',
+            title: 'Anydrop',
+            message: body || 'New message received',
+            read: false,
+            created_at: msg.created_at || new Date().toISOString(),
+          },
+          ...notifications.value,
+        ].slice(0, 50)
+        unreadNotifications.value++
+      } catch {
+        // ignore malformed frame
+      }
     })
 
     source.addEventListener('anydrop.deleted', () => {
@@ -299,6 +332,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     helperEuid,
     sseConnected,
     anydropTick,
+    anydropOpen,
     featuresTick,
     cronTick,
     history,

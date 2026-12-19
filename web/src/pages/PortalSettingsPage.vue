@@ -160,6 +160,72 @@
             />
           </label>
         </div>
+
+        <!-- 天气显示与地区配置（Open-Meteo 免费免 Key） -->
+        <div class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-4">
+            <div class="space-y-0.5 min-w-0">
+              <div class="text-xs font-medium text-zinc-200">{{ t('weather.settingsTitle') }}</div>
+              <p class="text-[11px] text-zinc-400 leading-relaxed">
+                {{ t('weather.settingsDesc') }}
+              </p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer shrink-0">
+              <input v-model="portalForm.weather_enabled" type="checkbox" class="sr-only peer" />
+              <div
+                class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
+              />
+            </label>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div class="flex items-center gap-2">
+              <input
+                v-model="weatherQuery"
+                type="text"
+                :placeholder="t('weather.searchPlaceholder')"
+                class="ui-input ui-input-sm flex-1"
+                @keydown.enter.prevent="searchWeatherCity"
+              />
+              <button
+                type="button"
+                :disabled="searchingWeather"
+                class="btn-secondary btn-sm shrink-0"
+                @click="searchWeatherCity"
+              >
+                {{ searchingWeather ? t('common.loading') : t('weather.searchBtn') }}
+              </button>
+            </div>
+
+            <div v-if="portalForm.weather_city" class="text-[11px] text-emerald-300 flex items-center justify-between gap-2 px-1">
+              <span>
+                {{ t('weather.currentCity', { city: portalForm.weather_city, lat: portalForm.weather_lat.toFixed(2), lon: portalForm.weather_lon.toFixed(2) }) }}
+              </span>
+              <button type="button" class="text-zinc-400 hover:text-white" @click="clearWeatherCity">
+                {{ t('common.delete') }}
+              </button>
+            </div>
+
+            <div v-if="weatherResults.length > 0" class="rounded-xl bg-black/35 border border-white/10 divide-y divide-white/6 max-h-48 overflow-y-auto">
+              <button
+                v-for="loc in weatherResults"
+                :key="`${loc.latitude}-${loc.longitude}`"
+                type="button"
+                class="w-full px-3 py-2 text-left text-xs hover:bg-white/10 flex items-center justify-between gap-2 transition-colors"
+                @click="pickWeatherCity(loc)"
+              >
+                <span class="text-white truncate">
+                  {{ loc.name }}
+                  <span v-if="loc.admin1" class="text-zinc-400"> · {{ loc.admin1 }}</span>
+                  <span v-if="loc.country" class="text-zinc-500"> · {{ loc.country }}</span>
+                </span>
+                <span class="text-[10px] font-mono text-zinc-500 shrink-0">
+                  {{ loc.latitude.toFixed(2) }}, {{ loc.longitude.toFixed(2) }}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- 2. 外观主题模式与主题色 -->
@@ -418,6 +484,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
+import { apiClient } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
 import { LOCALE_OPTIONS, normalizeLocale, useI18n, type Locale, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
@@ -460,7 +527,49 @@ const portalForm = reactive({
   wallpaper_dim: portal.settings.wallpaper_dim ?? 35,
   glass_blur: portal.settings.glass_blur ?? 24,
   glass_opacity: portal.settings.glass_opacity ?? 45,
+  weather_enabled: Boolean(portal.settings.weather_enabled),
+  weather_city: portal.settings.weather_city || '',
+  weather_lat: portal.settings.weather_lat ?? 0,
+  weather_lon: portal.settings.weather_lon ?? 0,
 })
+
+const weatherQuery = ref(portal.settings.weather_city || '')
+const searchingWeather = ref(false)
+const weatherResults = ref<{ name: string; admin1?: string; country?: string; latitude: number; longitude: number }[]>([])
+
+async function searchWeatherCity() {
+  const q = weatherQuery.value.trim()
+  if (!q) return
+  searchingWeather.value = true
+  try {
+    const lang = portalForm.locale.startsWith('en') ? 'en' : 'zh'
+    const { data } = await apiClient.GET('/api/v1/weather/search', {
+      params: { query: { q, lang } },
+    })
+    weatherResults.value = data?.results ?? []
+    if (weatherResults.value.length === 0) {
+      toast.info(t('weather.noResult'))
+    }
+  } finally {
+    searchingWeather.value = false
+  }
+}
+
+function pickWeatherCity(loc: { name: string; admin1?: string; country?: string; latitude: number; longitude: number }) {
+  portalForm.weather_city = loc.name
+  portalForm.weather_lat = loc.latitude
+  portalForm.weather_lon = loc.longitude
+  weatherQuery.value = loc.name
+  weatherResults.value = []
+}
+
+function clearWeatherCity() {
+  portalForm.weather_city = ''
+  portalForm.weather_lat = 0
+  portalForm.weather_lon = 0
+  weatherQuery.value = ''
+  weatherResults.value = []
+}
 
 const hasCustomImage = computed(() => isImageWallpaper(portalForm.wallpaper_url))
 const activeAccentLabel = computed(() => accentLabel(portalForm.accent_color))
@@ -497,6 +606,13 @@ watch(
     portalForm.wallpaper_dim = s.wallpaper_dim ?? 35
     portalForm.glass_blur = s.glass_blur ?? 24
     portalForm.glass_opacity = s.glass_opacity ?? 45
+    portalForm.weather_enabled = Boolean(s.weather_enabled)
+    portalForm.weather_city = s.weather_city || ''
+    portalForm.weather_lat = s.weather_lat ?? 0
+    portalForm.weather_lon = s.weather_lon ?? 0
+    if (!weatherQuery.value && s.weather_city) {
+      weatherQuery.value = s.weather_city
+    }
   },
   { immediate: true },
 )

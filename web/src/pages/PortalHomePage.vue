@@ -124,7 +124,18 @@
       >
         {{ timeString }}
       </div>
-      <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 sm:mt-2 tracking-wide">{{ dateString }}</p>
+      <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 sm:mt-2 tracking-wide flex items-center justify-center flex-wrap gap-x-2 gap-y-0.5">
+        <span>{{ dateString }}</span>
+        <span
+          v-if="portal.settings.weather_enabled && inlineWeather?.available"
+          class="inline-flex items-center gap-1 text-zinc-300"
+        >
+          <span class="text-zinc-500">·</span>
+          <component :is="inlineWeatherMeta.icon" class="w-3.5 h-3.5" :class="inlineWeatherMeta.colorClass" />
+          <span>{{ Math.round(inlineWeather.temp_c) }}°C</span>
+          <span class="text-zinc-400">{{ t(inlineWeatherMeta.labelKey) }}</span>
+        </span>
+      </p>
     </section>
 
     <!-- 可定制 6 格信息卡片网格（支持 1 格紧凑卡 / 2 格标准卡 / 多行 / 全部删除 / 拖拽排序） -->
@@ -518,6 +529,7 @@ import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { formatUptime } from '@/utils/format'
+import { resolveWeatherMeta } from '@/utils/weather'
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -558,6 +570,8 @@ const widgetCatalog: { type: string; span: 1 | 2; titleKey: MessageKey; descKey:
   { type: 'temp_mini', span: 1, titleKey: 'widget.temp_mini.title', descKey: 'widget.temp_mini.desc' },
   { type: 'disk_io_mini', span: 1, titleKey: 'widget.disk_io_mini.title', descKey: 'widget.disk_io_mini.desc' },
   { type: 'services_mini', span: 1, titleKey: 'widget.services_mini.title', descKey: 'widget.services_mini.desc' },
+  { type: 'weather_card', span: 2, titleKey: 'widget.weather_card.title', descKey: 'widget.weather_card.desc' },
+  { type: 'weather_mini', span: 1, titleKey: 'widget.weather_mini.title', descKey: 'widget.weather_mini.desc' },
 ]
 const widgetCatalog2Col = computed(() => widgetCatalog.filter((w) => w.span === 2))
 const widgetCatalog1Col = computed(() => widgetCatalog.filter((w) => w.span === 1))
@@ -688,6 +702,10 @@ let preDragDesktopIds: number[] = []
 let clockTimer: ReturnType<typeof setInterval> | null = null
 
 const snap = computed(() => telemetry.snapshot)
+const inlineWeather = computed(() => portal.weather)
+const inlineWeatherMeta = computed(() =>
+  resolveWeatherMeta(inlineWeather.value?.weather_code ?? 0, inlineWeather.value?.is_day ?? true),
+)
 
 const timeString = computed(() => {
   return now.value.toLocaleTimeString(locale.value, {

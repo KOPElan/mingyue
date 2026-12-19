@@ -43,6 +43,10 @@ export const usePortalStore = defineStore('portal', () => {
     wallpaper_dim: 35,
     glass_blur: 24,
     glass_opacity: 45,
+    weather_enabled: false,
+    weather_city: '',
+    weather_lat: 0,
+    weather_lon: 0,
     widgets: [
       { id: 'w-cpu-load', type: 'cpu_load', span: 2 },
       { id: 'w-mem-storage', type: 'mem_storage', span: 2 },
@@ -55,6 +59,22 @@ export const usePortalStore = defineStore('portal', () => {
   )
   const apps = ref<PortalApp[]>([])
   const loading = ref(false)
+  const weather = ref<{
+    available: boolean
+    city?: string
+    temp_c: number
+    feels_like_c: number
+    humidity: number
+    wind_kmh: number
+    temp_min_c: number
+    temp_max_c: number
+    weather_code: number
+    is_day: boolean
+    updated_at?: string
+    error?: string
+  } | null>(null)
+  let weatherLastFetchedAt = 0
+  let weatherInFlight: Promise<void> | null = null
   const paletteOpen = ref(false)
   const customizeMode = ref(false)
   const activeModalAppPath = ref<string | null>(null)
@@ -141,8 +161,36 @@ export const usePortalStore = defineStore('portal', () => {
       wallpaper_dim: typeof raw.wallpaper_dim === 'number' ? raw.wallpaper_dim : 35,
       glass_blur: typeof raw.glass_blur === 'number' ? raw.glass_blur : 24,
       glass_opacity: typeof raw.glass_opacity === 'number' && raw.glass_opacity > 0 ? raw.glass_opacity : 45,
+      weather_enabled: Boolean(raw.weather_enabled),
+      weather_city: typeof raw.weather_city === 'string' ? raw.weather_city : '',
+      weather_lat: typeof raw.weather_lat === 'number' ? raw.weather_lat : 0,
+      weather_lon: typeof raw.weather_lon === 'number' ? raw.weather_lon : 0,
       widgets: Array.isArray(raw.widgets) ? raw.widgets : [],
     }
+  }
+
+  async function fetchWeather(force = false) {
+    if (!settings.value.weather_city) {
+      weather.value = null
+      return
+    }
+    const now = Date.now()
+    if (!force && weather.value?.available && now - weatherLastFetchedAt < 5 * 60_000) return
+    if (weatherInFlight) return weatherInFlight
+    weatherInFlight = (async () => {
+      try {
+        const { data } = await apiClient.GET('/api/v1/weather/current')
+        if (data) {
+          weather.value = data
+          weatherLastFetchedAt = Date.now()
+        }
+      } catch {
+        // leave previous weather data intact on transient failure
+      } finally {
+        weatherInFlight = null
+      }
+    })()
+    return weatherInFlight
   }
 
   async function fetchHome() {
@@ -154,6 +202,9 @@ export const usePortalStore = defineStore('portal', () => {
       }
       settings.value = normalizeSettings(data.settings)
       apps.value = data.apps ?? []
+      if (settings.value.weather_enabled && settings.value.weather_city) {
+        void fetchWeather()
+      }
     } finally {
       loading.value = false
     }
@@ -167,6 +218,11 @@ export const usePortalStore = defineStore('portal', () => {
       throw new Error(extractApiError(error, '保存门户设置失败'))
     }
     settings.value = normalizeSettings(data)
+    if (settings.value.weather_city) {
+      void fetchWeather(true)
+    } else {
+      weather.value = null
+    }
     return settings.value
   }
 
@@ -394,12 +450,14 @@ export const usePortalStore = defineStore('portal', () => {
     apps,
     homeApps,
     loading,
+    weather,
     paletteOpen,
     customizeMode,
     activeModalAppPath,
     dockApps,
     categories,
     fetchHome,
+    fetchWeather,
     saveSettings,
     updateWidgets,
     toggleQuickTheme,

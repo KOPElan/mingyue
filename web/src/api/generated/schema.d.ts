@@ -1633,6 +1633,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/weather/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取已配置地区的实时天气（Open-Meteo 免费免 Key，15 分钟缓存） */
+        get: operations["getCurrentWeather"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/weather/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 通过 Open-Meteo 免费接口搜索城市坐标 */
+        get: operations["searchWeatherLocations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2904,6 +2938,12 @@ export interface components {
             /** Format: int64 */
             wallpaper_dim: number;
             wallpaper_url: string;
+            weather_city: string;
+            weather_enabled: boolean;
+            /** Format: double */
+            weather_lat: number;
+            /** Format: double */
+            weather_lon: number;
             widgets: components["schemas"]["PortalWidget"][] | null;
         };
         PortalWidget: {
@@ -3288,6 +3328,51 @@ export interface components {
             current_version: string;
             releases_url: string;
             repo_url: string;
+        };
+        WeatherCurrentData: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WeatherCurrentData.json
+             */
+            readonly $schema?: string;
+            available: boolean;
+            city?: string;
+            error?: string;
+            /** Format: double */
+            feels_like_c: number;
+            /** Format: int64 */
+            humidity: number;
+            is_day: boolean;
+            /** Format: double */
+            temp_c: number;
+            /** Format: double */
+            temp_max_c: number;
+            /** Format: double */
+            temp_min_c: number;
+            updated_at?: string;
+            /** Format: int64 */
+            weather_code: number;
+            /** Format: double */
+            wind_kmh: number;
+        };
+        WeatherLocation: {
+            admin1?: string;
+            country?: string;
+            /** Format: double */
+            latitude: number;
+            /** Format: double */
+            longitude: number;
+            name: string;
+        };
+        WeatherSearchOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WeatherSearchOutputBody.json
+             */
+            readonly $schema?: string;
+            results: components["schemas"]["WeatherLocation"][] | null;
         };
         WebDAVSettings: {
             /**
@@ -6766,6 +6851,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TerminalTicketOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getCurrentWeather: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherCurrentData"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    searchWeatherLocations: {
+        parameters: {
+            query?: {
+                q?: string;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeatherSearchOutputBody"];
                 };
             };
             /** @description Error */

@@ -50,6 +50,7 @@ func normalizePortalWidgets(in []PortalWidget) []PortalWidget {
 		"mem_chart":      2,
 		"net_chart":      2,
 		"top_procs":      2,
+		"weather_card":   2,
 		"cpu_mini":       1,
 		"mem_mini":       1,
 		"disk_mini":      1,
@@ -60,6 +61,7 @@ func normalizePortalWidgets(in []PortalWidget) []PortalWidget {
 		"temp_mini":      1,
 		"disk_io_mini":   1,
 		"services_mini":  1,
+		"weather_mini":   1,
 		"cpu_chart_mini": 1,
 		"mem_chart_mini": 1,
 		"net_chart_mini": 1,
@@ -134,8 +136,12 @@ type PortalSettings struct {
 	WallpaperBlur int            `json:"wallpaper_blur"`  // 0..24 px
 	WallpaperDim  int            `json:"wallpaper_dim"`   // 0..80 percent overlay veil
 	GlassBlur     int            `json:"glass_blur"`      // 0..40 px frosted glass blur
-	GlassOpacity  int            `json:"glass_opacity"`   // 10..95 percent frosted glass opacity
-	Widgets       []PortalWidget `json:"widgets"`         // 6-column home dashboard info widgets
+	GlassOpacity   int            `json:"glass_opacity"`   // 10..95 percent frosted glass opacity
+	WeatherEnabled bool           `json:"weather_enabled"` // show inline weather after homepage date
+	WeatherCity    string         `json:"weather_city"`    // display name for configured location
+	WeatherLat     float64        `json:"weather_lat"`     // latitude
+	WeatherLon     float64        `json:"weather_lon"`     // longitude
+	Widgets        []PortalWidget `json:"widgets"`         // 6-column home dashboard info widgets
 }
 
 // ListApps returns all portal shortcut cards ordered by sort_order, then id.
@@ -456,6 +462,18 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 			if n, err := strconv.Atoi(v); err == nil && n >= 10 && n <= 95 {
 				out.GlassOpacity = n
 			}
+		case "portal.weather_enabled":
+			out.WeatherEnabled = v == "true"
+		case "portal.weather_city":
+			out.WeatherCity = v
+		case "portal.weather_lat":
+			if f, err := strconv.ParseFloat(v, 64); err == nil && f >= -90 && f <= 90 {
+				out.WeatherLat = f
+			}
+		case "portal.weather_lon":
+			if f, err := strconv.ParseFloat(v, 64); err == nil && f >= -180 && f <= 180 {
+				out.WeatherLon = f
+			}
 		case "portal.widgets":
 			var parsed []PortalWidget
 			if err := json.Unmarshal([]byte(v), &parsed); err == nil {
@@ -552,6 +570,10 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 		glassOpacity = 95
 	}
 
+	weatherEnabledVal := "false"
+	if in.WeatherEnabled {
+		weatherEnabledVal = "true"
+	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	pairs := map[string]string{
 		"portal.title":           title,
@@ -568,6 +590,10 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 		"portal.wallpaper_dim":   strconv.Itoa(wpDim),
 		"portal.glass_blur":      strconv.Itoa(glassBlur),
 		"portal.glass_opacity":   strconv.Itoa(glassOpacity),
+		"portal.weather_enabled": weatherEnabledVal,
+		"portal.weather_city":    strings.TrimSpace(in.WeatherCity),
+		"portal.weather_lat":     strconv.FormatFloat(in.WeatherLat, 'f', 4, 64),
+		"portal.weather_lon":     strconv.FormatFloat(in.WeatherLon, 'f', 4, 64),
 	}
 	if in.Widgets != nil {
 		if raw, err := json.Marshal(normalizePortalWidgets(in.Widgets)); err == nil {

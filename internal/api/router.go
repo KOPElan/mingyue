@@ -62,7 +62,8 @@ type Server struct {
 	Router  chi.Router
 	HumaAPI huma.API
 	deps    Dependencies
-	iconLib *iconLibraryState
+	iconLib      *iconLibraryState
+	weatherCache *weatherCache
 }
 
 // NewServer wires all routes, authentication/CSRF middleware, SSE stream, WebDAV, and embedded SPA assets.
@@ -140,6 +141,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerAppSettingsRoutes()
 	s.registerIconRoutes()
 	s.registerMaintenanceRoutes()
+	s.registerWeatherRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)

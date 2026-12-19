@@ -169,6 +169,51 @@
     </div>
   </div>
 
+  <!-- 2格：天气标准卡片 -->
+  <div v-else-if="type === 'weather_card'" class="flex flex-col justify-between h-full space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-xs font-medium text-zinc-400 truncate">
+          {{ weather?.city || t('widget.weather_card.title') }}
+        </div>
+        <div v-if="weather?.available" class="text-[11px] text-zinc-400 mt-0.5">
+          {{ t(weatherMeta.labelKey) }} · {{ Math.round(weather.temp_min_c) }}° / {{ Math.round(weather.temp_max_c) }}°
+        </div>
+      </div>
+      <component :is="weatherMeta.icon" class="w-7 h-7 shrink-0" :class="weatherMeta.colorClass" />
+    </div>
+    <template v-if="weather?.available">
+      <div class="flex items-baseline justify-between gap-3">
+        <div class="text-3xl font-semibold text-white">
+          {{ Math.round(weather.temp_c) }}<span class="text-lg text-zinc-400 ml-0.5">°C</span>
+        </div>
+        <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[11px] text-zinc-400 text-right">
+          <span>{{ t('weather.feelsLike', { temp: Math.round(weather.feels_like_c) }) }}</span>
+          <span>{{ t('weather.humidity', { val: weather.humidity }) }}</span>
+          <span class="col-span-2">{{ t('weather.wind', { val: Math.round(weather.wind_kmh) }) }}</span>
+        </div>
+      </div>
+    </template>
+    <div v-else class="text-xs text-zinc-400 py-2">
+      {{ t('weather.notConfigured') }}
+    </div>
+  </div>
+
+  <!-- 1格：天气紧凑卡片 -->
+  <div v-else-if="type === 'weather_mini'" class="flex flex-col justify-between h-full space-y-2">
+    <div class="flex items-center justify-between gap-1">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ weather?.city || t('widget.weather_mini.title') }}</span>
+      <component :is="weatherMeta.icon" class="w-4 h-4 shrink-0" :class="weatherMeta.colorClass" />
+    </div>
+    <div v-if="weather?.available" class="text-2xl font-semibold text-white leading-none">
+      {{ Math.round(weather.temp_c) }}<span class="text-xs text-zinc-400 ml-0.5">°C</span>
+    </div>
+    <div v-else class="text-lg font-medium text-zinc-400 leading-none">—</div>
+    <div class="text-[10px] text-zinc-400 truncate">
+      {{ weather?.available ? t(weatherMeta.labelKey) : t('weather.notConfiguredShort') }}
+    </div>
+  </div>
+
   <!-- 2格：Top 进程 -->
   <div v-else-if="type === 'top_procs'" class="flex flex-col justify-between h-full space-y-2.5">
     <div class="flex items-center justify-between">
@@ -430,15 +475,23 @@ import { computed, onMounted, onUnmounted } from 'vue'
 import { Activity, ArrowDown, ArrowUp, Box, Clock, Cpu, Gauge, HardDrive, ListTree, MemoryStick, ServerCog, Thermometer } from 'lucide-vue-next'
 import SparklineChart from '@/components/SparklineChart.vue'
 import { useI18n } from '@/i18n'
+import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { formatBytes, formatSpeed, formatUptime } from '@/utils/format'
+import { resolveWeatherMeta } from '@/utils/weather'
 
 const props = defineProps<{
   type: string
 }>()
 
 const { t } = useI18n()
+const portal = usePortalStore()
 const telemetry = useTelemetryStore()
+
+const weather = computed(() => portal.weather)
+const weatherMeta = computed(() =>
+  resolveWeatherMeta(weather.value?.weather_code ?? 0, weather.value?.is_day ?? true),
+)
 
 const snap = computed(() => telemetry.snapshot)
 const rxSpeed = computed(() => formatSpeed(snap.value?.net_rx_bytes_per_sec))
@@ -495,6 +548,11 @@ onMounted(() => {
     pollTimer = setInterval(() => {
       void telemetry.fetchTopProcesses()
     }, 10_000)
+  } else if (props.type === 'weather_mini' || props.type === 'weather_card') {
+    void portal.fetchWeather()
+    pollTimer = setInterval(() => {
+      void portal.fetchWeather()
+    }, 15 * 60_000)
   }
 })
 

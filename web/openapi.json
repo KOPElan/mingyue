@@ -3659,6 +3659,20 @@
           "wallpaper_url": {
             "type": "string"
           },
+          "weather_city": {
+            "type": "string"
+          },
+          "weather_enabled": {
+            "type": "boolean"
+          },
+          "weather_lat": {
+            "format": "double",
+            "type": "number"
+          },
+          "weather_lon": {
+            "format": "double",
+            "type": "number"
+          },
           "widgets": {
             "items": {
               "$ref": "#/components/schemas/PortalWidget"
@@ -3684,6 +3698,10 @@
           "wallpaper_dim",
           "glass_blur",
           "glass_opacity",
+          "weather_enabled",
+          "weather_city",
+          "weather_lat",
+          "weather_lon",
           "widgets"
         ],
         "type": "object"
@@ -4828,6 +4846,130 @@
           "current_version",
           "repo_url",
           "releases_url"
+        ],
+        "type": "object"
+      },
+      "WeatherCurrentData": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WeatherCurrentData.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "available": {
+            "type": "boolean"
+          },
+          "city": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          },
+          "feels_like_c": {
+            "format": "double",
+            "type": "number"
+          },
+          "humidity": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "is_day": {
+            "type": "boolean"
+          },
+          "temp_c": {
+            "format": "double",
+            "type": "number"
+          },
+          "temp_max_c": {
+            "format": "double",
+            "type": "number"
+          },
+          "temp_min_c": {
+            "format": "double",
+            "type": "number"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "weather_code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "wind_kmh": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "available",
+          "temp_c",
+          "feels_like_c",
+          "humidity",
+          "wind_kmh",
+          "temp_min_c",
+          "temp_max_c",
+          "weather_code",
+          "is_day"
+        ],
+        "type": "object"
+      },
+      "WeatherLocation": {
+        "additionalProperties": false,
+        "properties": {
+          "admin1": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "latitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "longitude": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "latitude",
+          "longitude"
+        ],
+        "type": "object"
+      },
+      "WeatherSearchOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WeatherSearchOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/WeatherLocation"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "results"
         ],
         "type": "object"
       },
@@ -9362,6 +9504,88 @@
         "summary": "签发 15 秒一次性终端 WebSocket 连接凭证 (防 CSWSH)",
         "tags": [
           "Terminal"
+        ]
+      }
+    },
+    "/api/v1/weather/current": {
+      "get": {
+        "operationId": "getCurrentWeather",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherCurrentData"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取已配置地区的实时天气（Open-Meteo 免费免 Key，15 分钟缓存）",
+        "tags": [
+          "Weather"
+        ]
+      }
+    },
+    "/api/v1/weather/search": {
+      "get": {
+        "operationId": "searchWeatherLocations",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "lang",
+            "schema": {
+              "default": "zh",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeatherSearchOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "通过 Open-Meteo 免费接口搜索城市坐标",
+        "tags": [
+          "Weather"
         ]
       }
     }

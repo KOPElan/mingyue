@@ -2,6 +2,7 @@ export type ThemeMode = 'dark' | 'light' | 'system'
 export type ResolvedTheme = 'dark' | 'light'
 
 const STORAGE_KEY = 'mingyue_theme_mode'
+const GLASS_STORAGE_KEY = 'mingyue_glass_vars'
 
 export interface WallpaperPreset {
   id: string
@@ -83,6 +84,39 @@ export function applyThemeToDOM(mode: ThemeMode): ResolvedTheme {
   return resolved
 }
 
+export function applyGlassVarsToDOM(blurPx: number, opacityPct: number) {
+  const blur = Math.max(0, Math.min(40, Math.round(blurPx)))
+  const pct = Math.max(10, Math.min(95, Math.round(opacityPct)))
+  const alpha = pct / 100
+
+  if (typeof document !== 'undefined') {
+    const root = document.documentElement.style
+    root.setProperty('--glass-blur', `${blur}px`)
+    root.setProperty('--glass-card-blur', `${Math.max(0, Math.round(blur * 0.78))}px`)
+    root.setProperty('--glass-dock-blur', `${Math.min(48, Math.round(blur * 1.25))}px`)
+
+    // Light mode frosted alpha (direct intuitive 0.10..0.95)
+    root.setProperty('--glass-light-panel', alpha.toFixed(3))
+    root.setProperty('--glass-light-card-top', Math.min(0.96, alpha * 1.04).toFixed(3))
+    root.setProperty('--glass-light-card-bottom', Math.max(0.06, alpha * 0.62).toFixed(3))
+    root.setProperty('--glass-light-card-hover', Math.min(0.98, alpha + 0.14).toFixed(3))
+    root.setProperty('--glass-light-dock', Math.min(0.96, alpha * 1.08).toFixed(3))
+
+    // Dark mode acrylic alpha (scaled cleanly so 45% feels crisp and glassy in dark mode too)
+    const darkPanel = Math.min(0.96, Math.max(0.12, alpha * 1.15))
+    root.setProperty('--glass-dark-panel', darkPanel.toFixed(3))
+    root.setProperty('--glass-dark-card-top', Math.min(0.55, Math.max(0.03, alpha * 0.18)).toFixed(3))
+    root.setProperty('--glass-dark-card-bottom', Math.min(0.4, Math.max(0.015, alpha * 0.08)).toFixed(3))
+    root.setProperty('--glass-dark-card-hover', Math.min(0.65, Math.max(0.05, alpha * 0.26)).toFixed(3))
+    root.setProperty('--glass-dark-dock', Math.min(0.96, Math.max(0.16, alpha * 1.28)).toFixed(3))
+  }
+  try {
+    localStorage.setItem(GLASS_STORAGE_KEY, JSON.stringify({ blur, opacity: pct }))
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
 export function initCachedTheme(): ThemeMode {
   let cached: ThemeMode = 'dark'
   try {
@@ -91,5 +125,16 @@ export function initCachedTheme(): ThemeMode {
     cached = 'dark'
   }
   applyThemeToDOM(cached)
+  try {
+    const rawGlass = localStorage.getItem(GLASS_STORAGE_KEY)
+    if (rawGlass) {
+      const parsed = JSON.parse(rawGlass) as { blur?: number; opacity?: number }
+      if (typeof parsed.blur === 'number' && typeof parsed.opacity === 'number') {
+        applyGlassVarsToDOM(parsed.blur, parsed.opacity)
+      }
+    }
+  } catch {
+    // Ignore malformed cache.
+  }
   return cached
 }

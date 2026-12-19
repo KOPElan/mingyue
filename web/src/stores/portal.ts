@@ -10,6 +10,7 @@ import {
 } from '@/api/client'
 import { normalizeCoreAppPath } from '@/utils/coreApps'
 import {
+  applyGlassVarsToDOM,
   applyThemeToDOM,
   initCachedTheme,
   normalizeThemeMode,
@@ -29,6 +30,8 @@ export const usePortalStore = defineStore('portal', () => {
     wallpaper_url: '',
     wallpaper_blur: 0,
     wallpaper_dim: 35,
+    glass_blur: 24,
+    glass_opacity: 45,
   })
   const resolvedTheme = ref<ResolvedTheme>(resolveTheme(initialMode))
   const apps = ref<PortalApp[]>([])
@@ -45,6 +48,14 @@ export const usePortalStore = defineStore('portal', () => {
     () => settings.value.theme_mode,
     () => {
       syncThemeDOM()
+    },
+    { immediate: true },
+  )
+
+  watch(
+    () => [settings.value.glass_blur, settings.value.glass_opacity] as const,
+    ([blur, opacity]) => {
+      applyGlassVarsToDOM(blur ?? 24, opacity ?? 45)
     },
     { immediate: true },
   )
@@ -81,6 +92,8 @@ export const usePortalStore = defineStore('portal', () => {
       wallpaper_url: raw.wallpaper_url ?? '',
       wallpaper_blur: typeof raw.wallpaper_blur === 'number' ? raw.wallpaper_blur : 0,
       wallpaper_dim: typeof raw.wallpaper_dim === 'number' ? raw.wallpaper_dim : 35,
+      glass_blur: typeof raw.glass_blur === 'number' ? raw.glass_blur : 24,
+      glass_opacity: typeof raw.glass_opacity === 'number' && raw.glass_opacity > 0 ? raw.glass_opacity : 45,
     }
   }
 

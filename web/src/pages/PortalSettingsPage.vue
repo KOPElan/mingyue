@@ -131,6 +131,57 @@
             <p class="text-[11px] text-zinc-400">{{ opt.desc }}</p>
           </button>
         </div>
+
+        <!-- 毛玻璃材质调节（全局实时生效） -->
+        <div class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3 mt-2">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-zinc-200">毛玻璃卡片与面板材质</div>
+              <div class="text-[11px] text-zinc-400">自由拖动调节全站卡片、侧边栏与 Dock 栏的模糊程度和不透明度</div>
+            </div>
+            <button
+              type="button"
+              class="text-[11px] text-sky-300 hover:text-sky-200 shrink-0"
+              @click="resetGlassDefaults"
+            >
+              恢复默认
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-zinc-300">毛玻璃模糊度 (Blur)</span>
+                <span class="font-mono text-sky-300">{{ portalForm.glass_blur }} px</span>
+              </div>
+              <input
+                v-model.number="portalForm.glass_blur"
+                type="range"
+                min="0"
+                max="40"
+                step="1"
+                class="w-full accent-sky-400 cursor-pointer"
+                @input="syncLiveWallpaperPreview"
+              />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-zinc-300">毛玻璃不透明度 (Opacity)</span>
+                <span class="font-mono text-sky-300">{{ portalForm.glass_opacity }}%</span>
+              </div>
+              <input
+                v-model.number="portalForm.glass_opacity"
+                type="range"
+                min="10"
+                max="95"
+                step="1"
+                class="w-full accent-sky-400 cursor-pointer"
+                @input="syncLiveWallpaperPreview"
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- 3. 背景图像 / 壁纸配置 -->
@@ -291,6 +342,8 @@ const portalForm = reactive({
   wallpaper_url: portal.settings.wallpaper_url || '',
   wallpaper_blur: portal.settings.wallpaper_blur ?? 0,
   wallpaper_dim: portal.settings.wallpaper_dim ?? 35,
+  glass_blur: portal.settings.glass_blur ?? 24,
+  glass_opacity: portal.settings.glass_opacity ?? 45,
 })
 
 const hasCustomImage = computed(() => isImageWallpaper(portalForm.wallpaper_url))
@@ -306,6 +359,8 @@ watch(
     portalForm.wallpaper_url = s.wallpaper_url || ''
     portalForm.wallpaper_blur = s.wallpaper_blur ?? 0
     portalForm.wallpaper_dim = s.wallpaper_dim ?? 35
+    portalForm.glass_blur = s.glass_blur ?? 24
+    portalForm.glass_opacity = s.glass_opacity ?? 45
   },
   { immediate: true },
 )
@@ -317,7 +372,15 @@ function syncLiveWallpaperPreview() {
     wallpaper_url: portalForm.wallpaper_url,
     wallpaper_blur: portalForm.wallpaper_blur,
     wallpaper_dim: portalForm.wallpaper_dim,
+    glass_blur: portalForm.glass_blur,
+    glass_opacity: portalForm.glass_opacity,
   }
+}
+
+function resetGlassDefaults() {
+  portalForm.glass_blur = 24
+  portalForm.glass_opacity = 45
+  syncLiveWallpaperPreview()
 }
 
 function selectThemeMode(mode: ThemeMode) {

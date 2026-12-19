@@ -1662,6 +1662,10 @@ export interface components {
             readonly $schema?: string;
             app_launch_mode: string;
             clock_24h: boolean;
+            /** Format: int64 */
+            glass_blur: number;
+            /** Format: int64 */
+            glass_opacity: number;
             greeting: string;
             theme_mode: string;
             title: string;

@@ -3,6 +3,19 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --glass-blur: 24px;
+    --glass-card-blur: 18px;
+    --glass-dock-blur: 30px;
+    --glass-dark-panel: 0.52;
+    --glass-dark-card-top: 0.08;
+    --glass-dark-card-bottom: 0.036;
+    --glass-dark-card-hover: 0.12;
+    --glass-dark-dock: 0.58;
+    --glass-light-panel: 0.45;
+    --glass-light-card-top: 0.47;
+    --glass-light-card-bottom: 0.28;
+    --glass-light-card-hover: 0.59;
+    --glass-light-dock: 0.49;
   }
 
   html.light {
@@ -25,18 +38,22 @@
 
 /* ── Fluent Acrylic & Glassmorphism Surfaces (Dark Default) ── */
 .fluent-acrylic {
-  background: rgba(20, 22, 31, 0.68);
-  backdrop-filter: blur(32px) saturate(140%);
-  -webkit-backdrop-filter: blur(32px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+  background: rgba(20, 22, 31, var(--glass-dark-panel));
+  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
 }
 
 .fluent-card {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.065) 0%, rgba(255, 255, 255, 0.025) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.075);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, var(--glass-dark-card-top)) 0%,
+    rgba(255, 255, 255, var(--glass-dark-card-bottom)) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.055);
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(135%);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(135%);
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
               background-color 0.22s ease,
               border-color 0.22s ease,
@@ -44,49 +61,61 @@
 }
 
 .fluent-card-hover:hover {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.045) 100%);
-  border-color: rgba(125, 211, 252, 0.28);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, var(--glass-dark-card-hover)) 0%,
+    rgba(255, 255, 255, var(--glass-dark-card-bottom)) 100%
+  );
+  border-color: rgba(125, 211, 252, 0.22);
   transform: translateY(-3px);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.36), 0 0 24px rgba(56, 189, 248, 0.08);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34), 0 0 22px rgba(56, 189, 248, 0.07);
 }
 
 .fluent-dock {
-  background: rgba(18, 20, 28, 0.78);
-  backdrop-filter: blur(36px) saturate(160%);
-  -webkit-backdrop-filter: blur(36px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.11);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  background: rgba(18, 20, 28, var(--glass-dark-dock));
+  backdrop-filter: blur(var(--glass-dock-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 16px 46px rgba(0, 0, 0, 0.5);
 }
 
-/* ── Fluent Frosted Crystal Glass Light Theme Overrides ── */
+/* ── Fluent Frosted Crystal Glass Light Theme Overrides (Ultra-Thin Hairline Borders) ── */
 html.light .fluent-acrylic {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.28) 100%);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.56);
-  box-shadow: 0 12px 36px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, var(--glass-light-panel));
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: 0 10px 32px rgba(15, 23, 42, 0.07);
 }
 
 html.light .fluent-card {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.24) 100%);
-  backdrop-filter: blur(20px) saturate(175%);
-  -webkit-backdrop-filter: blur(20px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.58);
-  box-shadow: 0 6px 22px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, var(--glass-light-card-top)) 0%,
+    rgba(255, 255, 255, var(--glass-light-card-bottom)) 100%
+  );
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(175%);
+  border: 1px solid rgba(15, 23, 42, 0.055);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.045);
 }
 
 html.light .fluent-card-hover:hover {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.66) 0%, rgba(255, 255, 255, 0.38) 100%);
-  border-color: rgba(14, 165, 233, 0.45);
-  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.1), 0 0 24px rgba(14, 165, 233, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, var(--glass-light-card-hover)) 0%,
+    rgba(255, 255, 255, var(--glass-light-card-bottom)) 100%
+  );
+  border-color: rgba(14, 165, 233, 0.28);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.09), 0 0 20px rgba(14, 165, 233, 0.1);
 }
 
 html.light .fluent-dock {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0.32) 100%);
-  backdrop-filter: blur(36px) saturate(190%);
-  -webkit-backdrop-filter: blur(36px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.64);
-  box-shadow: 0 16px 46px rgba(15, 23, 42, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, var(--glass-light-dock));
+  backdrop-filter: blur(var(--glass-dock-blur)) saturate(185%);
+  -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(185%);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
 }
 
 html.light .app-modal-backdrop {
@@ -208,18 +237,18 @@ html.light .bg-\[\#090c14\] .text-amber-200 {
   color: #fde68a;
 }
 
-/* Light-mode borders & dividers */
+/* Light-mode ultra-subtle hairline borders & dividers */
 html.light .border-white\/6,
 html.light .border-white\/8,
 html.light .border-white\/10,
 html.light .border-white\/12,
 html.light .border-white\/15 {
-  border-color: rgba(15, 23, 42, 0.11);
+  border-color: rgba(15, 23, 42, 0.065);
 }
 html.light .divide-white\/6 > :not(:last-child),
 html.light .divide-white\/8 > :not(:last-child),
 html.light .divide-white\/10 > :not(:last-child) {
-  border-color: rgba(15, 23, 42, 0.08);
+  border-color: rgba(15, 23, 42, 0.055);
 }
 
 /* Hero clock readability in light mode (unless over a dark photo wallpaper) */

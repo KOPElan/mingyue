@@ -49,6 +49,8 @@ type PortalSettings struct {
 	WallpaperURL  string `json:"wallpaper_url"`   // "", "preset:*", "/api/v1/portal/wallpaper?v=...", or "https://..."
 	WallpaperBlur int    `json:"wallpaper_blur"`  // 0..24 px
 	WallpaperDim  int    `json:"wallpaper_dim"`   // 0..80 percent overlay veil
+	GlassBlur     int    `json:"glass_blur"`      // 0..40 px frosted glass blur
+	GlassOpacity  int    `json:"glass_opacity"`   // 10..95 percent frosted glass opacity
 }
 
 // ListApps returns all portal shortcut cards ordered by sort_order, then id.
@@ -217,6 +219,8 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		WallpaperURL:  "",
 		WallpaperBlur: 0,
 		WallpaperDim:  35,
+		GlassBlur:     24,
+		GlassOpacity:  45,
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT key, value FROM settings WHERE key LIKE 'portal.%'`)
 	if err != nil {
@@ -253,6 +257,14 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		case "portal.wallpaper_dim":
 			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 80 {
 				out.WallpaperDim = n
+			}
+		case "portal.glass_blur":
+			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 40 {
+				out.GlassBlur = n
+			}
+		case "portal.glass_opacity":
+			if n, err := strconv.Atoi(v); err == nil && n >= 10 && n <= 95 {
+				out.GlassOpacity = n
 			}
 		}
 	}
@@ -300,6 +312,20 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 	} else if wpDim > 80 {
 		wpDim = 80
 	}
+	glassBlur := in.GlassBlur
+	if glassBlur < 0 {
+		glassBlur = 0
+	} else if glassBlur > 40 {
+		glassBlur = 40
+	}
+	glassOpacity := in.GlassOpacity
+	if glassOpacity == 0 {
+		glassOpacity = 45
+	} else if glassOpacity < 10 {
+		glassOpacity = 10
+	} else if glassOpacity > 95 {
+		glassOpacity = 95
+	}
 
 	now := time.Now().UTC().Format(time.RFC3339)
 	pairs := map[string]string{
@@ -311,6 +337,8 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 		"portal.wallpaper_url":   wpURL,
 		"portal.wallpaper_blur":  strconv.Itoa(wpBlur),
 		"portal.wallpaper_dim":   strconv.Itoa(wpDim),
+		"portal.glass_blur":      strconv.Itoa(glassBlur),
+		"portal.glass_opacity":   strconv.Itoa(glassOpacity),
 	}
 	for k, v := range pairs {
 		if _, err := s.db.ExecContext(ctx,

@@ -865,6 +865,7 @@ const enUS: Record<MessageKey, string> = {
   'widget.load_mini.title': 'Load Average',
   'widget.load_mini.desc': 'Compact 1-col 1/5/15m load averages',
   'dock.allApps': 'All Apps',
+  'dock.moreApps': 'More Apps',
   'allApps.searchPlaceholder': 'Search apps by name, description, URL, or category...',
   'allApps.sortCreatedDesc': 'Newest First',
   'allApps.sortCreatedAsc': 'Oldest First',

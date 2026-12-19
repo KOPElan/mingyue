@@ -31,7 +31,7 @@
   </button>
 
   <div
-    class="fixed left-1/2 -translate-x-1/2 z-40 px-3 transition-all duration-250 ease-out"
+    class="fixed left-1/2 -translate-x-1/2 z-40 px-2 transition-all duration-250 ease-out"
     :class="[
       portal.isMobile ? 'bottom-3' : 'bottom-5',
       isDockVisible
@@ -66,9 +66,8 @@
     <nav
       ref="dockNavRef"
       aria-label="明月快捷 Dock"
-      class="fluent-dock rounded-2xl px-3 pt-2 pb-1.5 flex items-center gap-2 max-w-[92vw] overflow-x-auto transition-colors duration-150"
+      class="fluent-dock rounded-2xl px-2.5 sm:px-3 pt-2 pb-1.5 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
       :class="draggingId !== null && dragOutside ? 'ring-1 ring-rose-400/45' : ''"
-      @scroll="hideTooltip"
     >
       <!-- 门户桌面主页按钮（与所有应用图标统一外框 px-1 pt-1 pb-3，水平严格对齐、底部光点留足间距） -->
       <button
@@ -120,7 +119,7 @@
 
       <!-- 固定的 Dock 应用项（定制模式下可拖动排序 · 拖出或点角标移除） -->
       <button
-        v-for="item in portal.dockApps"
+        v-for="item in visibleDockApps"
         :key="item.id"
         type="button"
         :draggable="portal.customizeMode && !portal.isMobile"
@@ -175,9 +174,83 @@
         />
       </button>
 
-      <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
+      <!-- 溢出应用弹出菜单按钮（类似 macOS Dock 折叠，绝不显示滚动条） -->
+      <div v-if="overflowDockApps.length > 0" ref="overflowWrapRef" class="relative shrink-0">
+        <button
+          type="button"
+          :aria-label="t('dock.moreApps')"
+          class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent text-zinc-300 hover:text-white shrink-0"
+          @mouseenter="scheduleTooltip($event, t('dock.moreApps'))"
+          @focus="scheduleTooltip($event, t('dock.moreApps'))"
+          @mouseleave="hideTooltip"
+          @blur="hideTooltip"
+          @click="toggleOverflowMenu"
+        >
+          <span
+            class="flex items-center justify-center w-9 h-9 rounded-[22.5%] transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/14 pointer-events-none"
+            :class="overflowMenuOpen || hasActiveOverflow ? 'ui-accent-active' : 'bg-white/8'"
+          >
+            <MoreHorizontal class="w-4 h-4" />
+          </span>
+          <span
+            class="keep-light-text absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-sky-500/90 text-[10px] font-semibold text-white flex items-center justify-center shadow pointer-events-none"
+          >
+            {{ overflowDockApps.length }}
+          </span>
+          <span
+            v-if="hasActiveOverflow"
+            class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ui-accent-dot pointer-events-none"
+          />
+        </button>
 
-      <!-- 全局搜索唤醒 (Ctrl+K) -->
+        <Transition
+          enter-active-class="transition duration-150 ease-out"
+          enter-from-class="opacity-0 translate-y-2 scale-95"
+          enter-to-class="opacity-100 translate-y-0 scale-100"
+          leave-active-class="transition duration-100 ease-in"
+          leave-from-class="opacity-100 translate-y-0 scale-100"
+          leave-to-class="opacity-0 translate-y-1 scale-95"
+        >
+          <div
+            v-if="overflowMenuOpen"
+            class="fluent-popover absolute bottom-full mb-3 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-56 max-h-[60dvh] overflow-y-auto rounded-2xl p-2 space-y-1 border border-white/12 shadow-2xl z-50"
+          >
+            <button
+              v-for="item in overflowDockApps"
+              :key="item.id"
+              type="button"
+              class="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-colors"
+              :class="
+                isItemActive(item)
+                  ? 'bg-sky-500/18 text-white'
+                  : 'text-zinc-200 hover:bg-white/10'
+              "
+              @click="openOverflowApp(item)"
+            >
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <AppIcon :icon="item.icon" :accent="item.accent" size="sm" class="shrink-0" />
+                <span class="truncate font-medium">{{ localizeAppTitle(item) }}</span>
+              </div>
+              <span
+                v-if="isItemActive(item) && !portal.customizeMode"
+                class="w-1.5 h-1.5 rounded-full ui-accent-dot shrink-0"
+              />
+              <span
+                v-if="portal.customizeMode"
+                role="button"
+                tabindex="0"
+                :title="t('common.delete')"
+                class="keep-light-text w-5 h-5 rounded-full bg-rose-600/85 hover:bg-rose-500 text-white flex items-center justify-center shrink-0"
+                @click.stop="removeFromDock(item)"
+              >
+                <X class="w-3 h-3" />
+              </span>
+            </button>
+          </div>
+        </Transition>
+      </div>
+
+      <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
       <button
         type="button"
         :aria-label="t('dock.search')"
@@ -236,8 +309,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onUnmounted, reactive, ref, watch } from 'vue'
-import { ChevronUp, Home, LayoutGrid, Search, Trash2, X } from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { ChevronUp, Home, LayoutGrid, MoreHorizontal, Search, Trash2, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
@@ -255,6 +328,70 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
 const dockNavRef = ref<HTMLElement | null>(null)
+const overflowWrapRef = ref<HTMLElement | null>(null)
+const overflowMenuOpen = ref(false)
+const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
+
+function handleViewportResize() {
+  viewportWidth.value = window.innerWidth
+  hideTooltip()
+}
+
+function handleOverflowClickOutside(ev: MouseEvent) {
+  if (!overflowMenuOpen.value) return
+  if (overflowWrapRef.value && !overflowWrapRef.value.contains(ev.target as Node)) {
+    overflowMenuOpen.value = false
+  }
+}
+
+function handleOverflowKeydown(ev: KeyboardEvent) {
+  if (ev.key === 'Escape' && overflowMenuOpen.value) {
+    overflowMenuOpen.value = false
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('resize', handleViewportResize, { passive: true })
+  document.addEventListener('mousedown', handleOverflowClickOutside)
+  window.addEventListener('keydown', handleOverflowKeydown)
+})
+
+// 估算单图标槽位宽度（桌面 52px / 移动 48px）与固定按钮区宽度，确保 Dock 最宽可顶到屏幕两侧且永不出滚动条
+const maxDockSlots = computed(() => {
+  const isNarrow = viewportWidth.value < 640
+  const maxWidth = Math.max(240, viewportWidth.value - 16)
+  const fixedChrome = isNarrow ? 216 : 292
+  const slotWidth = isNarrow ? 46 : 52
+  return Math.max(1, Math.floor((maxWidth - fixedChrome) / slotWidth))
+})
+
+const visibleDockApps = computed(() => {
+  const all = portal.dockApps
+  if (all.length <= maxDockSlots.value) return all
+  return all.slice(0, Math.max(1, maxDockSlots.value - 1))
+})
+
+const overflowDockApps = computed(() => {
+  const all = portal.dockApps
+  if (all.length <= maxDockSlots.value) return []
+  return all.slice(Math.max(1, maxDockSlots.value - 1))
+})
+
+const hasActiveOverflow = computed(() => overflowDockApps.value.some((item) => isItemActive(item)))
+
+function toggleOverflowMenu() {
+  hideTooltip()
+  overflowMenuOpen.value = !overflowMenuOpen.value
+}
+
+function openOverflowApp(item: PortalApp) {
+  overflowMenuOpen.value = false
+  openApp(item)
+}
+
+watch(overflowDockApps, (list) => {
+  if (list.length === 0) overflowMenuOpen.value = false
+})
 
 // 自动隐藏状态（桌面端悬停唤醒 / 移动端点击胶囊唤醒）
 const dockRevealed = ref(false)
@@ -406,6 +543,9 @@ onUnmounted(() => {
   clearTooltipTimer()
   cancelHideDock()
   detachWindowDragListeners()
+  window.removeEventListener('resize', handleViewportResize)
+  document.removeEventListener('mousedown', handleOverflowClickOutside)
+  window.removeEventListener('keydown', handleOverflowKeydown)
 })
 
 function isPointOutsideDock(clientX: number, clientY: number): boolean {

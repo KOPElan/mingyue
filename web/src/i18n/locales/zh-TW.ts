@@ -865,6 +865,7 @@ const zhTW: Record<MessageKey, string> = {
   'widget.load_mini.title': '系統負載',
   'widget.load_mini.desc': '精簡 1 格顯示 1 / 5 / 15 分鐘平均負載',
   'dock.allApps': '全部應用',
+  'dock.moreApps': '更多應用',
   'allApps.searchPlaceholder': '搜尋應用名稱、說明、連結或分類...',
   'allApps.sortCreatedDesc': '最新新增',
   'allApps.sortCreatedAsc': '最早新增',

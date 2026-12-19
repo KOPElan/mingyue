@@ -863,6 +863,7 @@ const zhCN = {
   'widget.load_mini.title': '系统负载',
   'widget.load_mini.desc': '紧凑 1 格显示 1 / 5 / 15 分钟平均负载',
   'dock.allApps': '全部应用',
+  'dock.moreApps': '更多应用',
   'allApps.searchPlaceholder': '搜索应用名称、说明、链接或分类...',
   'allApps.sortCreatedDesc': '最新添加',
   'allApps.sortCreatedAsc': '最早添加',

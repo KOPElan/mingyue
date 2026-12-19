@@ -96,6 +96,109 @@
     </div>
   </div>
 
+  <!-- 2格：CPU 趋势折线图 -->
+  <div v-else-if="type === 'cpu_chart'" class="flex flex-col justify-between h-full space-y-2.5 relative">
+    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-sky-500/10 blur-2xl pointer-events-none" />
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <Cpu class="w-4 h-4 text-sky-400 shrink-0" />
+        <span class="text-xs font-medium text-zinc-400 truncate">{{ t('widget.cpu_chart.title') }}</span>
+      </div>
+      <div class="text-xl font-semibold text-white shrink-0">
+        {{ (snap?.cpu_percent ?? 0).toFixed(1) }}<span class="text-xs text-sky-300 ml-0.5">%</span>
+      </div>
+    </div>
+    <div class="py-0.5">
+      <SparklineChart :values="cpuSeries" :max="100" color="#38bdf8" :height="52" show-grid />
+    </div>
+    <div class="flex items-center justify-between text-[11px] text-zinc-400">
+      <span>{{ t('home.cores', { count: snap?.cpu_cores ?? '-' }) }}</span>
+      <span v-if="snap && (snap.load1 > 0 || snap.os === 'linux')">
+        Load: {{ snap.load1 }} / {{ snap.load5 }} / {{ snap.load15 }}
+      </span>
+    </div>
+  </div>
+
+  <!-- 2格：内存趋势折线图 -->
+  <div v-else-if="type === 'mem_chart'" class="flex flex-col justify-between h-full space-y-2.5 relative">
+    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <MemoryStick class="w-4 h-4 text-violet-400 shrink-0" />
+        <span class="text-xs font-medium text-zinc-400 truncate">{{ t('widget.mem_chart.title') }}</span>
+      </div>
+      <div class="text-xl font-semibold text-white shrink-0">
+        {{ (snap?.mem_percent ?? 0).toFixed(0) }}<span class="text-xs text-violet-300 ml-0.5">%</span>
+      </div>
+    </div>
+    <div class="py-0.5">
+      <SparklineChart :values="memSeries" :max="100" color="#a78bfa" :height="52" show-grid />
+    </div>
+    <div class="flex items-center justify-between text-[11px] text-zinc-400">
+      <span>{{ formatBytes(snap?.mem_used) }} / {{ formatBytes(snap?.mem_total) }}</span>
+      <span>{{ t('home.disk', { mount: snap?.disk_mount ?? '/', percent: (snap?.disk_percent ?? 0).toFixed(0) }) }}</span>
+    </div>
+  </div>
+
+  <!-- 2格：网速趋势折线图 -->
+  <div v-else-if="type === 'net_chart'" class="flex flex-col justify-between h-full space-y-2.5 relative">
+    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <Activity class="w-4 h-4 text-emerald-400 shrink-0" />
+        <span class="text-xs font-medium text-zinc-400 truncate">{{ t('widget.net_chart.title') }}</span>
+      </div>
+      <div class="flex items-center gap-2.5 text-xs font-mono shrink-0">
+        <span class="text-emerald-300">↓ {{ rxSpeed.value }}<span class="text-[10px] text-zinc-400 ml-0.5">{{ rxSpeed.unit }}</span></span>
+        <span class="text-sky-300">↑ {{ txSpeed.value }}<span class="text-[10px] text-zinc-400 ml-0.5">{{ txSpeed.unit }}</span></span>
+      </div>
+    </div>
+    <div class="py-0.5">
+      <SparklineChart
+        :values="netRxSeries"
+        :secondary="netTxSeries"
+        color="#34d399"
+        secondary-color="#38bdf8"
+        :height="52"
+        show-grid
+      />
+    </div>
+    <div class="flex items-center justify-between text-[11px] text-zinc-400">
+      <span>{{ t('home.rxTotal', { bytes: formatBytes(snap?.net_rx_total) }) }}</span>
+      <span>{{ t('home.txTotal', { bytes: formatBytes(snap?.net_tx_total) }) }}</span>
+    </div>
+  </div>
+
+  <!-- 1格：Docker 容器状态紧凑卡 -->
+  <div v-else-if="type === 'docker_mini'" class="flex flex-col justify-between h-full space-y-2.5">
+    <div class="flex items-center justify-between">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.docker_mini.title') }}</span>
+      <Box class="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+    </div>
+    <div v-if="docker.enabled && docker.running" class="space-y-1">
+      <div class="flex items-center justify-between text-xs">
+        <span class="inline-flex items-center gap-1.5 text-emerald-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+          {{ t('widget.dockerRunning') }}
+        </span>
+        <span class="text-base font-semibold text-white font-mono">{{ docker.runningCount }}</span>
+      </div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="inline-flex items-center gap-1.5 text-zinc-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-zinc-500" />
+          {{ t('widget.dockerStopped') }}
+        </span>
+        <span class="text-base font-semibold text-zinc-300 font-mono">{{ docker.stoppedCount }}</span>
+      </div>
+    </div>
+    <div v-else class="text-sm font-medium text-zinc-400">
+      {{ docker.loaded ? t('widget.dockerOffline') : '...' }}
+    </div>
+    <div class="text-[10px] text-zinc-400 truncate">
+      {{ docker.enabled && docker.running ? t('widget.dockerTotal', { count: docker.total }) : 'Docker Engine' }}
+    </div>
+  </div>
+
   <!-- 1格：CPU 紧凑卡 -->
   <div v-else-if="type === 'cpu_mini'" class="flex flex-col justify-between h-full space-y-2.5">
     <div class="flex items-center justify-between">
@@ -193,13 +296,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Activity, ArrowDown, ArrowUp, Clock, Cpu, Gauge, HardDrive, MemoryStick } from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted } from 'vue'
+import { Activity, ArrowDown, ArrowUp, Box, Clock, Cpu, Gauge, HardDrive, MemoryStick } from 'lucide-vue-next'
+import SparklineChart from '@/components/SparklineChart.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { formatBytes, formatSpeed, formatUptime } from '@/utils/format'
 
-defineProps<{
+const props = defineProps<{
   type: string
 }>()
 
@@ -209,4 +313,48 @@ const telemetry = useTelemetryStore()
 const snap = computed(() => telemetry.snapshot)
 const rxSpeed = computed(() => formatSpeed(snap.value?.net_rx_bytes_per_sec))
 const txSpeed = computed(() => formatSpeed(snap.value?.net_tx_bytes_per_sec))
+const docker = computed(() => telemetry.dockerCounts)
+
+const cpuSeries = computed(() => {
+  const pts = telemetry.history.map((p) => p.cpu_percent)
+  if (pts.length >= 2) return pts
+  const cur = snap.value?.cpu_percent ?? 0
+  return [cur, cur]
+})
+
+const memSeries = computed(() => {
+  const pts = telemetry.history.map((p) => p.mem_percent)
+  if (pts.length >= 2) return pts
+  const cur = snap.value?.mem_percent ?? 0
+  return [cur, cur]
+})
+
+const netRxSeries = computed(() => {
+  const pts = telemetry.history.map((p) => p.net_rx)
+  if (pts.length >= 2) return pts
+  const cur = snap.value?.net_rx_bytes_per_sec ?? 0
+  return [cur, cur]
+})
+
+const netTxSeries = computed(() => {
+  const pts = telemetry.history.map((p) => p.net_tx)
+  if (pts.length >= 2) return pts
+  const cur = snap.value?.net_tx_bytes_per_sec ?? 0
+  return [cur, cur]
+})
+
+let dockerTimer: ReturnType<typeof setInterval> | null = null
+
+onMounted(() => {
+  if (props.type === 'docker_mini') {
+    void telemetry.fetchDockerCounts()
+    dockerTimer = setInterval(() => {
+      void telemetry.fetchDockerCounts()
+    }, 30_000)
+  }
+})
+
+onUnmounted(() => {
+  if (dockerTimer) clearInterval(dockerTimer)
+})
 </script>

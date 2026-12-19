@@ -24,6 +24,16 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const history = ref<MetricPoint[]>([])
   const notifications = ref<NotificationItem[]>([])
   const unreadNotifications = ref(0)
+  const dockerCounts = ref({
+    loaded: false,
+    enabled: false,
+    running: false,
+    runningCount: 0,
+    stoppedCount: 0,
+    total: 0,
+  })
+  let dockerLastFetchedAt = 0
+  let dockerInFlight: Promise<void> | null = null
 
   let source: EventSource | null = null
 
@@ -79,6 +89,43 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       helperEuid.value = data.helper_euid
       features.value = data.features ?? []
     }
+  }
+
+  async function fetchDockerCounts(force = false) {
+    const now = Date.now()
+    if (!force && dockerCounts.value.loaded && now - dockerLastFetchedAt < 20_000) {
+      return
+    }
+    if (dockerInFlight) return dockerInFlight
+    dockerInFlight = (async () => {
+      try {
+        const { data } = await apiClient.GET('/api/v1/docker/summary')
+        if (data) {
+          const list = data.containers ?? []
+          let runningCount = 0
+          for (const c of list) {
+            if (c.state === 'running') runningCount++
+          }
+          dockerCounts.value = {
+            loaded: true,
+            enabled: Boolean(data.enabled),
+            running: Boolean(data.running),
+            runningCount,
+            stoppedCount: Math.max(0, list.length - runningCount),
+            total: list.length,
+          }
+          dockerLastFetchedAt = Date.now()
+        }
+      } catch {
+        dockerCounts.value = {
+          ...dockerCounts.value,
+          loaded: true,
+        }
+      } finally {
+        dockerInFlight = null
+      }
+    })()
+    return dockerInFlight
   }
 
   function connectSSE() {
@@ -175,8 +222,10 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     history,
     notifications,
     unreadNotifications,
+    dockerCounts,
     fetchInitialOverview,
     fetchFeatures,
+    fetchDockerCounts,
     fetchNotifications,
     markAllNotificationsRead,
     clearNotifications,

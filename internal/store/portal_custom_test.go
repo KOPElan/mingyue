@@ -23,19 +23,20 @@ func TestPortalWidgetsAndBatchApps(t *testing.T) {
 		t.Fatalf("expected 3 default widgets, got %d", len(settings.Widgets))
 	}
 
-	// 2. Updating widgets with mixed 1-col and 2-col cards persists order & spans.
+	// 2. Updating widgets with mixed 1-col and 2-col cards (including chart & docker widgets) persists order & spans.
 	customWidgets := []PortalWidget{
 		{ID: "w-cpu", Type: "cpu_mini", Span: 1},
-		{ID: "w-mem", Type: "mem_mini", Span: 1},
-		{ID: "w-net", Type: "network_io", Span: 2},
-		{ID: "w-up", Type: "uptime_mini", Span: 1},
+		{ID: "w-docker", Type: "docker_mini", Span: 1},
+		{ID: "w-net-chart", Type: "net_chart", Span: 2},
+		{ID: "w-cpu-chart", Type: "cpu_chart", Span: 2},
+		{ID: "w-mem-chart", Type: "mem_chart", Span: 2},
 		{ID: "w-bad", Type: "unknown_type", Span: 1},
 	}
 	saved, err := s.UpdatePortalWidgets(ctx, customWidgets)
 	if err != nil {
 		t.Fatalf("UpdatePortalWidgets custom: %v", err)
 	}
-	if len(saved) != 4 || saved[0].Type != "cpu_mini" || saved[0].Span != 1 || saved[2].Span != 2 {
+	if len(saved) != 5 || saved[0].Type != "cpu_mini" || saved[1].Type != "docker_mini" || saved[1].Span != 1 || saved[2].Span != 2 {
 		t.Fatalf("unexpected saved widgets: %+v", saved)
 	}
 

@@ -528,12 +528,16 @@ const widgetCatalog: { type: string; span: 1 | 2; titleKey: MessageKey; descKey:
   { type: 'cpu_load', span: 2, titleKey: 'widget.cpu_load.title', descKey: 'widget.cpu_load.desc' },
   { type: 'mem_storage', span: 2, titleKey: 'widget.mem_storage.title', descKey: 'widget.mem_storage.desc' },
   { type: 'network_io', span: 2, titleKey: 'widget.network_io.title', descKey: 'widget.network_io.desc' },
+  { type: 'cpu_chart', span: 2, titleKey: 'widget.cpu_chart.title', descKey: 'widget.cpu_chart.desc' },
+  { type: 'mem_chart', span: 2, titleKey: 'widget.mem_chart.title', descKey: 'widget.mem_chart.desc' },
+  { type: 'net_chart', span: 2, titleKey: 'widget.net_chart.title', descKey: 'widget.net_chart.desc' },
   { type: 'cpu_mini', span: 1, titleKey: 'widget.cpu_mini.title', descKey: 'widget.cpu_mini.desc' },
   { type: 'mem_mini', span: 1, titleKey: 'widget.mem_mini.title', descKey: 'widget.mem_mini.desc' },
   { type: 'disk_mini', span: 1, titleKey: 'widget.disk_mini.title', descKey: 'widget.disk_mini.desc' },
   { type: 'net_mini', span: 1, titleKey: 'widget.net_mini.title', descKey: 'widget.net_mini.desc' },
   { type: 'uptime_mini', span: 1, titleKey: 'widget.uptime_mini.title', descKey: 'widget.uptime_mini.desc' },
   { type: 'load_mini', span: 1, titleKey: 'widget.load_mini.title', descKey: 'widget.load_mini.desc' },
+  { type: 'docker_mini', span: 1, titleKey: 'widget.docker_mini.title', descKey: 'widget.docker_mini.desc' },
 ]
 const widgetCatalog2Col = computed(() => widgetCatalog.filter((w) => w.span === 2))
 const widgetCatalog1Col = computed(() => widgetCatalog.filter((w) => w.span === 1))

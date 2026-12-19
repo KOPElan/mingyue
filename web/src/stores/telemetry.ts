@@ -18,6 +18,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const sseConnected = ref(false)
   const anydropTick = ref(0)
   const featuresTick = ref(0)
+  const cronTick = ref(0)
 
   let source: EventSource | null = null
 
@@ -84,6 +85,10 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     source.addEventListener('anydrop.deleted', () => {
       anydropTick.value++
     })
+
+    source.addEventListener('cron.updated', () => {
+      cronTick.value++
+    })
   }
 
   function disconnectSSE() {
@@ -105,6 +110,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     sseConnected,
     anydropTick,
     featuresTick,
+    cronTick,
     fetchInitialOverview,
     fetchFeatures,
     connectSSE,

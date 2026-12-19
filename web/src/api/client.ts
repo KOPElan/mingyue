@@ -27,6 +27,14 @@ export type SmartInfo = Schemas['SmartInfo']
 export type SambaShare = Schemas['SambaShare']
 export type SambaUser = Schemas['SambaUser']
 export type NFSExport = Schemas['NFSExport']
+export type ProcessInfo = Schemas['ProcessInfo']
+export type SystemdServiceInfo = Schemas['SystemdServiceInfo']
+export type NetworkInterfaceInfo = Schemas['NetworkInterfaceInfo']
+export type ListeningPortInfo = Schemas['ListeningPortInfo']
+export type NetworkRollbackStatus = Schemas['NetworkRollbackStatus']
+export type CronTask = Schemas['CronTask']
+export type CronTaskInput = Schemas['CronTaskInput']
+export type CronRun = Schemas['CronRun']
 
 export const apiClient = createClient<paths>({
   baseUrl: '',

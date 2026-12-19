@@ -107,6 +107,19 @@ func Registry() []FeatureSpec {
 			ConfigNotes: "网卡与端口只读监控默认免特权可用；仅在执行网卡变更动作时才需要开启本模块。",
 		},
 		{
+			ID:           "service",
+			Title:        "进程控制与 Systemd 服务管理",
+			Summary:      "解锁跨用户终止进程、Systemd 服务启停/开机自启配置及受限系统日志查看。",
+			Category:     "宿主运维",
+			RequiredBins: []string{"systemctl", "journalctl"},
+			PackagesByMgr: map[PackageManager][]string{
+				PkgMgrApt:    {"systemd"},
+				PkgMgrDnf:    {"systemd"},
+				PkgMgrPacman: {"systemd"},
+			},
+			ConfigNotes: "进程列表与服务状态只读浏览默认免特权可用；内置保护机制禁止停止/禁用 mingyue 自身核心服务及 PID 1。",
+		},
+		{
 			ID:            "terminal",
 			Title:         "网页仿真终端 (Web PTY)",
 			Summary:       "在浏览器内开启本机日常普通用户交互式 Shell（xterm.js），适合日常查询、看日志与应急排查；默认禁止 sudo 提权。",

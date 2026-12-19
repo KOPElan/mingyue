@@ -518,6 +518,229 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/cron": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出内置计划任务与下次计划执行时间（零特权） */
+        get: operations["listOpsCronTasks"];
+        put?: never;
+        /** 创建内置计划任务（支持 Shell 脚本与 HTTP Webhook） */
+        post: operations["createOpsCronTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/cron/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新内置计划任务配置或启停开关 */
+        put: operations["updateOpsCronTask"];
+        post?: never;
+        /** 删除内置计划任务及其执行历史 */
+        delete: operations["deleteOpsCronTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/cron/{id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 立即触发执行一次指定计划任务并返回输出记录 */
+        post: operations["runOpsCronTaskNow"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/cron/{id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取指定计划任务的最近执行历史与输出日志 */
+        get: operations["listOpsCronTaskRuns"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取网卡列表、实时流量计数与监听端口（只读免特权，网卡变更需开启 network 模块） */
+        get: operations["getOpsNetwork"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/network/interfaces/{name}/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 启用/关闭网卡或刷新 DHCP（关闭网卡自动开启 60 秒防失联回滚倒计时） */
+        post: operations["actionOpsNetworkInterface"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/network/rollback/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 确认当前网络变更保持生效并取消 60 秒自动回滚保护 */
+        post: operations["confirmOpsNetworkRollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/network/rollback/revert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 立即回滚恢复被关闭的网络接口 */
+        post: operations["revertOpsNetworkRollback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/processes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取宿主机进程快照（只读免特权，按 CPU/内存排序） */
+        get: operations["listOpsProcesses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/processes/{pid}/signal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 向进程发送 TERM / KILL 信号（当前用户进程免特权，跨用户进程需开启 service 模块） */
+        post: operations["signalOpsProcess"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 列出宿主机 Systemd 服务单元（只读免特权，操作需开启 service 模块） */
+        get: operations["listOpsServices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/services/{unit}/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 对指定 Systemd 服务执行 start/stop/restart/reload/enable/disable */
+        post: operations["actionOpsService"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/services/{unit}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取指定 Systemd 服务的 journalctl 最近日志 */
+        get: operations["getOpsServiceLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/apps": {
         parameters: {
             query?: never;
@@ -1215,6 +1438,71 @@ export interface components {
             current_password: string;
             new_password: string;
         };
+        CronRun: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CronRun.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            duration_ms: number;
+            /** Format: int64 */
+            exit_code: number;
+            finished_at: string;
+            /** Format: int64 */
+            id: number;
+            output: string;
+            started_at: string;
+            status: string;
+            /** Format: int64 */
+            task_id: number;
+        };
+        CronTask: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CronTask.json
+             */
+            readonly $schema?: string;
+            command: string;
+            created_at: string;
+            enabled: boolean;
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            /** Format: int64 */
+            last_duration_ms: number;
+            last_run_at: string;
+            last_status: string;
+            name: string;
+            next_run_at?: string;
+            schedule: string;
+            /** Format: int64 */
+            timeout_sec: number;
+            updated_at: string;
+            webhook_method: string;
+            webhook_url: string;
+            work_dir: string;
+        };
+        CronTaskInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CronTaskInput.json
+             */
+            readonly $schema?: string;
+            command?: string;
+            enabled: boolean;
+            kind: string;
+            name: string;
+            schedule: string;
+            /** Format: int64 */
+            timeout_sec?: number;
+            webhook_method?: string;
+            webhook_url?: string;
+            work_dir?: string;
+        };
         DiskMountParams: {
             /**
              * Format: uri
@@ -1522,6 +1810,16 @@ export interface components {
             status: string;
             version: string;
         };
+        ListeningPortInfo: {
+            local_addr: string;
+            /** Format: int32 */
+            pid: number;
+            /** Format: int32 */
+            port: number;
+            process_name: string;
+            protocol: string;
+            state: string;
+        };
         LoginInputBody: {
             /**
              * Format: uri
@@ -1598,6 +1896,167 @@ export interface components {
             read_only: boolean;
             root_squash: boolean;
             source_file?: string;
+        };
+        NetworkActionResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/NetworkActionResult.json
+             */
+            readonly $schema?: string;
+            message: string;
+            ok: boolean;
+            rollback: components["schemas"]["NetworkRollbackStatus"];
+        };
+        NetworkInterfaceInfo: {
+            /** Format: int64 */
+            bytes_recv: number;
+            /** Format: int64 */
+            bytes_sent: number;
+            flags: string[] | null;
+            hardware_addr: string;
+            ipv4: string[] | null;
+            ipv6: string[] | null;
+            is_loopback: boolean;
+            is_up: boolean;
+            /** Format: int64 */
+            mtu: number;
+            name: string;
+            /** Format: int64 */
+            packets_recv: number;
+            /** Format: int64 */
+            packets_sent: number;
+        };
+        NetworkRollbackConfirmParams: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/NetworkRollbackConfirmParams.json
+             */
+            readonly $schema?: string;
+            token?: string;
+        };
+        NetworkRollbackStatus: {
+            active: boolean;
+            expires_at?: string;
+            interface?: string;
+            /** Format: int64 */
+            remaining_sec: number;
+            revert_action?: string;
+            started_at?: string;
+            token?: string;
+        };
+        OpsCronListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsCronListOutputBody.json
+             */
+            readonly $schema?: string;
+            current_os_user: string;
+            tasks: components["schemas"]["CronTask"][] | null;
+        };
+        OpsCronRunsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsCronRunsOutputBody.json
+             */
+            readonly $schema?: string;
+            runs: components["schemas"]["CronRun"][] | null;
+        };
+        OpsNetworkIfaceActionInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsNetworkIfaceActionInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description up | down | renew_dhcp */
+            action: string;
+        };
+        OpsNetworkOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsNetworkOutputBody.json
+             */
+            readonly $schema?: string;
+            helper_reachable: boolean;
+            interfaces: components["schemas"]["NetworkInterfaceInfo"][] | null;
+            network_feature_enabled: boolean;
+            ports: components["schemas"]["ListeningPortInfo"][] | null;
+            rollback: components["schemas"]["NetworkRollbackStatus"];
+        };
+        OpsNetworkRollbackOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsNetworkRollbackOutputBody.json
+             */
+            readonly $schema?: string;
+            ok: boolean;
+            rollback: components["schemas"]["NetworkRollbackStatus"];
+        };
+        OpsProcessSignalInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsProcessSignalInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description TERM 或 KILL
+             * @default TERM
+             */
+            signal: string;
+        };
+        OpsProcessesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsProcessesOutputBody.json
+             */
+            readonly $schema?: string;
+            current_os_user: string;
+            helper_reachable: boolean;
+            processes: components["schemas"]["ProcessInfo"][] | null;
+            service_feature_enabled: boolean;
+        };
+        OpsServiceActionInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsServiceActionInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description start | stop | restart | reload | enable | disable */
+            action: string;
+        };
+        OpsServiceLogsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsServiceLogsOutputBody.json
+             */
+            readonly $schema?: string;
+            content: string;
+            /** Format: int64 */
+            lines: number;
+            source: string;
+            unit: string;
+        };
+        OpsServicesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/OpsServicesOutputBody.json
+             */
+            readonly $schema?: string;
+            helper_reachable: boolean;
+            service_feature_enabled: boolean;
+            services: components["schemas"]["SystemdServiceInfo"][] | null;
+            supported: boolean;
         };
         PortalApp: {
             /**
@@ -1691,6 +2150,21 @@ export interface components {
             feature_id: string;
             message: string;
             ok: boolean;
+        };
+        ProcessInfo: {
+            cmdline: string;
+            /** Format: double */
+            cpu_percent: number;
+            /** Format: float */
+            mem_percent: number;
+            /** Format: int64 */
+            mem_rss: number;
+            name: string;
+            own_process: boolean;
+            /** Format: int32 */
+            pid: number;
+            status: string;
+            username: string;
         };
         QuickRoot: {
             name: string;
@@ -1936,6 +2410,15 @@ export interface components {
             timestamp: string;
             /** Format: int64 */
             uptime_sec: number;
+        };
+        SystemdServiceInfo: {
+            active_state: string;
+            description: string;
+            load_state: string;
+            protected: boolean;
+            sub_state: string;
+            unit: string;
+            unit_file_state: string;
         };
         TerminalStatusOutputBody: {
             /**
@@ -3100,6 +3583,489 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listOpsCronTasks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsCronListOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createOpsCronTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CronTaskInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronTask"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updateOpsCronTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CronTaskInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronTask"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteOpsCronTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    runOpsCronTaskNow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CronRun"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listOpsCronTaskRuns: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsCronRunsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getOpsNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsNetworkOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    actionOpsNetworkInterface: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsNetworkIfaceActionInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkActionResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    confirmOpsNetworkRollback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkRollbackConfirmParams"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsNetworkRollbackOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    revertOpsNetworkRollback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkRollbackConfirmParams"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsNetworkRollbackOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listOpsProcesses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsProcessesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    signalOpsProcess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pid: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsProcessSignalInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listOpsServices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsServicesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    actionOpsService: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                unit: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpsServiceActionInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getOpsServiceLogs: {
+        parameters: {
+            query?: {
+                lines?: number;
+            };
+            header?: never;
+            path: {
+                unit: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpsServiceLogsOutputBody"];
                 };
             };
             /** @description Error */

@@ -58,6 +58,11 @@ const router = createRouter({
           component: () => import('@/pages/TerminalPage.vue'),
         },
         {
+          path: 'ops',
+          name: 'app-ops',
+          component: () => import('@/pages/OpsPage.vue'),
+        },
+        {
           path: 'storage',
           redirect: '/apps/disks',
         },

@@ -670,6 +670,191 @@
         ],
         "type": "object"
       },
+      "CronRun": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CronRun.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "duration_ms": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "exit_code": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "finished_at": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "output": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "task_id": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "status",
+          "exit_code",
+          "output",
+          "duration_ms",
+          "started_at",
+          "finished_at"
+        ],
+        "type": "object"
+      },
+      "CronTask": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CronTask.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "last_duration_ms": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "last_run_at": {
+            "type": "string"
+          },
+          "last_status": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "next_run_at": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "string"
+          },
+          "timeout_sec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "webhook_method": {
+            "type": "string"
+          },
+          "webhook_url": {
+            "type": "string"
+          },
+          "work_dir": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "schedule",
+          "kind",
+          "command",
+          "work_dir",
+          "webhook_url",
+          "webhook_method",
+          "timeout_sec",
+          "enabled",
+          "last_status",
+          "last_run_at",
+          "last_duration_ms",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "CronTaskInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CronTaskInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "schedule": {
+            "type": "string"
+          },
+          "timeout_sec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "webhook_method": {
+            "type": "string"
+          },
+          "webhook_url": {
+            "type": "string"
+          },
+          "work_dir": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "schedule",
+          "kind",
+          "enabled"
+        ],
+        "type": "object"
+      },
       "DiskMountParams": {
         "additionalProperties": false,
         "properties": {
@@ -1574,6 +1759,41 @@
         ],
         "type": "object"
       },
+      "ListeningPortInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "local_addr": {
+            "type": "string"
+          },
+          "pid": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "port": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "process_name": {
+            "type": "string"
+          },
+          "protocol": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocol",
+          "local_addr",
+          "port",
+          "state",
+          "pid",
+          "process_name"
+        ],
+        "type": "object"
+      },
       "LoginInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1786,6 +2006,479 @@
         ],
         "type": "object"
       },
+      "NetworkActionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/NetworkActionResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "rollback": {
+            "$ref": "#/components/schemas/NetworkRollbackStatus"
+          }
+        },
+        "required": [
+          "ok",
+          "message",
+          "rollback"
+        ],
+        "type": "object"
+      },
+      "NetworkInterfaceInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "bytes_recv": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "bytes_sent": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "hardware_addr": {
+            "type": "string"
+          },
+          "ipv4": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "ipv6": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "is_loopback": {
+            "type": "boolean"
+          },
+          "is_up": {
+            "type": "boolean"
+          },
+          "mtu": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "packets_recv": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "packets_sent": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "mtu",
+          "hardware_addr",
+          "flags",
+          "is_up",
+          "is_loopback",
+          "ipv4",
+          "ipv6",
+          "bytes_sent",
+          "bytes_recv",
+          "packets_sent",
+          "packets_recv"
+        ],
+        "type": "object"
+      },
+      "NetworkRollbackConfirmParams": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/NetworkRollbackConfirmParams.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "NetworkRollbackStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "type": "boolean"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "interface": {
+            "type": "string"
+          },
+          "remaining_sec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "revert_action": {
+            "type": "string"
+          },
+          "started_at": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "active",
+          "remaining_sec"
+        ],
+        "type": "object"
+      },
+      "OpsCronListOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsCronListOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "current_os_user": {
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/CronTask"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "current_os_user",
+          "tasks"
+        ],
+        "type": "object"
+      },
+      "OpsCronRunsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsCronRunsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/CronRun"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "runs"
+        ],
+        "type": "object"
+      },
+      "OpsNetworkIfaceActionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsNetworkIfaceActionInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "action": {
+            "description": "up | down | renew_dhcp",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "OpsNetworkOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsNetworkOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "helper_reachable": {
+            "type": "boolean"
+          },
+          "interfaces": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkInterfaceInfo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "network_feature_enabled": {
+            "type": "boolean"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/ListeningPortInfo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "rollback": {
+            "$ref": "#/components/schemas/NetworkRollbackStatus"
+          }
+        },
+        "required": [
+          "network_feature_enabled",
+          "helper_reachable",
+          "interfaces",
+          "ports",
+          "rollback"
+        ],
+        "type": "object"
+      },
+      "OpsNetworkRollbackOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsNetworkRollbackOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "rollback": {
+            "$ref": "#/components/schemas/NetworkRollbackStatus"
+          }
+        },
+        "required": [
+          "ok",
+          "rollback"
+        ],
+        "type": "object"
+      },
+      "OpsProcessSignalInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsProcessSignalInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "signal": {
+            "default": "TERM",
+            "description": "TERM 或 KILL",
+            "type": "string"
+          }
+        },
+        "required": [
+          "signal"
+        ],
+        "type": "object"
+      },
+      "OpsProcessesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsProcessesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "current_os_user": {
+            "type": "string"
+          },
+          "helper_reachable": {
+            "type": "boolean"
+          },
+          "processes": {
+            "items": {
+              "$ref": "#/components/schemas/ProcessInfo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "service_feature_enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "service_feature_enabled",
+          "helper_reachable",
+          "current_os_user",
+          "processes"
+        ],
+        "type": "object"
+      },
+      "OpsServiceActionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsServiceActionInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "action": {
+            "description": "start | stop | restart | reload | enable | disable",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "type": "object"
+      },
+      "OpsServiceLogsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsServiceLogsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "lines": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "lines",
+          "source",
+          "content"
+        ],
+        "type": "object"
+      },
+      "OpsServicesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/OpsServicesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "helper_reachable": {
+            "type": "boolean"
+          },
+          "service_feature_enabled": {
+            "type": "boolean"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/SystemdServiceInfo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "supported": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supported",
+          "service_feature_enabled",
+          "helper_reachable",
+          "services"
+        ],
+        "type": "object"
+      },
       "PortalApp": {
         "additionalProperties": false,
         "properties": {
@@ -1957,10 +2650,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "accent_color": {
+            "type": "string"
+          },
           "app_launch_mode": {
             "type": "string"
           },
           "clock_24h": {
+            "type": "boolean"
+          },
+          "dock_auto_hide": {
             "type": "boolean"
           },
           "glass_blur": {
@@ -1972,6 +2671,9 @@
             "type": "integer"
           },
           "greeting": {
+            "type": "string"
+          },
+          "locale": {
             "type": "string"
           },
           "theme_mode": {
@@ -1997,7 +2699,10 @@
           "greeting",
           "clock_24h",
           "app_launch_mode",
+          "dock_auto_hide",
           "theme_mode",
+          "accent_color",
+          "locale",
           "wallpaper_url",
           "wallpaper_blur",
           "wallpaper_dim",
@@ -2036,6 +2741,55 @@
           "feature_id",
           "ok",
           "message"
+        ],
+        "type": "object"
+      },
+      "ProcessInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "cmdline": {
+            "type": "string"
+          },
+          "cpu_percent": {
+            "format": "double",
+            "type": "number"
+          },
+          "mem_percent": {
+            "format": "float",
+            "type": "number"
+          },
+          "mem_rss": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "own_process": {
+            "type": "boolean"
+          },
+          "pid": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "pid",
+          "name",
+          "username",
+          "cpu_percent",
+          "mem_percent",
+          "mem_rss",
+          "status",
+          "cmdline",
+          "own_process"
         ],
         "type": "object"
       },
@@ -2775,6 +3529,42 @@
           "net_tx_bytes_per_sec",
           "net_rx_total",
           "net_tx_total"
+        ],
+        "type": "object"
+      },
+      "SystemdServiceInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "active_state": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "load_state": {
+            "type": "string"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "sub_state": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "unit_file_state": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit",
+          "load_state",
+          "active_state",
+          "sub_state",
+          "unit_file_state",
+          "description",
+          "protected"
         ],
         "type": "object"
       },
@@ -4473,6 +5263,646 @@
         "summary": "服务健康与版本检查",
         "tags": [
           "System"
+        ]
+      }
+    },
+    "/api/v1/ops/cron": {
+      "get": {
+        "operationId": "listOpsCronTasks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsCronListOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "列出内置计划任务与下次计划执行时间（零特权）",
+        "tags": [
+          "Ops"
+        ]
+      },
+      "post": {
+        "operationId": "createOpsCronTask",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CronTaskInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CronTask"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "创建内置计划任务（支持 Shell 脚本与 HTTP Webhook）",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/cron/{id}": {
+      "delete": {
+        "operationId": "deleteOpsCronTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "删除内置计划任务及其执行历史",
+        "tags": [
+          "Ops"
+        ]
+      },
+      "put": {
+        "operationId": "updateOpsCronTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CronTaskInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CronTask"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "更新内置计划任务配置或启停开关",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/cron/{id}/run": {
+      "post": {
+        "operationId": "runOpsCronTaskNow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CronRun"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "立即触发执行一次指定计划任务并返回输出记录",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/cron/{id}/runs": {
+      "get": {
+        "operationId": "listOpsCronTaskRuns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsCronRunsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取指定计划任务的最近执行历史与输出日志",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/network": {
+      "get": {
+        "operationId": "getOpsNetwork",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsNetworkOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取网卡列表、实时流量计数与监听端口（只读免特权，网卡变更需开启 network 模块）",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/network/interfaces/{name}/action": {
+      "post": {
+        "operationId": "actionOpsNetworkInterface",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsNetworkIfaceActionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkActionResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "启用/关闭网卡或刷新 DHCP（关闭网卡自动开启 60 秒防失联回滚倒计时）",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/network/rollback/confirm": {
+      "post": {
+        "operationId": "confirmOpsNetworkRollback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRollbackConfirmParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsNetworkRollbackOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "确认当前网络变更保持生效并取消 60 秒自动回滚保护",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/network/rollback/revert": {
+      "post": {
+        "operationId": "revertOpsNetworkRollback",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetworkRollbackConfirmParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsNetworkRollbackOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "立即回滚恢复被关闭的网络接口",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/processes": {
+      "get": {
+        "operationId": "listOpsProcesses",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsProcessesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取宿主机进程快照（只读免特权，按 CPU/内存排序）",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/processes/{pid}/signal": {
+      "post": {
+        "operationId": "signalOpsProcess",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pid",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsProcessSignalInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "向进程发送 TERM / KILL 信号（当前用户进程免特权，跨用户进程需开启 service 模块）",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/services": {
+      "get": {
+        "operationId": "listOpsServices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsServicesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "列出宿主机 Systemd 服务单元（只读免特权，操作需开启 service 模块）",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/services/{unit}/action": {
+      "post": {
+        "operationId": "actionOpsService",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpsServiceActionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimpleOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "对指定 Systemd 服务执行 start/stop/restart/reload/enable/disable",
+        "tags": [
+          "Ops"
+        ]
+      }
+    },
+    "/api/v1/ops/services/{unit}/logs": {
+      "get": {
+        "operationId": "getOpsServiceLogs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "unit",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "lines",
+            "schema": {
+              "default": 120,
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 10,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpsServiceLogsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取指定 Systemd 服务的 journalctl 最近日志",
+        "tags": [
+          "Ops"
         ]
       }
     },

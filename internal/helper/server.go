@@ -37,6 +37,7 @@ type Server struct {
 	methods      map[string]methodSpec
 	activeConns  atomic.Int32
 	lastActivity atomic.Int64
+	netRollback  *networkRollbackManager
 }
 
 // NewServer constructs a Privileged Helper server with its strict method whitelist.
@@ -47,6 +48,7 @@ func NewServer(socketPath, lockFilePath string, auditLogger audit.Logger, idleTi
 		idleTimeout:  idleTimeout,
 		auditLogger:  auditLogger,
 		methods:      make(map[string]methodSpec),
+		netRollback:  newNetworkRollbackManager(60*time.Second, nil),
 	}
 	s.lastActivity.Store(time.Now().UnixNano())
 	s.registerWhitelist()
@@ -71,10 +73,11 @@ func (s *Server) registerWhitelist() {
 		},
 	}
 
-	// Whitelisted Docker, Disk, and Samba/NFS management (gated by respective feature locks).
+	// Whitelisted Docker, Disk, Samba/NFS, and Host Ops management (gated by respective feature locks).
 	s.registerDockerMethods()
 	s.registerDiskMethods()
 	s.registerShareMethods()
+	s.registerOpsMethods()
 	s.methods["docker.probe"] = methodSpec{
 		RequiredFeature: "docker",
 		Handler: func(ctx context.Context, _ json.RawMessage) (any, error) {
@@ -176,7 +179,7 @@ func (s *Server) Run(ctx context.Context) error {
 				case <-ctx.Done():
 					return
 				case <-ticker.C:
-					if s.activeConns.Load() == 0 {
+					if s.activeConns.Load() == 0 && !s.netRollback.HasActive() {
 						idleFor := time.Since(time.Unix(0, s.lastActivity.Load()))
 						if idleFor >= s.idleTimeout {
 							cancel()

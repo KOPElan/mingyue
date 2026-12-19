@@ -151,6 +151,7 @@ const iconOptions = [
   { value: 'send', label: '快传通信 (Send)' },
   { value: 'shield-check', label: '安全守护 (Shield)' },
   { value: 'terminal', label: '终端工具 (Terminal)' },
+  { value: 'activity', label: '运维监控 (Activity)' },
   { value: 'database', label: '数据库 (Database)' },
   { value: 'cloud', label: '私有云 (Cloud)' },
   { value: 'code', label: '开发工具 (Code)' },

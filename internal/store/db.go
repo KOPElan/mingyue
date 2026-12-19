@@ -145,6 +145,36 @@ CREATE TABLE IF NOT EXISTS anydrop_messages (
 	created_at   TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_anydrop_created_at ON anydrop_messages(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS cron_tasks (
+	id               INTEGER PRIMARY KEY AUTOINCREMENT,
+	name             TEXT NOT NULL,
+	schedule         TEXT NOT NULL,
+	kind             TEXT NOT NULL DEFAULT 'shell',
+	command          TEXT NOT NULL DEFAULT '',
+	work_dir         TEXT NOT NULL DEFAULT '',
+	webhook_url      TEXT NOT NULL DEFAULT '',
+	webhook_method   TEXT NOT NULL DEFAULT 'POST',
+	timeout_sec      INTEGER NOT NULL DEFAULT 300,
+	enabled          INTEGER NOT NULL DEFAULT 1,
+	last_status      TEXT NOT NULL DEFAULT '',
+	last_run_at      TEXT NOT NULL DEFAULT '',
+	last_duration_ms INTEGER NOT NULL DEFAULT 0,
+	created_at       TEXT NOT NULL,
+	updated_at       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS cron_runs (
+	id          INTEGER PRIMARY KEY AUTOINCREMENT,
+	task_id     INTEGER NOT NULL REFERENCES cron_tasks(id) ON DELETE CASCADE,
+	status      TEXT NOT NULL,
+	exit_code   INTEGER NOT NULL DEFAULT 0,
+	output      TEXT NOT NULL DEFAULT '',
+	duration_ms INTEGER NOT NULL DEFAULT 0,
+	started_at  TEXT NOT NULL,
+	finished_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_cron_runs_task_id ON cron_runs(task_id, id DESC);
 `
 	if _, err := s.db.ExecContext(ctx, schema); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
@@ -189,6 +219,9 @@ CREATE INDEX IF NOT EXISTS idx_anydrop_created_at ON anydrop_messages(created_at
 	}
 	if err := s.ensureTerminalPortalApp(ctx); err != nil {
 		return fmt.Errorf("ensure terminal portal app: %w", err)
+	}
+	if err := s.ensureOpsPortalApp(ctx); err != nil {
+		return fmt.Errorf("ensure ops portal app: %w", err)
 	}
 	if err := s.ensureMergedSystemSettingsApp(ctx); err != nil {
 		return fmt.Errorf("ensure merged system settings app: %w", err)
@@ -246,6 +279,33 @@ func (s *Store) ensureTerminalPortalApp(ctx context.Context) error {
 	}
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_terminal_app', '1', datetime('now'))`,
+	)
+	return err
+}
+
+func (s *Store) ensureOpsPortalApp(ctx context.Context) error {
+	var hasUsers int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM users`).Scan(&hasUsers); err != nil || hasUsers == 0 {
+		return err
+	}
+	var migrated int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM settings WHERE key = 'migration.add_ops_app'`).Scan(&migrated); err != nil || migrated > 0 {
+		return err
+	}
+	var hasOps int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM portal_apps WHERE url = '/apps/ops'`).Scan(&hasOps); err != nil {
+		return err
+	}
+	if hasOps == 0 {
+		if _, err := s.db.ExecContext(ctx,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_dock, sort_order, dock_order, created_at, updated_at)
+			 VALUES ('运维中心', '进程 · Systemd 服务 · 网络端口 · 计划任务', '/apps/ops', 'activity', 'rose', '核心应用', 'workspace', 1, 49, 49, datetime('now'), datetime('now'))`,
+		); err != nil {
+			return err
+		}
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_ops_app', '1', datetime('now'))`,
 	)
 	return err
 }

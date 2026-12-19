@@ -59,6 +59,14 @@ export const CORE_APPS: Record<string, CoreAppDefinition> = {
     accent: 'obsidian',
     component: defineAsyncComponent(() => import('@/pages/TerminalPage.vue')),
   },
+  '/apps/ops': {
+    path: '/apps/ops',
+    titleKey: 'app.ops.title',
+    subtitleKey: 'app.ops.subtitle',
+    icon: 'activity',
+    accent: 'rose',
+    component: defineAsyncComponent(() => import('@/pages/OpsPage.vue')),
+  },
 }
 
 export function normalizeCoreAppPath(rawUrl: string): string | null {

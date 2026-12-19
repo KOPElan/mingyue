@@ -173,6 +173,17 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 			SortOrder: 48,
 		},
 		{
+			Title:     "运维中心",
+			Subtitle:  "进程 · Systemd 服务 · 网络端口 · 计划任务",
+			URL:       "/apps/ops",
+			Icon:      "activity",
+			Accent:    "rose",
+			Category:  "核心应用",
+			OpenMode:  "workspace",
+			IsDock:    true,
+			SortOrder: 49,
+		},
+		{
 			Title:     "设置",
 			Subtitle:  "特权中心 · 门户 · 账户 · 应用设置",
 			URL:       "/system/features",

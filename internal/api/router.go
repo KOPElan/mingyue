@@ -25,6 +25,7 @@ import (
 	"github.com/KOPElan/mingyue/internal/platform"
 	"github.com/KOPElan/mingyue/internal/ratelimit"
 	"github.com/KOPElan/mingyue/internal/service/anydrop"
+	"github.com/KOPElan/mingyue/internal/service/cron"
 	"github.com/KOPElan/mingyue/internal/service/files"
 	"github.com/KOPElan/mingyue/internal/service/terminal"
 	"github.com/KOPElan/mingyue/internal/store"
@@ -48,6 +49,7 @@ type Dependencies struct {
 	FileManager     *files.Manager
 	AnydropService  *anydrop.Service
 	TerminalManager *terminal.Manager
+	CronScheduler   *cron.Scheduler
 }
 
 // Server wraps the HTTP router, Huma OpenAPI instance, and background SSE poller.
@@ -73,6 +75,9 @@ func NewServer(deps Dependencies) (*Server, error) {
 	}
 	if deps.TerminalManager == nil {
 		deps.TerminalManager = terminal.NewManager()
+	}
+	if deps.CronScheduler == nil {
+		deps.CronScheduler = cron.NewScheduler(deps.Store, deps.EventHub)
 	}
 
 	if deps.Store != nil {
@@ -119,6 +124,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerDockerRoutes()
 	s.registerStorageRoutes()
 	s.registerTerminalRoutes()
+	s.registerOpsRoutes()
 	s.registerAppSettingsRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
@@ -153,6 +159,9 @@ func NewServer(deps Dependencies) (*Server, error) {
 // StartBackgroundPublisher broadcasts live system metrics and watches features.json changes
 // strictly while >= 1 SSE browser tab is connected (zero idle CPU overhead).
 func (s *Server) StartBackgroundPublisher(ctx context.Context) {
+	if s.deps.CronScheduler != nil {
+		s.deps.CronScheduler.Start(ctx)
+	}
 	ticker := time.NewTicker(2 * time.Second)
 	go func() {
 		defer ticker.Stop()

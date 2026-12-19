@@ -13,6 +13,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import {
+  Activity,
   Box,
   Cloud,
   Code2,
@@ -46,6 +47,7 @@ const props = withDefaults(
 )
 
 const iconMap: Record<string, Component> = {
+  activity: Activity,
   'shield-check': ShieldCheck,
   'folder-open': FolderOpen,
   send: Send,

@@ -142,6 +142,11 @@ const BUILTIN_APP_MAP: Record<
     titleKey: 'app.terminal.title',
     subtitleKey: 'app.terminal.subtitle',
   },
+  '/apps/ops': {
+    defaultTitles: ['运维中心'],
+    titleKey: 'app.ops.title',
+    subtitleKey: 'app.ops.subtitle',
+  },
   '/system/features': {
     defaultTitles: ['设置', '特权与系统中心'],
     titleKey: 'app.settings.title',

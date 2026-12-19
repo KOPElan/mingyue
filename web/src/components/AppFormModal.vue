@@ -6,7 +6,7 @@
       @click.self="$emit('close')"
     >
       <form
-        class="fluent-acrylic w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+        class="fluent-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
         @submit.prevent="handleSubmit"
       >
         <div class="flex items-center justify-between">

@@ -105,12 +105,21 @@
 }
 
 /* ── Fluent Acrylic & Glassmorphism Surfaces (Dark Default) ── */
+/* NOTE: Always declare -webkit-backdrop-filter BEFORE standard backdrop-filter so LightningCSS preserves unprefixed backdrop-filter for Chromium/Firefox! */
 .fluent-acrylic {
   background: rgba(20, 22, 31, var(--glass-dark-panel));
-  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(145%);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(var(--glass-blur)) saturate(145%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.36);
+}
+
+.fluent-popover {
+  background: rgba(18, 20, 30, max(var(--glass-dark-panel), 0.74));
+  -webkit-backdrop-filter: blur(max(var(--glass-blur), 20px)) saturate(165%);
+  backdrop-filter: blur(max(var(--glass-blur), 20px)) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
 }
 
 .fluent-card {
@@ -119,9 +128,9 @@
     rgba(255, 255, 255, var(--glass-dark-card-top)) 0%,
     rgba(255, 255, 255, var(--glass-dark-card-bottom)) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.055);
-  backdrop-filter: blur(var(--glass-card-blur)) saturate(135%);
-  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.065);
+  -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(140%);
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
               background-color 0.22s ease,
               border-color 0.22s ease,
@@ -141,8 +150,8 @@
 
 .fluent-dock {
   background: rgba(18, 20, 28, var(--glass-dark-dock));
-  backdrop-filter: blur(var(--glass-dock-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(160%);
+  backdrop-filter: blur(var(--glass-dock-blur)) saturate(160%);
   border: 1px solid rgba(255, 255, 255, 0.08);
   box-shadow: 0 16px 46px rgba(0, 0, 0, 0.5);
 }
@@ -150,10 +159,18 @@
 /* ── Fluent Frosted Crystal Glass Light Theme Overrides (Ultra-Thin Hairline Borders) ── */
 html.light .fluent-acrylic {
   background: rgba(255, 255, 255, var(--glass-light-panel));
-  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid rgba(15, 23, 42, 0.07);
   box-shadow: 0 10px 32px rgba(15, 23, 42, 0.07);
+}
+
+html.light .fluent-popover {
+  background: rgba(255, 255, 255, max(var(--glass-light-panel), 0.78));
+  -webkit-backdrop-filter: blur(max(var(--glass-blur), 20px)) saturate(190%);
+  backdrop-filter: blur(max(var(--glass-blur), 20px)) saturate(190%);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 16px 42px rgba(15, 23, 42, 0.14);
 }
 
 html.light .fluent-card {
@@ -162,9 +179,9 @@ html.light .fluent-card {
     rgba(255, 255, 255, var(--glass-light-card-top)) 0%,
     rgba(255, 255, 255, var(--glass-light-card-bottom)) 100%
   );
-  backdrop-filter: blur(var(--glass-card-blur)) saturate(175%);
   -webkit-backdrop-filter: blur(var(--glass-card-blur)) saturate(175%);
-  border: 1px solid rgba(15, 23, 42, 0.055);
+  backdrop-filter: blur(var(--glass-card-blur)) saturate(175%);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.045);
 }
 
@@ -180,8 +197,8 @@ html.light .fluent-card-hover:hover {
 
 html.light .fluent-dock {
   background: rgba(255, 255, 255, var(--glass-light-dock));
-  backdrop-filter: blur(var(--glass-dock-blur)) saturate(185%);
   -webkit-backdrop-filter: blur(var(--glass-dock-blur)) saturate(185%);
+  backdrop-filter: blur(var(--glass-dock-blur)) saturate(185%);
   border: 1px solid rgba(15, 23, 42, 0.07);
   box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
 }
@@ -498,11 +515,9 @@ html.light .ui-modal-backdrop {
     background-color: rgba(255, 255, 255, 0.82);
   }
 
-  /* Unified Modal Backdrop */
+  /* Unified Modal Backdrop: keep backdrop-filter OFF the ancestor container so child .fluent-acrylic / .fluent-popover dialogs get full Chromium backdrop-filter blur! */
   .ui-modal-backdrop {
-    background-color: rgba(0, 0, 0, 0.64);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background-color: rgba(0, 0, 0, 0.56);
   }
 }
 
@@ -592,13 +607,13 @@ html.light .bg-\[\#151824\] {
 }
 html.light .bg-\[\#0c0f18\]\/92 {
   background-color: rgba(255, 255, 255, 0.58);
-  backdrop-filter: blur(28px) saturate(180%);
   -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
 }
 html.light .bg-\[\#0d1018\]\/92 {
   background-color: rgba(255, 255, 255, 0.68);
-  backdrop-filter: blur(24px) saturate(180%);
   -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
   color: #0f172a;
   border-color: rgba(255, 255, 255, 0.72);
 }

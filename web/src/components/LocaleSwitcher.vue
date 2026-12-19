@@ -21,7 +21,7 @@
     >
       <div
         v-if="open"
-        class="absolute right-0 mt-1.5 z-50 w-32 fluent-acrylic rounded-xl p-1 shadow-2xl space-y-0.5"
+        class="absolute right-0 mt-1.5 z-50 w-32 fluent-popover rounded-xl p-1 space-y-0.5"
       >
         <button
           v-for="opt in options"

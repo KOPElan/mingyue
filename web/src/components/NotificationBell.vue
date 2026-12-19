@@ -18,7 +18,7 @@
 
     <div
       v-if="open"
-      class="fluent-acrylic absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-24px)] rounded-2xl shadow-2xl border border-white/12 z-50 overflow-hidden"
+      class="fluent-popover absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-24px)] rounded-2xl z-50 overflow-hidden"
     >
       <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2">

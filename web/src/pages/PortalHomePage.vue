@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-4 sm:pt-6 pb-16 sm:pb-28 space-y-5 sm:space-y-8">
     <!-- 顶部状态与快捷操作栏 -->
-    <header class="flex items-center justify-between gap-2.5 sm:gap-4">
+    <header class="relative z-30 flex items-center justify-between gap-2.5 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div
           class="keep-light-text w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0"
@@ -102,13 +102,6 @@
             :style="{ width: `${Math.min(100, snap?.cpu_percent ?? 0)}%` }"
           />
         </div>
-        <SparklineChart
-          v-if="cpuSeries.length > 1"
-          :values="cpuSeries"
-          :max="100"
-          color="#38bdf8"
-          :height="32"
-        />
         <div class="flex items-center justify-between text-[11px] text-zinc-400">
           <span>{{ t('home.arch', { os: snap?.os ?? 'linux', arch: snap?.arch ?? 'amd64' }) }}</span>
           <span v-if="snap && (snap.load1 > 0 || snap.os === 'linux')">
@@ -158,13 +151,6 @@
             />
           </div>
         </div>
-        <SparklineChart
-          v-if="memSeries.length > 1"
-          :values="memSeries"
-          :max="100"
-          color="#a78bfa"
-          :height="28"
-        />
       </div>
 
       <!-- 3. 实时上下行网络吞吐 -->
@@ -200,15 +186,6 @@
             </div>
           </div>
         </div>
-
-        <SparklineChart
-          v-if="netRxSeries.length > 1"
-          :values="netRxSeries"
-          :secondary="netTxSeries"
-          color="#34d399"
-          secondary-color="#38bdf8"
-          :height="28"
-        />
 
         <div class="flex items-center justify-between text-[11px] text-zinc-400">
           <span>{{ t('home.rxTotal', { bytes: formatBytes(snap?.net_rx_total) }) }}</span>
@@ -384,7 +361,6 @@ import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
-import SparklineChart from '@/components/SparklineChart.vue'
 import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n, type Locale } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
@@ -415,10 +391,6 @@ let preDragDesktopIds: number[] = []
 let clockTimer: ReturnType<typeof setInterval> | null = null
 
 const snap = computed(() => telemetry.snapshot)
-const cpuSeries = computed(() => telemetry.history.map((p) => p.cpu_percent))
-const memSeries = computed(() => telemetry.history.map((p) => p.mem_percent))
-const netRxSeries = computed(() => telemetry.history.map((p) => p.net_rx))
-const netTxSeries = computed(() => telemetry.history.map((p) => p.net_tx))
 const rxSpeed = computed(() => formatSpeed(snap.value?.net_rx_bytes_per_sec))
 const txSpeed = computed(() => formatSpeed(snap.value?.net_tx_bytes_per_sec))
 

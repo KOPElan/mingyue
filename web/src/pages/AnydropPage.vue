@@ -232,7 +232,7 @@
             <!-- 主题下拉菜单 -->
             <div
               v-if="topicMenuOpen && activeTopic"
-              class="absolute right-0 top-10 z-30 w-48 fluent-acrylic rounded-xl p-1.5 border border-white/15 shadow-2xl text-xs space-y-0.5"
+              class="absolute right-0 top-10 z-30 w-48 fluent-popover rounded-xl p-1.5 text-xs space-y-0.5"
             >
               <button
                 type="button"

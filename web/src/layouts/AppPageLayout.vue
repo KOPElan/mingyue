@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 pb-14 sm:pb-28 space-y-3 sm:space-y-5">
     <!-- 独立应用极简顶栏（无系统侧边栏，最大化内容视野） -->
-    <header class="flex items-center justify-between gap-2.5 sm:gap-4">
+    <header class="relative z-30 flex items-center justify-between gap-2.5 sm:gap-4">
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           type="button"

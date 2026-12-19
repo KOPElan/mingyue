@@ -140,7 +140,7 @@ const zhTW: Record<MessageKey, string> = {
 
   // App Form Modal
   'appForm.editTitle': '編輯入口捷徑應用',
-  'appForm.createTitle': '新增入口捷徑應用',
+  'appForm.createTitle': '新建應用',
   'appForm.name': '應用名稱 *',
   'appForm.namePlaceholder': '例如：Jellyfin 影院',
   'appForm.category': '分類分組',

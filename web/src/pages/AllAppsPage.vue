@@ -106,30 +106,27 @@
               <Check class="w-3 h-3" />
             </button>
 
-            <!-- 编辑模式右上角：编辑 & 删除 / 系统核心保护盾 -->
-            <div
-              v-if="editMode"
-              class="absolute -top-1.5 -right-1.5 z-20 flex items-center gap-1"
-              @click.stop
+            <!-- 编辑模式右上角：删除（仅自定义应用） -->
+            <button
+              v-if="editMode && !app.is_system"
+              type="button"
+              :title="t('common.delete')"
+              class="keep-light-text absolute -top-1.5 -right-1.5 z-20 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white border border-white/25 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+              @click.stop="deleteSingleApp(app)"
             >
-              <button
-                type="button"
-                :title="t('common.edit')"
-                class="keep-light-text w-6 h-6 rounded-full bg-zinc-900/90 hover:bg-blue-600 text-white border border-white/20 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
-                @click="openEditModal(app)"
-              >
-                <Pencil class="w-3 h-3" />
-              </button>
-              <button
-                v-if="!app.is_system"
-                type="button"
-                :title="t('common.delete')"
-                class="keep-light-text w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white border border-white/25 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
-                @click="deleteSingleApp(app)"
-              >
-                <X class="w-3 h-3" />
-              </button>
-            </div>
+              <X class="w-3 h-3" />
+            </button>
+
+            <!-- 编辑模式右下角：编辑按钮（与删除分离防误触） -->
+            <button
+              v-if="editMode"
+              type="button"
+              :title="t('common.edit')"
+              class="keep-light-text absolute -bottom-1.5 -right-1.5 z-20 w-6 h-6 rounded-full bg-zinc-900/90 hover:bg-blue-600 text-white border border-white/20 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+              @click.stop="openEditModal(app)"
+            >
+              <Pencil class="w-3 h-3" />
+            </button>
 
             <!-- Squircle 应用大图标 -->
             <AppIcon

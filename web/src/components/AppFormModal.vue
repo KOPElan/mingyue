@@ -32,9 +32,13 @@
             <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.category') }}</label>
             <input
               v-model="form.category"
+              list="mingyue-app-categories"
               :placeholder="t('appForm.categoryPlaceholder')"
               class="ui-input ui-input-md"
             />
+            <datalist id="mingyue-app-categories">
+              <option v-for="cat in existingCategories" :key="cat" :value="cat" />
+            </datalist>
           </div>
         </div>
 
@@ -87,15 +91,6 @@
             <input v-model="form.is_dock" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
             <span>{{ t('appForm.pinDock') }}</span>
           </label>
-
-          <div class="flex items-center gap-2">
-            <span class="text-xs text-zinc-500">{{ t('appForm.sortOrder') }}</span>
-            <input
-              v-model.number="form.sort_order"
-              type="number"
-              class="ui-input !w-20"
-            />
-          </div>
         </div>
 
         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10">
@@ -116,6 +111,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
 import { useI18n } from '@/i18n'
+import { usePortalStore } from '@/stores/portal'
 import {
   BUILTIN_ACCENT_OPTIONS,
   LIBRARY_ACCENT_OPTIONS,
@@ -124,6 +120,20 @@ import {
 } from '@/utils/icons'
 
 const { t } = useI18n()
+const portal = usePortalStore()
+
+const existingCategories = computed(() => {
+  const seen = new Set<string>()
+  const list: string[] = []
+  for (const a of portal.apps) {
+    const c = (a.category || '').trim()
+    if (c && !seen.has(c)) {
+      seen.add(c)
+      list.push(c)
+    }
+  }
+  return list
+})
 
 const props = defineProps<{
   open: boolean

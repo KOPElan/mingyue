@@ -131,6 +131,7 @@
           class="inline-flex items-center gap-1 text-zinc-300"
         >
           <span class="text-zinc-500">·</span>
+          <span v-if="inlineWeather.city" class="text-zinc-300">{{ inlineWeather.city }}</span>
           <component :is="inlineWeatherMeta.icon" class="w-3.5 h-3.5" :class="inlineWeatherMeta.colorClass" />
           <span>{{ Math.round(inlineWeather.temp_c) }}°C</span>
           <span class="text-zinc-400">{{ t(inlineWeatherMeta.labelKey) }}</span>

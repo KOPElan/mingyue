@@ -138,7 +138,7 @@ const zhCN = {
 
   // App Form Modal
   'appForm.editTitle': '编辑门户快捷应用',
-  'appForm.createTitle': '新增门户快捷应用',
+  'appForm.createTitle': '新建应用',
   'appForm.name': '应用名称 *',
   'appForm.namePlaceholder': '例如：Jellyfin 影院',
   'appForm.category': '分类分组',

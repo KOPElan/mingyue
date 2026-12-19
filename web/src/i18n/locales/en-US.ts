@@ -140,7 +140,7 @@ const enUS: Record<MessageKey, string> = {
 
   // App Form Modal
   'appForm.editTitle': 'Edit Portal Shortcut',
-  'appForm.createTitle': 'Add Portal Shortcut',
+  'appForm.createTitle': 'New App',
   'appForm.name': 'App Name *',
   'appForm.namePlaceholder': 'e.g. Jellyfin Media',
   'appForm.category': 'Category',

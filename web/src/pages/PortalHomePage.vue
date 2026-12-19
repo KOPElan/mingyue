@@ -1,35 +1,36 @@
 <template>
-  <div class="max-w-6xl mx-auto px-4 sm:px-8 pt-6 pb-28 space-y-8">
+  <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-4 sm:pt-6 pb-16 sm:pb-28 space-y-5 sm:space-y-8">
     <!-- 顶部状态与快捷操作栏 -->
-    <header class="flex flex-wrap items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
+    <header class="flex items-center justify-between gap-2.5 sm:gap-4">
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <div
-          class="keep-light-text w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20"
+          class="keep-light-text w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0"
         >
           <Moon class="w-4 h-4 text-white" />
         </div>
-        <div>
-          <h1 class="text-sm font-semibold text-white tracking-wide">
+        <div class="min-w-0">
+          <h1 class="text-sm font-semibold text-white tracking-wide truncate">
             {{ portal.settings.title }}
           </h1>
-          <p class="text-xs text-zinc-400">
+          <p class="text-xs text-zinc-400 truncate">
             {{ portal.settings.greeting || `你好，${session.user?.display_name ?? 'Admin'}` }}
-            <span v-if="snap?.hostname" class="text-zinc-500">
+            <span v-if="snap?.hostname" class="text-zinc-500 hidden sm:inline">
               · {{ snap.hostname }} (运行 {{ formatUptime(snap.uptime_sec) }})
             </span>
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <button
           type="button"
-          class="fluent-card rounded-xl px-3.5 py-1.5 text-xs text-zinc-300 hover:text-white flex items-center gap-2"
+          aria-label="快速搜索"
+          class="fluent-card rounded-xl p-2 sm:px-3.5 sm:py-1.5 text-xs text-zinc-300 hover:text-white flex items-center gap-2"
           @click="portal.paletteOpen = true"
         >
-          <Search class="w-3.5 h-3.5 text-sky-400" />
-          <span>快速搜索...</span>
-          <kbd class="px-1.5 py-0.5 rounded bg-white/8 text-[10px] text-zinc-400">Ctrl K</kbd>
+          <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
+          <span class="hidden sm:inline">快速搜索...</span>
+          <kbd class="hidden sm:inline px-1.5 py-0.5 rounded bg-white/8 text-[10px] text-zinc-400">Ctrl K</kbd>
         </button>
 
         <button
@@ -65,17 +66,17 @@
     </header>
 
     <!-- 中心大时钟与日期 -->
-    <section class="text-center py-2 select-none">
+    <section class="text-center py-1 sm:py-2 select-none">
       <div
-        class="hero-clock-text text-6xl sm:text-7xl font-light tracking-tight bg-gradient-to-b from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent"
+        class="hero-clock-text text-5xl sm:text-7xl font-light tracking-tight bg-gradient-to-b from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent"
       >
         {{ timeString }}
       </div>
-      <p class="text-sm text-zinc-400 mt-2 tracking-wide">{{ dateString }}</p>
+      <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 sm:mt-2 tracking-wide">{{ dateString }}</p>
     </section>
 
     <!-- 三大实时遥测毛玻璃微件 (SSE 驱动) -->
-    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
       <!-- 1. CPU 与系统负载 -->
       <div class="fluent-card rounded-2xl p-5 space-y-3.5 relative overflow-hidden">
         <div
@@ -190,9 +191,9 @@
     </section>
 
     <!-- 自建应用与工作台快捷面板 -->
-    <section class="space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+    <section class="space-y-3.5 sm:space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 max-w-full">
           <button
             type="button"
             class="ui-pill"
@@ -244,12 +245,12 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3.5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3.5">
         <div
           v-for="app in visibleApps"
           :key="app.id"
-          :draggable="manageMode"
-          class="group relative fluent-card fluent-card-hover rounded-2xl p-4 flex flex-col items-center text-center gap-3 select-none transition-all duration-150"
+          :draggable="manageMode && !portal.isMobile"
+          class="group relative fluent-card fluent-card-hover rounded-2xl p-3.5 sm:p-4 flex flex-col items-center text-center gap-2.5 sm:gap-3 select-none transition-all duration-150"
           :class="[
             manageMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/10' : 'cursor-pointer',
             draggingId === app.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',

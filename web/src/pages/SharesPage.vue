@@ -2,7 +2,7 @@
   <div class="space-y-5">
     <!-- 顶部协议切换与操作栏 -->
     <section class="fluent-acrylic rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="ui-segmented">
+      <div class="ui-segmented w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
         <button
           type="button"
           class="ui-tab"
@@ -345,7 +345,7 @@
         @click.self="sambaModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
+          class="fluent-acrylic w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitSambaShare"
         >
           <div class="flex items-center justify-between">
@@ -418,7 +418,7 @@
         @click.self="nfsModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
+          class="fluent-acrylic w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitNFSExport"
         >
           <div class="flex items-center justify-between">

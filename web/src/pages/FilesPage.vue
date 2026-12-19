@@ -50,12 +50,12 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
           <input
             v-model="searchQuery"
             type="text"
             placeholder="筛选当前目录..."
-            class="ui-input !w-36 sm:!w-44"
+            class="ui-input !w-full sm:!w-44"
           />
 
           <div class="ui-segmented !p-0.5 !rounded-xl" role="group" aria-label="视图切换">
@@ -217,55 +217,64 @@
 
     <!-- 主体：左侧快捷入口/收藏夹 + 右侧宽屏文件列表 -->
     <div class="grid grid-cols-1 xl:grid-cols-[220px_1fr] gap-4">
-      <!-- 快捷位置与收藏夹 -->
-      <aside class="fluent-acrylic rounded-2xl p-3.5 space-y-4 h-fit">
-        <div class="space-y-1">
-          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+      <!-- 快捷位置与收藏夹（移动端收敛为横向滚动条，桌面端左侧常驻） -->
+      <aside class="fluent-acrylic rounded-2xl p-3 sm:p-3.5 space-y-3 xl:space-y-4 h-fit">
+        <div class="space-y-1.5 xl:space-y-1">
+          <div class="px-1.5 xl:px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             常用位置
           </div>
-          <button
-            v-for="r in quickRoots"
-            :key="r.path"
-            type="button"
-            class="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs text-left transition-colors"
-            :class="
-              currentPath === r.path
-                ? 'bg-sky-400/18 text-sky-200 font-medium'
-                : 'text-zinc-300 hover:bg-white/8'
-            "
-            @click="loadDir(r.path)"
-          >
-            <Folder class="w-3.5 h-3.5 text-amber-400 shrink-0" />
-            <span class="truncate">{{ r.name }}</span>
-          </button>
+          <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0">
+            <button
+              v-for="r in quickRoots"
+              :key="r.path"
+              type="button"
+              class="xl:w-full flex items-center gap-1.5 xl:gap-2 px-2.5 py-1.5 xl:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 transition-colors"
+              :class="
+                currentPath === r.path
+                  ? 'ui-accent-active font-medium'
+                  : 'text-zinc-300 bg-white/4 xl:bg-transparent hover:bg-white/8'
+              "
+              @click="loadDir(r.path)"
+            >
+              <Folder class="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span class="truncate">{{ r.name }}</span>
+            </button>
+          </div>
         </div>
 
-        <div class="space-y-1 pt-2 border-t border-white/8">
-          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+        <div v-if="bookmarks.length > 0" class="space-y-1.5 xl:space-y-1 pt-2 border-t border-white/8">
+          <div class="px-1.5 xl:px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             我的收藏夹 ({{ bookmarks.length }})
           </div>
-          <div v-if="bookmarks.length === 0" class="px-2 py-2 text-[11px] text-zinc-500">
-            点击顶部「收藏」即可固定常用目录
-          </div>
-          <div
-            v-for="bm in bookmarks"
-            :key="bm.id"
-            class="group flex items-center justify-between gap-1 px-2.5 py-1.5 rounded-xl text-xs hover:bg-white/8 cursor-pointer"
-            :class="currentPath === bm.path ? 'bg-sky-400/18 text-sky-200' : 'text-zinc-300'"
-            @click="loadDir(bm.path)"
-          >
-            <div class="flex items-center gap-2 min-w-0">
-              <Star class="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span class="truncate">{{ bm.name }}</span>
-            </div>
-            <button
-              type="button"
-              title="移除收藏"
-              class="opacity-0 group-hover:opacity-100 text-zinc-400 hover:text-rose-400 px-1"
-              @click.stop="removeBookmark(bm.id)"
+          <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar pb-0.5 xl:pb-0">
+            <div
+              v-for="bm in bookmarks"
+              :key="bm.id"
+              class="group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 hover:bg-white/8 cursor-pointer"
+              :class="currentPath === bm.path ? 'ui-accent-active' : 'text-zinc-300 bg-white/4 xl:bg-transparent'"
+              @click="loadDir(bm.path)"
             >
-              ✕
-            </button>
+              <div class="flex items-center gap-1.5 xl:gap-2 min-w-0">
+                <Star class="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span class="truncate">{{ bm.name }}</span>
+              </div>
+              <button
+                type="button"
+                title="移除收藏"
+                class="opacity-70 xl:opacity-0 xl:group-hover:opacity-100 text-zinc-400 hover:text-rose-400 px-1"
+                @click.stop="removeBookmark(bm.id)"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+        <div v-else class="hidden xl:block space-y-1 pt-2 border-t border-white/8">
+          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+            我的收藏夹 (0)
+          </div>
+          <div class="px-2 py-2 text-[11px] text-zinc-500">
+            点击顶部「收藏」即可固定常用目录
           </div>
         </div>
       </aside>
@@ -306,7 +315,7 @@
               :class="selectedPaths.has(item.path) ? '' : 'opacity-0 group-hover:opacity-100'"
               @click.stop="toggleRowSelection(item, idx, $event)"
             />
-            <div class="absolute top-1.5 right-1.5 flex gap-0.5 opacity-0 group-hover:opacity-100 z-10" @click.stop>
+            <div class="absolute top-1.5 right-1.5 flex gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 z-10" @click.stop>
               <a
                 v-if="!item.is_dir"
                 :href="rawUrl(item.path, true)"

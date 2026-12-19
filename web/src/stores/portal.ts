@@ -10,30 +10,39 @@ import {
 } from '@/api/client'
 import { normalizeCoreAppPath } from '@/utils/coreApps'
 import {
+  applyAccentColorToDOM,
   applyGlassVarsToDOM,
   applyThemeToDOM,
   initCachedTheme,
+  normalizeAccentColor,
   normalizeThemeMode,
   resolveTheme,
   type ResolvedTheme,
 } from '@/utils/theme'
 
+const MOBILE_QUERY = '(max-width: 767px)'
+
 export const usePortalStore = defineStore('portal', () => {
-  const initialMode = initCachedTheme()
+  const cached = initCachedTheme()
 
   const settings = ref<PortalSettings>({
     title: '明月私人云门户',
     greeting: '欢迎回来',
     clock_24h: true,
     app_launch_mode: 'modal',
-    theme_mode: initialMode,
+    dock_auto_hide: false,
+    theme_mode: cached.mode,
+    accent_color: cached.accent,
     wallpaper_url: '',
     wallpaper_blur: 0,
     wallpaper_dim: 35,
     glass_blur: 24,
     glass_opacity: 45,
   })
-  const resolvedTheme = ref<ResolvedTheme>(resolveTheme(initialMode))
+  const resolvedTheme = ref<ResolvedTheme>(resolveTheme(cached.mode))
+  const isMobile = ref<boolean>(
+    typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(MOBILE_QUERY).matches : false,
+  )
   const apps = ref<PortalApp[]>([])
   const loading = ref(false)
   const paletteOpen = ref(false)
@@ -41,11 +50,13 @@ export const usePortalStore = defineStore('portal', () => {
 
   function syncThemeDOM() {
     const mode = normalizeThemeMode(settings.value.theme_mode)
+    const accent = normalizeAccentColor(settings.value.accent_color)
     resolvedTheme.value = applyThemeToDOM(mode)
+    applyAccentColorToDOM(accent, resolvedTheme.value)
   }
 
   watch(
-    () => settings.value.theme_mode,
+    () => [settings.value.theme_mode, settings.value.accent_color] as const,
     () => {
       syncThemeDOM()
     },
@@ -61,13 +72,20 @@ export const usePortalStore = defineStore('portal', () => {
   )
 
   if (typeof window !== 'undefined' && window.matchMedia) {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
-    mq.addEventListener('change', () => {
+    const mqTheme = window.matchMedia('(prefers-color-scheme: dark)')
+    mqTheme.addEventListener('change', () => {
       if (settings.value.theme_mode === 'system') {
         syncThemeDOM()
       }
     })
+
+    const mqMobile = window.matchMedia(MOBILE_QUERY)
+    mqMobile.addEventListener('change', (ev) => {
+      isMobile.value = ev.matches
+    })
   }
+
+  const effectiveDockAutoHide = computed(() => isMobile.value || !!settings.value.dock_auto_hide)
 
   const dockApps = computed(() =>
     apps.value
@@ -88,7 +106,9 @@ export const usePortalStore = defineStore('portal', () => {
     return {
       ...raw,
       app_launch_mode: raw.app_launch_mode === 'fullscreen' ? 'fullscreen' : 'modal',
+      dock_auto_hide: Boolean(raw.dock_auto_hide),
       theme_mode: normalizeThemeMode(raw.theme_mode),
+      accent_color: normalizeAccentColor(raw.accent_color),
       wallpaper_url: raw.wallpaper_url ?? '',
       wallpaper_blur: typeof raw.wallpaper_blur === 'number' ? raw.wallpaper_blur : 0,
       wallpaper_dim: typeof raw.wallpaper_dim === 'number' ? raw.wallpaper_dim : 35,
@@ -261,7 +281,9 @@ export const usePortalStore = defineStore('portal', () => {
   function launchApp(app: PortalApp, router: Router) {
     const corePath = normalizeCoreAppPath(app.url)
     if (corePath) {
-      if (settings.value.app_launch_mode !== 'fullscreen') {
+      // 移动端无论配置如何，一律采用全屏页面打开核心应用，避免弹窗局促
+      const useModal = !isMobile.value && settings.value.app_launch_mode !== 'fullscreen'
+      if (useModal) {
         if (router.currentRoute.value.path === corePath) {
           closeModalApp()
           return
@@ -289,6 +311,8 @@ export const usePortalStore = defineStore('portal', () => {
   return {
     settings,
     resolvedTheme,
+    isMobile,
+    effectiveDockAutoHide,
     apps,
     loading,
     paletteOpen,

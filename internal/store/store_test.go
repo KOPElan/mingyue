@@ -247,3 +247,41 @@ func TestReorderAppsDesktopAndDockIndependent(t *testing.T) {
 		t.Fatalf("desktop order should remain unchanged after dock reorder")
 	}
 }
+
+func TestPortalAccentColorAndDockAutoHide(t *testing.T) {
+	ctx := context.Background()
+	st, err := Open(filepath.Join(t.TempDir(), "portal_accent.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer st.Close()
+
+	def, err := st.GetPortalSettings(ctx)
+	if err != nil {
+		t.Fatalf("GetPortalSettings default: %v", err)
+	}
+	if def.AccentColor != "blue" || def.DockAutoHide {
+		t.Fatalf("unexpected defaults: accent=%q dock_auto_hide=%v", def.AccentColor, def.DockAutoHide)
+	}
+
+	def.AccentColor = "emerald"
+	def.DockAutoHide = true
+	updated, err := st.UpdatePortalSettings(ctx, def)
+	if err != nil {
+		t.Fatalf("UpdatePortalSettings: %v", err)
+	}
+	if updated.AccentColor != "emerald" || !updated.DockAutoHide {
+		t.Fatalf("expected persisted emerald + dock_auto_hide=true, got %+v", updated)
+	}
+
+	// Invalid accent falls back to "blue".
+	updated.AccentColor = "neon-invalid"
+	updated.DockAutoHide = false
+	fallback, err := st.UpdatePortalSettings(ctx, updated)
+	if err != nil {
+		t.Fatalf("UpdatePortalSettings fallback: %v", err)
+	}
+	if fallback.AccentColor != "blue" || fallback.DockAutoHide {
+		t.Fatalf("expected fallback accent=blue + dock_auto_hide=false, got %+v", fallback)
+	}
+}

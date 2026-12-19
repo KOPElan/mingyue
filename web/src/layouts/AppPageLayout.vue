@@ -1,20 +1,21 @@
 <template>
-  <div class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-28 space-y-5">
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5 pb-14 sm:pb-28 space-y-3 sm:space-y-5">
     <!-- 独立应用极简顶栏（无系统侧边栏，最大化内容视野） -->
-    <header class="flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 min-w-0">
+    <header class="flex items-center justify-between gap-2.5 sm:gap-4">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           type="button"
-          class="btn-secondary shrink-0"
+          class="btn-secondary btn-sm sm:!px-3.5 sm:!py-2 shrink-0"
           @click="router.push('/')"
         >
           <ArrowLeft class="w-3.5 h-3.5" />
-          <span>门户桌面</span>
+          <span class="sm:hidden">返回</span>
+          <span class="hidden sm:inline">门户桌面</span>
         </button>
 
         <div class="h-4 w-px bg-white/12 shrink-0" />
 
-        <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
           <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" size="sm" />
           <div class="min-w-0">
             <h1 class="text-sm font-semibold text-white truncate">{{ appMeta.title }}</h1>
@@ -26,10 +27,11 @@
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          class="btn-secondary"
+          aria-label="系统设置"
+          class="btn-secondary btn-icon-sm sm:!px-3.5 sm:!py-2"
           @click="router.push('/system/features')"
         >
-          <ShieldCheck class="w-3.5 h-3.5 text-blue-400" />
+          <ShieldCheck class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
           <span class="hidden sm:inline">系统设置</span>
         </button>
       </div>

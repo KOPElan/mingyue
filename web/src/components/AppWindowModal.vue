@@ -8,7 +8,7 @@
     leave-to-class="opacity-0"
   >
     <div
-      v-if="currentApp"
+      v-if="currentApp && !portal.isMobile"
       class="app-modal-backdrop fixed inset-0 z-30 flex items-center justify-center px-3 sm:px-5 pt-4 pb-24 bg-black/55 backdrop-blur-sm"
     >
       <div
@@ -89,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, provide, ref } from 'vue'
+import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'
@@ -103,6 +103,17 @@ const router = useRouter()
 const maximized = ref(false)
 
 const currentApp = computed(() => getCoreApp(portal.activeModalAppPath))
+
+// 若视口切换为移动端且当前正打开弹窗应用，自动转为全屏页面
+watch(
+  () => [portal.isMobile, portal.activeModalAppPath] as const,
+  ([mobile, modalPath]) => {
+    if (mobile && modalPath) {
+      portal.closeModalApp()
+      void router.push(modalPath)
+    }
+  },
+)
 
 // Anydrop 与 Terminal 自身内部管理完整滚动区，因此在 Modal 内采用全高 flex 贴合铺满
 const isFlexApp = computed(

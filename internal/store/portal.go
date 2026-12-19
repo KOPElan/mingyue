@@ -45,7 +45,9 @@ type PortalSettings struct {
 	Greeting      string `json:"greeting"`
 	Clock24h      bool   `json:"clock_24h"`
 	AppLaunchMode string `json:"app_launch_mode"` // "modal" | "fullscreen"
+	DockAutoHide  bool   `json:"dock_auto_hide"`  // desktop dock auto-hide (mobile always auto-hides)
 	ThemeMode     string `json:"theme_mode"`      // "dark" | "light" | "system"
+	AccentColor   string `json:"accent_color"`    // "blue" | "indigo" | "violet" | "emerald" | "teal" | "amber" | "rose" | "slate"
 	WallpaperURL  string `json:"wallpaper_url"`   // "", "preset:*", "/api/v1/portal/wallpaper?v=...", or "https://..."
 	WallpaperBlur int    `json:"wallpaper_blur"`  // 0..24 px
 	WallpaperDim  int    `json:"wallpaper_dim"`   // 0..80 percent overlay veil
@@ -215,7 +217,9 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		Greeting:      "欢迎回来",
 		Clock24h:      true,
 		AppLaunchMode: "modal",
+		DockAutoHide:  false,
 		ThemeMode:     "dark",
+		AccentColor:   "blue",
 		WallpaperURL:  "",
 		WallpaperBlur: 0,
 		WallpaperDim:  35,
@@ -244,9 +248,15 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 			if v == "fullscreen" || v == "modal" {
 				out.AppLaunchMode = v
 			}
+		case "portal.dock_auto_hide":
+			out.DockAutoHide = v == "true"
 		case "portal.theme_mode":
 			if v == "dark" || v == "light" || v == "system" {
 				out.ThemeMode = v
+			}
+		case "portal.accent_color":
+			if isValidAccentColor(v) {
+				out.AccentColor = v
 			}
 		case "portal.wallpaper_url":
 			out.WallpaperURL = v
@@ -286,9 +296,17 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 	if launchMode != "fullscreen" && launchMode != "modal" {
 		launchMode = "modal"
 	}
+	dockAutoHideVal := "false"
+	if in.DockAutoHide {
+		dockAutoHideVal = "true"
+	}
 	themeMode := strings.TrimSpace(in.ThemeMode)
 	if themeMode != "dark" && themeMode != "light" && themeMode != "system" {
 		themeMode = "dark"
+	}
+	accentColor := strings.TrimSpace(in.AccentColor)
+	if !isValidAccentColor(accentColor) {
+		accentColor = "blue"
 	}
 	wpURL := strings.TrimSpace(in.WallpaperURL)
 	if wpURL != "" {
@@ -333,7 +351,9 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 		"portal.greeting":        greeting,
 		"portal.clock24h":        clockVal,
 		"portal.app_launch_mode": launchMode,
+		"portal.dock_auto_hide":  dockAutoHideVal,
 		"portal.theme_mode":      themeMode,
+		"portal.accent_color":    accentColor,
 		"portal.wallpaper_url":   wpURL,
 		"portal.wallpaper_blur":  strconv.Itoa(wpBlur),
 		"portal.wallpaper_dim":   strconv.Itoa(wpDim),
@@ -389,4 +409,13 @@ func normalizeAppInput(in PortalAppInput) (PortalAppInput, error) {
 		in.OpenMode = "new_tab"
 	}
 	return in, nil
+}
+
+func isValidAccentColor(v string) bool {
+	switch v {
+	case "blue", "indigo", "violet", "emerald", "teal", "amber", "rose", "slate":
+		return true
+	default:
+		return false
+	}
 }

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { applyThemeToDOM, isImageWallpaper, normalizeThemeMode } from './theme'
+import {
+  applyAccentColorToDOM,
+  applyThemeToDOM,
+  isImageWallpaper,
+  normalizeAccentColor,
+  normalizeThemeMode,
+} from './theme'
 
 describe('theme utilities', () => {
   it('normalizes theme modes with dark fallback', () => {
@@ -24,5 +30,17 @@ describe('theme utilities', () => {
     expect(isImageWallpaper('https://example.com/bg.jpg')).toBe(true)
     expect(isImageWallpaper('preset:aurora')).toBe(false)
     expect(isImageWallpaper('')).toBe(false)
+  })
+
+  it('normalizes accent colors and writes accent CSS variables to root', () => {
+    expect(normalizeAccentColor('emerald')).toBe('emerald')
+    expect(normalizeAccentColor('rose')).toBe('rose')
+    expect(normalizeAccentColor('not-a-color')).toBe('blue')
+
+    applyAccentColorToDOM('violet', 'dark')
+    expect(document.documentElement.style.getPropertyValue('--accent-top')).toBe('#8b5cf6')
+
+    applyAccentColorToDOM('violet', 'light')
+    expect(document.documentElement.style.getPropertyValue('--accent-top')).toBe('#7c3aed')
   })
 })

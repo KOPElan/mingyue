@@ -23,10 +23,12 @@
     --accent-hover-top: #5091f8;
     --accent-hover-bottom: #2f6ef0;
     --accent-ring: rgba(59, 130, 246, 0.26);
+    --accent-shadow: rgba(37, 99, 235, 0.28);
     --accent-soft-bg: rgba(59, 130, 246, 0.15);
     --accent-soft-bg-hover: rgba(59, 130, 246, 0.24);
     --accent-soft-border: rgba(96, 165, 250, 0.28);
     --accent-soft-text: #93c5fd;
+    --accent-dot: #60a5fa;
 
     --ctrl-bg: rgba(255, 255, 255, 0.075);
     --ctrl-bg-hover: rgba(255, 255, 255, 0.13);
@@ -56,10 +58,12 @@
     --accent-hover-top: #3b82f6;
     --accent-hover-bottom: #2563eb;
     --accent-ring: rgba(37, 99, 235, 0.22);
+    --accent-shadow: rgba(37, 99, 235, 0.24);
     --accent-soft-bg: rgba(37, 99, 235, 0.1);
     --accent-soft-bg-hover: rgba(37, 99, 235, 0.17);
     --accent-soft-border: rgba(37, 99, 235, 0.22);
     --accent-soft-text: #1d4ed8;
+    --accent-dot: #2563eb;
 
     --ctrl-bg: rgba(255, 255, 255, 0.56);
     --ctrl-bg-hover: rgba(255, 255, 255, 0.82);
@@ -91,6 +95,12 @@
   html.light body {
     background-color: #eef3f9;
     color: #0f172a;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: var(--accent-top);
   }
 }
 
@@ -229,19 +239,19 @@ html.light .ui-modal-backdrop {
     cursor: not-allowed;
   }
 
-  /* 1. Primary: restrained system blue with pure white text & subtle top specular sheen */
+  /* 1. Primary: restrained system accent with pure white text & subtle top specular sheen */
   .btn-primary {
     background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent-bottom) 100%);
     color: #ffffff !important;
     border: 1px solid rgba(255, 255, 255, 0.14);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2),
-                0 4px 12px rgba(37, 99, 235, 0.24),
+                0 4px 12px var(--accent-shadow),
                 inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
   .btn-primary:hover:not(:disabled) {
     background: linear-gradient(180deg, var(--accent-hover-top) 0%, var(--accent-hover-bottom) 100%);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22),
-                0 6px 16px rgba(37, 99, 235, 0.32),
+                0 6px 16px var(--accent-shadow),
                 inset 0 1px 0 rgba(255, 255, 255, 0.26);
   }
 
@@ -395,7 +405,44 @@ html.light .ui-modal-backdrop {
     background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent-bottom) 100%);
     color: #ffffff !important;
     border-color: rgba(255, 255, 255, 0.14);
-    box-shadow: 0 2px 10px rgba(37, 99, 235, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    box-shadow: 0 2px 10px var(--accent-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Dynamic Accent Helpers (Sidebar nav, option cards, toggles, Dock indicator dot) */
+  .ui-accent-active {
+    background-color: var(--accent-soft-bg);
+    border-color: var(--accent-soft-border);
+    color: var(--accent-soft-text);
+    box-shadow: 0 0 0 1px var(--accent-soft-border);
+  }
+  .ui-accent-text {
+    color: var(--accent-soft-text);
+  }
+  .ui-accent-dot {
+    background-color: var(--accent-dot);
+    box-shadow: 0 0 8px var(--accent-shadow);
+  }
+  .peer:checked ~ .ui-toggle-track {
+    background-color: var(--accent-bottom);
+  }
+  .dock-reveal-bar {
+    background-color: rgba(255, 255, 255, 0.28);
+  }
+  .dock-reveal-bar:hover {
+    background-color: rgba(255, 255, 255, 0.5);
+  }
+  html.light .dock-reveal-bar {
+    background-color: rgba(15, 23, 42, 0.22);
+  }
+  html.light .dock-reveal-bar:hover {
+    background-color: rgba(15, 23, 42, 0.42);
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
   .ui-pill-sm {
     padding: 0.25rem 0.6875rem;

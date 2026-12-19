@@ -47,7 +47,7 @@
             @change="saveAppSettings('文件管理目录访问策略已更新')"
           />
           <div
-            class="w-11 h-6 rounded-full bg-white/15 peer-checked:bg-blue-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
+            class="ui-toggle-track w-11 h-6 rounded-full bg-white/15 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
           />
         </label>
       </div>
@@ -241,7 +241,7 @@
               @change="onIncludeExternalChanged"
             />
             <div
-              class="w-11 h-6 rounded-full bg-white/15 peer-checked:bg-blue-600 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
+              class="ui-toggle-track w-11 h-6 rounded-full bg-white/15 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
             />
           </label>
         </div>

@@ -4,12 +4,19 @@
     :class="
       inAppModal
         ? 'flex-1 h-full overflow-hidden'
-        : 'h-[calc(100vh-165px)] min-h-[560px] gap-4'
+        : 'h-[calc(100dvh-106px)] sm:h-[calc(100dvh-155px)] min-h-[460px] gap-0 md:gap-4'
     "
     @dragover.prevent="dragActive = true"
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDrop"
   >
+    <!-- 移动端抽屉遮罩（点击空白关闭左侧主题栏或右侧检索抽屉） -->
+    <div
+      v-if="mobileSidebarOpen || searchDrawerOpen"
+      class="md:hidden fixed inset-0 z-20 bg-black/35 backdrop-blur-[2px]"
+      aria-hidden="true"
+      @click="mobileSidebarOpen = false; searchDrawerOpen = false"
+    />
     <!-- 全区拖拽上传高亮层 -->
     <div
       v-if="dragActive"
@@ -61,7 +68,7 @@
             class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left transition-colors"
             :class="
               tp.id === activeTopicId
-                ? 'bg-sky-400/18 text-sky-200 ring-1 ring-sky-400/35'
+                ? 'ui-accent-active'
                 : 'text-zinc-300 hover:bg-white/8'
             "
             @click="selectTopic(tp.id)"
@@ -441,7 +448,7 @@
                 <span v-if="msg.pinned" class="text-amber-300 font-medium">· ★ 已置顶</span>
               </div>
 
-              <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div class="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
                 <button
                   v-if="msg.content"
                   type="button"
@@ -547,11 +554,15 @@
       </footer>
     </section>
 
-    <!-- 右侧检索抽屉：当前主题检索 + 分类与日期筛选 + 点击精准跳转定位 -->
+    <!-- 右侧检索抽屉：移动端抽屉浮层覆盖 / 桌面端并排展开 -->
     <aside
       v-if="searchDrawerOpen"
-      class="w-72 lg:w-80 shrink-0 flex flex-col overflow-hidden"
-      :class="inAppModal ? 'border-l border-white/8 bg-white/[0.02]' : 'fluent-acrylic rounded-2xl'"
+      class="shrink-0 flex flex-col overflow-hidden"
+      :class="
+        inAppModal
+          ? 'absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs fluent-acrylic shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none md:border-l md:border-white/8 md:bg-white/[0.02]'
+          : 'absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs fluent-acrylic rounded-2xl shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none'
+      "
     >
       <div class="p-4 border-b border-white/8 flex items-center justify-between gap-2">
         <div>

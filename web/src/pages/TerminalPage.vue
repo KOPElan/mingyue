@@ -348,7 +348,7 @@ const showHttpWarning = computed(() => {
 
 const fontSize = ref(14)
 const expanded = ref(false)
-const terminalHeight = computed(() => (expanded.value ? 'calc(100vh - 205px)' : 'calc(100vh - 280px)'))
+const terminalHeight = computed(() => (expanded.value ? 'calc(100dvh - 185px)' : 'calc(100dvh - 245px)'))
 
 const tabs = ref<TerminalTab[]>([])
 const activeTabId = ref<number | null>(null)

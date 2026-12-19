@@ -1660,8 +1660,10 @@ export interface components {
              * @example https://example.com/schemas/PortalSettings.json
              */
             readonly $schema?: string;
+            accent_color: string;
             app_launch_mode: string;
             clock_24h: boolean;
+            dock_auto_hide: boolean;
             /** Format: int64 */
             glass_blur: number;
             /** Format: int64 */

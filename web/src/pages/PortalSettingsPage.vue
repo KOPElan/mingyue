@@ -36,12 +36,12 @@
         <span>使用 24 小时制数字时钟</span>
       </label>
 
-      <!-- 核心应用打开方式配置 -->
-      <div class="space-y-2 pt-3 border-t border-white/10">
+      <!-- 核心应用打开方式与 Dock 行为配置 -->
+      <div class="space-y-3 pt-3 border-t border-white/10">
         <div>
-          <label class="block text-xs font-medium text-zinc-200">核心应用默认打开方式</label>
+          <label class="block text-xs font-medium text-zinc-200">核心应用默认打开方式（桌面端）</label>
           <p class="text-[11px] text-zinc-400 mt-0.5">
-            控制点击文件管理器、Anydrop、Docker、磁盘、共享、终端等内置应用时的呈现方式
+            控制桌面端点击文件管理器、Anydrop、Docker、磁盘、共享、终端等内置应用时的呈现方式；移动端一律自动采用全屏模式
           </p>
         </div>
 
@@ -51,7 +51,7 @@
             class="text-left rounded-xl p-3.5 border transition-all"
             :class="
               portalForm.app_launch_mode === 'modal'
-                ? 'bg-sky-500/15 border-sky-400/60 ring-1 ring-sky-400/30'
+                ? 'ui-accent-active'
                 : 'bg-white/4 border-white/10 hover:bg-white/8'
             "
             @click="portalForm.app_launch_mode = 'modal'"
@@ -60,10 +60,8 @@
               <span class="text-sm font-medium text-white">窗口模式 (Modal)</span>
               <span
                 v-if="portalForm.app_launch_mode === 'modal'"
-                class="text-[10px] px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300"
-              >
-                当前选择
-              </span>
+                class="w-2 h-2 rounded-full ui-accent-dot"
+              />
             </div>
             <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
               在当前页面上方以毛玻璃窗口弹出，随时可通过底部 Dock 切换应用或一键切全屏页。
@@ -75,7 +73,7 @@
             class="text-left rounded-xl p-3.5 border transition-all"
             :class="
               portalForm.app_launch_mode === 'fullscreen'
-                ? 'bg-sky-500/15 border-sky-400/60 ring-1 ring-sky-400/30'
+                ? 'ui-accent-active'
                 : 'bg-white/4 border-white/10 hover:bg-white/8'
             "
             @click="portalForm.app_launch_mode = 'fullscreen'"
@@ -84,28 +82,47 @@
               <span class="text-sm font-medium text-white">全屏页面模式</span>
               <span
                 v-if="portalForm.app_launch_mode === 'fullscreen'"
-                class="text-[10px] px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-300"
-              >
-                当前选择
-              </span>
+                class="w-2 h-2 rounded-full ui-accent-dot"
+              />
             </div>
             <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
               点击后直接路由跳转至独立全宽页面（/apps/*），最大化内容操作视野。
             </p>
           </button>
         </div>
+
+        <!-- 底部 Dock 栏自动隐藏开关 -->
+        <div class="rounded-xl bg-black/25 border border-white/8 p-4 flex items-center justify-between gap-4">
+          <div class="space-y-0.5 min-w-0">
+            <div class="text-xs font-medium text-zinc-200">底部 Dock 栏自动隐藏</div>
+            <p class="text-[11px] text-zinc-400 leading-relaxed">
+              开启后桌面端默认收起 Dock，鼠标移至屏幕底部边缘自动滑出；移动端默认始终自动隐藏以释放更多可视空间
+            </p>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input
+              v-model="portalForm.dock_auto_hide"
+              type="checkbox"
+              class="sr-only peer"
+              @change="syncLiveWallpaperPreview"
+            />
+            <div
+              class="ui-toggle-track w-11 h-6 rounded-full bg-white/15 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
+            />
+          </label>
+        </div>
       </div>
 
-      <!-- 2. 外观主题模式（深色 / 浅色 / 跟随系统） -->
-      <div class="space-y-2.5 pt-3 border-t border-white/10">
+      <!-- 2. 外观主题模式与主题色 -->
+      <div class="space-y-3.5 pt-3 border-t border-white/10">
         <div>
-          <label class="block text-xs font-medium text-zinc-200">外观主题</label>
+          <label class="block text-xs font-medium text-zinc-200">外观主题与主题色</label>
           <p class="text-[11px] text-zinc-400 mt-0.5">
-            点击即时预览亮/暗 Fluent 磨砂主题效果，保存后全设备同步生效
+            点击即时预览亮/暗 Fluent 磨砂主题与全站主题色效果，保存后全设备同步生效
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <button
             v-for="opt in themeOptions"
             :key="opt.value"
@@ -113,23 +130,59 @@
             class="text-left rounded-xl p-3.5 border transition-all space-y-1.5"
             :class="
               portalForm.theme_mode === opt.value
-                ? 'bg-sky-500/15 border-sky-400/60 ring-1 ring-sky-400/30'
+                ? 'ui-accent-active'
                 : 'bg-white/4 border-white/10 hover:bg-white/8'
             "
             @click="selectThemeMode(opt.value)"
           >
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-2">
-                <component :is="opt.icon" class="w-4 h-4 text-sky-400" />
+                <component :is="opt.icon" class="w-4 h-4 ui-accent-text" />
                 <span class="text-sm font-medium text-white">{{ opt.label }}</span>
               </div>
               <span
                 v-if="portalForm.theme_mode === opt.value"
-                class="w-2 h-2 rounded-full bg-sky-400"
+                class="w-2 h-2 rounded-full ui-accent-dot"
               />
             </div>
             <p class="text-[11px] text-zinc-400">{{ opt.desc }}</p>
           </button>
+        </div>
+
+        <!-- 主题强调色选择器 -->
+        <div class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-medium text-zinc-200">系统主题色 (Accent Color)</div>
+              <div class="text-[11px] text-zinc-400">统一驱动全站主按钮、激活标签、开关、滑块与 Dock 指示点颜色</div>
+            </div>
+            <span class="text-[11px] font-medium ui-accent-text shrink-0">
+              {{ activeAccentLabel }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-2">
+            <button
+              v-for="pal in ACCENT_PALETTES"
+              :key="pal.id"
+              type="button"
+              class="group flex flex-col items-center gap-1.5 rounded-xl py-2 px-1 border transition-all"
+              :class="
+                portalForm.accent_color === pal.id
+                  ? 'ui-accent-active'
+                  : 'bg-white/4 border-transparent hover:bg-white/8'
+              "
+              @click="selectAccentColor(pal.id)"
+            >
+              <span
+                class="keep-light-text w-6 h-6 rounded-full flex items-center justify-center shadow-sm transition-transform group-hover:scale-110"
+                :style="{ backgroundColor: pal.swatch }"
+              >
+                <Check v-if="portalForm.accent_color === pal.id" class="w-3.5 h-3.5 text-white stroke-[2.75]" />
+              </span>
+              <span class="text-[11px] text-zinc-300 truncate max-w-full">{{ pal.label }}</span>
+            </button>
+          </div>
         </div>
 
         <!-- 毛玻璃材质调节（全局实时生效） -->
@@ -315,10 +368,17 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
-import { Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
+import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
-import { isImageWallpaper, WALLPAPER_PRESETS, type ThemeMode } from '@/utils/theme'
+import {
+  ACCENT_PALETTES,
+  isImageWallpaper,
+  normalizeAccentColor,
+  WALLPAPER_PRESETS,
+  type AccentColor,
+  type ThemeMode,
+} from '@/utils/theme'
 
 const portal = usePortalStore()
 const toast = useToastStore()
@@ -338,7 +398,9 @@ const portalForm = reactive({
   greeting: portal.settings.greeting,
   clock_24h: portal.settings.clock_24h,
   app_launch_mode: portal.settings.app_launch_mode || 'modal',
+  dock_auto_hide: Boolean(portal.settings.dock_auto_hide),
   theme_mode: (portal.settings.theme_mode || 'dark') as ThemeMode,
+  accent_color: normalizeAccentColor(portal.settings.accent_color),
   wallpaper_url: portal.settings.wallpaper_url || '',
   wallpaper_blur: portal.settings.wallpaper_blur ?? 0,
   wallpaper_dim: portal.settings.wallpaper_dim ?? 35,
@@ -347,6 +409,9 @@ const portalForm = reactive({
 })
 
 const hasCustomImage = computed(() => isImageWallpaper(portalForm.wallpaper_url))
+const activeAccentLabel = computed(
+  () => ACCENT_PALETTES.find((p) => p.id === portalForm.accent_color)?.label ?? '晴海蓝',
+)
 
 watch(
   () => portal.settings,
@@ -355,7 +420,9 @@ watch(
     portalForm.greeting = s.greeting
     portalForm.clock_24h = s.clock_24h
     portalForm.app_launch_mode = s.app_launch_mode === 'fullscreen' ? 'fullscreen' : 'modal'
+    portalForm.dock_auto_hide = Boolean(s.dock_auto_hide)
     portalForm.theme_mode = (s.theme_mode === 'light' || s.theme_mode === 'system' ? s.theme_mode : 'dark') as ThemeMode
+    portalForm.accent_color = normalizeAccentColor(s.accent_color)
     portalForm.wallpaper_url = s.wallpaper_url || ''
     portalForm.wallpaper_blur = s.wallpaper_blur ?? 0
     portalForm.wallpaper_dim = s.wallpaper_dim ?? 35
@@ -368,7 +435,9 @@ watch(
 function syncLiveWallpaperPreview() {
   portal.settings = {
     ...portal.settings,
+    dock_auto_hide: portalForm.dock_auto_hide,
     theme_mode: portalForm.theme_mode,
+    accent_color: portalForm.accent_color,
     wallpaper_url: portalForm.wallpaper_url,
     wallpaper_blur: portalForm.wallpaper_blur,
     wallpaper_dim: portalForm.wallpaper_dim,
@@ -385,6 +454,11 @@ function resetGlassDefaults() {
 
 function selectThemeMode(mode: ThemeMode) {
   portalForm.theme_mode = mode
+  syncLiveWallpaperPreview()
+}
+
+function selectAccentColor(color: AccentColor) {
+  portalForm.accent_color = color
   syncLiveWallpaperPreview()
 }
 

@@ -1,5 +1,46 @@
 <template>
-  <div class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 px-3">
+  <!-- 移动端展开 Dock 时的轻量点击收起透明背板 -->
+  <div
+    v-if="portal.isMobile && dockRevealed"
+    class="fixed inset-0 z-30"
+    aria-hidden="true"
+    @click="collapseDockNow"
+  />
+
+  <!-- 桌面端自动隐藏模式：底部边缘悬停唤醒热区 + 极简指示条 -->
+  <div
+    v-if="!portal.isMobile && portal.effectiveDockAutoHide && !isDockVisible"
+    class="fixed bottom-0 inset-x-0 h-5 z-40 flex items-end justify-center pb-1.5"
+    @mouseenter="revealDock"
+  >
+    <div
+      class="dock-reveal-bar w-20 h-1 rounded-full shadow-sm transition-all duration-200 hover:w-28"
+    />
+  </div>
+
+  <!-- 移动端自动隐藏模式：底部轻巧浮起唤醒胶囊 -->
+  <button
+    v-if="portal.isMobile && !dockRevealed"
+    type="button"
+    aria-label="展开快捷 Dock"
+    class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 fluent-dock rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
+    @click="dockRevealed = true"
+  >
+    <ChevronUp class="w-3.5 h-3.5 ui-accent-text" />
+    <span>Dock</span>
+  </button>
+
+  <div
+    class="fixed left-1/2 -translate-x-1/2 z-40 px-3 transition-all duration-250 ease-out"
+    :class="[
+      portal.isMobile ? 'bottom-3' : 'bottom-5',
+      isDockVisible
+        ? 'translate-y-0 opacity-100 pointer-events-auto'
+        : 'translate-y-[calc(100%+2rem)] opacity-0 pointer-events-none',
+    ]"
+    @mouseenter="onDockMouseEnter"
+    @mouseleave="onDockMouseLeave"
+  >
     <!-- 拖出 Dock 区域外时的红色移除确认气泡 -->
     <Transition
       enter-active-class="transition duration-150 ease-out"
@@ -42,24 +83,24 @@
       >
         <span
           class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/12 pointer-events-none"
-          :class="route.path === '/' && !portal.activeModalAppPath ? 'bg-white/12 ring-1 ring-sky-400/45' : 'bg-white/6'"
+          :class="route.path === '/' && !portal.activeModalAppPath ? 'ui-accent-active' : 'bg-white/6'"
         >
-          <Home class="w-4 h-4 text-sky-300" />
+          <Home class="w-4 h-4 ui-accent-text" />
         </span>
         <span
           v-if="route.path === '/' && !portal.activeModalAppPath"
-          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8] pointer-events-none"
+          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ui-accent-dot pointer-events-none"
         />
       </button>
 
       <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
 
-      <!-- 固定的 Dock 应用项（左右拖动排序 · 拖到 Dock 区域外松手移出 · 上浮到位后显示标题） -->
+      <!-- 固定的 Dock 应用项（桌面端左右拖动排序 · 拖出移除 · 上浮到位后显示标题） -->
       <button
         v-for="item in portal.dockApps"
         :key="item.id"
         type="button"
-        draggable="true"
+        :draggable="!portal.isMobile"
         :aria-label="item.title"
         class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent select-none shrink-0 cursor-pointer active:cursor-grabbing"
         :class="[
@@ -82,19 +123,19 @@
         <span
           class="block rounded-xl transition-transform duration-150 ease-out pointer-events-none"
           :class="[
-            draggingId === item.id ? '' : 'group-hover:-translate-y-1.5',
+            draggingId === item.id || portal.isMobile ? '' : 'group-hover:-translate-y-1.5',
             dragOverId === item.id && draggingId !== item.id && !dragOutside
-              ? 'ring-2 ring-sky-400/80 scale-105'
+              ? 'ring-2 ring-blue-400/80 scale-105'
               : '',
             draggingId === item.id && dragOutside ? 'ring-2 ring-rose-400/75' : '',
           ]"
         >
           <AppIcon :icon="item.icon" :accent="item.accent" size="sm" />
         </span>
-        <!-- 活跃应用底部晴空蓝光点指示（位于图标下方，留足间距绝不重叠） -->
+        <!-- 活跃应用底部主题色光点指示（位于图标下方，留足间距绝不重叠） -->
         <span
           v-if="isItemActive(item) && draggingId !== item.id"
-          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8] pointer-events-none"
+          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ui-accent-dot pointer-events-none"
         />
       </button>
 
@@ -109,7 +150,7 @@
         @focus="scheduleTooltip($event, '快速搜索 (Ctrl + K)')"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
-        @click="portal.paletteOpen = true"
+        @click="openPalette"
       >
         <span class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/12 pointer-events-none">
           <Search class="w-4 h-4" />
@@ -159,8 +200,8 @@
 </template>
 
 <script setup lang="ts">
-import { onUnmounted, reactive, ref, watch } from 'vue'
-import { Home, Search, Trash2 } from 'lucide-vue-next'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
+import { ChevronUp, Home, Search, Trash2 } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
@@ -176,6 +217,53 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
 const dockNavRef = ref<HTMLElement | null>(null)
+
+// 自动隐藏状态（桌面端悬停唤醒 / 移动端点击胶囊唤醒）
+const dockRevealed = ref(false)
+let hideDockTimer: ReturnType<typeof setTimeout> | null = null
+
+const isDockVisible = computed(() => {
+  if (!portal.effectiveDockAutoHide) return true
+  return dockRevealed.value || draggingId.value !== null
+})
+
+function cancelHideDock() {
+  if (hideDockTimer !== null) {
+    clearTimeout(hideDockTimer)
+    hideDockTimer = null
+  }
+}
+
+function revealDock() {
+  cancelHideDock()
+  dockRevealed.value = true
+}
+
+function scheduleHideDock() {
+  cancelHideDock()
+  if (!portal.effectiveDockAutoHide || draggingId.value !== null) return
+  hideDockTimer = setTimeout(() => {
+    dockRevealed.value = false
+    hideTooltip()
+    hideDockTimer = null
+  }, 480)
+}
+
+function collapseDockNow() {
+  cancelHideDock()
+  dockRevealed.value = false
+  hideTooltip()
+}
+
+function onDockMouseEnter() {
+  if (portal.isMobile) return
+  revealDock()
+}
+
+function onDockMouseLeave() {
+  if (portal.isMobile) return
+  scheduleHideDock()
+}
 
 // 上方悬浮标题状态（等待图标 150ms 上浮到位后再显示，且锚定静止按钮坐标，绝不抖动）
 const tooltip = reactive({
@@ -206,7 +294,7 @@ function clearTooltipTimer() {
 }
 
 function scheduleTooltip(e: Event, label: string) {
-  if (draggingId.value !== null) return
+  if (draggingId.value !== null || portal.isMobile) return
   const el = e.currentTarget as HTMLElement | null
   if (!el) return
   clearTooltipTimer()
@@ -235,6 +323,18 @@ watch(
   () => route.fullPath,
   () => {
     hideTooltip()
+    if (portal.isMobile) {
+      collapseDockNow()
+    }
+  },
+)
+
+watch(
+  () => portal.effectiveDockAutoHide,
+  (autoHide) => {
+    if (autoHide) {
+      collapseDockNow()
+    }
   },
 )
 
@@ -245,6 +345,7 @@ function detachWindowDragListeners() {
 
 onUnmounted(() => {
   clearTooltipTimer()
+  cancelHideDock()
   detachWindowDragListeners()
 })
 
@@ -289,6 +390,7 @@ function isItemActive(item: PortalApp): boolean {
 
 function goHome() {
   hideTooltip()
+  if (portal.isMobile) collapseDockNow()
   portal.closeModalApp()
   if (route.path !== '/') {
     void router.push('/')
@@ -298,7 +400,14 @@ function goHome() {
 function openApp(item: PortalApp) {
   if (justDragged.value) return
   hideTooltip()
+  if (portal.isMobile) collapseDockNow()
   portal.launchApp(item, router)
+}
+
+function openPalette() {
+  hideTooltip()
+  if (portal.isMobile) collapseDockNow()
+  portal.paletteOpen = true
 }
 
 function onDockDragStart(e: DragEvent, item: PortalApp) {

@@ -317,7 +317,16 @@
           :class="detailStep === 'info' ? 'max-w-4xl' : 'max-w-2xl'"
         >
           <!-- 固定顶部：应用信息 + 操作按钮（不随内容滚动） -->
-          <div class="shrink-0 flex items-center justify-between gap-4 px-6 sm:px-7 pt-5 sm:pt-6 pb-4 border-b border-white/10">
+          <div class="relative shrink-0 flex items-center justify-between gap-4 pl-6 sm:pl-7 pr-14 sm:pr-16 pt-5 sm:pt-6 pb-4 border-b border-white/10">
+            <button
+              type="button"
+              class="btn-ghost btn-icon-sm absolute top-3 right-3"
+              :aria-label="t('common.close')"
+              @click="detailOpen = false"
+            >
+              <X class="w-4 h-4" />
+            </button>
+
             <div class="flex items-center gap-4 min-w-0">
               <div
                 class="rounded-[22.5%] bg-white/95 p-2 flex items-center justify-center shrink-0 shadow-md"
@@ -343,24 +352,14 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                v-if="detailStep === 'info'"
-                type="button"
-                class="btn-primary btn-sm !rounded-full px-5"
-                @click="detailStep = 'install'"
-              >
-                {{ t('store.installBtn') }}
-              </button>
-              <button
-                type="button"
-                class="btn-ghost btn-icon-sm shrink-0"
-                :aria-label="t('common.close')"
-                @click="detailOpen = false"
-              >
-                <X class="w-4 h-4" />
-              </button>
-            </div>
+            <button
+              v-if="detailStep === 'info'"
+              type="button"
+              class="btn-primary btn-sm !rounded-full px-5 shrink-0"
+              @click="detailStep = 'install'"
+            >
+              {{ t('store.installBtn') }}
+            </button>
           </div>
 
           <!-- 第一步：可滚动应用详情（元数据、截屏、简介） -->
@@ -392,8 +391,9 @@
                 v-for="(shot, i) in selectedDetail.screenshots"
                 :key="i"
                 :src="shot"
-                class="h-56 sm:h-64 rounded-xl border border-white/10 object-cover shrink-0 bg-black/20"
+                class="h-56 sm:h-64 rounded-xl border border-white/10 hover:border-sky-400/50 object-cover shrink-0 bg-black/20 cursor-zoom-in transition-colors"
                 loading="lazy"
+                @click="openLightbox(i)"
               />
             </div>
 
@@ -482,6 +482,63 @@
           </template>
         </div>
       </div>
+    </Teleport>
+
+    <!-- 截图大图预览灯箱 -->
+    <Teleport to="body">
+      <Transition
+        enter-active-class="transition duration-150 ease-out"
+        enter-from-class="opacity-0"
+        enter-to-class="opacity-100"
+        leave-active-class="transition duration-100 ease-in"
+        leave-from-class="opacity-100"
+        leave-to-class="opacity-0"
+      >
+        <div
+          v-if="lightboxIndex !== null && lightboxScreenshots.length > 0"
+          class="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 sm:p-8"
+          @click.self="closeLightbox"
+        >
+          <button
+            type="button"
+            class="fixed top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+            :aria-label="t('common.close')"
+            @click="closeLightbox"
+          >
+            <X class="w-5 h-5" />
+          </button>
+
+          <button
+            v-if="lightboxScreenshots.length > 1"
+            type="button"
+            class="fixed left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+            @click="stepLightbox(-1)"
+          >
+            <ChevronLeft class="w-5 h-5" />
+          </button>
+
+          <img
+            :src="lightboxScreenshots[lightboxIndex]"
+            class="max-w-[92vw] max-h-[86dvh] object-contain rounded-xl shadow-2xl select-none"
+          />
+
+          <button
+            v-if="lightboxScreenshots.length > 1"
+            type="button"
+            class="fixed right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
+            @click="stepLightbox(1)"
+          >
+            <ChevronRight class="w-5 h-5" />
+          </button>
+
+          <div
+            v-if="lightboxScreenshots.length > 1"
+            class="fixed bottom-4 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/60 border border-white/10 text-xs font-mono tabular-nums text-white/90"
+          >
+            {{ lightboxIndex + 1 }} / {{ lightboxScreenshots.length }}
+          </div>
+        </div>
+      </Transition>
     </Teleport>
   </div>
 </template>
@@ -585,6 +642,8 @@ const searchInputRef = ref<HTMLInputElement | null>(null)
 const detailOpen = ref(false)
 const detailStep = ref<'info' | 'install'>('info')
 const selectedDetail = ref<StoreAppDetail | null>(null)
+const lightboxIndex = ref<number | null>(null)
+const lightboxScreenshots = computed(() => selectedDetail.value?.screenshots ?? [])
 const showComposeEditor = ref(false)
 const deploying = ref(false)
 const installForm = reactive({
@@ -869,8 +928,41 @@ function handleDocumentClick(e: MouseEvent) {
   }
 }
 
+function openLightbox(idx: number) {
+  if (lightboxScreenshots.value.length === 0) return
+  lightboxIndex.value = Math.min(Math.max(0, idx), lightboxScreenshots.value.length - 1)
+}
+
+function closeLightbox() {
+  lightboxIndex.value = null
+}
+
+function stepLightbox(delta: number) {
+  const len = lightboxScreenshots.value.length
+  if (len <= 1 || lightboxIndex.value === null) return
+  lightboxIndex.value = (lightboxIndex.value + delta + len) % len
+}
+
 function handleGlobalKeydown(e: KeyboardEvent) {
-  if (detailOpen.value) return
+  if (lightboxIndex.value !== null) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      closeLightbox()
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault()
+      stepLightbox(-1)
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault()
+      stepLightbox(1)
+    }
+    return
+  }
+  if (detailOpen.value) {
+    if (e.key === 'Escape') {
+      detailOpen.value = false
+    }
+    return
+  }
   if (e.key === 'Escape' && moreMenuOpen.value) {
     moreMenuOpen.value = false
     return

@@ -46,6 +46,7 @@ import {
   Settings,
   Share2,
   ShieldCheck,
+  ShoppingBag,
   Terminal,
   Tv,
 } from 'lucide-vue-next'
@@ -80,6 +81,7 @@ const iconMap: Record<string, Component> = {
   activity: Activity,
   clock: Clock,
   'shield-check': ShieldCheck,
+  'shopping-bag': ShoppingBag,
   'folder-open': FolderOpen,
   send: Send,
   box: Box,

@@ -73,6 +73,11 @@ const router = createRouter({
           component: () => import('@/pages/AllAppsPage.vue'),
         },
         {
+          path: 'store',
+          name: 'app-store',
+          component: () => import('@/pages/AppStorePage.vue'),
+        },
+        {
           path: 'storage',
           redirect: '/apps/disks',
         },

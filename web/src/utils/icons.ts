@@ -25,6 +25,7 @@ export const BUILTIN_ICONS: BuiltinIconOption[] = [
   { value: 'cpu', label: '计算节点 (CPU)', keywords: 'compute processor ai gpu' },
   { value: 'settings', label: '系统设置 (Settings)', keywords: 'config preferences gear' },
   { value: 'layout-grid', label: '应用矩阵 (Grid)', keywords: 'apps launchpad dashboard' },
+  { value: 'shopping-bag', label: '应用商店 (Store)', keywords: 'app store market shop install' },
 ]
 
 export const DASHBOARD_ICON_PREFIX = 'di:'

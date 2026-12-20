@@ -227,6 +227,9 @@ CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(id DESC
 	if err := s.ensureDefaultAnydropTopic(ctx); err != nil {
 		return fmt.Errorf("ensure default anydrop topic: %w", err)
 	}
+	if err := s.ensureAppStoreApp(ctx); err != nil {
+		return fmt.Errorf("ensure app store core app: %w", err)
+	}
 
 	// Idempotent data migration for built-in shortcuts created before the /apps vs /system split
 	// and before splitting /apps/storage into /apps/disks + /apps/shares.
@@ -460,6 +463,30 @@ func (s *Store) ensureDefaultAnydropTopic(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO anydrop_topics (id, name, description, icon, accent, is_default, archived, created_at, updated_at)
 		 VALUES (1, '默认空间', '跨设备快传默认主题', 'home', 'sky', 1, 0, datetime('now'), datetime('now'))`,
+	)
+	return err
+}
+
+func (s *Store) ensureAppStoreApp(ctx context.Context) error {
+	var migrated int
+	_ = s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM settings WHERE key = 'migration.portal_app_store'`).Scan(&migrated)
+	if migrated > 0 {
+		return nil
+	}
+	var cnt int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM portal_apps WHERE url = '/apps/store'`).Scan(&cnt); err != nil {
+		return err
+	}
+	if cnt == 0 {
+		if _, err := s.db.ExecContext(ctx,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at)
+			 VALUES ('应用商店', '一键部署 Docker Compose 应用（兼容 CasaOS 源）', '/apps/store', 'shopping-bag', 'sky', '核心应用', 'workspace', 1, 1, 35, 35, datetime('now'), datetime('now'))`,
+		); err != nil {
+			return err
+		}
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.portal_app_store', '1', datetime('now'))`,
 	)
 	return err
 }

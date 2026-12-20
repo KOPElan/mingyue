@@ -152,6 +152,11 @@ const BUILTIN_APP_MAP: Record<
     titleKey: 'app.cron.title',
     subtitleKey: 'app.cron.subtitle',
   },
+  '/apps/store': {
+    defaultTitles: ['应用商店', '應用商店', 'App Store'],
+    titleKey: 'app.store.title',
+    subtitleKey: 'app.store.subtitle',
+  },
   '/system/features': {
     defaultTitles: ['设置', '特权与系统中心'],
     titleKey: 'app.settings.title',

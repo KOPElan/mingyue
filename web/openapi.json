@@ -111,6 +111,38 @@
         ],
         "type": "object"
       },
+      "AddAppStoreSourceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AddAppStoreSourceInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "branch": {
+            "default": "main",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "repo_url": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "repo_url",
+          "branch"
+        ],
+        "type": "object"
+      },
       "AddBookmarkInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -578,6 +610,118 @@
         ],
         "type": "object"
       },
+      "AppDetail": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AppDetail.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "app_id": {
+            "type": "string"
+          },
+          "architectures": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "author": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "compose_yaml": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "description_zh": {
+            "type": "string"
+          },
+          "developer": {
+            "type": "string"
+          },
+          "icon_url": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "index_path": {
+            "type": "string"
+          },
+          "port_map": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string"
+          },
+          "screenshots": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string"
+          },
+          "tagline_zh": {
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "type": "string"
+          },
+          "tips": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "title_zh": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "compose_yaml",
+          "id",
+          "source_id",
+          "source_name",
+          "slug",
+          "app_id",
+          "title",
+          "tagline",
+          "category",
+          "scheme",
+          "index_path"
+        ],
+        "type": "object"
+      },
       "AppSettings": {
         "additionalProperties": false,
         "properties": {
@@ -645,6 +789,136 @@
           "anydrop_storage_dir",
           "shares_include_external",
           "shares_manage_external"
+        ],
+        "type": "object"
+      },
+      "AppStoreSourcesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AppStoreSourcesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "syncing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "sources",
+          "syncing"
+        ],
+        "type": "object"
+      },
+      "AppSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "app_id": {
+            "type": "string"
+          },
+          "architectures": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "author": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "description_zh": {
+            "type": "string"
+          },
+          "developer": {
+            "type": "string"
+          },
+          "icon_url": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "index_path": {
+            "type": "string"
+          },
+          "port_map": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string"
+          },
+          "screenshots": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string"
+          },
+          "source_name": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string"
+          },
+          "tagline_zh": {
+            "type": "string"
+          },
+          "thumbnail_url": {
+            "type": "string"
+          },
+          "tips": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "title_zh": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "source_name",
+          "slug",
+          "app_id",
+          "title",
+          "tagline",
+          "category",
+          "scheme",
+          "index_path"
         ],
         "type": "object"
       },
@@ -2546,6 +2820,127 @@
         ],
         "type": "object"
       },
+      "InstallAppStoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/InstallAppStoreInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "add_to_dock": {
+            "type": "boolean"
+          },
+          "add_to_home": {
+            "type": "boolean"
+          },
+          "app_id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "compose_yaml": {
+            "type": "string"
+          },
+          "data_root": {
+            "type": "string"
+          },
+          "host_port": {
+            "type": "string"
+          },
+          "id": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "portal_host": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "app_id",
+          "add_to_home",
+          "add_to_dock"
+        ],
+        "type": "object"
+      },
+      "InstallAppStoreOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/InstallAppStoreOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          },
+          "portal_url": {
+            "type": "string"
+          },
+          "stack_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "stack_name",
+          "output"
+        ],
+        "type": "object"
+      },
+      "ListAppStoreAppsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ListAppStoreAppsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppSummary"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "syncing": {
+            "type": "boolean"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "categories",
+          "total",
+          "syncing"
+        ],
+        "type": "object"
+      },
       "ListeningPortInfo": {
         "additionalProperties": false,
         "properties": {
@@ -4138,6 +4533,53 @@
         ],
         "type": "object"
       },
+      "Source": {
+        "additionalProperties": false,
+        "properties": {
+          "app_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "built_in": {
+            "type": "boolean"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "last_synced_at": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repo_url": {
+            "type": "string"
+          },
+          "syncing": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "repo_url",
+          "branch",
+          "enabled",
+          "built_in",
+          "app_count",
+          "syncing"
+        ],
+        "type": "object"
+      },
       "StorageDisksOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4349,6 +4791,24 @@
           "shares",
           "users"
         ],
+        "type": "object"
+      },
+      "SyncAppStoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SyncAppStoreInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "source_id": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "SystemFeaturesOutputBody": {
@@ -5557,6 +6017,309 @@
         "summary": "清空指定主题下的全部历史消息与附件（保留主题本身）",
         "tags": [
           "Anydrop"
+        ]
+      }
+    },
+    "/api/v1/appstore/apps": {
+      "get": {
+        "operationId": "listAppStoreApps",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "source_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 120,
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListAppStoreAppsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "检索已缓存的应用商店应用目录",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/apps/{id}": {
+      "get": {
+        "operationId": "getAppStoreAppDetail",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppDetail"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取单个应用商店应用详情与原始 docker-compose.yml",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/install": {
+      "post": {
+        "operationId": "installAppStoreApp",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstallAppStoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstallAppStoreOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "一键部署应用商店 Compose 应用（可选同步发布到门户桌面/Dock）",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/sources": {
+      "get": {
+        "operationId": "listAppStoreSources",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreSourcesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取应用商店源列表及同步状态",
+        "tags": [
+          "AppStore"
+        ]
+      },
+      "post": {
+        "operationId": "addAppStoreSource",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAppStoreSourceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreSourcesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "添加自定义 GitHub 应用商店源（兼容 CasaOS AppStore 格式）",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/sources/{id}": {
+      "delete": {
+        "operationId": "deleteAppStoreSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreSourcesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "移除自定义应用商店源",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/sync": {
+      "post": {
+        "operationId": "syncAppStore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncAppStoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreSourcesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "异步拉取/更新应用商店仓库（支持单个或全部）",
+        "tags": [
+          "AppStore"
         ]
       }
     },

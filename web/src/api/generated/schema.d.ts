@@ -143,6 +143,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appstore/apps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 检索已缓存的应用商店应用目录 */
+        get: operations["listAppStoreApps"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/apps/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取单个应用商店应用详情与原始 docker-compose.yml */
+        get: operations["getAppStoreAppDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 一键部署应用商店 Compose 应用（可选同步发布到门户桌面/Dock） */
+        post: operations["installAppStoreApp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取应用商店源列表及同步状态 */
+        get: operations["listAppStoreSources"];
+        put?: never;
+        /** 添加自定义 GitHub 应用商店源（兼容 CasaOS AppStore 格式） */
+        post: operations["addAppStoreSource"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/sources/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 移除自定义应用商店源 */
+        delete: operations["deleteAppStoreSource"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/sync": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 异步拉取/更新应用商店仓库（支持单个或全部） */
+        post: operations["syncAppStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -1711,6 +1814,18 @@ export interface components {
             readonly $schema?: string;
             tokens: components["schemas"]["APIToken"][] | null;
         };
+        AddAppStoreSourceInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AddAppStoreSourceInputBody.json
+             */
+            readonly $schema?: string;
+            /** @default main */
+            branch: string;
+            name: string;
+            repo_url: string;
+        };
         AddBookmarkInputBody: {
             /**
              * Format: uri
@@ -1880,6 +1995,38 @@ export interface components {
             storage_dir: string;
             topics: components["schemas"]["AnydropTopic"][] | null;
         };
+        AppDetail: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AppDetail.json
+             */
+            readonly $schema?: string;
+            app_id: string;
+            architectures?: string[] | null;
+            author?: string;
+            category: string;
+            compose_yaml: string;
+            description?: string;
+            description_zh?: string;
+            developer?: string;
+            icon_url?: string;
+            id: string;
+            index_path: string;
+            port_map?: string;
+            scheme: string;
+            screenshots?: string[] | null;
+            slug: string;
+            source_id: string;
+            source_name: string;
+            tagline: string;
+            tagline_zh?: string;
+            thumbnail_url?: string;
+            tips?: string;
+            title: string;
+            title_zh?: string;
+            version?: string;
+        };
         AppSettings: {
             /**
              * Format: uri
@@ -1904,6 +2051,41 @@ export interface components {
             files_allow_system_dirs: boolean;
             shares_include_external: boolean;
             shares_manage_external: boolean;
+        };
+        AppStoreSourcesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AppStoreSourcesOutputBody.json
+             */
+            readonly $schema?: string;
+            sources: components["schemas"]["Source"][] | null;
+            syncing: boolean;
+        };
+        AppSummary: {
+            app_id: string;
+            architectures?: string[] | null;
+            author?: string;
+            category: string;
+            description?: string;
+            description_zh?: string;
+            developer?: string;
+            icon_url?: string;
+            id: string;
+            index_path: string;
+            port_map?: string;
+            scheme: string;
+            screenshots?: string[] | null;
+            slug: string;
+            source_id: string;
+            source_name: string;
+            tagline: string;
+            tagline_zh?: string;
+            thumbnail_url?: string;
+            tips?: string;
+            title: string;
+            title_zh?: string;
+            version?: string;
         };
         ArchiveResult: {
             /**
@@ -2554,6 +2736,46 @@ export interface components {
             source_url: string;
             syncing: boolean;
         };
+        InstallAppStoreInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/InstallAppStoreInputBody.json
+             */
+            readonly $schema?: string;
+            add_to_dock: boolean;
+            add_to_home: boolean;
+            app_id: string;
+            compose_yaml?: string;
+            data_root?: string;
+            host_port?: string;
+            id: string;
+            portal_host?: string;
+        };
+        InstallAppStoreOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/InstallAppStoreOutputBody.json
+             */
+            readonly $schema?: string;
+            output: string;
+            portal_url?: string;
+            stack_name: string;
+        };
+        ListAppStoreAppsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ListAppStoreAppsOutputBody.json
+             */
+            readonly $schema?: string;
+            categories: string[] | null;
+            items: components["schemas"]["AppSummary"][] | null;
+            syncing: boolean;
+            /** Format: int64 */
+            total: number;
+        };
         ListeningPortInfo: {
             local_addr: string;
             /** Format: int32 */
@@ -3096,6 +3318,19 @@ export interface components {
             /** Format: int64 */
             temperature_c: number;
         };
+        Source: {
+            /** Format: int64 */
+            app_count: number;
+            branch: string;
+            built_in: boolean;
+            enabled: boolean;
+            id: string;
+            last_error?: string;
+            last_synced_at?: string;
+            name: string;
+            repo_url: string;
+            syncing: boolean;
+        };
         StorageDisksOutputBody: {
             /**
              * Format: uri
@@ -3157,6 +3392,15 @@ export interface components {
             service_active: boolean;
             shares: components["schemas"]["SambaShare"][] | null;
             users: components["schemas"]["SambaUser"][] | null;
+        };
+        SyncAppStoreInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SyncAppStoreInputBody.json
+             */
+            readonly $schema?: string;
+            source_id?: string;
         };
         SystemFeaturesOutputBody: {
             /**
@@ -3751,6 +3995,230 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnydropBatchDeleteOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listAppStoreApps: {
+        parameters: {
+            query?: {
+                q?: string;
+                category?: string;
+                source_id?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListAppStoreAppsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getAppStoreAppDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    installAppStoreApp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallAppStoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstallAppStoreOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listAppStoreSources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppStoreSourcesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    addAppStoreSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddAppStoreSourceInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppStoreSourcesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteAppStoreSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppStoreSourcesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    syncAppStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SyncAppStoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppStoreSourcesOutputBody"];
                 };
             };
             /** @description Error */

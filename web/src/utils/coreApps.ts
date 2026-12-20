@@ -83,6 +83,14 @@ export const CORE_APPS: Record<string, CoreAppDefinition> = {
     accent: 'indigo',
     component: defineAsyncComponent(() => import('@/pages/AllAppsPage.vue')),
   },
+  '/apps/store': {
+    path: '/apps/store',
+    titleKey: 'app.store.title',
+    subtitleKey: 'app.store.subtitle',
+    icon: 'shopping-bag',
+    accent: 'sky',
+    component: defineAsyncComponent(() => import('@/pages/AppStorePage.vue')),
+  },
 }
 
 export function normalizeCoreAppPath(rawUrl: string): string | null {

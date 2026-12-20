@@ -64,6 +64,7 @@ type Server struct {
 	deps    Dependencies
 	iconLib      *iconLibraryState
 	weatherCache *weatherCache
+	appStore     *appStoreRuntime
 }
 
 // NewServer wires all routes, authentication/CSRF middleware, SSE stream, WebDAV, and embedded SPA assets.
@@ -142,6 +143,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerIconRoutes()
 	s.registerMaintenanceRoutes()
 	s.registerWeatherRoutes()
+	s.registerAppStoreRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)
@@ -153,6 +155,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Post("/api/v1/portal/wallpaper", s.handleWallpaperUpload)
 	r.Get("/api/v1/portal/wallpaper", s.handleWallpaperServe)
 	r.Get("/api/v1/icons/dashboard/{name}", s.handleDashboardIconSVG)
+	r.Get("/api/v1/appstore/assets/{sourceId}/{slug}/{filename}", s.handleAppStoreAsset)
 	r.Get("/api/v1/system/backup/export", s.handleBackupExport)
 	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
 

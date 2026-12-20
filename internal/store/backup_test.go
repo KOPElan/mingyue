@@ -32,8 +32,18 @@ func TestBackupExportAndRestore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ExportBackup: %v", err)
 	}
-	if snap.FormatVersion != 1 || snap.Settings["portal.title"] != "My Cloud" || len(snap.PortalApps) != 1 {
+	if snap.FormatVersion != 1 || snap.Settings["portal.title"] != "My Cloud" {
 		t.Fatalf("unexpected snapshot: %+v", snap)
+	}
+	foundJellyfin := false
+	for _, a := range snap.PortalApps {
+		if a.Title == "Jellyfin" && a.Icon == "di:jellyfin" {
+			foundJellyfin = true
+			break
+		}
+	}
+	if !foundJellyfin {
+		t.Fatalf("expected Jellyfin in exported snapshot: %+v", snap.PortalApps)
 	}
 
 	// Mutate into a fresh store and restore
@@ -51,7 +61,17 @@ func TestBackupExportAndRestore(t *testing.T) {
 		t.Fatalf("expected restored title 'My Cloud', got %q (ok=%v, err=%v)", title, ok, err)
 	}
 	apps, err := s2.ListApps(ctx)
-	if err != nil || len(apps) != 1 || apps[0].Icon != "di:jellyfin" || !apps[0].IsDock {
-		t.Fatalf("unexpected restored apps: %+v (err=%v)", apps, err)
+	if err != nil {
+		t.Fatalf("ListApps after restore: %v", err)
+	}
+	restoredJellyfin := false
+	for _, a := range apps {
+		if a.Title == "Jellyfin" && a.Icon == "di:jellyfin" && a.IsDock {
+			restoredJellyfin = true
+			break
+		}
+	}
+	if !restoredJellyfin {
+		t.Fatalf("expected restored Jellyfin app with di:jellyfin & is_dock=true, got: %+v", apps)
 	}
 }

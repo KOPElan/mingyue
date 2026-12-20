@@ -18,7 +18,7 @@ func IsSystemAppURL(rawURL string) bool {
 	u := strings.TrimSpace(rawURL)
 	switch u {
 	case "/apps/files", "/apps/anydrop", "/apps/docker", "/apps/disks",
-		"/apps/shares", "/apps/terminal", "/apps/ops", "/apps/cron",
+		"/apps/shares", "/apps/terminal", "/apps/ops", "/apps/cron", "/apps/store",
 		"/system/features", "/system/settings", "/system/portal":
 		return true
 	}

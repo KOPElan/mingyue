@@ -43,11 +43,14 @@
       </button>
     </AppHeaderPortal>
 
-    <!-- 顶部来源切换 + 分类胶囊 -->
-    <section class="pt-0.5 pb-1.5 space-y-2">
-      <div class="flex flex-col gap-2">
+    <!-- 来源切换 + 分类筛选模块 -->
+    <section
+      v-if="enabledSources.length > 0 || orderedCategories.length > 0"
+      class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-2.5"
+    >
+      <div class="flex flex-col gap-2.5">
         <div
-          v-if="sources.length > 0"
+          v-if="enabledSources.length > 0"
           class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
         >
           <span class="text-[11px] text-zinc-400 shrink-0 mr-1">{{ t('store.sourceLabel') }}</span>
@@ -63,7 +66,7 @@
             <span class="text-[10px] font-mono opacity-70">{{ allSourcesCount }}</span>
           </button>
           <button
-            v-for="s in sources"
+            v-for="s in enabledSources"
             :key="s.id"
             type="button"
             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border transition-colors whitespace-nowrap cursor-pointer"
@@ -82,6 +85,7 @@
           v-if="orderedCategories.length > 0"
           ref="categoryBarRef"
           class="relative flex items-center gap-1.5 py-0.5 min-w-0"
+          :class="enabledSources.length > 0 ? 'border-t border-white/6 pt-2.5' : ''"
         >
           <span ref="categoryLabelRef" class="text-[11px] text-zinc-400 shrink-0 mr-1 whitespace-nowrap">
             {{ t('store.categoryLabel') }}
@@ -544,9 +548,10 @@ const dockerEnabled = computed(() =>
   telemetry.features.some((f) => f.id === 'docker' && f.enabled),
 )
 
-const hasAnyCachedApps = computed(() => sources.value.some((s) => s.app_count > 0))
+const enabledSources = computed(() => sources.value.filter((s) => s.enabled))
+const hasAnyCachedApps = computed(() => enabledSources.value.some((s) => s.app_count > 0))
 const allSourcesCount = computed(() =>
-  sources.value.reduce((sum, s) => sum + (s.app_count || 0), 0),
+  enabledSources.value.reduce((sum, s) => sum + (s.app_count || 0), 0),
 )
 const totalPages = computed(() => Math.max(1, Math.ceil(totalApps.value / pageSize.value)))
 const paginationItems = computed<(number | '...')[]>(() => {
@@ -593,6 +598,10 @@ async function loadSources() {
   if (!data) return
   const wasSyncing = syncing.value
   sources.value = (data.sources ?? []) as StoreSource[]
+  if (sourceFilter.value && !sources.value.some((s) => s.id === sourceFilter.value && s.enabled)) {
+    sourceFilter.value = ''
+    currentPage.value = 1
+  }
   syncing.value = Boolean(data.syncing)
   if (syncing.value) {
     startPolling()

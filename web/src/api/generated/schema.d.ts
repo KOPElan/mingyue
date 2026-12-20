@@ -3026,7 +3026,12 @@ export interface components {
              * @example https://example.com/schemas/ListAppStoreAppsOutputBody.json
              */
             readonly $schema?: string;
+            /** Format: int64 */
+            all_count: number;
             categories: string[] | null;
+            category_counts: {
+                [key: string]: number;
+            };
             items: components["schemas"]["AppSummary"][] | null;
             syncing: boolean;
             /** Format: int64 */

@@ -253,10 +253,12 @@ type ListAppStoreAppsInput struct {
 
 type ListAppStoreAppsOutput struct {
 	Body struct {
-		Items      []appstore.AppSummary `json:"items"`
-		Categories []string              `json:"categories"`
-		Total      int                   `json:"total"`
-		Syncing    bool                  `json:"syncing"`
+		Items          []appstore.AppSummary `json:"items"`
+		Categories     []string              `json:"categories"`
+		CategoryCounts map[string]int        `json:"category_counts"`
+		AllCount       int                   `json:"all_count"`
+		Total          int                   `json:"total"`
+		Syncing        bool                  `json:"syncing"`
 	}
 }
 
@@ -1077,7 +1079,8 @@ func (s *Server) registerAppStoreRoutes() {
 			limit = 120
 		}
 
-		catSet := make(map[string]struct{})
+		catCounts := make(map[string]int)
+		allCount := 0
 		matched := make([]appstore.AppSummary, 0)
 
 		rt.mu.RLock()
@@ -1089,25 +1092,26 @@ func (s *Server) registerAppStoreRoutes() {
 				continue
 			}
 			for _, item := range rt.catalog[src.ID] {
-				if item.Category != "" {
-					catSet[item.Category] = struct{}{}
-				}
-				if cat != "" && cat != "ALL" && item.Category != cat {
-					continue
-				}
 				if q != "" {
 					hay := strings.ToLower(item.Title + " " + item.TitleZH + " " + item.Tagline + " " + item.TaglineZH + " " + item.Category + " " + item.Slug)
 					if !strings.Contains(hay, q) {
 						continue
 					}
 				}
+				allCount++
+				if item.Category != "" {
+					catCounts[item.Category]++
+				}
+				if cat != "" && cat != "ALL" && item.Category != cat {
+					continue
+				}
 				matched = append(matched, item)
 			}
 		}
 		rt.mu.RUnlock()
 
-		cats := make([]string, 0, len(catSet))
-		for c := range catSet {
+		cats := make([]string, 0, len(catCounts))
+		for c := range catCounts {
 			cats = append(cats, c)
 		}
 		sort.Strings(cats)
@@ -1119,6 +1123,8 @@ func (s *Server) registerAppStoreRoutes() {
 		out := &ListAppStoreAppsOutput{}
 		out.Body.Items = matched
 		out.Body.Categories = cats
+		out.Body.CategoryCounts = catCounts
+		out.Body.AllCount = allCount
 		out.Body.Total = total
 		out.Body.Syncing = anySyncing
 		return out, nil

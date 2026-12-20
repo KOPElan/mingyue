@@ -33,6 +33,7 @@
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
+            <AppHeaderActions target="modal" />
             <button
               type="button"
               class="btn-secondary btn-sm"
@@ -87,6 +88,7 @@
 import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
+import AppHeaderActions from '@/components/AppHeaderActions.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'

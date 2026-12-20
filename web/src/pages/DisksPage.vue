@@ -32,15 +32,6 @@
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('disks.newMount') }}</span>
         </button>
-
-        <button
-          type="button"
-          class="btn-secondary btn-icon"
-          :title="t('common.refresh')"
-          @click="loadDisks"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-        </button>
       </div>
     </section>
 
@@ -474,7 +465,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Activity, HardDrive, Moon, Plus, RefreshCw } from 'lucide-vue-next'
+import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
+import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,
   extractApiError,
@@ -657,6 +649,8 @@ watch(
     loadDisks()
   },
 )
+
+useAppHeader({ refresh: { handler: () => loadDisks(), loading } })
 
 onMounted(() => {
   loadDisks()

@@ -19,14 +19,6 @@
         >
           Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}
         </span>
-        <button
-          type="button"
-          class="btn-secondary"
-          @click="loadSummary"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-          <span>{{ t('common.refresh') }}</span>
-        </button>
       </div>
     </section>
 
@@ -588,7 +580,6 @@ import {
   Pencil,
   Play,
   Plus,
-  RefreshCw,
   RotateCw,
   Sparkles,
   Square,
@@ -607,6 +598,7 @@ import {
 } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -618,6 +610,7 @@ const portal = usePortalStore()
 const toast = useToastStore()
 
 const loading = ref(false)
+useAppHeader({ refresh: { handler: () => loadSummary(), loading } })
 const enabled = ref(false)
 const helperReachable = ref(false)
 const running = ref(false)

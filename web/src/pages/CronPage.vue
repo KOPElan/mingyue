@@ -27,15 +27,6 @@
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('ops.cronNew') }}</span>
         </button>
-
-        <button
-          type="button"
-          class="btn-secondary btn-icon-sm shrink-0"
-          :title="t('common.refresh')"
-          @click="loadCronTasks"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-        </button>
       </div>
     </section>
 
@@ -367,6 +358,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Pencil, Play, Plus, RefreshCw, Search, Trash2 } from 'lucide-vue-next'
+import { useAppHeader } from '@/composables/useAppHeader'
 import { apiClient, extractApiError, type CronRun, type CronTask } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -613,6 +605,8 @@ watch(
     void loadCronTasks()
   },
 )
+
+useAppHeader({ refresh: { handler: () => loadCronTasks(), loading } })
 
 onMounted(() => {
   void loadCronTasks()

@@ -44,15 +44,6 @@
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('shares.newNfs') }}</span>
         </button>
-
-        <button
-          type="button"
-          class="btn-secondary btn-icon"
-          :title="t('common.refresh')"
-          @click="refreshCurrentTab"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-        </button>
       </div>
     </section>
 
@@ -484,7 +475,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Copy, Network, Pencil, Plus, RefreshCw, Share2, Trash2 } from 'lucide-vue-next'
+import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
+import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,
   extractApiError,
@@ -806,6 +798,8 @@ watch(
     refreshCurrentTab()
   },
 )
+
+useAppHeader({ refresh: { handler: () => refreshCurrentTab(), loading } })
 
 onMounted(() => {
   loadAllShares()

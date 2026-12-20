@@ -25,6 +25,7 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
+        <AppHeaderActions target="page" />
         <NotificationBell />
         <button
           type="button"
@@ -49,6 +50,7 @@
 import { computed } from 'vue'
 import { ArrowLeft, ShieldCheck } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
+import AppHeaderActions from '@/components/AppHeaderActions.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import { useI18n, type MessageKey } from '@/i18n'

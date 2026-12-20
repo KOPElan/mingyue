@@ -129,15 +129,6 @@
             class="ui-input ui-input-sm !pl-8"
           />
         </div>
-
-        <button
-          type="button"
-          class="btn-secondary btn-icon-sm shrink-0"
-          :title="t('common.refresh')"
-          @click="refreshActiveTab"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-        </button>
       </div>
     </section>
 
@@ -727,6 +718,7 @@ import {
 } from '@/api/client'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
 import SparklineChart from '@/components/SparklineChart.vue'
+import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -741,6 +733,7 @@ const toast = useToastStore()
 const activeTab = ref<OpsTab>('processes')
 const searchQuery = ref('')
 const loading = ref(false)
+useAppHeader({ refresh: { handler: () => refreshActiveTab(), loading } })
 
 const opsFeature = computed(() => telemetry.features.find((f) => f.id === 'ops') ?? null)
 const networkFeature = computed(() => telemetry.features.find((f) => f.id === 'network') ?? null)

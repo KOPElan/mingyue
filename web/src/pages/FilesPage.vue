@@ -122,15 +122,6 @@
             <Cloud class="w-3.5 h-3.5" :class="webdav.enabled ? 'text-emerald-400' : ''" />
             <span>WebDAV {{ webdav.enabled ? t('files.webdavOn') : '' }}</span>
           </button>
-
-          <button
-            type="button"
-            :title="t('common.refresh')"
-            class="btn-secondary btn-icon"
-            @click="loadDir(currentPath)"
-          >
-            <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-          </button>
         </div>
       </div>
 
@@ -820,11 +811,11 @@ import {
   Music,
   PackagePlus,
   Pencil,
-  RefreshCw,
   Star,
   Trash2,
   Upload,
 } from 'lucide-vue-next'
+import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,
   extractApiError,
@@ -1352,6 +1343,8 @@ async function extractArchiveFile(item: FileEntry) {
   toast.success(t('files.extractSuccess', { count: data.entry_count }))
   await loadDir(currentPath.value)
 }
+
+useAppHeader({ refresh: { handler: () => loadDir(currentPath.value), loading } })
 
 onMounted(() => {
   loadRoots()

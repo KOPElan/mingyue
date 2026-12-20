@@ -32,25 +32,16 @@
           </kbd>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0 sm:ml-auto">
+        <AppHeaderPortal>
           <button
             type="button"
-            class="btn-secondary btn-sm !h-9 !rounded-full !px-3.5"
+            class="btn-secondary btn-sm shrink-0"
             @click="router.push('/system/store')"
           >
             <Settings2 class="w-3.5 h-3.5" />
-            <span>{{ t('store.sourcesBtn') }}</span>
+            <span class="hidden sm:inline">{{ t('store.sourcesBtn') }}</span>
           </button>
-          <button
-            type="button"
-            :disabled="syncing"
-            class="btn-primary btn-sm !h-9 !rounded-full !px-4"
-            @click="syncAllSources"
-          >
-            <RefreshCw class="w-3.5 h-3.5" :class="syncing ? 'animate-spin' : ''" />
-            <span>{{ syncing ? t('store.syncing') : t('store.syncBtn') }}</span>
-          </button>
-        </div>
+        </AppHeaderPortal>
       </div>
 
       <!-- 第二行：来源切换 + 分类胶囊（紧凑通透） -->
@@ -321,6 +312,8 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { Box, RefreshCw, RotateCcw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
+import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -382,6 +375,13 @@ const apps = ref<StoreApp[]>([])
 const categories = ref<string[]>([])
 const totalApps = ref(0)
 const syncing = ref(false)
+useAppHeader({
+  refresh: {
+    handler: () => syncAllSources(),
+    label: computed(() => (syncing.value ? t('store.syncing') : t('store.syncBtn'))),
+    loading: syncing,
+  },
+})
 const searchQuery = ref('')
 const activeCategory = ref('ALL')
 const sourceFilter = ref('')

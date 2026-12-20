@@ -38,20 +38,33 @@
           <input
             v-model="appCfg.apps_data_root"
             required
+            :disabled="appsDataRootLocked"
             placeholder="/srv/mingyue/apps"
-            class="ui-input flex-1 min-w-[220px] font-mono"
+            class="ui-input flex-1 min-w-[220px] font-mono disabled:opacity-65 disabled:cursor-not-allowed"
           />
           <button
             type="button"
-            class="btn-secondary"
+            :disabled="appsDataRootLocked"
+            class="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
             @click="appCfg.apps_data_root = defaultAppsDataRoot"
           >
             {{ t('appSet.fillDefault') }}
           </button>
-          <button type="submit" :disabled="savingCfg" class="btn-primary">
+          <button
+            type="submit"
+            :disabled="savingCfg || appsDataRootLocked"
+            class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+          >
             {{ t('common.save') }}
           </button>
         </div>
+
+        <p
+          v-if="appsDataRootLocked"
+          class="rounded-lg bg-amber-500/12 border border-amber-400/25 px-3 py-2 text-xs text-amber-200 leading-relaxed"
+        >
+          当前数据目录已被使用（检测到 {{ appsDataRootAppCount }} 个应用目录），暂不支持修改。如需更换路径，请先删除所有相关容器并清理该目录下的应用后再修改。
+        </p>
       </form>
     </section>
 
@@ -413,6 +426,8 @@ const savingCfg = ref(false)
 const migratingAnydrop = ref(false)
 const defaultAnydropDir = ref('')
 const defaultAppsDataRoot = ref('/srv/mingyue/apps')
+const appsDataRootLocked = ref(false)
+const appsDataRootAppCount = ref(0)
 const anydropTargetDir = ref('')
 const anydropMoveFiles = ref(true)
 
@@ -482,6 +497,8 @@ async function loadAll() {
       appCfg.apps_data_root = appRes.data.apps_data_root || appRes.data.default_apps_data_root || '/srv/mingyue/apps'
       defaultAnydropDir.value = appRes.data.default_anydrop_dir
       defaultAppsDataRoot.value = appRes.data.default_apps_data_root || '/srv/mingyue/apps'
+      appsDataRootLocked.value = Boolean(appRes.data.apps_data_root_locked)
+      appsDataRootAppCount.value = appRes.data.apps_data_root_app_count ?? 0
       if (!anydropTargetDir.value) {
         anydropTargetDir.value = appRes.data.anydrop_storage_dir || appRes.data.default_anydrop_dir
       }
@@ -510,6 +527,8 @@ async function saveAppSettings(successMsg: string) {
     appCfg.shares_include_external = data.shares_include_external
     appCfg.shares_manage_external = data.shares_manage_external
     appCfg.apps_data_root = data.apps_data_root || defaultAppsDataRoot.value
+    appsDataRootLocked.value = Boolean(data.apps_data_root_locked)
+    appsDataRootAppCount.value = data.apps_data_root_app_count ?? 0
     toast.success(successMsg)
   } finally {
     savingCfg.value = false

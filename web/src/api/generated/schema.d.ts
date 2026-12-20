@@ -2207,6 +2207,7 @@ export interface components {
             description?: string;
             description_zh?: string;
             developer?: string;
+            fields?: components["schemas"]["ConfigField"][] | null;
             icon_url?: string;
             id: string;
             index_path: string;
@@ -2283,6 +2284,7 @@ export interface components {
             description?: string;
             description_zh?: string;
             developer?: string;
+            fields?: components["schemas"]["ConfigField"][] | null;
             icon_url?: string;
             id: string;
             index_path: string;
@@ -2432,6 +2434,12 @@ export interface components {
             used_percent: number;
             uuid: string;
         };
+        CategoryDef: {
+            id: string;
+            label: {
+                [key: string]: string;
+            };
+        };
         ChangePasswordInputBody: {
             /**
              * Format: uri
@@ -2441,6 +2449,19 @@ export interface components {
             readonly $schema?: string;
             current_password: string;
             new_password: string;
+        };
+        ConfigField: {
+            default?: string;
+            description?: {
+                [key: string]: string;
+            };
+            key: string;
+            label: {
+                [key: string]: string;
+            };
+            placeholder?: string;
+            required?: boolean;
+            type: string;
         };
         CreateAPITokenResult: {
             /**
@@ -3010,6 +3031,9 @@ export interface components {
             host_port?: string;
             id: string;
             portal_host?: string;
+            vars?: {
+                [key: string]: string;
+            };
         };
         InstallAppStoreOutputBody: {
             /**
@@ -3032,6 +3056,7 @@ export interface components {
             /** Format: int64 */
             all_count: number;
             categories: string[] | null;
+            categories_meta: components["schemas"]["CategoryDef"][] | null;
             category_counts: {
                 [key: string]: number;
             };

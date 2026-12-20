@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -254,12 +253,13 @@ type ListAppStoreAppsInput struct {
 
 type ListAppStoreAppsOutput struct {
 	Body struct {
-		Items          []appstore.AppSummary `json:"items"`
-		Categories     []string              `json:"categories"`
-		CategoryCounts map[string]int        `json:"category_counts"`
-		AllCount       int                   `json:"all_count"`
-		Total          int                   `json:"total"`
-		Syncing        bool                  `json:"syncing"`
+		Items          []appstore.AppSummary  `json:"items"`
+		Categories     []string               `json:"categories"`
+		CategoriesMeta []appstore.CategoryDef `json:"categories_meta"`
+		CategoryCounts map[string]int         `json:"category_counts"`
+		AllCount       int                    `json:"all_count"`
+		Total          int                    `json:"total"`
+		Syncing        bool                   `json:"syncing"`
 	}
 }
 
@@ -280,7 +280,8 @@ type InstallAppStoreInput struct {
 		ComposeYAML string `json:"compose_yaml,omitempty"`
 		AddToHome   bool   `json:"add_to_home"`
 		AddToDock   bool   `json:"add_to_dock"`
-		PortalHost  string `json:"portal_host,omitempty"`
+		PortalHost  string            `json:"portal_host,omitempty"`
+		Vars        map[string]string `json:"vars,omitempty"`
 	}
 }
 
@@ -396,6 +397,21 @@ func (s *Server) listLocalAppDetails(src appstore.Source) ([]appstore.AppDetail,
 		})
 	}
 	return details, nil
+}
+
+func (s *Server) activeStoreCategories(sources []appstore.Source) []appstore.CategoryDef {
+	rt := s.ensureAppStore()
+	if cats := appstore.LoadCategories(filepath.Join(rt.baseDir, "mingyue-official", "categories.json")); len(cats) > 0 {
+		return cats
+	}
+	for _, src := range sources {
+		if normalizeSourceAdapter(src.Adapter) == "native" {
+			if cats := appstore.LoadCategories(filepath.Join(rt.baseDir, src.ID, "categories.json")); len(cats) > 0 {
+				return cats
+			}
+		}
+	}
+	return appstore.DefaultCategories()
 }
 
 func (s *Server) registerAppStoreRoutes() {
@@ -1084,6 +1100,7 @@ func (s *Server) registerAppStoreRoutes() {
 			offset = 0
 		}
 
+		registry := s.activeStoreCategories(sources)
 		catCounts := make(map[string]int)
 		allCount := 0
 		matched := make([]appstore.AppSummary, 0)
@@ -1097,29 +1114,33 @@ func (s *Server) registerAppStoreRoutes() {
 				continue
 			}
 			for _, item := range rt.catalog[src.ID] {
+				normCat := appstore.NormalizeCategory(item.Category, registry)
 				if q != "" {
-					hay := strings.ToLower(item.Title + " " + item.TitleZH + " " + item.Tagline + " " + item.TaglineZH + " " + item.Category + " " + item.Slug)
+					hay := strings.ToLower(item.Title + " " + item.TitleZH + " " + item.Tagline + " " + item.TaglineZH + " " + item.Category + " " + normCat + " " + item.Slug)
 					if !strings.Contains(hay, q) {
 						continue
 					}
 				}
 				allCount++
-				if item.Category != "" {
-					catCounts[item.Category]++
-				}
-				if cat != "" && cat != "ALL" && item.Category != cat {
+				catCounts[normCat]++
+				if cat != "" && cat != "ALL" && normCat != cat {
 					continue
 				}
-				matched = append(matched, item)
+				cp := item
+				cp.Category = normCat
+				matched = append(matched, cp)
 			}
 		}
 		rt.mu.RUnlock()
 
 		cats := make([]string, 0, len(catCounts))
-		for c := range catCounts {
-			cats = append(cats, c)
+		catsMeta := make([]appstore.CategoryDef, 0, len(catCounts))
+		for _, c := range registry {
+			if catCounts[c.ID] > 0 {
+				cats = append(cats, c.ID)
+				catsMeta = append(catsMeta, c)
+			}
 		}
-		sort.Strings(cats)
 
 		total := len(matched)
 		if offset > total {
@@ -1133,6 +1154,7 @@ func (s *Server) registerAppStoreRoutes() {
 		out := &ListAppStoreAppsOutput{}
 		out.Body.Items = paged
 		out.Body.Categories = cats
+		out.Body.CategoriesMeta = catsMeta
 		out.Body.CategoryCounts = catCounts
 		out.Body.AllCount = allCount
 		out.Body.Total = total
@@ -1244,11 +1266,31 @@ func (s *Server) registerAppStoreRoutes() {
 			rawYAML = string(b)
 		}
 
+		for _, f := range meta.Fields {
+			if !f.Required {
+				continue
+			}
+			val := strings.TrimSpace(input.Body.Vars[f.Key])
+			if val == "" {
+				val = strings.TrimSpace(f.Default)
+			}
+			if val == "" {
+				label := f.Label["zh_cn"]
+				if label == "" {
+					label = f.Label["en_us"]
+				}
+				if label == "" {
+					label = f.Key
+				}
+				return nil, huma.Error400BadRequest("请填写必填配置项: " + label)
+			}
+		}
+
 		dataRoot := strings.TrimSpace(input.Body.DataRoot)
 		if dataRoot == "" {
 			dataRoot = s.appsDataRoot(ctx)
 		}
-		rendered := appstore.RenderCompose(rawYAML, input.Body.AppID, meta.PortMap, strings.TrimSpace(input.Body.HostPort), dataRoot)
+		rendered := appstore.RenderComposeVars(rawYAML, input.Body.AppID, meta.PortMap, strings.TrimSpace(input.Body.HostPort), dataRoot, meta.Fields, input.Body.Vars)
 
 		var cmdResp helper.DockerCommandOutput
 		params := helper.DockerComposeDeployParams{

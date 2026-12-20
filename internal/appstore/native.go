@@ -100,5 +100,6 @@ func ParseNativeApp(src Source, slug string, raw []byte, assets []string) AppSum
 		PortMap:       strings.TrimSpace(m.Port),
 		IndexPath:     indexPath,
 		Tips:          strings.TrimSpace(m.Tips),
+		Fields:        m.Fields,
 	}
 }

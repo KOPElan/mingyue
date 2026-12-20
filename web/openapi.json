@@ -679,6 +679,15 @@
           "developer": {
             "type": "string"
           },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "icon_url": {
             "type": "string"
           },
@@ -931,6 +940,15 @@
           },
           "developer": {
             "type": "string"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "icon_url": {
             "type": "string"
@@ -1402,6 +1420,25 @@
         ],
         "type": "object"
       },
+      "CategoryDef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "type": "object"
+      },
       "ChangePasswordInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1427,6 +1464,44 @@
         "required": [
           "current_password",
           "new_password"
+        ],
+        "type": "object"
+      },
+      "ConfigField": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "type": "string"
+          },
+          "description": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "placeholder": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "type": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "label"
         ],
         "type": "object"
       },
@@ -3060,6 +3135,12 @@
           },
           "portal_host": {
             "type": "string"
+          },
+          "vars": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -3123,6 +3204,15 @@
               "null"
             ]
           },
+          "categories_meta": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryDef"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "category_counts": {
             "additionalProperties": {
               "format": "int64",
@@ -3150,6 +3240,7 @@
         "required": [
           "items",
           "categories",
+          "categories_meta",
           "category_counts",
           "all_count",
           "total",

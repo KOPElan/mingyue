@@ -63,9 +63,10 @@ func SyncSource(ctx context.Context, src Source, cacheDir string) ([]AppSummary,
 }
 
 type extractedArchive struct {
-	composeMap  map[string][]byte
-	manifestMap map[string][]byte
-	localAssets map[string][]string
+	composeMap    map[string][]byte
+	manifestMap   map[string][]byte
+	localAssets   map[string][]string
+	categoriesRaw []byte
 }
 
 func extractAppsTarball(r io.Reader, cacheDir string, wantManifest bool) (*extractedArchive, func(), error) {
@@ -106,6 +107,13 @@ func extractAppsTarball(r io.Reader, cacheDir string, wantManifest bool) (*extra
 			continue
 		}
 		parts := strings.Split(strings.TrimPrefix(filepath.ToSlash(hdr.Name), "./"), "/")
+		if len(parts) == 2 && strings.ToLower(parts[1]) == "categories.json" && hdr.Size > 0 && hdr.Size <= maxComposeBytes {
+			if raw, err := io.ReadAll(io.LimitReader(tr, maxComposeBytes)); err == nil {
+				res.categoriesRaw = raw
+				_ = os.WriteFile(filepath.Join(tmpDir, "categories.json"), raw, 0o644)
+			}
+			continue
+		}
 		if len(parts) != 4 && len(parts) != 5 {
 			continue
 		}
@@ -235,11 +243,46 @@ func RenderCompose(raw, appID, origPort, hostPort, dataRoot string) string {
 	out = strings.ReplaceAll(out, "${PGID}", "1000")
 	out = strings.ReplaceAll(out, "$TZ", "Asia/Shanghai")
 	out = strings.ReplaceAll(out, "${TZ}", "Asia/Shanghai")
+	out = strings.ReplaceAll(out, "$UMASK", "022")
+	out = strings.ReplaceAll(out, "${UMASK}", "022")
+	out = strings.ReplaceAll(out, "$APP_ID", cleanID)
+	out = strings.ReplaceAll(out, "${APP_ID}", cleanID)
 
 	if origPort != "" && hostPort != "" && origPort != hostPort {
 		out = strings.Replace(out, fmt.Sprintf(`published: "%s"`, origPort), fmt.Sprintf(`published: "%s"`, hostPort), 1)
 		out = strings.Replace(out, fmt.Sprintf(`published: %s`, origPort), fmt.Sprintf(`published: "%s"`, hostPort), 1)
 		out = strings.Replace(out, fmt.Sprintf(`"%s:%s"`, origPort, origPort), fmt.Sprintf(`"%s:%s"`, hostPort, origPort), 1)
+	}
+	return out
+}
+
+// RenderComposeVars substitutes built-in placeholders, port override, and user-configured field variables.
+func RenderComposeVars(raw, appID, origPort, hostPort, dataRoot string, fields []ConfigField, vars map[string]string) string {
+	out := RenderCompose(raw, appID, origPort, hostPort, dataRoot)
+	resolved := make(map[string]string, len(fields)+len(vars))
+	for _, f := range fields {
+		key := strings.TrimSpace(f.Key)
+		if key == "" {
+			continue
+		}
+		val := strings.TrimSpace(vars[key])
+		if val == "" {
+			val = strings.TrimSpace(f.Default)
+		}
+		resolved[key] = val
+	}
+	for k, v := range vars {
+		key := strings.TrimSpace(k)
+		if key == "" {
+			continue
+		}
+		if _, exists := resolved[key]; !exists {
+			resolved[key] = strings.TrimSpace(v)
+		}
+	}
+	for key, val := range resolved {
+		out = strings.ReplaceAll(out, "${"+key+"}", val)
+		out = strings.ReplaceAll(out, "$"+key, val)
 	}
 	return out
 }

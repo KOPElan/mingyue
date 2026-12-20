@@ -47,6 +47,17 @@ type AdapterInfo struct {
 	Remote      bool   `json:"remote"`
 }
 
+// ConfigField declares one user-configurable Compose variable rendered by the install wizard.
+type ConfigField struct {
+	Key         string            `json:"key"`
+	Type        string            `json:"type"` // "path" | "text" | "password" | "number"
+	Label       map[string]string `json:"label"`
+	Description map[string]string `json:"description,omitempty"`
+	Default     string            `json:"default,omitempty"`
+	Placeholder string            `json:"placeholder,omitempty"`
+	Required    bool              `json:"required,omitempty"`
+}
+
 // NativeAppManifest is MingYue's own first-class app.json schema for mingyue-store and local private stores.
 type NativeAppManifest struct {
 	ID            string            `json:"id"`
@@ -65,6 +76,7 @@ type NativeAppManifest struct {
 	Port          string            `json:"port"`
 	IndexPath     string            `json:"index_path"`
 	Tips          string            `json:"tips,omitempty"`
+	Fields        []ConfigField     `json:"fields,omitempty"`
 }
 
 // AppSummary is the normalized catalog item shared across all store adapters.
@@ -91,8 +103,9 @@ type AppSummary struct {
 	Version       string   `json:"version,omitempty"`
 	Scheme        string   `json:"scheme"`
 	PortMap       string   `json:"port_map,omitempty"`
-	IndexPath     string   `json:"index_path"`
-	Tips          string   `json:"tips,omitempty"`
+	IndexPath     string        `json:"index_path"`
+	Tips          string        `json:"tips,omitempty"`
+	Fields        []ConfigField `json:"fields,omitempty"`
 }
 
 // AppDetail extends AppSummary with raw docker-compose.yml template.
@@ -105,6 +118,7 @@ type AppDetail struct {
 type StoreIndex struct {
 	FormatVersion int             `json:"format_version"`
 	StoreName     string          `json:"store_name"`
+	Categories    []CategoryDef   `json:"categories,omitempty"`
 	Apps          []StoreIndexApp `json:"apps"`
 }
 

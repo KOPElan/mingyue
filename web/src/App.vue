@@ -5,6 +5,7 @@
       <RouterView />
     </div>
     <AppWindowModal v-if="session.authenticated" />
+    <StoreAppStatusModal v-if="session.authenticated" />
     <PortalDock v-if="session.authenticated" />
     <CommandPalette v-if="session.authenticated" />
     <ToastContainer />
@@ -17,6 +18,7 @@ import AmbientBackground from '@/components/AmbientBackground.vue'
 import AppWindowModal from '@/components/AppWindowModal.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import PortalDock from '@/components/PortalDock.vue'
+import StoreAppStatusModal from '@/components/StoreAppStatusModal.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'

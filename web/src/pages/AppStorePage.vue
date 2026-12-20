@@ -247,7 +247,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { Box, RefreshCw, Search, Settings2, ShoppingBag } from 'lucide-vue-next'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
@@ -255,6 +255,7 @@ import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
 const { t, locale } = useI18n()
+const route = useRoute()
 const router = useRouter()
 const portal = usePortalStore()
 const telemetry = useTelemetryStore()
@@ -494,6 +495,22 @@ onMounted(async () => {
   }
   await loadSources()
   await loadApps()
+  const reinstallId = typeof route.query.reinstall === 'string' ? route.query.reinstall.trim() : ''
+  if (reinstallId) {
+    const { data } = await apiClient.GET('/api/v1/appstore/apps/{id}', {
+      params: { path: { id: reinstallId } },
+    })
+    if (data) {
+      selectedDetail.value = data as StoreAppDetail
+      installForm.app_id = data.app_id || data.slug.toLowerCase()
+      installForm.host_port = data.port_map || ''
+      installForm.compose_yaml = data.compose_yaml
+      installForm.add_to_home = false
+      installForm.add_to_dock = false
+      showComposeEditor.value = false
+      detailOpen.value = true
+    }
+  }
 })
 
 onUnmounted(() => {

@@ -58,6 +58,9 @@ export const usePortalStore = defineStore('portal', () => {
     typeof window !== 'undefined' && window.matchMedia ? window.matchMedia(MOBILE_QUERY).matches : false,
   )
   const apps = ref<PortalApp[]>([])
+  const appStackStatuses = ref<Record<string, 'running' | 'stopped'>>({})
+  const stackStatusesLoaded = ref(false)
+  const pendingStoreApp = ref<{ app: PortalApp; state: 'stopped' | 'missing' } | null>(null)
   const loading = ref(false)
   const weather = ref<{
     available: boolean
@@ -193,6 +196,42 @@ export const usePortalStore = defineStore('portal', () => {
     return weatherInFlight
   }
 
+  async function fetchAppStackStatuses() {
+    const hasTracked = apps.value.some((a) => Boolean(a.compose_stack))
+    if (!hasTracked) {
+      appStackStatuses.value = {}
+      stackStatusesLoaded.value = false
+      return
+    }
+    try {
+      const { data } = await apiClient.GET('/api/v1/portal/apps/status')
+      if (data?.statuses) {
+        const next: Record<string, 'running' | 'stopped'> = {}
+        for (const [k, v] of Object.entries(data.statuses)) {
+          if (v === 'running' || v === 'stopped') {
+            next[k] = v
+          }
+        }
+        appStackStatuses.value = next
+        stackStatusesLoaded.value = true
+      }
+    } catch {
+      // ignore status polling failures
+    }
+  }
+
+  function getAppStackState(app: PortalApp): 'running' | 'stopped' | 'missing' | null {
+    if (!app.compose_stack || !stackStatusesLoaded.value) return null
+    const st = appStackStatuses.value[app.compose_stack]
+    if (st === 'running') return 'running'
+    if (st === 'stopped') return 'stopped'
+    return 'missing'
+  }
+
+  function clearPendingStoreApp() {
+    pendingStoreApp.value = null
+  }
+
   async function fetchHome() {
     loading.value = true
     try {
@@ -202,6 +241,7 @@ export const usePortalStore = defineStore('portal', () => {
       }
       settings.value = normalizeSettings(data.settings)
       apps.value = data.apps ?? []
+      void fetchAppStackStatuses()
       if (settings.value.weather_enabled && settings.value.weather_city) {
         void fetchWeather()
       }
@@ -372,6 +412,11 @@ export const usePortalStore = defineStore('portal', () => {
   }
 
   function launchApp(app: PortalApp, router: Router) {
+    const stackState = getAppStackState(app)
+    if (stackState === 'stopped' || stackState === 'missing') {
+      pendingStoreApp.value = { app, state: stackState }
+      return
+    }
     const corePath = normalizeCoreAppPath(app.url)
     if (corePath) {
       // 移动端无论配置如何，一律采用全屏页面打开核心应用，避免弹窗局促
@@ -448,6 +493,8 @@ export const usePortalStore = defineStore('portal', () => {
     isMobile,
     effectiveDockAutoHide,
     apps,
+    appStackStatuses,
+    pendingStoreApp,
     homeApps,
     loading,
     weather,
@@ -457,6 +504,9 @@ export const usePortalStore = defineStore('portal', () => {
     dockApps,
     categories,
     fetchHome,
+    fetchAppStackStatuses,
+    getAppStackState,
+    clearPendingStoreApp,
     fetchWeather,
     saveSettings,
     updateWidgets,

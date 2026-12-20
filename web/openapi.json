@@ -2814,6 +2814,30 @@
         ],
         "type": "object"
       },
+      "GetPortalAppStackStatusesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/GetPortalAppStackStatusesResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "statuses": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "statuses"
+        ],
+        "type": "object"
+      },
       "GitStatus": {
         "additionalProperties": false,
         "properties": {
@@ -4208,6 +4232,9 @@
           "category": {
             "type": "string"
           },
+          "compose_stack": {
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "type": "string"
@@ -4238,6 +4265,9 @@
           "sort_order": {
             "format": "int64",
             "type": "integer"
+          },
+          "store_app_id": {
+            "type": "string"
           },
           "subtitle": {
             "type": "string"
@@ -4290,6 +4320,9 @@
           "category": {
             "type": "string"
           },
+          "compose_stack": {
+            "type": "string"
+          },
           "icon": {
             "type": "string"
           },
@@ -4305,6 +4338,9 @@
           "sort_order": {
             "format": "int64",
             "type": "integer"
+          },
+          "store_app_id": {
+            "type": "string"
           },
           "subtitle": {
             "type": "string"
@@ -10012,6 +10048,37 @@
           }
         },
         "summary": "批量拖拽重排门户桌面卡片或底部 Dock 图标顺序",
+        "tags": [
+          "Portal"
+        ]
+      }
+    },
+    "/api/v1/portal/apps/status": {
+      "get": {
+        "operationId": "getPortalAppStackStatuses",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetPortalAppStackStatusesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取商店安装应用对应的 Docker Compose 栈运行状态",
         "tags": [
           "Portal"
         ]

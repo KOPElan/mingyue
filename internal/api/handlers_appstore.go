@@ -1273,19 +1273,63 @@ func (s *Server) registerAppStoreRoutes() {
 			icon := "di:" + strings.ToLower(slug)
 			isHome := input.Body.AddToHome
 			_, _ = s.deps.Store.CreateApp(ctx, store.PortalAppInput{
-				Title:     title,
-				Subtitle:  sub,
-				URL:       out.Body.PortalURL,
-				Icon:      icon,
-				Accent:    "white",
-				Category:  meta.Category,
-				OpenMode:  "new_tab",
-				IsHome:    &isHome,
-				IsDock:    input.Body.AddToDock,
-				SortOrder: 80,
+				Title:        title,
+				Subtitle:     sub,
+				URL:          out.Body.PortalURL,
+				Icon:         icon,
+				Accent:       "white",
+				Category:     meta.Category,
+				OpenMode:     "new_tab",
+				IsHome:       &isHome,
+				IsDock:       input.Body.AddToDock,
+				SortOrder:    80,
+				ComposeStack: out.Body.StackName,
+				StoreAppID:   input.Body.ID,
 			})
 		}
 
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "getPortalAppStackStatuses",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/portal/apps/status",
+		Summary:     "获取商店安装应用对应的 Docker Compose 栈运行状态",
+		Tags:        []string{"Portal"},
+	}, func(ctx context.Context, _ *struct{}) (*struct {
+		Body struct {
+			Statuses map[string]string `json:"statuses"`
+		}
+	}, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		out := &struct {
+			Body struct {
+				Statuses map[string]string `json:"statuses"`
+			}
+		}{}
+		out.Body.Statuses = make(map[string]string)
+		if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "docker") || s.deps.HelperClient == nil {
+			return out, nil
+		}
+		cctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+		defer cancel()
+		var stacks []helper.DockerComposeStack
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.list", helper.DockerComposeListParams{
+			ComposeRoot: s.appsDataRoot(ctx),
+		}, &stacks); err != nil {
+			return out, nil
+		}
+		for _, st := range stacks {
+			if strings.Contains(strings.ToLower(st.Status), "running") {
+				out.Body.Statuses[st.Name] = "running"
+			} else {
+				out.Body.Statuses[st.Name] = "stopped"
+			}
+		}
 		return out, nil
 	})
 }

@@ -101,24 +101,28 @@ type PortalApp struct {
 	IsHome    bool      `json:"is_home"`
 	IsDock    bool      `json:"is_dock"`
 	IsSystem  bool      `json:"is_system"`
-	SortOrder int       `json:"sort_order"`
-	DockOrder int       `json:"dock_order"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	SortOrder    int       `json:"sort_order"`
+	DockOrder    int       `json:"dock_order"`
+	ComposeStack string    `json:"compose_stack,omitempty"`
+	StoreAppID   string    `json:"store_app_id,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 // PortalAppInput holds user-editable fields for creating or updating a portal shortcut.
 type PortalAppInput struct {
-	Title     string `json:"title"`
-	Subtitle  string `json:"subtitle"`
-	URL       string `json:"url"`
-	Icon      string `json:"icon"`
-	Accent    string `json:"accent"`
-	Category  string `json:"category"`
-	OpenMode  string `json:"open_mode"`
-	IsHome    *bool  `json:"is_home,omitempty"`
-	IsDock    bool   `json:"is_dock"`
-	SortOrder int    `json:"sort_order"`
+	Title        string `json:"title"`
+	Subtitle     string `json:"subtitle"`
+	URL          string `json:"url"`
+	Icon         string `json:"icon"`
+	Accent       string `json:"accent"`
+	Category     string `json:"category"`
+	OpenMode     string `json:"open_mode"`
+	IsHome       *bool  `json:"is_home,omitempty"`
+	IsDock       bool   `json:"is_dock"`
+	SortOrder    int    `json:"sort_order"`
+	ComposeStack string `json:"compose_stack,omitempty"`
+	StoreAppID   string `json:"store_app_id,omitempty"`
 }
 
 // PortalSettings holds customizable visual, theme, wallpaper & greeting settings for the home portal.
@@ -147,7 +151,7 @@ type PortalSettings struct {
 // ListApps returns all portal shortcut cards ordered by sort_order, then id.
 func (s *Store) ListApps(ctx context.Context) ([]PortalApp, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at
+		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, compose_stack, store_app_id, created_at, updated_at
 		 FROM portal_apps
 		 ORDER BY sort_order ASC, id ASC`,
 	)
@@ -163,7 +167,7 @@ func (s *Store) ListApps(ctx context.Context) ([]PortalApp, error) {
 		var createdStr, updatedStr string
 		if err := rows.Scan(
 			&a.ID, &a.Title, &a.Subtitle, &a.URL, &a.Icon, &a.Accent,
-			&a.Category, &a.OpenMode, &isHomeInt, &isDockInt, &a.SortOrder, &a.DockOrder, &createdStr, &updatedStr,
+			&a.Category, &a.OpenMode, &isHomeInt, &isDockInt, &a.SortOrder, &a.DockOrder, &a.ComposeStack, &a.StoreAppID, &createdStr, &updatedStr,
 		); err != nil {
 			return nil, err
 		}
@@ -193,10 +197,11 @@ func (s *Store) CreateApp(ctx context.Context, in PortalAppInput) (*PortalApp, e
 		isDock = 1
 	}
 	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, compose_stack, store_app_id, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		normalized.Title, normalized.Subtitle, normalized.URL, normalized.Icon, normalized.Accent,
-		normalized.Category, normalized.OpenMode, isHome, isDock, normalized.SortOrder, normalized.SortOrder, now, now,
+		normalized.Category, normalized.OpenMode, isHome, isDock, normalized.SortOrder, normalized.SortOrder,
+		strings.TrimSpace(in.ComposeStack), strings.TrimSpace(in.StoreAppID), now, now,
 	)
 	if err != nil {
 		return nil, err
@@ -211,12 +216,12 @@ func (s *Store) GetApp(ctx context.Context, id int64) (*PortalApp, error) {
 	var isHomeInt, isDockInt int
 	var createdStr, updatedStr string
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at
+		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, compose_stack, store_app_id, created_at, updated_at
 		 FROM portal_apps WHERE id = ?`,
 		id,
 	).Scan(
 		&a.ID, &a.Title, &a.Subtitle, &a.URL, &a.Icon, &a.Accent,
-		&a.Category, &a.OpenMode, &isHomeInt, &isDockInt, &a.SortOrder, &a.DockOrder, &createdStr, &updatedStr,
+		&a.Category, &a.OpenMode, &isHomeInt, &isDockInt, &a.SortOrder, &a.DockOrder, &a.ComposeStack, &a.StoreAppID, &createdStr, &updatedStr,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound

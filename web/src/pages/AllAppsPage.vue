@@ -141,6 +141,24 @@
             >
               {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
             </span>
+            <span
+              v-else-if="!editMode && portal.getAppStackState(app)"
+              :title="
+                portal.getAppStackState(app) === 'running'
+                  ? '运行中'
+                  : portal.getAppStackState(app) === 'stopped'
+                    ? '未启动'
+                    : '容器不存在'
+              "
+              class="absolute -bottom-0.5 -right-0.5 z-20 w-3 h-3 rounded-full ring-2 ring-[#0e1118]/80"
+              :class="
+                portal.getAppStackState(app) === 'running'
+                  ? 'bg-emerald-400'
+                  : portal.getAppStackState(app) === 'stopped'
+                    ? 'bg-amber-400'
+                    : 'bg-rose-400'
+              "
+            />
           </div>
 
           <span class="text-xs sm:text-[13px] font-medium text-zinc-100 leading-tight text-center line-clamp-2 max-w-[96px]">

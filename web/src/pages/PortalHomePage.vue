@@ -264,6 +264,24 @@
             >
               {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
             </span>
+            <span
+              v-else-if="!portal.customizeMode && portal.getAppStackState(app)"
+              :title="
+                portal.getAppStackState(app) === 'running'
+                  ? '运行中'
+                  : portal.getAppStackState(app) === 'stopped'
+                    ? '未启动'
+                    : '容器不存在'
+              "
+              class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#0e1118]/80"
+              :class="
+                portal.getAppStackState(app) === 'running'
+                  ? 'bg-emerald-400'
+                  : portal.getAppStackState(app) === 'stopped'
+                    ? 'bg-amber-400'
+                    : 'bg-rose-400'
+              "
+            />
           </div>
           <div class="w-full space-y-0.5">
             <div class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</div>

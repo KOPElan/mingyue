@@ -1396,6 +1396,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/portal/apps/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取商店安装应用对应的 Docker Compose 栈运行状态 */
+        get: operations["getPortalAppStackStatuses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/portal/apps/{id}": {
         parameters: {
             query?: never;
@@ -2902,6 +2919,17 @@ export interface components {
             dst: string;
             src: string;
         };
+        GetPortalAppStackStatusesResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/GetPortalAppStackStatusesResponse.json
+             */
+            readonly $schema?: string;
+            statuses: {
+                [key: string]: string;
+            };
+        };
         GitStatus: {
             branch?: string;
             /** Format: int64 */
@@ -3381,6 +3409,7 @@ export interface components {
             readonly $schema?: string;
             accent: string;
             category: string;
+            compose_stack?: string;
             /** Format: date-time */
             created_at: string;
             /** Format: int64 */
@@ -3394,6 +3423,7 @@ export interface components {
             open_mode: string;
             /** Format: int64 */
             sort_order: number;
+            store_app_id?: string;
             subtitle: string;
             title: string;
             /** Format: date-time */
@@ -3409,12 +3439,14 @@ export interface components {
             readonly $schema?: string;
             accent: string;
             category: string;
+            compose_stack?: string;
             icon: string;
             is_dock: boolean;
             is_home?: boolean;
             open_mode: string;
             /** Format: int64 */
             sort_order: number;
+            store_app_id?: string;
             subtitle: string;
             title: string;
             url: string;
@@ -7045,6 +7077,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReorderPortalAppsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getPortalAppStackStatuses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetPortalAppStackStatusesResponse"];
                 };
             };
             /** @description Error */

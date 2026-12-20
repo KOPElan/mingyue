@@ -98,11 +98,13 @@ CREATE TABLE IF NOT EXISTS portal_apps (
 	category    TEXT NOT NULL DEFAULT '常用服务',
 	open_mode   TEXT NOT NULL DEFAULT 'new_tab',
 	is_home     INTEGER NOT NULL DEFAULT 1,
-	is_dock     INTEGER NOT NULL DEFAULT 0,
-	sort_order  INTEGER NOT NULL DEFAULT 0,
-	dock_order  INTEGER NOT NULL DEFAULT 0,
-	created_at  TEXT NOT NULL,
-	updated_at  TEXT NOT NULL
+	is_dock       INTEGER NOT NULL DEFAULT 0,
+	sort_order    INTEGER NOT NULL DEFAULT 0,
+	dock_order    INTEGER NOT NULL DEFAULT 0,
+	compose_stack TEXT NOT NULL DEFAULT '',
+	store_app_id  TEXT NOT NULL DEFAULT '',
+	created_at    TEXT NOT NULL,
+	updated_at    TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS settings (
@@ -218,6 +220,12 @@ CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(id DESC
 	}
 	if err := s.ensureColumn(ctx, "portal_apps", "dock_order", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return fmt.Errorf("migrate portal_apps.dock_order: %w", err)
+	}
+	if err := s.ensureColumn(ctx, "portal_apps", "compose_stack", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return fmt.Errorf("migrate portal_apps.compose_stack: %w", err)
+	}
+	if err := s.ensureColumn(ctx, "portal_apps", "store_app_id", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return fmt.Errorf("migrate portal_apps.store_app_id: %w", err)
 	}
 	if err := s.ensureDockOrderBackfilled(ctx); err != nil {
 		return fmt.Errorf("backfill portal_apps.dock_order: %w", err)

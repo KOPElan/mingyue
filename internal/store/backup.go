@@ -104,10 +104,10 @@ func (s *Store) RestoreBackup(ctx context.Context, snap *BackupSnapshot) error {
 				createdAt = a.CreatedAt.UTC().Format(time.RFC3339)
 			}
 			if _, err := tx.ExecContext(ctx,
-				`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at)
-				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, compose_stack, store_app_id, created_at, updated_at)
+				 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				a.Title, a.Subtitle, a.URL, a.Icon, a.Accent, a.Category, a.OpenMode,
-				isHome, isDock, a.SortOrder, a.DockOrder, createdAt, now,
+				isHome, isDock, a.SortOrder, a.DockOrder, a.ComposeStack, a.StoreAppID, createdAt, now,
 			); err != nil {
 				return err
 			}

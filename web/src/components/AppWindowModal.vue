@@ -87,7 +87,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-vue-next'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppHeaderActions from '@/components/AppHeaderActions.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useI18n } from '@/i18n'
@@ -98,10 +98,21 @@ provide('inAppModal', true)
 
 const { t } = useI18n()
 const portal = usePortalStore()
+const route = useRoute()
 const router = useRouter()
 const maximized = ref(false)
 
 const currentApp = computed(() => getCoreApp(portal.activeModalAppPath))
+
+// 弹窗内任意跳转触发路由变化时自动关闭弹窗，避免目标页在弹窗背后切换
+watch(
+  () => route.fullPath,
+  () => {
+    if (portal.activeModalAppPath) {
+      portal.closeModalApp()
+    }
+  },
+)
 
 // 若视口切换为移动端且当前正打开弹窗应用，自动转为全屏页面
 watch(

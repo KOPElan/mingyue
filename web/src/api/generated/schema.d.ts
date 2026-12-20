@@ -211,6 +211,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appstore/local/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 导入已有本地目录或从 Git 仓库克隆 MingYue 私有商店 */
+        post: operations["importLocalAppStore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appstore/local/stores": {
         parameters: {
             query?: never;
@@ -259,6 +276,91 @@ export interface paths {
         post?: never;
         /** 删除本地私有商店中的应用并自动重建 index.json */
         delete: operations["deleteLocalStoreApp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/local/{storeId}/config": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新本地私有商店名称与 Git 仓库配置 */
+        put: operations["updateLocalStoreConfig"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/local/{storeId}/info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取本地私有商店信息与 Git 状态 */
+        get: operations["getLocalStoreInfo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/local/{storeId}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 提交并推送本地私有商店到 Git 远程仓库（复用宿主机 SSH/Git 凭据） */
+        post: operations["publishLocalStoreGit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/local/{storeId}/pull": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 从 Git 远程仓库拉取本地私有商店最新内容 */
+        post: operations["pullLocalStoreGit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/local/{storeId}/reindex": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 重建本地私有商店 index.json 索引 */
+        post: operations["reindexLocalStore"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2334,7 +2436,10 @@ export interface components {
              * @example https://example.com/schemas/CreateLocalStoreInputBody.json
              */
             readonly $schema?: string;
+            git_branch?: string;
+            git_remote?: string;
             id?: string;
+            local_path?: string;
             name: string;
         };
         CronRun: {
@@ -2794,6 +2899,13 @@ export interface components {
             dst: string;
             src: string;
         };
+        GitStatus: {
+            branch?: string;
+            /** Format: int64 */
+            dirty_count: number;
+            initialized: boolean;
+            remote_url?: string;
+        };
         HealthOutputBody: {
             /**
              * Format: uri
@@ -2834,6 +2946,20 @@ export interface components {
             size_bytes: number;
             source_url: string;
             syncing: boolean;
+        };
+        ImportLocalStoreInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ImportLocalStoreInputBody.json
+             */
+            readonly $schema?: string;
+            git_branch?: string;
+            git_remote?: string;
+            id?: string;
+            local_path: string;
+            mode: string;
+            name?: string;
         };
         InstallAppStoreInputBody: {
             /**
@@ -2929,6 +3055,27 @@ export interface components {
             items: components["schemas"]["AppDetail"][] | null;
             store_id: string;
             store_name: string;
+        };
+        LocalStoreGitOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/LocalStoreGitOutputBody.json
+             */
+            readonly $schema?: string;
+            git: components["schemas"]["GitStatus"];
+            output: string;
+        };
+        LocalStoreInfoOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/LocalStoreInfoOutputBody.json
+             */
+            readonly $schema?: string;
+            git: components["schemas"]["GitStatus"];
+            local_path: string;
+            source: components["schemas"]["Source"];
         };
         LoginInputBody: {
             /**
@@ -3347,6 +3494,17 @@ export interface components {
             status: string;
             username: string;
         };
+        PublishLocalStoreInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PublishLocalStoreInputBody.json
+             */
+            readonly $schema?: string;
+            git_branch?: string;
+            git_remote?: string;
+            message?: string;
+        };
         QuickRoot: {
             name: string;
             path: string;
@@ -3469,9 +3627,12 @@ export interface components {
             branch?: string;
             built_in: boolean;
             enabled: boolean;
+            git_branch?: string;
+            git_remote?: string;
             id: string;
             last_error?: string;
             last_synced_at?: string;
+            local_path?: string;
             name: string;
             repo_url?: string;
             syncing: boolean;
@@ -3691,6 +3852,17 @@ export interface components {
             notes?: string;
             published_at?: string;
             release_url?: string;
+        };
+        UpdateLocalStoreConfigInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpdateLocalStoreConfigInputBody.json
+             */
+            readonly $schema?: string;
+            git_branch?: string;
+            git_remote?: string;
+            name?: string;
         };
         UpdatePortalWidgetsInputBody: {
             /**
@@ -4293,6 +4465,39 @@ export interface operations {
             };
         };
     };
+    importLocalAppStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportLocalStoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppStoreSourcesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     createLocalAppStore: {
         parameters: {
             query?: never;
@@ -4447,6 +4652,169 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LocalStoreAppOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updateLocalStoreConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLocalStoreConfigInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalStoreInfoOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getLocalStoreInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalStoreInfoOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    publishLocalStoreGit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishLocalStoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalStoreGitOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    pullLocalStoreGit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalStoreGitOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    reindexLocalStore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                storeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LocalStoreAppsOutputBody"];
                 };
             };
             /** @description Error */

@@ -68,10 +68,18 @@ func normalizeSourceAdapter(a string) string {
 	return key
 }
 
+func (s *Server) localStoreDir(src appstore.Source) string {
+	if p := strings.TrimSpace(src.LocalPath); p != "" {
+		return filepath.Clean(p)
+	}
+	rt := s.ensureAppStore()
+	return filepath.Join(rt.localDir, src.ID)
+}
+
 func (s *Server) composeFilePath(src appstore.Source, slug string) string {
 	rt := s.ensureAppStore()
 	if normalizeSourceAdapter(src.Adapter) == "local" {
-		return filepath.Join(rt.localDir, src.ID, "apps", slug, "docker-compose.yml")
+		return filepath.Join(s.localStoreDir(src), "apps", slug, "docker-compose.yml")
 	}
 	return filepath.Join(rt.baseDir, src.ID, slug, "docker-compose.yml")
 }
@@ -104,7 +112,7 @@ func (s *Server) loadStoreSources(ctx context.Context) []appstore.Source {
 		rt.mu.Lock()
 		for _, src := range sources {
 			if normalizeSourceAdapter(src.Adapter) == "local" {
-				dir := filepath.Join(rt.localDir, src.ID)
+				dir := s.localStoreDir(src)
 				if items, err := appstore.LoadLocalApps(src, dir); err == nil {
 					rt.catalog[src.ID] = items
 					st := rt.sources[src.ID]
@@ -147,13 +155,16 @@ func (s *Server) saveStoreSources(ctx context.Context, sources []appstore.Source
 	clean := make([]appstore.Source, 0, len(sources))
 	for _, src := range sources {
 		clean = append(clean, appstore.Source{
-			ID:      src.ID,
-			Name:    src.Name,
-			Adapter: normalizeSourceAdapter(src.Adapter),
-			RepoURL: src.RepoURL,
-			Branch:  src.Branch,
-			Enabled: src.Enabled,
-			BuiltIn: src.BuiltIn,
+			ID:        src.ID,
+			Name:      src.Name,
+			Adapter:   normalizeSourceAdapter(src.Adapter),
+			RepoURL:   src.RepoURL,
+			Branch:    src.Branch,
+			LocalPath: src.LocalPath,
+			GitRemote: src.GitRemote,
+			GitBranch: src.GitBranch,
+			Enabled:   src.Enabled,
+			BuiltIn:   src.BuiltIn,
 		})
 	}
 	raw, err := json.Marshal(clean)
@@ -165,7 +176,7 @@ func (s *Server) saveStoreSources(ctx context.Context, sources []appstore.Source
 
 func (s *Server) refreshLocalStoreCatalog(src appstore.Source) {
 	rt := s.ensureAppStore()
-	dir := filepath.Join(rt.localDir, src.ID)
+	dir := s.localStoreDir(src)
 	items, err := appstore.LoadLocalApps(src, dir)
 	rt.mu.Lock()
 	st := rt.sources[src.ID]
@@ -280,8 +291,55 @@ type InstallAppStoreOutput struct {
 
 type CreateLocalStoreInput struct {
 	Body struct {
-		ID   string `json:"id,omitempty"`
-		Name string `json:"name" minLength:"1"`
+		ID        string `json:"id,omitempty"`
+		Name      string `json:"name" minLength:"1"`
+		LocalPath string `json:"local_path,omitempty"`
+		GitRemote string `json:"git_remote,omitempty"`
+		GitBranch string `json:"git_branch,omitempty"`
+	}
+}
+
+type ImportLocalStoreInput struct {
+	Body struct {
+		Mode      string `json:"mode" minLength:"1"` // "dir" | "git"
+		ID        string `json:"id,omitempty"`
+		Name      string `json:"name,omitempty"`
+		LocalPath string `json:"local_path" minLength:"1"`
+		GitRemote string `json:"git_remote,omitempty"`
+		GitBranch string `json:"git_branch,omitempty"`
+	}
+}
+
+type LocalStoreInfoOutput struct {
+	Body struct {
+		Source    appstore.Source    `json:"source"`
+		LocalPath string             `json:"local_path"`
+		Git       appstore.GitStatus `json:"git"`
+	}
+}
+
+type UpdateLocalStoreConfigInput struct {
+	StoreID string `path:"storeId"`
+	Body    struct {
+		Name      *string `json:"name,omitempty"`
+		GitRemote *string `json:"git_remote,omitempty"`
+		GitBranch *string `json:"git_branch,omitempty"`
+	}
+}
+
+type PublishLocalStoreInput struct {
+	StoreID string `path:"storeId"`
+	Body    struct {
+		Message   string `json:"message,omitempty"`
+		GitRemote string `json:"git_remote,omitempty"`
+		GitBranch string `json:"git_branch,omitempty"`
+	}
+}
+
+type LocalStoreGitOutput struct {
+	Body struct {
+		Output string             `json:"output"`
+		Git    appstore.GitStatus `json:"git"`
 	}
 }
 
@@ -321,8 +379,7 @@ type LocalStoreAppOutput struct {
 }
 
 func (s *Server) listLocalAppDetails(src appstore.Source) ([]appstore.AppDetail, error) {
-	rt := s.ensureAppStore()
-	dir := filepath.Join(rt.localDir, src.ID)
+	dir := s.localStoreDir(src)
 	summaries, err := appstore.LoadLocalApps(src, dir)
 	if err != nil {
 		return nil, err
@@ -387,13 +444,7 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		adapterID := normalizeSourceAdapter(input.Body.Adapter)
-		if adapterID == "local" {
-			return nil, huma.Error400BadRequest("本地私有商店请使用创建私有商店接口")
-		}
-		if _, ok := appstore.GetAdapter(adapterID); !ok {
-			return nil, huma.Error400BadRequest("不支持的商店适配器: " + adapterID)
-		}
+		adapterID := "native"
 		repoURL := strings.TrimSpace(input.Body.RepoURL)
 		branch := strings.TrimSpace(input.Body.Branch)
 		if branch == "" {
@@ -515,7 +566,11 @@ func (s *Server) registerAppStoreRoutes() {
 		delete(rt.sources, input.ID)
 		rt.mu.Unlock()
 		if removed != nil && normalizeSourceAdapter(removed.Adapter) == "local" {
-			_ = os.RemoveAll(filepath.Join(rt.localDir, input.ID))
+			// 仅清理默认托管目录下的商店；用户自定义外部目录仅解除挂载，不删除用户数据。
+			dir := s.localStoreDir(*removed)
+			if rel, err := filepath.Rel(rt.localDir, dir); err == nil && !strings.HasPrefix(rel, "..") && rel != "." {
+				_ = os.RemoveAll(dir)
+			}
 		} else {
 			_ = os.RemoveAll(filepath.Join(rt.baseDir, input.ID))
 		}
@@ -596,16 +651,28 @@ func (s *Server) registerAppStoreRoutes() {
 			return nil, huma.Error409Conflict("商店标识已存在")
 		}
 		rt := s.ensureAppStore()
-		dir := filepath.Join(rt.localDir, slug)
+		dir := strings.TrimSpace(input.Body.LocalPath)
+		if dir == "" {
+			dir = filepath.Join(rt.localDir, slug)
+		} else {
+			dir = filepath.Clean(dir)
+		}
 		if err := appstore.InitLocalStore(dir, name); err != nil {
 			return nil, huma.Error500InternalServerError("初始化本地商店失败: " + err.Error())
 		}
+		gitBranch := strings.TrimSpace(input.Body.GitBranch)
+		if gitBranch == "" {
+			gitBranch = "main"
+		}
 		newSrc := appstore.Source{
-			ID:      slug,
-			Name:    name,
-			Adapter: "local",
-			Enabled: true,
-			BuiltIn: false,
+			ID:        slug,
+			Name:      name,
+			Adapter:   "local",
+			LocalPath: dir,
+			GitRemote: strings.TrimSpace(input.Body.GitRemote),
+			GitBranch: gitBranch,
+			Enabled:   true,
+			BuiltIn:   false,
 		}
 		sources = append(sources, newSrc)
 		if err := s.saveStoreSources(ctx, sources); err != nil {
@@ -614,6 +681,264 @@ func (s *Server) registerAppStoreRoutes() {
 		s.refreshLocalStoreCatalog(newSrc)
 		out := &AppStoreSourcesOutput{}
 		out.Body.Sources = s.loadStoreSources(ctx)
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "importLocalAppStore",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/appstore/local/import",
+		Summary:     "导入已有本地目录或从 Git 仓库克隆 MingYue 私有商店",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *ImportLocalStoreInput) (*AppStoreSourcesOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		mode := strings.ToLower(strings.TrimSpace(input.Body.Mode))
+		dir := filepath.Clean(strings.TrimSpace(input.Body.LocalPath))
+		gitRemote := strings.TrimSpace(input.Body.GitRemote)
+		gitBranch := strings.TrimSpace(input.Body.GitBranch)
+		if gitBranch == "" {
+			gitBranch = "main"
+		}
+
+		if mode == "git" {
+			cloneCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+			err := appstore.GitCloneStore(cloneCtx, gitRemote, gitBranch, dir)
+			cancel()
+			if err != nil {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
+		} else if mode != "dir" {
+			return nil, huma.Error400BadRequest("无效的导入模式，仅支持 dir 或 git")
+		}
+
+		idx, err := appstore.ValidateLocalStoreDir(dir)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+
+		name := strings.TrimSpace(input.Body.Name)
+		if name == "" {
+			if idx != nil && strings.TrimSpace(idx.StoreName) != "" {
+				name = strings.TrimSpace(idx.StoreName)
+			} else {
+				name = filepath.Base(dir)
+			}
+		}
+		slug := strings.TrimSpace(input.Body.ID)
+		if slug == "" {
+			slug = fmt.Sprintf("local-%d", time.Now().Unix())
+		} else {
+			slug = "local-" + appstore.SanitizeSlug(slug)
+		}
+		if !appstore.IsValidSlug(slug) {
+			return nil, huma.Error400BadRequest("无效的商店标识")
+		}
+		sources := s.loadStoreSources(ctx)
+		if _, exists := findSourceByID(sources, slug); exists {
+			return nil, huma.Error409Conflict("商店标识已存在")
+		}
+
+		gitSt := appstore.GetGitStatus(ctx, dir)
+		if gitRemote == "" && gitSt.RemoteURL != "" {
+			gitRemote = gitSt.RemoteURL
+		}
+		if gitSt.Branch != "" && strings.TrimSpace(input.Body.GitBranch) == "" {
+			gitBranch = gitSt.Branch
+		}
+
+		newSrc := appstore.Source{
+			ID:        slug,
+			Name:      name,
+			Adapter:   "local",
+			LocalPath: dir,
+			GitRemote: gitRemote,
+			GitBranch: gitBranch,
+			Enabled:   true,
+			BuiltIn:   false,
+		}
+		sources = append(sources, newSrc)
+		if err := s.saveStoreSources(ctx, sources); err != nil {
+			return nil, huma.Error500InternalServerError("保存商店源失败")
+		}
+		s.refreshLocalStoreCatalog(newSrc)
+		out := &AppStoreSourcesOutput{}
+		out.Body.Sources = s.loadStoreSources(ctx)
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "getLocalStoreInfo",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/appstore/local/{storeId}/info",
+		Summary:     "获取本地私有商店信息与 Git 状态",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *LocalStoreAppsInput) (*LocalStoreInfoOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		dir := s.localStoreDir(src)
+		out := &LocalStoreInfoOutput{}
+		out.Body.Source = src
+		out.Body.LocalPath = dir
+		out.Body.Git = appstore.GetGitStatus(ctx, dir)
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "updateLocalStoreConfig",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/appstore/local/{storeId}/config",
+		Summary:     "更新本地私有商店名称与 Git 仓库配置",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *UpdateLocalStoreConfigInput) (*LocalStoreInfoOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		idx := -1
+		for i := range sources {
+			if sources[i].ID == input.StoreID && normalizeSourceAdapter(sources[i].Adapter) == "local" {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		if input.Body.Name != nil && strings.TrimSpace(*input.Body.Name) != "" {
+			sources[idx].Name = strings.TrimSpace(*input.Body.Name)
+		}
+		if input.Body.GitRemote != nil {
+			sources[idx].GitRemote = strings.TrimSpace(*input.Body.GitRemote)
+		}
+		if input.Body.GitBranch != nil && strings.TrimSpace(*input.Body.GitBranch) != "" {
+			sources[idx].GitBranch = strings.TrimSpace(*input.Body.GitBranch)
+		}
+		if err := s.saveStoreSources(ctx, sources); err != nil {
+			return nil, huma.Error500InternalServerError("保存配置失败")
+		}
+		dir := s.localStoreDir(sources[idx])
+		out := &LocalStoreInfoOutput{}
+		out.Body.Source = sources[idx]
+		out.Body.LocalPath = dir
+		out.Body.Git = appstore.GetGitStatus(ctx, dir)
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "reindexLocalStore",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/appstore/local/{storeId}/reindex",
+		Summary:     "重建本地私有商店 index.json 索引",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *LocalStoreAppsInput) (*LocalStoreAppsOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		if _, err := appstore.RebuildLocalIndex(s.localStoreDir(src), src.Name); err != nil {
+			return nil, huma.Error500InternalServerError("重建索引失败: " + err.Error())
+		}
+		s.refreshLocalStoreCatalog(src)
+		items, _ := s.listLocalAppDetails(src)
+		out := &LocalStoreAppsOutput{}
+		out.Body.StoreID = src.ID
+		out.Body.StoreName = src.Name
+		out.Body.Items = items
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "publishLocalStoreGit",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/appstore/local/{storeId}/publish",
+		Summary:     "提交并推送本地私有商店到 Git 远程仓库（复用宿主机 SSH/Git 凭据）",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *PublishLocalStoreInput) (*LocalStoreGitOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		idx := -1
+		for i := range sources {
+			if sources[i].ID == input.StoreID && normalizeSourceAdapter(sources[i].Adapter) == "local" {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		src := sources[idx]
+		remote := strings.TrimSpace(input.Body.GitRemote)
+		if remote == "" {
+			remote = strings.TrimSpace(src.GitRemote)
+		}
+		branch := strings.TrimSpace(input.Body.GitBranch)
+		if branch == "" {
+			branch = strings.TrimSpace(src.GitBranch)
+		}
+		if branch == "" {
+			branch = "main"
+		}
+		if remote != src.GitRemote || branch != src.GitBranch {
+			sources[idx].GitRemote = remote
+			sources[idx].GitBranch = branch
+			_ = s.saveStoreSources(ctx, sources)
+		}
+		dir := s.localStoreDir(src)
+		if _, err := appstore.RebuildLocalIndex(dir, src.Name); err != nil {
+			return nil, huma.Error500InternalServerError("重建索引失败: " + err.Error())
+		}
+		pubCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		logOut, err := appstore.GitPublishStore(pubCtx, dir, remote, branch, input.Body.Message)
+		cancel()
+		if err != nil {
+			return nil, huma.Error500InternalServerError(err.Error())
+		}
+		out := &LocalStoreGitOutput{}
+		out.Body.Output = logOut
+		out.Body.Git = appstore.GetGitStatus(ctx, dir)
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "pullLocalStoreGit",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/appstore/local/{storeId}/pull",
+		Summary:     "从 Git 远程仓库拉取本地私有商店最新内容",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *LocalStoreAppsInput) (*LocalStoreGitOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		dir := s.localStoreDir(src)
+		pullCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		logOut, err := appstore.GitPullStore(pullCtx, dir, src.GitBranch)
+		cancel()
+		if err != nil {
+			return nil, huma.Error500InternalServerError(err.Error())
+		}
+		s.refreshLocalStoreCatalog(src)
+		out := &LocalStoreGitOutput{}
+		out.Body.Output = logOut
+		out.Body.Git = appstore.GetGitStatus(ctx, dir)
 		return out, nil
 	})
 
@@ -658,8 +983,7 @@ func (s *Server) registerAppStoreRoutes() {
 		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
 			return nil, huma.Error404NotFound("未找到该本地私有商店")
 		}
-		rt := s.ensureAppStore()
-		slug, err := appstore.SaveLocalApp(filepath.Join(rt.localDir, src.ID), src.Name, input.Body)
+		slug, err := appstore.SaveLocalApp(s.localStoreDir(src), src.Name, input.Body)
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
@@ -688,8 +1012,7 @@ func (s *Server) registerAppStoreRoutes() {
 		}
 		body := input.Body
 		body.Slug = input.Slug
-		rt := s.ensureAppStore()
-		slug, err := appstore.SaveLocalApp(filepath.Join(rt.localDir, src.ID), src.Name, body)
+		slug, err := appstore.SaveLocalApp(s.localStoreDir(src), src.Name, body)
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
@@ -716,8 +1039,7 @@ func (s *Server) registerAppStoreRoutes() {
 		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
 			return nil, huma.Error404NotFound("未找到该本地私有商店")
 		}
-		rt := s.ensureAppStore()
-		if err := appstore.DeleteLocalApp(filepath.Join(rt.localDir, src.ID), src.Name, input.Slug); err != nil {
+		if err := appstore.DeleteLocalApp(s.localStoreDir(src), src.Name, input.Slug); err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
 		s.refreshLocalStoreCatalog(src)
@@ -1002,8 +1324,7 @@ func (s *Server) handleLocalStoreExport(w http.ResponseWriter, r *http.Request) 
 		http.NotFound(w, r)
 		return
 	}
-	rt := s.ensureAppStore()
-	dir := filepath.Join(rt.localDir, storeID)
+	dir := s.localStoreDir(src)
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.zip"`, storeID))
 	w.Header().Set("X-Content-Type-Options", "nosniff")

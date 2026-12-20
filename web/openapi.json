@@ -1446,7 +1446,16 @@
             "readOnly": true,
             "type": "string"
           },
+          "git_branch": {
+            "type": "string"
+          },
+          "git_remote": {
+            "type": "string"
+          },
           "id": {
+            "type": "string"
+          },
+          "local_path": {
             "type": "string"
           },
           "name": {
@@ -2793,6 +2802,29 @@
         ],
         "type": "object"
       },
+      "GitStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "dirty_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "initialized": {
+            "type": "boolean"
+          },
+          "remote_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "initialized",
+          "dirty_count"
+        ],
+        "type": "object"
+      },
       "HealthOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2904,6 +2936,45 @@
           "size_bytes",
           "syncing",
           "source_url"
+        ],
+        "type": "object"
+      },
+      "ImportLocalStoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ImportLocalStoreInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "git_branch": {
+            "type": "string"
+          },
+          "git_remote": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "local_path": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "mode": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "local_path"
         ],
         "type": "object"
       },
@@ -3200,6 +3271,60 @@
           "store_id",
           "store_name",
           "items"
+        ],
+        "type": "object"
+      },
+      "LocalStoreGitOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/LocalStoreGitOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "git": {
+            "$ref": "#/components/schemas/GitStatus"
+          },
+          "output": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "output",
+          "git"
+        ],
+        "type": "object"
+      },
+      "LocalStoreInfoOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/LocalStoreInfoOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "git": {
+            "$ref": "#/components/schemas/GitStatus"
+          },
+          "local_path": {
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          }
+        },
+        "required": [
+          "source",
+          "local_path",
+          "git"
         ],
         "type": "object"
       },
@@ -4431,6 +4556,30 @@
         ],
         "type": "object"
       },
+      "PublishLocalStoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PublishLocalStoreInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "git_branch": {
+            "type": "string"
+          },
+          "git_remote": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "QuickRoot": {
         "additionalProperties": false,
         "properties": {
@@ -4779,6 +4928,12 @@
           "enabled": {
             "type": "boolean"
           },
+          "git_branch": {
+            "type": "string"
+          },
+          "git_remote": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -4786,6 +4941,9 @@
             "type": "string"
           },
           "last_synced_at": {
+            "type": "string"
+          },
+          "local_path": {
             "type": "string"
           },
           "name": {
@@ -5452,6 +5610,30 @@
           "current_version",
           "has_update"
         ],
+        "type": "object"
+      },
+      "UpdateLocalStoreConfigInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UpdateLocalStoreConfigInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "git_branch": {
+            "type": "string"
+          },
+          "git_remote": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdatePortalWidgetsInputBody": {
@@ -6461,6 +6643,47 @@
         ]
       }
     },
+    "/api/v1/appstore/local/import": {
+      "post": {
+        "operationId": "importLocalAppStore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportLocalStoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreSourcesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "导入已有本地目录或从 Git 仓库克隆 MingYue 私有商店",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
     "/api/v1/appstore/local/stores": {
       "post": {
         "operationId": "createLocalAppStore",
@@ -6693,6 +6916,231 @@
           }
         },
         "summary": "更新本地私有商店中的应用并自动重建 index.json",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/local/{storeId}/config": {
+      "put": {
+        "operationId": "updateLocalStoreConfig",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLocalStoreConfigInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreInfoOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "更新本地私有商店名称与 Git 仓库配置",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/local/{storeId}/info": {
+      "get": {
+        "operationId": "getLocalStoreInfo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreInfoOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取本地私有商店信息与 Git 状态",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/local/{storeId}/publish": {
+      "post": {
+        "operationId": "publishLocalStoreGit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishLocalStoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreGitOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "提交并推送本地私有商店到 Git 远程仓库（复用宿主机 SSH/Git 凭据）",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/local/{storeId}/pull": {
+      "post": {
+        "operationId": "pullLocalStoreGit",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreGitOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "从 Git 远程仓库拉取本地私有商店最新内容",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/local/{storeId}/reindex": {
+      "post": {
+        "operationId": "reindexLocalStore",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreAppsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "重建本地私有商店 index.json 索引",
         "tags": [
           "AppStore"
         ]

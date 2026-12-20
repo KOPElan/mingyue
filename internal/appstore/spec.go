@@ -28,6 +28,9 @@ type Source struct {
 	Adapter      string `json:"adapter"` // "native" | "casaos" | "local"
 	RepoURL      string `json:"repo_url,omitempty"`
 	Branch       string `json:"branch,omitempty"`
+	LocalPath    string `json:"local_path,omitempty"`
+	GitRemote    string `json:"git_remote,omitempty"`
+	GitBranch    string `json:"git_branch,omitempty"`
 	Enabled      bool   `json:"enabled"`
 	BuiltIn      bool   `json:"built_in"`
 	AppCount     int    `json:"app_count"`

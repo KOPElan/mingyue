@@ -211,3 +211,22 @@ func TestLocalPrivateStoreCRUDAndZip(t *testing.T) {
 		t.Fatalf("expected 0 apps after delete, got %d", len(items))
 	}
 }
+
+func TestValidateLocalStoreDirStrict(t *testing.T) {
+	emptyDir := t.TempDir()
+	if _, err := ValidateLocalStoreDir(emptyDir); err == nil {
+		t.Fatal("expected empty directory to fail strict MingYue Store validation")
+	}
+
+	validDir := filepath.Join(t.TempDir(), "my-store")
+	if err := InitLocalStore(validDir, "Strict Store"); err != nil {
+		t.Fatalf("InitLocalStore: %v", err)
+	}
+	idx, err := ValidateLocalStoreDir(validDir)
+	if err != nil {
+		t.Fatalf("expected initialized store to pass validation: %v", err)
+	}
+	if idx.FormatVersion != 1 || idx.StoreName != "Strict Store" {
+		t.Fatalf("unexpected validated index: %+v", idx)
+	}
+}

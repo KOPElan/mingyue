@@ -120,6 +120,11 @@ const router = createRouter({
           component: () => import('@/pages/StoreSettingsPage.vue'),
         },
         {
+          path: 'store/:storeId',
+          name: 'system-store-local',
+          component: () => import('@/pages/LocalStoreManagePage.vue'),
+        },
+        {
           path: 'maintenance',
           name: 'system-maintenance',
           component: () => import('@/pages/SystemMaintenancePage.vue'),

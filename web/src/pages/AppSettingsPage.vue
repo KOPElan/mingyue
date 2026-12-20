@@ -18,7 +18,44 @@
       </button>
     </section>
 
-    <!-- 1. 文件管理设置 -->
+    <!-- 1. 应用商店与 Docker 默认数据目录 -->
+    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <AppIcon icon="box" accent="blue" size="sm" />
+        <div>
+          <h3 class="text-base font-semibold text-white">应用商店与 Docker 数据目录</h3>
+          <p class="text-xs text-zinc-400">
+            统一存放每个应用的 compose.yml 与持久化数据（&lt;目录&gt;/&lt;应用名&gt;/），备份迁移只需打包此目录
+          </p>
+        </div>
+      </div>
+
+      <form
+        class="rounded-xl bg-black/28 border border-white/8 p-4 space-y-3"
+        @submit.prevent="saveAppSettings('默认应用数据目录已保存')"
+      >
+        <div class="flex flex-wrap gap-2">
+          <input
+            v-model="appCfg.apps_data_root"
+            required
+            placeholder="/srv/mingyue/apps"
+            class="ui-input flex-1 min-w-[220px] font-mono"
+          />
+          <button
+            type="button"
+            class="btn-secondary"
+            @click="appCfg.apps_data_root = defaultAppsDataRoot"
+          >
+            {{ t('appSet.fillDefault') }}
+          </button>
+          <button type="submit" :disabled="savingCfg" class="btn-primary">
+            {{ t('common.save') }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 2. 文件管理设置 -->
     <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
       <div class="flex items-center gap-3">
         <AppIcon icon="folder-open" accent="amber" size="sm" />
@@ -352,43 +389,6 @@
           {{ t('alerts.testBtn') }}
         </button>
       </div>
-    </section>
-
-    <!-- 5. 应用商店与 Docker 默认数据目录 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="box" accent="blue" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">应用商店与 Docker 数据目录</h3>
-          <p class="text-xs text-zinc-400">
-            统一存放每个应用的 compose.yml 与持久化数据（&lt;目录&gt;/&lt;应用名&gt;/），备份迁移只需打包此目录
-          </p>
-        </div>
-      </div>
-
-      <form
-        class="rounded-xl bg-black/28 border border-white/8 p-4 space-y-3"
-        @submit.prevent="saveAppSettings('默认应用数据目录已保存')"
-      >
-        <div class="flex flex-wrap gap-2">
-          <input
-            v-model="appCfg.apps_data_root"
-            required
-            placeholder="/srv/mingyue/apps"
-            class="ui-input flex-1 min-w-[220px] font-mono"
-          />
-          <button
-            type="button"
-            class="btn-secondary"
-            @click="appCfg.apps_data_root = defaultAppsDataRoot"
-          >
-            {{ t('appSet.fillDefault') }}
-          </button>
-          <button type="submit" :disabled="savingCfg" class="btn-primary">
-            {{ t('common.save') }}
-          </button>
-        </div>
-      </form>
     </section>
   </div>
 </template>

@@ -2247,6 +2247,9 @@ export interface components {
             readonly $schema?: string;
             anydrop_storage_dir: string;
             apps_data_root: string;
+            /** Format: int64 */
+            apps_data_root_app_count: number;
+            apps_data_root_locked: boolean;
             default_anydrop_dir: string;
             default_apps_data_root: string;
             files_allow_system_dirs: boolean;

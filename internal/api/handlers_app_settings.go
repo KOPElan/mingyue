@@ -2,8 +2,11 @@ package api
 
 import (
 	"context"
+	"fmt"
 	"net/http"
+	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -15,8 +18,10 @@ import (
 type AppSettingsOutput struct {
 	Body struct {
 		store.AppSettings
-		DefaultAnydropDir   string `json:"default_anydrop_dir"`
-		DefaultAppsDataRoot string `json:"default_apps_data_root"`
+		DefaultAnydropDir    string `json:"default_anydrop_dir"`
+		DefaultAppsDataRoot  string `json:"default_apps_data_root"`
+		AppsDataRootLocked   bool   `json:"apps_data_root_locked"`
+		AppsDataRootAppCount int    `json:"apps_data_root_app_count"`
 	}
 }
 
@@ -48,6 +53,33 @@ func (s *Server) appsDataRoot(ctx context.Context) string {
 	return store.DefaultAppsDataRoot
 }
 
+func countAppsDataRootEntries(dir string) int {
+	clean := strings.TrimSpace(dir)
+	if clean == "" {
+		return 0
+	}
+	entries, err := os.ReadDir(clean)
+	if err != nil {
+		return 0
+	}
+	count := 0
+	for _, e := range entries {
+		if e.IsDir() {
+			count++
+		}
+	}
+	return count
+}
+
+func fillAppSettingsOutput(out *AppSettingsOutput, cfg store.AppSettings, defDir string) {
+	count := countAppsDataRootEntries(cfg.AppsDataRoot)
+	out.Body.AppSettings = cfg
+	out.Body.DefaultAnydropDir = defDir
+	out.Body.DefaultAppsDataRoot = store.DefaultAppsDataRoot
+	out.Body.AppsDataRootAppCount = count
+	out.Body.AppsDataRootLocked = count > 0
+}
+
 func (s *Server) applyAppSettingsRuntime(cfg store.AppSettings) {
 	if s.deps.FileManager != nil {
 		s.deps.FileManager.SetAllowSystemDirs(cfg.FilesAllowSystemDirs)
@@ -77,9 +109,7 @@ func (s *Server) registerAppSettingsRoutes() {
 			return nil, huma.Error500InternalServerError("读取应用设置失败")
 		}
 		out := &AppSettingsOutput{}
-		out.Body.AppSettings = cfg
-		out.Body.DefaultAnydropDir = defDir
-		out.Body.DefaultAppsDataRoot = store.DefaultAppsDataRoot
+		fillAppSettingsOutput(out, cfg, defDir)
 		return out, nil
 	})
 
@@ -95,6 +125,21 @@ func (s *Server) registerAppSettingsRoutes() {
 			return nil, err
 		}
 		defDir := s.defaultAnydropDir()
+		curCfg, err := s.deps.Store.GetAppSettings(ctx, defDir)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("读取当前应用设置失败")
+		}
+		nextRoot := strings.TrimSpace(in.Body.AppsDataRoot)
+		if nextRoot == "" {
+			nextRoot = store.DefaultAppsDataRoot
+		} else {
+			nextRoot = filepath.Clean(nextRoot)
+		}
+		if nextRoot != curCfg.AppsDataRoot {
+			if used := countAppsDataRootEntries(curCfg.AppsDataRoot); used > 0 {
+				return nil, huma.Error409Conflict(fmt.Sprintf("当前应用数据目录已被使用（存在 %d 个应用目录），请先删除所有相关容器并清理应用目录后再修改", used))
+			}
+		}
 		saved, err := s.deps.Store.UpdateAppSettings(ctx, in.Body, defDir)
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
@@ -109,9 +154,7 @@ func (s *Server) registerAppSettingsRoutes() {
 			})
 		}
 		out := &AppSettingsOutput{}
-		out.Body.AppSettings = saved
-		out.Body.DefaultAnydropDir = defDir
-		out.Body.DefaultAppsDataRoot = store.DefaultAppsDataRoot
+		fillAppSettingsOutput(out, saved, defDir)
 		return out, nil
 	})
 

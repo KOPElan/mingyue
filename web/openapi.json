@@ -808,6 +808,13 @@
           "apps_data_root": {
             "type": "string"
           },
+          "apps_data_root_app_count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "apps_data_root_locked": {
+            "type": "boolean"
+          },
           "default_anydrop_dir": {
             "type": "string"
           },
@@ -827,6 +834,8 @@
         "required": [
           "default_anydrop_dir",
           "default_apps_data_root",
+          "apps_data_root_locked",
+          "apps_data_root_app_count",
           "files_allow_system_dirs",
           "anydrop_storage_dir",
           "shares_include_external",

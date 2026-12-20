@@ -107,3 +107,50 @@ func TestExtractStoreTarballAndRender(t *testing.T) {
 		t.Fatalf("expected overridden published port 18096, got:\n%s", rendered)
 	}
 }
+
+func TestExtractNativeStoreTarball(t *testing.T) {
+	var buf bytes.Buffer
+	gzw := gzip.NewWriter(&buf)
+	tw := tar.NewWriter(gzw)
+
+	addFile := func(name, content string) {
+		hdr := &tar.Header{
+			Name:     name,
+			Mode:     0o644,
+			Size:     int64(len(content)),
+			Typeflag: tar.TypeReg,
+		}
+		if err := tw.WriteHeader(hdr); err != nil {
+			t.Fatalf("write header %s: %v", name, err)
+		}
+		if _, err := tw.Write([]byte(content)); err != nil {
+			t.Fatalf("write body %s: %v", name, err)
+		}
+	}
+
+	nativeMeta := `{"id":"navidrome","name":{"en_us":"Navidrome","zh_cn":"Navidrome 音乐库"},"tagline":{"en_us":"Music server","zh_cn":"私人音乐服务"},"category":"Media","version":"latest","port":"4533","scheme":"http","index_path":"/"}`
+	pureCompose := "name: navidrome\nservices:\n  navidrome:\n    image: deluan/navidrome:latest\n"
+	addFile("mingyue-store-main/apps/navidrome/app.json", nativeMeta)
+	addFile("mingyue-store-main/apps/navidrome/docker-compose.yml", pureCompose)
+	addFile("mingyue-store-main/apps/navidrome/icon.svg", "<svg/>")
+	addFile("mingyue-store-main/apps/navidrome/screenshots/01.png", "PNGDATA")
+
+	if err := tw.Close(); err != nil {
+		t.Fatalf("close tar: %v", err)
+	}
+	if err := gzw.Close(); err != nil {
+		t.Fatalf("close gzip: %v", err)
+	}
+
+	src := Source{ID: "mingyue-official", Name: "MingYue", RepoURL: "https://github.com/KOPElan/mingyue-store", Branch: "main"}
+	items, err := ExtractStoreTarball(&buf, src, filepath.Join(t.TempDir(), "cache"))
+	if err != nil {
+		t.Fatalf("ExtractStoreTarball native: %v", err)
+	}
+	if len(items) != 1 || items[0].TitleZH != "Navidrome 音乐库" || items[0].PortMap != "4533" {
+		t.Fatalf("unexpected native item: %+v", items)
+	}
+	if len(items[0].Screenshots) != 1 {
+		t.Fatalf("expected 1 nested screenshot, got %v", items[0].Screenshots)
+	}
+}

@@ -165,6 +165,7 @@ func ExtractStoreTarball(r io.Reader, src Source, cacheDir string) ([]AppSummary
 
 	tr := tar.NewReader(gzr)
 	composeMap := make(map[string][]byte)
+	nativeMetaMap := make(map[string][]byte)
 	localAssets := make(map[string][]string)
 
 	for {
@@ -179,9 +180,11 @@ func ExtractStoreTarball(r io.Reader, src Source, cacheDir string) ([]AppSummary
 		if hdr.Typeflag != tar.TypeReg {
 			continue
 		}
-		// Match: <repo-branch>/Apps/<slug>/<file>  or  <repo-branch>/apps/<slug>/<file>
+		// Match:
+		//   <repo>/apps/<slug>/<file>              (MingYue native & CasaOS)
+		//   <repo>/apps/<slug>/screenshots/<file>  (MingYue native screenshots)
 		parts := strings.Split(strings.TrimPrefix(filepath.ToSlash(hdr.Name), "./"), "/")
-		if len(parts) != 4 {
+		if len(parts) != 4 && len(parts) != 5 {
 			continue
 		}
 		dirBucket := strings.ToLower(parts[1])
@@ -189,15 +192,21 @@ func ExtractStoreTarball(r io.Reader, src Source, cacheDir string) ([]AppSummary
 			continue
 		}
 		slug := parts[2]
-		fileName := parts[3]
-		if !validSlugRe.MatchString(slug) || strings.Contains(fileName, "..") || strings.Contains(fileName, "/") {
+		if !validSlugRe.MatchString(slug) {
+			continue
+		}
+
+		isNestedScreenshot := len(parts) == 5 && strings.ToLower(parts[3]) == "screenshots"
+		fileName := parts[len(parts)-1]
+		if strings.Contains(fileName, "..") || strings.Contains(fileName, "/") {
 			continue
 		}
 
 		lowerFile := strings.ToLower(fileName)
-		isCompose := lowerFile == "docker-compose.yml" || lowerFile == "docker-compose.yaml"
+		isCompose := !isNestedScreenshot && (lowerFile == "docker-compose.yml" || lowerFile == "docker-compose.yaml")
+		isNativeMeta := !isNestedScreenshot && lowerFile == "app.json"
 		isAsset := isImageAssetName(lowerFile)
-		if !isCompose && !isAsset {
+		if !isCompose && !isNativeMeta && !isAsset {
 			continue
 		}
 
@@ -225,24 +234,47 @@ func ExtractStoreTarball(r io.Reader, src Source, cacheDir string) ([]AppSummary
 				return nil, err
 			}
 			composeMap[slug] = raw
+		} else if isNativeMeta {
+			if hdr.Size <= 0 || hdr.Size > maxComposeBytes {
+				continue
+			}
+			raw, err := io.ReadAll(io.LimitReader(tr, maxComposeBytes))
+			if err != nil {
+				cleanup()
+				return nil, err
+			}
+			if err := os.WriteFile(filepath.Join(appDir, "app.json"), raw, 0o644); err != nil {
+				cleanup()
+				return nil, err
+			}
+			nativeMetaMap[slug] = raw
 		} else if isAsset {
 			if hdr.Size <= 0 || hdr.Size > maxAssetBytes {
 				continue
 			}
-			dst := filepath.Join(appDir, lowerFile)
+			saveName := lowerFile
+			if isNestedScreenshot && !strings.HasPrefix(saveName, "screenshot") {
+				saveName = "screenshot-" + saveName
+			}
+			dst := filepath.Join(appDir, saveName)
 			f, err := os.OpenFile(dst, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
 			if err != nil {
 				continue
 			}
 			_, _ = io.Copy(f, io.LimitReader(tr, maxAssetBytes))
 			_ = f.Close()
-			localAssets[slug] = append(localAssets[slug], lowerFile)
+			localAssets[slug] = append(localAssets[slug], saveName)
 		}
 	}
 
 	items := make([]AppSummary, 0, len(composeMap))
 	for slug, raw := range composeMap {
-		item := ParseComposeApp(src, slug, raw, localAssets[slug])
+		var item AppSummary
+		if metaRaw, hasNative := nativeMetaMap[slug]; hasNative {
+			item = ParseNativeApp(src, slug, metaRaw, localAssets[slug])
+		} else {
+			item = ParseComposeApp(src, slug, raw, localAssets[slug])
+		}
 		items = append(items, item)
 	}
 	sort.Slice(items, func(i, j int) bool {
@@ -273,6 +305,102 @@ func ExtractStoreTarball(r io.Reader, src Source, cacheDir string) ([]AppSummary
 	}
 	_ = os.RemoveAll(oldDir)
 	return items, nil
+}
+
+// NativeAppManifest is MingYue's own first-class app.json schema for mingyue-store.
+type NativeAppManifest struct {
+	ID            string            `json:"id"`
+	Name          map[string]string `json:"name"`
+	Tagline       map[string]string `json:"tagline"`
+	Description   map[string]string `json:"description"`
+	Category      string            `json:"category"`
+	Version       string            `json:"version"`
+	Developer     string            `json:"developer"`
+	Author        string            `json:"author"`
+	Icon          string            `json:"icon"`
+	Thumbnail     string            `json:"thumbnail,omitempty"`
+	Screenshots   []string          `json:"screenshots,omitempty"`
+	Architectures []string          `json:"architectures,omitempty"`
+	Scheme        string            `json:"scheme"`
+	Port          string            `json:"port"`
+	IndexPath     string            `json:"index_path"`
+	Tips          string            `json:"tips,omitempty"`
+}
+
+// ParseNativeApp builds an AppSummary from MingYue's native app.json manifest.
+func ParseNativeApp(src Source, slug string, raw []byte, assets []string) AppSummary {
+	var m NativeAppManifest
+	_ = json.Unmarshal(raw, &m)
+
+	appID := sanitizeStackName(m.ID)
+	if m.ID == "" {
+		appID = sanitizeStackName(slug)
+	}
+	titleEN, titleZH := pickLocalizedPair(m.Name, slug)
+	tagEN, tagZH := pickLocalizedPair(m.Tagline, "")
+	descEN, descZH := pickLocalizedPair(m.Description, "")
+
+	category := strings.TrimSpace(m.Category)
+	if category == "" {
+		category = "Utilities"
+	}
+	scheme := strings.ToLower(strings.TrimSpace(m.Scheme))
+	if scheme != "https" {
+		scheme = "http"
+	}
+	indexPath := strings.TrimSpace(m.IndexPath)
+	if indexPath == "" {
+		indexPath = "/"
+	} else if !strings.HasPrefix(indexPath, "/") {
+		indexPath = "/" + indexPath
+	}
+
+	iconURL := strings.TrimSpace(m.Icon)
+	thumbURL := strings.TrimSpace(m.Thumbnail)
+	screenshots := m.Screenshots
+	var localScreenshots []string
+	for _, a := range assets {
+		assetURL := fmt.Sprintf("/api/v1/appstore/assets/%s/%s/%s", src.ID, slug, a)
+		base := strings.TrimSuffix(a, path.Ext(a))
+		switch {
+		case base == "icon":
+			iconURL = assetURL
+		case base == "thumbnail":
+			thumbURL = assetURL
+		case strings.HasPrefix(base, "screenshot"):
+			localScreenshots = append(localScreenshots, assetURL)
+		}
+	}
+	if len(localScreenshots) > 0 {
+		sort.Strings(localScreenshots)
+		screenshots = localScreenshots
+	}
+
+	return AppSummary{
+		ID:            src.ID + ":" + slug,
+		SourceID:      src.ID,
+		SourceName:    src.Name,
+		Slug:          slug,
+		AppID:         appID,
+		Title:         titleEN,
+		TitleZH:       titleZH,
+		Tagline:       tagEN,
+		TaglineZH:     tagZH,
+		Description:   descEN,
+		DescriptionZH: descZH,
+		Category:      category,
+		IconURL:       iconURL,
+		ThumbnailURL:  thumbURL,
+		Screenshots:   screenshots,
+		Architectures: m.Architectures,
+		Developer:     strings.TrimSpace(m.Developer),
+		Author:        strings.TrimSpace(m.Author),
+		Version:       strings.TrimSpace(m.Version),
+		Scheme:        scheme,
+		PortMap:       strings.TrimSpace(m.Port),
+		IndexPath:     indexPath,
+		Tips:          strings.TrimSpace(m.Tips),
+	}
 }
 
 // ParseComposeApp extracts CasaOS x-casaos metadata from a docker-compose.yml buffer.

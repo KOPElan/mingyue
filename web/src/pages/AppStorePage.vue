@@ -56,28 +56,27 @@
           <span class="text-[11px] text-zinc-400 shrink-0 mr-1">{{ t('store.sourceLabel') }}</span>
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border transition-colors whitespace-nowrap cursor-pointer"
-            :class="sourceFilter === ''
-              ? 'bg-white/15 border-white/25 text-white font-medium'
-              : 'bg-white/5 border-white/8 text-zinc-300 hover:bg-white/10 hover:text-white'"
+            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1.5"
+            :class="sourceFilter === '' ? 'ui-pill-active' : ''"
             @click="selectSource('')"
           >
             <span>{{ t('store.allSources') }}</span>
-            <span class="text-[10px] font-mono opacity-70">{{ allSourcesCount }}</span>
+            <span class="text-[10px] font-mono tabular-nums opacity-70">{{ allSourcesCount }}</span>
           </button>
           <button
             v-for="s in enabledSources"
             :key="s.id"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border transition-colors whitespace-nowrap cursor-pointer"
-            :class="sourceFilter === s.id
-              ? 'bg-white/15 border-white/25 text-white font-medium'
-              : 'bg-white/5 border-white/8 text-zinc-300 hover:bg-white/10 hover:text-white'"
+            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1.5"
+            :class="sourceFilter === s.id ? 'ui-pill-active' : ''"
             @click="selectSource(s.id)"
           >
-            <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="adapterDotClass(s.adapter)" />
+            <span
+              class="w-1.5 h-1.5 rounded-full shrink-0"
+              :class="sourceFilter === s.id ? 'bg-white/90' : adapterDotClass(s.adapter)"
+            />
             <span>{{ s.name }}</span>
-            <span class="text-[10px] font-mono opacity-70">{{ s.app_count }}</span>
+            <span class="text-[10px] font-mono tabular-nums opacity-70">{{ s.app_count }}</span>
           </button>
         </div>
 
@@ -306,17 +305,24 @@
       </div>
     </section>
 
-    <!-- 应用详情与一键部署弹窗 -->
+    <!-- 应用详情与安装向导弹窗 -->
     <Teleport to="body">
       <div
         v-if="detailOpen && selectedDetail"
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="detailOpen = false"
       >
-        <div class="fluent-popover w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3.5 min-w-0">
-              <div class="w-14 h-14 rounded-[22.5%] bg-white/95 p-2 flex items-center justify-center shrink-0 shadow-md">
+        <div
+          class="fluent-popover w-full max-h-[90dvh] overflow-y-auto rounded-2xl p-6 sm:p-7 space-y-5 transition-[max-width] duration-200"
+          :class="detailStep === 'info' ? 'max-w-4xl' : 'max-w-2xl'"
+        >
+          <!-- 头部：应用信息 -->
+          <div class="flex items-start justify-between gap-4">
+            <div class="flex items-center gap-4 min-w-0">
+              <div
+                class="rounded-[22.5%] bg-white/95 p-2 flex items-center justify-center shrink-0 shadow-md"
+                :class="detailStep === 'info' ? 'w-16 h-16' : 'w-12 h-12'"
+              >
                 <img
                   v-if="selectedDetail.icon_url && !brokenIcons.has(selectedDetail.id)"
                   :src="selectedDetail.icon_url"
@@ -325,103 +331,150 @@
                 <Box v-else class="w-7 h-7 text-slate-500" />
               </div>
               <div class="min-w-0">
-                <h3 class="text-lg font-semibold text-white truncate">{{ displayTitle(selectedDetail) }}</h3>
-                <p class="text-xs text-zinc-400 mt-0.5">{{ displayTagline(selectedDetail) }}</p>
+                <h3
+                  class="font-semibold text-white truncate"
+                  :class="detailStep === 'info' ? 'text-xl' : 'text-lg'"
+                >
+                  {{ displayTitle(selectedDetail) }}
+                </h3>
+                <p class="text-xs sm:text-sm text-zinc-400 mt-0.5 line-clamp-2">
+                  {{ displayTagline(selectedDetail) }}
+                </p>
               </div>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="detailOpen = false">✕</button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2 text-[11px] text-zinc-300">
-            <span v-if="selectedDetail.version" class="px-2 py-0.5 rounded bg-white/8">
-              {{ t('store.detailVersion') }}: {{ selectedDetail.version }}
-            </span>
-            <span v-if="selectedDetail.developer" class="px-2 py-0.5 rounded bg-white/8">
-              {{ t('store.detailDeveloper') }}: {{ selectedDetail.developer }}
-            </span>
-            <span v-if="(selectedDetail.architectures ?? []).length > 0" class="px-2 py-0.5 rounded bg-white/8 font-mono">
-              {{ t('store.detailArch') }}: {{ (selectedDetail.architectures ?? []).join(', ') }}
-            </span>
-          </div>
-
-          <p v-if="displayDescription(selectedDetail)" class="text-xs text-zinc-300 leading-relaxed whitespace-pre-line">
-            {{ displayDescription(selectedDetail) }}
-          </p>
-
-          <!-- 截图预览 -->
-          <div v-if="(selectedDetail.screenshots ?? []).length > 0" class="flex gap-2.5 overflow-x-auto pb-1">
-            <img
-              v-for="(shot, i) in selectedDetail.screenshots"
-              :key="i"
-              :src="shot"
-              class="h-36 rounded-xl border border-white/10 object-cover shrink-0"
-              loading="lazy"
-            />
-          </div>
-
-          <!-- 部署参数表单 -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/10">
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
-              <input v-model="installForm.app_id" class="ui-input ui-input-sm font-mono" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailHostPort') }}</label>
-              <input v-model="installForm.host_port" class="ui-input ui-input-sm font-mono" placeholder="auto" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailDataRoot') }}</label>
-              <input v-model="installForm.data_root" class="ui-input ui-input-sm font-mono" />
-            </div>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="installForm.add_to_home" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
-              <span>{{ t('store.detailAddHome') }}</span>
-            </label>
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="installForm.add_to_dock" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
-              <span>{{ t('store.detailAddDock') }}</span>
-            </label>
-          </div>
-
-          <!-- 可折叠 Compose YAML 微调 -->
-          <div>
-            <button
-              type="button"
-              class="text-xs text-sky-300 hover:underline"
-              @click="showComposeEditor = !showComposeEditor"
-            >
-              {{ t('store.detailComposePreview') }}
-            </button>
-            <textarea
-              v-if="showComposeEditor"
-              v-model="installForm.compose_yaml"
-              rows="10"
-              class="mt-2 w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
-            />
-          </div>
-
-          <div
-            v-if="!dockerEnabled"
-            class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200"
-          >
-            {{ t('store.dockerLockedHint') }}
-            <code class="font-mono text-amber-100 ml-1">sudo mingyue feature enable docker</code>
-          </div>
-
-          <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-white/10">
-            <button type="button" class="btn-ghost btn-sm" @click="detailOpen = false">{{ t('common.cancel') }}</button>
-            <button
-              type="button"
-              :disabled="deploying || !dockerEnabled"
-              class="btn-primary btn-sm px-5"
-              @click="deploySelectedApp"
-            >
-              {{ deploying ? t('store.deploying') : t('store.deployBtn') }}
+            <button type="button" class="btn-ghost btn-icon-sm shrink-0" @click="detailOpen = false">
+              <X class="w-4 h-4" />
             </button>
           </div>
+
+          <!-- 第一步：应用详情（简介、元数据、截屏） -->
+          <template v-if="detailStep === 'info'">
+            <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+              <span v-if="selectedDetail.category" class="px-2.5 py-0.5 rounded-full bg-white/8">
+                {{ selectedDetail.category }}
+              </span>
+              <span v-if="selectedDetail.version" class="px-2.5 py-0.5 rounded-full bg-white/8 font-mono">
+                {{ t('store.detailVersion') }}: {{ selectedDetail.version }}
+              </span>
+              <span v-if="selectedDetail.developer" class="px-2.5 py-0.5 rounded-full bg-white/8">
+                {{ t('store.detailDeveloper') }}: {{ selectedDetail.developer }}
+              </span>
+              <span v-if="(selectedDetail.architectures ?? []).length > 0" class="px-2.5 py-0.5 rounded-full bg-white/8 font-mono">
+                {{ t('store.detailArch') }}: {{ (selectedDetail.architectures ?? []).join(', ') }}
+              </span>
+              <span
+                class="px-2.5 py-0.5 rounded-full font-mono uppercase text-[11px]"
+                :class="adapterBadgeClass(selectedDetail.source_adapter)"
+              >
+                {{ selectedDetail.source_name || selectedDetail.source_adapter || 'native' }}
+              </span>
+            </div>
+
+            <!-- 截图预览 -->
+            <div v-if="(selectedDetail.screenshots ?? []).length > 0" class="flex gap-3 overflow-x-auto pb-1">
+              <img
+                v-for="(shot, i) in selectedDetail.screenshots"
+                :key="i"
+                :src="shot"
+                class="h-56 sm:h-64 rounded-xl border border-white/10 object-cover shrink-0 bg-black/20"
+                loading="lazy"
+              />
+            </div>
+
+            <!-- 应用简介 -->
+            <div v-if="displayDescription(selectedDetail)" class="rounded-xl bg-white/5 border border-white/8 p-4">
+              <p class="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
+                {{ displayDescription(selectedDetail) }}
+              </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10">
+              <button type="button" class="btn-ghost btn-sm" @click="detailOpen = false">
+                {{ t('common.close') }}
+              </button>
+              <button
+                type="button"
+                class="btn-primary btn-sm px-6"
+                @click="detailStep = 'install'"
+              >
+                {{ t('store.installBtn') }}
+              </button>
+            </div>
+          </template>
+
+          <!-- 第二步：安装向导（部署参数与 Compose 配置） -->
+          <template v-else>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-white/10">
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
+                <input v-model="installForm.app_id" class="ui-input ui-input-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailHostPort') }}</label>
+                <input v-model="installForm.host_port" class="ui-input ui-input-sm font-mono" placeholder="auto" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailDataRoot') }}</label>
+                <input v-model="installForm.data_root" class="ui-input ui-input-sm font-mono" />
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input v-model="installForm.add_to_home" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+                <span>{{ t('store.detailAddHome') }}</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input v-model="installForm.add_to_dock" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+                <span>{{ t('store.detailAddDock') }}</span>
+              </label>
+            </div>
+
+            <!-- 可折叠 Compose YAML 微调 -->
+            <div>
+              <button
+                type="button"
+                class="text-xs text-sky-300 hover:underline cursor-pointer"
+                @click="showComposeEditor = !showComposeEditor"
+              >
+                {{ t('store.detailComposePreview') }}
+              </button>
+              <textarea
+                v-if="showComposeEditor"
+                v-model="installForm.compose_yaml"
+                rows="12"
+                class="mt-2 w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
+              />
+            </div>
+
+            <div
+              v-if="!dockerEnabled"
+              class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200"
+            >
+              {{ t('store.dockerLockedHint') }}
+              <code class="font-mono text-amber-100 ml-1">sudo mingyue feature enable docker</code>
+            </div>
+
+            <div class="flex items-center justify-between gap-2.5 pt-3 border-t border-white/10">
+              <button type="button" class="btn-secondary btn-sm" @click="detailStep = 'info'">
+                <ArrowLeft class="w-3.5 h-3.5" />
+                <span>{{ t('common.back') }}</span>
+              </button>
+              <div class="flex items-center gap-2.5">
+                <button type="button" class="btn-ghost btn-sm" @click="detailOpen = false">
+                  {{ t('common.cancel') }}
+                </button>
+                <button
+                  type="button"
+                  :disabled="deploying || !dockerEnabled"
+                  class="btn-primary btn-sm px-5"
+                  @click="deploySelectedApp"
+                >
+                  {{ deploying ? t('store.deploying') : t('store.deployBtn') }}
+                </button>
+              </div>
+            </div>
+          </template>
         </div>
       </div>
     </Teleport>
@@ -430,7 +483,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { Box, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
+import { ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
@@ -525,6 +578,7 @@ const brokenIcons = ref<Set<string>>(new Set())
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
 const detailOpen = ref(false)
+const detailStep = ref<'info' | 'install'>('info')
 const selectedDetail = ref<StoreAppDetail | null>(null)
 const showComposeEditor = ref(false)
 const deploying = ref(false)
@@ -882,6 +936,7 @@ async function openDetail(item: StoreApp) {
   installForm.add_to_home = true
   installForm.add_to_dock = false
   showComposeEditor.value = false
+  detailStep.value = 'info'
   detailOpen.value = true
 }
 
@@ -951,6 +1006,7 @@ onMounted(async () => {
       installForm.add_to_home = false
       installForm.add_to_dock = false
       showComposeEditor.value = false
+      detailStep.value = 'install'
       detailOpen.value = true
     }
   }

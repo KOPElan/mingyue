@@ -1,60 +1,132 @@
 <template>
   <div class="space-y-4">
-    <!-- 顶部检索、来源筛选与同步工具栏 -->
-    <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
-          <div class="relative flex-1 min-w-[180px] max-w-md">
-            <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              v-model="searchQuery"
-              type="text"
-              :placeholder="t('store.searchPlaceholder')"
-              class="ui-input ui-input-sm !pl-8"
-              @input="debouncedLoadApps"
-            />
-          </div>
-
-          <select v-model="sourceFilter" class="ui-select !py-1.5 !text-xs !w-auto" @change="loadApps">
-            <option value="">{{ t('store.allSources') }}</option>
-            <option v-for="s in sources" :key="s.id" :value="s.id">
-              {{ s.name }} ({{ s.app_count }})
-            </option>
-          </select>
+    <!-- 顶部 Spotlight 搜索与筛选区 -->
+    <section class="pt-1 pb-2 space-y-3.5">
+      <!-- 第一行：搜索胶囊 + 管理/刷新操作 -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
+        <div class="relative flex-1 max-w-2xl">
+          <Search class="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            ref="searchInputRef"
+            v-model="searchQuery"
+            type="text"
+            :placeholder="t('store.searchPlaceholder')"
+            class="ui-input !h-11 !pl-11 !pr-11 !rounded-full !text-sm shadow-sm"
+            @input="debouncedLoadApps"
+          />
+          <button
+            v-if="searchQuery"
+            type="button"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            :title="t('store.clearSearch')"
+            :aria-label="t('store.clearSearch')"
+            @click="clearSearch"
+          >
+            <X class="w-3.5 h-3.5" />
+          </button>
+          <kbd
+            v-else
+            class="hidden sm:inline-flex items-center justify-center absolute right-3.5 top-1/2 -translate-y-1/2 min-w-[22px] h-5 px-1.5 rounded-md text-[10px] font-mono text-zinc-400 bg-white/8 border border-white/10 pointer-events-none"
+          >
+            /
+          </kbd>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" class="btn-secondary btn-sm" @click="router.push('/system/store')">
+        <div class="flex items-center gap-2 shrink-0 sm:ml-auto">
+          <button
+            type="button"
+            class="btn-secondary btn-sm !h-9 !rounded-full !px-3.5"
+            @click="router.push('/system/store')"
+          >
             <Settings2 class="w-3.5 h-3.5" />
             <span>{{ t('store.sourcesBtn') }}</span>
           </button>
-          <button type="button" :disabled="syncing" class="btn-primary btn-sm" @click="syncAllSources">
+          <button
+            type="button"
+            :disabled="syncing"
+            class="btn-primary btn-sm !h-9 !rounded-full !px-4"
+            @click="syncAllSources"
+          >
             <RefreshCw class="w-3.5 h-3.5" :class="syncing ? 'animate-spin' : ''" />
             <span>{{ syncing ? t('store.syncing') : t('store.syncBtn') }}</span>
           </button>
         </div>
       </div>
 
-      <!-- 分类筛选胶囊 -->
-      <div v-if="categories.length > 0" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-        <button
-          type="button"
-          class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap"
-          :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
-          @click="selectCategory('ALL')"
+      <!-- 第二行：来源切换 + 分类胶囊（紧凑通透） -->
+      <div class="flex flex-col gap-2">
+        <div
+          v-if="sources.length > 0"
+          class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
         >
-          {{ t('store.allCategories', { count: totalApps }) }}
-        </button>
-        <button
-          v-for="cat in categories"
-          :key="cat"
-          type="button"
-          class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap"
-          :class="activeCategory === cat ? 'ui-pill-active' : ''"
-          @click="selectCategory(cat)"
+          <span class="text-[11px] text-zinc-400 shrink-0 mr-1">{{ t('store.sourceLabel') }}</span>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border transition-colors whitespace-nowrap cursor-pointer"
+            :class="sourceFilter === ''
+              ? 'bg-white/15 border-white/25 text-white font-medium'
+              : 'bg-white/5 border-white/8 text-zinc-300 hover:bg-white/10 hover:text-white'"
+            @click="selectSource('')"
+          >
+            <span>{{ t('store.allSources') }}</span>
+            <span class="text-[10px] font-mono opacity-70">{{ allSourcesCount }}</span>
+          </button>
+          <button
+            v-for="s in sources"
+            :key="s.id"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs border transition-colors whitespace-nowrap cursor-pointer"
+            :class="sourceFilter === s.id
+              ? 'bg-white/15 border-white/25 text-white font-medium'
+              : 'bg-white/5 border-white/8 text-zinc-300 hover:bg-white/10 hover:text-white'"
+            @click="selectSource(s.id)"
+          >
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" :class="adapterDotClass(s.adapter)" />
+            <span>{{ s.name }}</span>
+            <span class="text-[10px] font-mono opacity-70">{{ s.app_count }}</span>
+          </button>
+        </div>
+
+        <div
+          v-if="categories.length > 0"
+          class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
         >
-          {{ cat }}
-        </button>
+          <span class="text-[11px] text-zinc-400 shrink-0 mr-1">{{ t('store.categoryLabel') }}</span>
+          <button
+            type="button"
+            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap"
+            :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
+            @click="selectCategory('ALL')"
+          >
+            {{ t('store.allCategories', { count: totalApps }) }}
+          </button>
+          <button
+            v-for="cat in categories"
+            :key="cat"
+            type="button"
+            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap"
+            :class="activeCategory === cat ? 'ui-pill-active' : ''"
+            @click="selectCategory(cat)"
+          >
+            {{ cat }}
+          </button>
+        </div>
+
+        <!-- 筛选状态与快速重置 -->
+        <div
+          v-if="hasActiveFilters"
+          class="flex items-center justify-between gap-2 pt-0.5 px-0.5 text-xs text-zinc-400"
+        >
+          <span class="tabular-nums">{{ t('store.resultCount', { count: totalApps }) }}</span>
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 text-xs text-sky-300 hover:text-sky-200 transition-colors cursor-pointer"
+            @click="resetFilters"
+          >
+            <RotateCcw class="w-3 h-3" />
+            <span>{{ t('store.resetFilters') }}</span>
+          </button>
+        </div>
       </div>
     </section>
 
@@ -246,7 +318,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { Box, RefreshCw, Search, Settings2, ShoppingBag } from 'lucide-vue-next'
+import { Box, RefreshCw, RotateCcw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import { useI18n } from '@/i18n'
@@ -314,6 +386,7 @@ const searchQuery = ref('')
 const activeCategory = ref('ALL')
 const sourceFilter = ref('')
 const brokenIcons = ref<Set<string>>(new Set())
+const searchInputRef = ref<HTMLInputElement | null>(null)
 
 const detailOpen = ref(false)
 const selectedDetail = ref<StoreAppDetail | null>(null)
@@ -336,6 +409,12 @@ const dockerEnabled = computed(() =>
 )
 
 const hasAnyCachedApps = computed(() => sources.value.some((s) => s.app_count > 0))
+const allSourcesCount = computed(() =>
+  sources.value.reduce((sum, s) => sum + (s.app_count || 0), 0),
+)
+const hasActiveFilters = computed(
+  () => searchQuery.value.trim() !== '' || sourceFilter.value !== '' || activeCategory.value !== 'ALL',
+)
 
 function displayTitle(item: StoreApp): string {
   if (locale.value.startsWith('zh') && item.title_zh) return item.title_zh
@@ -406,6 +485,42 @@ function selectCategory(cat: string) {
   void loadApps()
 }
 
+function selectSource(id: string) {
+  sourceFilter.value = id
+  void loadApps()
+}
+
+function clearSearch() {
+  searchQuery.value = ''
+  if (debounceTimer) clearTimeout(debounceTimer)
+  void loadApps()
+  searchInputRef.value?.focus()
+}
+
+function resetFilters() {
+  searchQuery.value = ''
+  sourceFilter.value = ''
+  activeCategory.value = 'ALL'
+  if (debounceTimer) clearTimeout(debounceTimer)
+  void loadApps()
+}
+
+function handleGlobalKeydown(e: KeyboardEvent) {
+  if (detailOpen.value) return
+  const target = e.target as HTMLElement | null
+  const isTyping =
+    target?.tagName === 'INPUT' ||
+    target?.tagName === 'TEXTAREA' ||
+    target?.tagName === 'SELECT' ||
+    target?.isContentEditable
+  if (e.key === '/' && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
+    e.preventDefault()
+    searchInputRef.value?.focus()
+  } else if (e.key === 'Escape' && document.activeElement === searchInputRef.value && searchQuery.value) {
+    clearSearch()
+  }
+}
+
 function startPolling() {
   if (pollTimer) return
   pollTimer = setInterval(() => {
@@ -435,6 +550,12 @@ function adapterBadgeClass(adapter?: string): string {
   if (adapter === 'casaos') return 'bg-amber-500/15 text-amber-300'
   if (adapter === 'local') return 'bg-emerald-500/15 text-emerald-300'
   return 'bg-sky-500/15 text-sky-300'
+}
+
+function adapterDotClass(adapter?: string): string {
+  if (adapter === 'casaos') return 'bg-amber-400'
+  if (adapter === 'local') return 'bg-emerald-400'
+  return 'bg-sky-400'
 }
 
 async function openDetail(item: StoreApp) {
@@ -486,6 +607,7 @@ async function deploySelectedApp() {
 }
 
 onMounted(async () => {
+  window.addEventListener('keydown', handleGlobalKeydown)
   if (telemetry.features.length === 0) {
     void telemetry.fetchFeatures()
   }
@@ -514,6 +636,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  window.removeEventListener('keydown', handleGlobalKeydown)
   stopPolling()
   if (debounceTimer) clearTimeout(debounceTimer)
 })

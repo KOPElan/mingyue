@@ -244,10 +244,10 @@
             </div>
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localPathLabel') }}</label>
-              <input
+              <PathInput
                 v-model="newLocalStore.local_path"
                 :placeholder="t('storeSettings.localPathPh')"
-                class="ui-input ui-input-sm font-mono"
+                input-class="ui-input-sm"
               />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -330,11 +330,11 @@
               <label class="block text-[11px] text-zinc-400 mb-1">
                 {{ importForm.mode === 'git' ? t('storeSettings.cloneDestLabel') : t('storeSettings.localPathLabel') }} *
               </label>
-              <input
+              <PathInput
                 v-model="importForm.local_path"
                 required
                 placeholder="/home/user/my-mingyue-store"
-                class="ui-input ui-input-sm font-mono"
+                input-class="ui-input-sm"
               />
             </div>
 
@@ -392,6 +392,7 @@ import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
+import PathInput from '@/components/PathInput.vue'
 import { useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 

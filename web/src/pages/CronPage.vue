@@ -228,10 +228,10 @@
             </div>
             <div>
               <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWorkDir') }}</label>
-              <input
+              <PathInput
                 v-model="cronForm.work_dir"
                 placeholder="/home/user"
-                class="ui-input ui-input-md font-mono"
+                input-class="ui-input-md"
               />
             </div>
           </template>
@@ -358,6 +358,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Pencil, Play, Plus, RefreshCw, Search, Trash2 } from 'lucide-vue-next'
+import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import { apiClient, extractApiError, type CronRun, type CronTask } from '@/api/client'
 import { useI18n } from '@/i18n'

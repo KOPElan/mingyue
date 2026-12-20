@@ -516,11 +516,10 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1.5">{{ t('files.targetDir') }}</label>
-            <input
+            <PathInput
               v-model="batchDestDir"
               required
               placeholder="/home/user/..."
-              class="ui-input font-mono"
             />
           </div>
 
@@ -815,6 +814,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-vue-next'
+import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,

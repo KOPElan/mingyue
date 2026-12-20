@@ -291,11 +291,10 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-zinc-400 mb-1">挂载目标目录 *</label>
-              <input
+              <PathInput
                 v-model="mountForm.mount_point"
                 required
                 placeholder="/mnt/data"
-                class="ui-input font-mono"
               />
             </div>
             <div v-if="mountForm.kind === 'local'">
@@ -466,6 +465,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
+import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,

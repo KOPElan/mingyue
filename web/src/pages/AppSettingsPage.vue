@@ -35,12 +35,13 @@
         @submit.prevent="saveAppSettings('默认应用数据目录已保存')"
       >
         <div class="flex flex-wrap gap-2">
-          <input
+          <PathInput
             v-model="appCfg.apps_data_root"
+            class="flex-1 min-w-[220px]"
             required
             :disabled="appsDataRootLocked"
             placeholder="/srv/mingyue/apps"
-            class="ui-input flex-1 min-w-[220px] font-mono disabled:opacity-65 disabled:cursor-not-allowed"
+            input-class="disabled:opacity-65 disabled:cursor-not-allowed"
           />
           <button
             type="button"
@@ -123,11 +124,11 @@
           <div>
             <label class="block text-xs text-zinc-400 mb-1.5">{{ t('appSet.anydropNewDirLabel') }}</label>
             <div class="flex flex-wrap gap-2">
-              <input
+              <PathInput
                 v-model="anydropTargetDir"
+                class="flex-1 min-w-[220px]"
                 required
                 placeholder="/mnt/data/Anydrop"
-                class="ui-input flex-1 min-w-[220px] font-mono"
               />
               <button
                 type="button"
@@ -411,6 +412,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
+import PathInput from '@/components/PathInput.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'

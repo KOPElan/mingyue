@@ -356,11 +356,10 @@
           </div>
           <div>
             <label class="block text-xs text-zinc-400 mb-1">宿主机目录绝对路径 *</label>
-            <input
+            <PathInput
               v-model="sambaForm.path"
               required
               placeholder="/mnt/data/media"
-              class="ui-input font-mono"
             />
           </div>
           <div>
@@ -429,11 +428,10 @@
           </div>
           <div>
             <label class="block text-xs text-zinc-400 mb-1">宿主机导出目录绝对路径 *</label>
-            <input
+            <PathInput
               v-model="nfsForm.path"
               required
               placeholder="/mnt/data/movies"
-              class="ui-input font-mono"
             />
           </div>
           <div>
@@ -476,6 +474,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
+import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,

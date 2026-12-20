@@ -3699,6 +3699,10 @@ export interface components {
             git_remote?: string;
             id: string;
             last_error?: string;
+            last_indexed_at?: string;
+            last_published_at?: string;
+            last_pulled_at?: string;
+            last_pushed_at?: string;
             last_synced_at?: string;
             local_path?: string;
             name: string;

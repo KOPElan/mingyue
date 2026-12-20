@@ -5101,6 +5101,18 @@
           "last_error": {
             "type": "string"
           },
+          "last_indexed_at": {
+            "type": "string"
+          },
+          "last_published_at": {
+            "type": "string"
+          },
+          "last_pulled_at": {
+            "type": "string"
+          },
+          "last_pushed_at": {
+            "type": "string"
+          },
           "last_synced_at": {
             "type": "string"
           },

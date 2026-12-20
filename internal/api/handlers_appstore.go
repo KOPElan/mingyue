@@ -154,16 +154,20 @@ func (s *Server) saveStoreSources(ctx context.Context, sources []appstore.Source
 	clean := make([]appstore.Source, 0, len(sources))
 	for _, src := range sources {
 		clean = append(clean, appstore.Source{
-			ID:        src.ID,
-			Name:      src.Name,
-			Adapter:   normalizeSourceAdapter(src.Adapter),
-			RepoURL:   src.RepoURL,
-			Branch:    src.Branch,
-			LocalPath: src.LocalPath,
-			GitRemote: src.GitRemote,
-			GitBranch: src.GitBranch,
-			Enabled:   src.Enabled,
-			BuiltIn:   src.BuiltIn,
+			ID:              src.ID,
+			Name:            src.Name,
+			Adapter:         normalizeSourceAdapter(src.Adapter),
+			RepoURL:         src.RepoURL,
+			Branch:          src.Branch,
+			LocalPath:       src.LocalPath,
+			GitRemote:       src.GitRemote,
+			GitBranch:       src.GitBranch,
+			Enabled:         src.Enabled,
+			BuiltIn:         src.BuiltIn,
+			LastIndexedAt:   src.LastIndexedAt,
+			LastPulledAt:    src.LastPulledAt,
+			LastPushedAt:    src.LastPushedAt,
+			LastPublishedAt: src.LastPublishedAt,
 		})
 	}
 	raw, err := json.Marshal(clean)
@@ -512,6 +516,9 @@ func (s *Server) registerAppStoreRoutes() {
 				sources[i].Name = strings.TrimSpace(*input.Body.Name)
 			}
 			if input.Body.Enabled != nil {
+				if sources[i].ID == "mingyue-official" && !*input.Body.Enabled {
+					return nil, huma.Error400BadRequest("官方商店源不可停用")
+				}
 				sources[i].Enabled = *input.Body.Enabled
 			}
 			if normalizeSourceAdapter(sources[i].Adapter) != "local" {
@@ -869,6 +876,14 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := appstore.RebuildLocalIndex(s.localStoreDir(src), src.Name); err != nil {
 			return nil, huma.Error500InternalServerError("重建索引失败: " + err.Error())
 		}
+		nowStr := time.Now().UTC().Format(time.RFC3339)
+		for i := range sources {
+			if sources[i].ID == src.ID {
+				sources[i].LastIndexedAt = nowStr
+				break
+			}
+		}
+		_ = s.saveStoreSources(ctx, sources)
 		s.refreshLocalStoreCatalog(src)
 		items, _ := s.listLocalAppDetails(src)
 		out := &LocalStoreAppsOutput{}
@@ -920,12 +935,18 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := appstore.RebuildLocalIndex(dir, src.Name); err != nil {
 			return nil, huma.Error500InternalServerError("重建索引失败: " + err.Error())
 		}
+		sources[idx].LastIndexedAt = time.Now().UTC().Format(time.RFC3339)
+		_ = s.saveStoreSources(ctx, sources)
 		pubCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		logOut, err := appstore.GitPublishStore(pubCtx, dir, remote, branch, input.Body.Message)
 		cancel()
 		if err != nil {
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
+		nowStr := time.Now().UTC().Format(time.RFC3339)
+		sources[idx].LastPushedAt = nowStr
+		sources[idx].LastPublishedAt = nowStr
+		_ = s.saveStoreSources(ctx, sources)
 		out := &LocalStoreGitOutput{}
 		out.Body.Output = logOut
 		out.Body.Git = appstore.GetGitStatus(ctx, dir)
@@ -954,6 +975,14 @@ func (s *Server) registerAppStoreRoutes() {
 		if err != nil {
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
+		nowStr := time.Now().UTC().Format(time.RFC3339)
+		for i := range sources {
+			if sources[i].ID == src.ID {
+				sources[i].LastPulledAt = nowStr
+				break
+			}
+		}
+		_ = s.saveStoreSources(ctx, sources)
 		s.refreshLocalStoreCatalog(src)
 		out := &LocalStoreGitOutput{}
 		out.Body.Output = logOut

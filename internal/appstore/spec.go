@@ -33,9 +33,13 @@ type Source struct {
 	GitBranch    string `json:"git_branch,omitempty"`
 	Enabled      bool   `json:"enabled"`
 	BuiltIn      bool   `json:"built_in"`
-	AppCount     int    `json:"app_count"`
-	LastSyncedAt string `json:"last_synced_at,omitempty"`
-	Syncing      bool   `json:"syncing"`
+	AppCount        int    `json:"app_count"`
+	LastSyncedAt    string `json:"last_synced_at,omitempty"`
+	LastIndexedAt   string `json:"last_indexed_at,omitempty"`
+	LastPulledAt    string `json:"last_pulled_at,omitempty"`
+	LastPushedAt    string `json:"last_pushed_at,omitempty"`
+	LastPublishedAt string `json:"last_published_at,omitempty"`
+	Syncing         bool   `json:"syncing"`
 	LastError    string `json:"last_error,omitempty"`
 }
 

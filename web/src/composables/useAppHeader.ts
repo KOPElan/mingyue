@@ -52,6 +52,10 @@ export function getAppHeaderTargetId(target: AppHeaderTarget): string {
   return target === 'modal' ? 'app-header-extra-modal' : 'app-header-extra-page'
 }
 
+export function getAppHeaderCenterTargetId(target: AppHeaderTarget): string {
+  return target === 'modal' ? 'app-header-center-modal' : 'app-header-center-page'
+}
+
 export function useAppHeaderSlot(target: AppHeaderTarget) {
   const active = computed(() => slotStates[target].value?.config ?? null)
   const label = computed(() => unref(active.value?.label))

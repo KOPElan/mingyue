@@ -24,13 +24,18 @@
         <header
           class="flex items-center justify-between gap-3 px-4 py-3 bg-black/35 border-b border-white/10 shrink-0 select-none"
         >
-          <div class="flex items-center gap-2.5 min-w-0">
+          <div class="flex items-center gap-2.5 min-w-0 shrink-0">
             <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" size="sm" />
             <div class="min-w-0">
               <h2 class="text-sm font-semibold text-white truncate">{{ t(currentApp.titleKey) }}</h2>
               <p class="text-[11px] text-zinc-400 truncate hidden sm:block">{{ t(currentApp.subtitleKey) }}</p>
             </div>
           </div>
+
+          <div
+            id="app-header-center-modal"
+            class="flex-1 flex items-center justify-center min-w-0 px-2"
+          />
 
           <div class="flex items-center gap-1.5 shrink-0">
             <AppHeaderActions target="modal" />

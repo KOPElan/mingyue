@@ -24,6 +24,11 @@
         </div>
       </div>
 
+      <div
+        id="app-header-center-page"
+        class="flex-1 flex items-center justify-center min-w-0 px-2"
+      />
+
       <div class="flex items-center gap-2 shrink-0">
         <AppHeaderActions target="page" />
         <NotificationBell />

@@ -1,15 +1,15 @@
 <template>
   <div class="space-y-4">
-    <!-- 顶部标题栏挂载：搜索框 + 商店管理图标按钮 -->
-    <AppHeaderPortal>
-      <div class="relative w-32 sm:w-52 md:w-64 shrink-0">
-        <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <!-- 顶部标题栏居中搜索框 + 右侧商店管理按钮 -->
+    <AppHeaderPortal position="center">
+      <div class="relative w-full max-w-md min-w-0">
+        <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         <input
           ref="searchInputRef"
           v-model="searchQuery"
           type="text"
           :placeholder="t('store.searchPlaceholder')"
-          class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs"
+          class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs w-full"
           @input="debouncedLoadApps"
         />
         <button
@@ -29,7 +29,9 @@
           /
         </kbd>
       </div>
+    </AppHeaderPortal>
 
+    <AppHeaderPortal>
       <button
         type="button"
         class="btn-secondary btn-icon-sm shrink-0"

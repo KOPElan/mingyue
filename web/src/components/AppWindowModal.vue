@@ -28,7 +28,6 @@
             <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" size="sm" />
             <div class="min-w-0">
               <h2 class="text-sm font-semibold text-white truncate">{{ t(currentApp.titleKey) }}</h2>
-              <p class="text-[11px] text-zinc-400 truncate hidden sm:block">{{ t(currentApp.subtitleKey) }}</p>
             </div>
           </div>
 
@@ -41,12 +40,12 @@
             <AppHeaderActions target="modal" />
             <button
               type="button"
-              class="btn-secondary btn-sm"
+              class="btn-secondary btn-icon-sm"
               :title="t('window.fullscreenTitle')"
+              :aria-label="t('window.fullscreenTitle')"
               @click="openFullscreenPage"
             >
               <ExternalLink class="w-3.5 h-3.5" />
-              <span class="hidden sm:inline">{{ t('window.fullscreen') }}</span>
             </button>
 
             <button

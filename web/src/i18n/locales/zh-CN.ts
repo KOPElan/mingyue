@@ -124,7 +124,7 @@ const zhCN = {
   'home.txSpeed': '上行速率',
   'home.rxTotal': '累计接收: {bytes}',
   'home.txTotal': '累计发送: {bytes}',
-  'home.allApps': '全部入口 ({count})',
+  'home.allApps': '全部',
   'home.manageCards': '整理卡片',
   'home.doneManage': '完成编辑',
   'home.addShortcut': '添加快捷方式',

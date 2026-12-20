@@ -126,7 +126,7 @@ const zhTW: Record<MessageKey, string> = {
   'home.txSpeed': '上行速率',
   'home.rxTotal': '累計接收: {bytes}',
   'home.txTotal': '累計傳送: {bytes}',
-  'home.allApps': '全部入口 ({count})',
+  'home.allApps': '全部',
   'home.manageCards': '整理卡片',
   'home.doneManage': '完成編輯',
   'home.addShortcut': '新增捷徑',

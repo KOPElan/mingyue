@@ -6,13 +6,15 @@
       class="flex items-center gap-1.5 min-w-0"
     />
 
-    <!-- 公共刷新按钮（仅在应用通过 useAppHeader 注册 refresh 后出现） -->
+    <!-- 公共刷新按钮（默认仅显示图标；仅在自定义了非默认图标且提供文字时附带文字） -->
     <button
       v-if="slot.active.value"
       type="button"
-      class="btn-secondary btn-sm shrink-0"
+      class="btn-secondary shrink-0"
+      :class="showText ? 'btn-sm' : 'btn-icon-sm'"
       :disabled="slot.disabled.value"
       :title="slot.title.value || slot.label.value || t('common.refresh')"
+      :aria-label="slot.title.value || slot.label.value || t('common.refresh')"
       @click="slot.triggerRefresh"
     >
       <component
@@ -20,7 +22,7 @@
         class="w-3.5 h-3.5 shrink-0"
         :class="slot.loading.value ? 'animate-spin' : ''"
       />
-      <span class="hidden sm:inline">{{ slot.label.value || t('common.refresh') }}</span>
+      <span v-if="showText" class="hidden sm:inline">{{ slot.label.value }}</span>
     </button>
   </div>
 </template>
@@ -45,4 +47,5 @@ registerAppHeaderTarget(props.target)
 
 const targetId = computed(() => getAppHeaderTargetId(props.target))
 const slot = useAppHeaderSlot(props.target)
+const showText = computed(() => Boolean(slot.icon.value && slot.label.value))
 </script>

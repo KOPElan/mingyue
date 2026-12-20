@@ -196,7 +196,7 @@
             :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
             @click="activeCategory = 'ALL'"
           >
-            {{ t('home.allApps', { count: portal.homeApps.length }) }}
+            {{ t('home.allApps') }}
           </button>
           <button
             v-for="cat in portal.categories"
@@ -213,11 +213,12 @@
         <div class="flex items-center gap-2">
           <button
             type="button"
-            class="btn-soft"
+            class="btn-soft btn-icon-sm"
+            :title="t('allApps.addApp')"
+            :aria-label="t('allApps.addApp')"
             @click="appManagerOpen = true"
           >
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ t('allApps.addApp') }}</span>
+            <Plus class="w-4 h-4" />
           </button>
           <button
             type="button"
@@ -283,11 +284,8 @@
               "
             />
           </div>
-          <div class="w-full space-y-0.5">
+          <div class="w-full">
             <div class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</div>
-            <div class="text-[11px] text-zinc-400 truncate">
-              {{ localizeAppSubtitle(app) }}
-            </div>
           </div>
 
           <!-- 编辑/移除悬浮按钮（定制模式） -->

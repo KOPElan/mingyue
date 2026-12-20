@@ -5,12 +5,12 @@
       <div class="flex items-center gap-2 sm:gap-3 min-w-0">
         <button
           type="button"
-          class="btn-secondary btn-sm sm:!px-3.5 sm:!py-2 shrink-0"
+          class="btn-secondary btn-icon-sm shrink-0"
+          :title="t('layout.portalHome')"
+          :aria-label="t('layout.portalHome')"
           @click="router.push('/')"
         >
-          <ArrowLeft class="w-3.5 h-3.5" />
-          <span class="sm:hidden">{{ t('common.back') }}</span>
-          <span class="hidden sm:inline">{{ t('layout.portalHome') }}</span>
+          <ArrowLeft class="w-4 h-4" />
         </button>
 
         <div class="h-4 w-px bg-white/12 shrink-0" />
@@ -19,7 +19,6 @@
           <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" size="sm" />
           <div class="min-w-0">
             <h1 class="text-sm font-semibold text-white truncate">{{ t(appMeta.titleKey) }}</h1>
-            <p class="text-[11px] text-zinc-400 truncate hidden sm:block">{{ t(appMeta.subtitleKey) }}</p>
           </div>
         </div>
       </div>
@@ -34,12 +33,12 @@
         <NotificationBell />
         <button
           type="button"
+          :title="t('layout.systemSettings')"
           :aria-label="t('layout.systemSettings')"
-          class="btn-secondary btn-icon-sm sm:!px-3.5 sm:!py-2"
+          class="btn-secondary btn-icon-sm"
           @click="router.push('/system/features')"
         >
-          <ShieldCheck class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
-          <span class="hidden sm:inline">{{ t('layout.systemSettings') }}</span>
+          <Settings class="w-4 h-4" />
         </button>
       </div>
     </header>
@@ -53,7 +52,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ArrowLeft, ShieldCheck } from 'lucide-vue-next'
+import { ArrowLeft, Settings } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import AppHeaderActions from '@/components/AppHeaderActions.vue'
 import AppIcon from '@/components/AppIcon.vue'

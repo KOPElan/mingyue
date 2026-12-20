@@ -126,7 +126,7 @@ const enUS: Record<MessageKey, string> = {
   'home.txSpeed': 'Upload',
   'home.rxTotal': 'RX Total: {bytes}',
   'home.txTotal': 'TX Total: {bytes}',
-  'home.allApps': 'All Apps ({count})',
+  'home.allApps': 'All',
   'home.manageCards': 'Arrange',
   'home.doneManage': 'Done',
   'home.addShortcut': 'Add Shortcut',

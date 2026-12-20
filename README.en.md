@@ -118,12 +118,16 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
 - **Icon Library & iOS Squircle Tiles (`/system/icons`)**: One-click sync/update for **`homarr-labs/dashboard-icons`** (SVG vector format), searchable autocomplete `IconPicker` with live preview, `22.5%` iOS-style squircle radius, and dedicated solid/light/muted surfaces for colorful brand logos.
 - **File Manager (`/apps/files`)**: List/grid views, streaming large-file upload/download, multi-select batch actions, online archive/extract, image thumbnails, text/image/video preview, and built-in zero-dependency **WebDAV** (`/dav`).
 - **Anydrop Quick Share (`/apps/anydrop`)**: Multi-topic chat-style cross-device transfer (text, link cards, images/videos/files) with category/date filters, keyword search & jump, and QR code direct connect.
-- **Docker Manager (`/apps/docker`)**: Container lifecycle, live stats & logs, image pull/prune, Compose stacks, and one-click publish to the portal desktop.
+- **Docker Manager (`/apps/docker`)**: Container lifecycle, live stats & logs, image pull/prune, Compose stacks (expandable container list) unified under `apps_data_root`, and one-click publish to the portal desktop.
+- **App Store & Private Stores (`/apps/store` · `/system/store`)**:
+  - Decoupled pluggable store adapters (MingYue Native Store Spec v1 by default, isolated CasaOS compatibility adapter).
+  - Unified `<apps_data_root>/<app>/` layout (`compose.yml` alongside app data for single-folder backup/migration), with live running/stopped/missing status dots on portal icons and one-click start or reinstall prompts.
+  - **Local Private Stores**: initialize in any custom directory, import from a local directory or Git repo, manage apps in a dedicated UI with automatic `index.json` rebuilds, export ZIP, and push straight to Git.
 - **Disk Management (`/apps/disks`)**: Physical disk & partition topology, local / CIFS / NFS mounts with managed `/etc/fstab` block, SMART health checks, and spindown control.
 - **Share Management (`/apps/shares`)**: Managed Samba shares (`testparm` validation + rollback + SMB accounts + copyable addresses) and NFS exports (`exportfs -ra` hot reload).
 - **Ops Center (`/apps/ops`) & Cron Jobs (`/apps/cron`)**: Process management, systemd services & live journal logs, network interfaces/listening ports, and scheduled Cron tasks with failure alerts.
 - **Web Terminal (`/apps/terminal`)**: Built-in xterm.js multi-tab PTY terminal protected by CLI gating and `NoNewPrivileges=true` (opt-in `--allow-terminal-sudo`).
-- **System Settings Workbench (`/system/*`)**: Privileges & System Center (helper probe & audit log), Portal Settings, Account Security & Personal Access Tokens (PAT), App Settings, Icon Configuration, and **Version Check & Config Backup/Restore (`/system/maintenance`)**.
+- **System Settings Workbench (`/system/*`)**: Privileges & System Center (helper probe & audit log), Portal Settings, Account Security & Personal Access Tokens (PAT), App Settings (including default `apps_data_root`), Icon Configuration, Store Management, and **Version Check & Config Backup/Restore (`/system/maintenance`)**.
 
 ---
 

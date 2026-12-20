@@ -24,32 +24,37 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 - **操作系统**：Linux（支持 `amd64` / `arm64`，推荐使用带 `systemd` 的 Ubuntu / Debian / Fedora / Arch 等发行版）
 - **运行方式**：推荐使用日常普通用户通过 `sudo` 安装（Web 主服务将以该普通用户运行，确保上传的文件与 SSH / Docker / Samba 属主自然一致）
 
-### 1. 一键下载并安装（推荐）
+### 1. 一键安装（推荐）
 
-在你的 Linux 服务器终端执行：
+在你的 Linux 服务器终端执行一行命令（自动识别 `amd64` / `arm64` 架构、下载最新 Release、校验 SHA256 并注册双进程 `systemd` 服务）：
 
 ```bash
-# 1. 自动识别 CPU 架构（amd64 / arm64）并下载最新 Release 单二进制
+curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash
+```
+
+> **常用安装选项**（通过 `-s --` 透传参数）：
+> - 自定义监听端口：
+>   ```bash
+>   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --listen :8080
+>   ```
+> - 允许网页终端内手输系统密码执行 `sudo`（默认关闭，保持 `NoNewPrivileges=true`）：
+>   ```bash
+>   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
+>   ```
+> - 指定版本安装：追加 `--version v3.0.0`
+> - 如果当前直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：追加 `--user <你的用户名>`
+
+<details>
+<summary>手动下载单二进制安装</summary>
+
+```bash
 ARCH=$(dpkg --print-architecture 2>/dev/null || uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 curl -fL "https://github.com/KOPElan/mingyue/releases/latest/download/mingyue-linux-${ARCH}" -o mingyue
 chmod +x mingyue
-
-# 2. 注册双进程 systemd 服务并立即启动（默认监听 :7070）
 sudo ./mingyue install
 ```
 
-> **常用安装选项**：
-> - 自定义监听端口：`sudo ./mingyue install --listen :8080`
-> - 允许网页终端内手输系统密码执行 `sudo`（默认关闭，保持 `NoNewPrivileges=true`）：`sudo ./mingyue install --allow-terminal-sudo`
-> - 如果当前直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：
->   ```bash
->   sudo ./mingyue install --user <你的用户名>
->   ```
-> - 可选校验下载完整性：
->   ```bash
->   curl -fLO https://github.com/KOPElan/mingyue/releases/latest/download/SHA256SUMS.txt
->   sha256sum -c --ignore-missing SHA256SUMS.txt
->   ```
+</details>
 
 ### 2. 首次初始化与访问门户
 
@@ -88,10 +93,7 @@ sudo mingyue feature disable <模块名>
 **平滑升级**（保留所有数据、门户配置与已解锁的特权状态）：
 
 ```bash
-ARCH=$(dpkg --print-architecture 2>/dev/null || uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-curl -fL "https://github.com/KOPElan/mingyue/releases/latest/download/mingyue-linux-${ARCH}" -o mingyue
-chmod +x mingyue
-sudo ./mingyue install
+curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash
 ```
 
 **卸载服务**（默认保留 `/var/lib/mingyue` 数据目录与 `/etc/mingyue` 配置目录）：

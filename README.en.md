@@ -15,32 +15,37 @@ MingYue is a single-binary server manager and personal cloud portal built for **
 - **OS**: Linux (`amd64` / `arm64`, `systemd`-based distros such as Ubuntu / Debian / Fedora / Arch recommended)
 - **User**: Install via `sudo` from your regular non-root user so uploaded files share natural ownership with SSH / Docker / Samba
 
-### 1. One-Line Download & Install (Recommended)
+### 1. One-Line Install (Recommended)
 
-Run on your Linux server:
+Run on your Linux server (automatically detects `amd64` / `arm64`, downloads the latest release, verifies SHA256, and registers both `systemd` services):
 
 ```bash
-# 1. Detect CPU architecture (amd64 / arm64) and download the latest Release binary
+curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash
+```
+
+> **Common Install Flags** (pass after `-s --`):
+> - Custom listen address:
+>   ```bash
+>   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --listen :8080
+>   ```
+> - Allow interactive password `sudo` inside the web terminal (disabled by default to keep `NoNewPrivileges=true`):
+>   ```bash
+>   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
+>   ```
+> - Pin a specific release tag: `--version v3.0.0`
+> - Installing directly as `root`? Specify the unprivileged web service user: `--user <your-username>`
+
+<details>
+<summary>Manual single-binary install</summary>
+
+```bash
 ARCH=$(dpkg --print-architecture 2>/dev/null || uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
 curl -fL "https://github.com/KOPElan/mingyue/releases/latest/download/mingyue-linux-${ARCH}" -o mingyue
 chmod +x mingyue
-
-# 2. Register dual-process systemd services and start immediately (default :7070)
 sudo ./mingyue install
 ```
 
-> **Common Install Flags**:
-> - Custom listen address: `sudo ./mingyue install --listen :8080`
-> - Allow interactive password `sudo` inside the web terminal (disabled by default to keep `NoNewPrivileges=true`): `sudo ./mingyue install --allow-terminal-sudo`
-> - Installing directly as `root`? Explicitly bind the unprivileged web service user:
->   ```bash
->   sudo ./mingyue install --user <your-username>
->   ```
-> - Optional checksum verification:
->   ```bash
->   curl -fLO https://github.com/KOPElan/mingyue/releases/latest/download/SHA256SUMS.txt
->   sha256sum -c --ignore-missing SHA256SUMS.txt
->   ```
+</details>
 
 ### 2. Initial Setup
 
@@ -79,10 +84,7 @@ sudo mingyue feature disable <module>
 **In-place Upgrade** (preserves all data, portal layout, and unlocked features):
 
 ```bash
-ARCH=$(dpkg --print-architecture 2>/dev/null || uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')
-curl -fL "https://github.com/KOPElan/mingyue/releases/latest/download/mingyue-linux-${ARCH}" -o mingyue
-chmod +x mingyue
-sudo ./mingyue install
+curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash
 ```
 
 **Uninstall** (keeps `/var/lib/mingyue` and `/etc/mingyue` by default):

@@ -242,7 +242,7 @@
           <button
             type="button"
             class="btn-soft btn-xs shrink-0"
-            @click.stop="openDetail(item)"
+            @click.stop="openDetail(item, 'install')"
           >
             {{ t('store.installBtn') }}
           </button>
@@ -418,8 +418,22 @@
                   <input v-model="installForm.host_port" class="ui-input ui-input-sm font-mono" placeholder="auto" />
                 </div>
                 <div>
-                  <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailDataRoot') }}</label>
-                  <input v-model="installForm.data_root" class="ui-input ui-input-sm font-mono" />
+                  <label class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+                    <span>{{ t('store.detailDataRoot') }}</span>
+                    <button
+                      type="button"
+                      class="text-[11px] text-sky-300 hover:underline cursor-pointer"
+                      @click="goToAppSettings"
+                    >
+                      去设置修改
+                    </button>
+                  </label>
+                  <input
+                    :value="installForm.data_root"
+                    readonly
+                    disabled
+                    class="ui-input ui-input-sm font-mono opacity-75 cursor-not-allowed"
+                  />
                 </div>
               </div>
 
@@ -1018,7 +1032,7 @@ function adapterDotClass(adapter?: string): string {
   return 'bg-sky-400'
 }
 
-async function openDetail(item: StoreApp) {
+async function openDetail(item: StoreApp, step: 'info' | 'install' = 'info') {
   const { data, error } = await apiClient.GET('/api/v1/appstore/apps/{id}', {
     params: { path: { id: item.id } },
   })
@@ -1033,8 +1047,13 @@ async function openDetail(item: StoreApp) {
   installForm.add_to_home = true
   installForm.add_to_dock = false
   showComposeEditor.value = false
-  detailStep.value = 'info'
+  detailStep.value = step
   detailOpen.value = true
+}
+
+function goToAppSettings() {
+  detailOpen.value = false
+  void router.push('/system/apps')
 }
 
 async function deploySelectedApp() {
@@ -1046,7 +1065,7 @@ async function deploySelectedApp() {
         id: selectedDetail.value.id,
         app_id: installForm.app_id.trim(),
         host_port: installForm.host_port.trim() || undefined,
-        data_root: installForm.data_root.trim() || undefined,
+        data_root: undefined,
         compose_yaml: showComposeEditor.value ? installForm.compose_yaml : undefined,
         add_to_home: installForm.add_to_home,
         add_to_dock: installForm.add_to_dock,

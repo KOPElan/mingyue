@@ -1,51 +1,48 @@
 <template>
   <div class="space-y-4">
-    <!-- 顶部 Spotlight 搜索与筛选区 -->
-    <section class="pt-1 pb-2 space-y-3.5">
-      <!-- 第一行：搜索胶囊 + 管理/刷新操作 -->
-      <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3">
-        <div class="relative flex-1 max-w-2xl">
-          <Search class="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            ref="searchInputRef"
-            v-model="searchQuery"
-            type="text"
-            :placeholder="t('store.searchPlaceholder')"
-            class="ui-input !h-11 !pl-11 !pr-11 !rounded-full !text-sm shadow-sm"
-            @input="debouncedLoadApps"
-          />
-          <button
-            v-if="searchQuery"
-            type="button"
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            :title="t('store.clearSearch')"
-            :aria-label="t('store.clearSearch')"
-            @click="clearSearch"
-          >
-            <X class="w-3.5 h-3.5" />
-          </button>
-          <kbd
-            v-else
-            class="hidden sm:inline-flex items-center justify-center absolute right-3.5 top-1/2 -translate-y-1/2 min-w-[22px] h-5 px-1.5 rounded-md text-[10px] font-mono text-zinc-400 bg-white/8 border border-white/10 pointer-events-none"
-          >
-            /
-          </kbd>
-        </div>
-
-        <AppHeaderPortal>
-          <button
-            type="button"
-            class="btn-secondary btn-icon-sm shrink-0"
-            :title="t('store.sourcesBtn')"
-            :aria-label="t('store.sourcesBtn')"
-            @click="router.push('/system/store')"
-          >
-            <Settings2 class="w-4 h-4" />
-          </button>
-        </AppHeaderPortal>
+    <!-- 顶部标题栏挂载：搜索框 + 商店管理图标按钮 -->
+    <AppHeaderPortal>
+      <div class="relative w-32 sm:w-52 md:w-64 shrink-0">
+        <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          ref="searchInputRef"
+          v-model="searchQuery"
+          type="text"
+          :placeholder="t('store.searchPlaceholder')"
+          class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs"
+          @input="debouncedLoadApps"
+        />
+        <button
+          v-if="searchQuery"
+          type="button"
+          class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          :title="t('store.clearSearch')"
+          :aria-label="t('store.clearSearch')"
+          @click="clearSearch"
+        >
+          <X class="w-3 h-3" />
+        </button>
+        <kbd
+          v-else
+          class="hidden md:inline-flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 min-w-[18px] h-4 px-1 rounded text-[10px] font-mono text-zinc-400 bg-white/8 border border-white/10 pointer-events-none"
+        >
+          /
+        </kbd>
       </div>
 
-      <!-- 第二行：来源切换 + 分类胶囊（紧凑通透） -->
+      <button
+        type="button"
+        class="btn-secondary btn-icon-sm shrink-0"
+        :title="t('store.sourcesBtn')"
+        :aria-label="t('store.sourcesBtn')"
+        @click="router.push('/system/store')"
+      >
+        <Settings2 class="w-4 h-4" />
+      </button>
+    </AppHeaderPortal>
+
+    <!-- 顶部来源切换 + 分类胶囊 -->
+    <section class="pt-0.5 pb-1.5 space-y-2">
       <div class="flex flex-col gap-2">
         <div
           v-if="sources.length > 0"

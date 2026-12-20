@@ -1228,15 +1228,20 @@ func (s *Server) registerAppStoreRoutes() {
 			rawYAML = string(b)
 		}
 
-		rendered := appstore.RenderCompose(rawYAML, input.Body.AppID, meta.PortMap, strings.TrimSpace(input.Body.HostPort), input.Body.DataRoot)
+		dataRoot := strings.TrimSpace(input.Body.DataRoot)
+		if dataRoot == "" {
+			dataRoot = s.appsDataRoot(ctx)
+		}
+		rendered := appstore.RenderCompose(rawYAML, input.Body.AppID, meta.PortMap, strings.TrimSpace(input.Body.HostPort), dataRoot)
 
 		var cmdResp helper.DockerCommandOutput
-		params := map[string]any{
-			"name":    strings.TrimSpace(input.Body.AppID),
-			"content": rendered,
-			"deploy":  true,
+		params := helper.DockerComposeDeployParams{
+			Name:        strings.TrimSpace(input.Body.AppID),
+			Content:     rendered,
+			ComposeRoot: dataRoot,
+			Deploy:      true,
 		}
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "docker.compose.save", params, &cmdResp); err != nil {
+		if err := s.deps.HelperClient.Call(ctx, u.Username, "docker.compose.deploy", params, &cmdResp); err != nil {
 			return nil, huma.Error500InternalServerError("部署 Compose 失败: " + err.Error())
 		}
 

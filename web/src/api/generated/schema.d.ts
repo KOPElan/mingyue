@@ -2216,6 +2216,7 @@ export interface components {
              */
             readonly $schema?: string;
             anydrop_storage_dir: string;
+            apps_data_root: string;
             files_allow_system_dirs: boolean;
             shares_include_external: boolean;
             shares_manage_external: boolean;
@@ -2228,7 +2229,9 @@ export interface components {
              */
             readonly $schema?: string;
             anydrop_storage_dir: string;
+            apps_data_root: string;
             default_anydrop_dir: string;
+            default_apps_data_root: string;
             files_allow_system_dirs: boolean;
             shares_include_external: boolean;
             shares_manage_external: boolean;

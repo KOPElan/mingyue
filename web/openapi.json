@@ -768,6 +768,9 @@
           "anydrop_storage_dir": {
             "type": "string"
           },
+          "apps_data_root": {
+            "type": "string"
+          },
           "files_allow_system_dirs": {
             "type": "boolean"
           },
@@ -782,7 +785,8 @@
           "files_allow_system_dirs",
           "anydrop_storage_dir",
           "shares_include_external",
-          "shares_manage_external"
+          "shares_manage_external",
+          "apps_data_root"
         ],
         "type": "object"
       },
@@ -801,7 +805,13 @@
           "anydrop_storage_dir": {
             "type": "string"
           },
+          "apps_data_root": {
+            "type": "string"
+          },
           "default_anydrop_dir": {
+            "type": "string"
+          },
+          "default_apps_data_root": {
             "type": "string"
           },
           "files_allow_system_dirs": {
@@ -816,10 +826,12 @@
         },
         "required": [
           "default_anydrop_dir",
+          "default_apps_data_root",
           "files_allow_system_dirs",
           "anydrop_storage_dir",
           "shares_include_external",
-          "shares_manage_external"
+          "shares_manage_external",
+          "apps_data_root"
         ],
         "type": "object"
       },

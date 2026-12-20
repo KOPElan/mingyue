@@ -7,12 +7,15 @@ import (
 	"time"
 )
 
+const DefaultAppsDataRoot = "/srv/mingyue/apps"
+
 // AppSettings holds centralized configuration for core MingYue apps.
 type AppSettings struct {
 	FilesAllowSystemDirs  bool   `json:"files_allow_system_dirs"`
 	AnydropStorageDir     string `json:"anydrop_storage_dir"`
 	SharesIncludeExternal bool   `json:"shares_include_external"`
 	SharesManageExternal  bool   `json:"shares_manage_external"`
+	AppsDataRoot          string `json:"apps_data_root"`
 }
 
 // GetAppSettings returns persisted core app settings with safe defaults.
@@ -22,6 +25,7 @@ func (s *Store) GetAppSettings(ctx context.Context, defaultAnydropDir string) (A
 		AnydropStorageDir:     defaultAnydropDir,
 		SharesIncludeExternal: false,
 		SharesManageExternal:  false,
+		AppsDataRoot:          DefaultAppsDataRoot,
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT key, value FROM settings WHERE key LIKE 'app.%'`)
 	if err != nil {
@@ -45,6 +49,10 @@ func (s *Store) GetAppSettings(ctx context.Context, defaultAnydropDir string) (A
 			out.SharesIncludeExternal = v == "true"
 		case "app.shares.manage_external":
 			out.SharesManageExternal = v == "true"
+		case "app.apps.data_root":
+			if trimmed := strings.TrimSpace(v); trimmed != "" {
+				out.AppsDataRoot = filepath.Clean(trimmed)
+			}
 		}
 	}
 	if !out.SharesIncludeExternal {
@@ -61,6 +69,12 @@ func (s *Store) UpdateAppSettings(ctx context.Context, in AppSettings, defaultAn
 	} else {
 		anydropDir = filepath.Clean(anydropDir)
 	}
+	appsRoot := strings.TrimSpace(in.AppsDataRoot)
+	if appsRoot == "" {
+		appsRoot = DefaultAppsDataRoot
+	} else {
+		appsRoot = filepath.Clean(appsRoot)
+	}
 	manageExt := in.SharesManageExternal
 	if !in.SharesIncludeExternal {
 		manageExt = false
@@ -72,6 +86,7 @@ func (s *Store) UpdateAppSettings(ctx context.Context, in AppSettings, defaultAn
 		"app.anydrop.storage_dir":     anydropDir,
 		"app.shares.include_external": boolToStr(in.SharesIncludeExternal),
 		"app.shares.manage_external":  boolToStr(manageExt),
+		"app.apps.data_root":          appsRoot,
 	}
 	for k, v := range pairs {
 		if _, err := s.db.ExecContext(ctx,

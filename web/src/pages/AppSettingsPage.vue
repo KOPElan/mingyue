@@ -353,6 +353,43 @@
         </button>
       </div>
     </section>
+
+    <!-- 5. 应用商店与 Docker 默认数据目录 -->
+    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <AppIcon icon="box" accent="blue" size="sm" />
+        <div>
+          <h3 class="text-base font-semibold text-white">应用商店与 Docker 数据目录</h3>
+          <p class="text-xs text-zinc-400">
+            统一存放每个应用的 compose.yml 与持久化数据（&lt;目录&gt;/&lt;应用名&gt;/），备份迁移只需打包此目录
+          </p>
+        </div>
+      </div>
+
+      <form
+        class="rounded-xl bg-black/28 border border-white/8 p-4 space-y-3"
+        @submit.prevent="saveAppSettings('默认应用数据目录已保存')"
+      >
+        <div class="flex flex-wrap gap-2">
+          <input
+            v-model="appCfg.apps_data_root"
+            required
+            placeholder="/srv/mingyue/apps"
+            class="ui-input flex-1 min-w-[220px] font-mono"
+          />
+          <button
+            type="button"
+            class="btn-secondary"
+            @click="appCfg.apps_data_root = defaultAppsDataRoot"
+          >
+            {{ t('appSet.fillDefault') }}
+          </button>
+          <button type="submit" :disabled="savingCfg" class="btn-primary">
+            {{ t('common.save') }}
+          </button>
+        </div>
+      </form>
+    </section>
   </div>
 </template>
 
@@ -375,6 +412,7 @@ const loading = ref(false)
 const savingCfg = ref(false)
 const migratingAnydrop = ref(false)
 const defaultAnydropDir = ref('')
+const defaultAppsDataRoot = ref('/srv/mingyue/apps')
 const anydropTargetDir = ref('')
 const anydropMoveFiles = ref(true)
 
@@ -391,6 +429,7 @@ const appCfg = reactive({
   anydrop_storage_dir: '',
   shares_include_external: false,
   shares_manage_external: false,
+  apps_data_root: '/srv/mingyue/apps',
 })
 
 const termStatus = reactive({
@@ -440,7 +479,9 @@ async function loadAll() {
       appCfg.anydrop_storage_dir = appRes.data.anydrop_storage_dir
       appCfg.shares_include_external = appRes.data.shares_include_external
       appCfg.shares_manage_external = appRes.data.shares_manage_external
+      appCfg.apps_data_root = appRes.data.apps_data_root || appRes.data.default_apps_data_root || '/srv/mingyue/apps'
       defaultAnydropDir.value = appRes.data.default_anydrop_dir
+      defaultAppsDataRoot.value = appRes.data.default_apps_data_root || '/srv/mingyue/apps'
       if (!anydropTargetDir.value) {
         anydropTargetDir.value = appRes.data.anydrop_storage_dir || appRes.data.default_anydrop_dir
       }
@@ -468,6 +509,7 @@ async function saveAppSettings(successMsg: string) {
     appCfg.anydrop_storage_dir = data.anydrop_storage_dir
     appCfg.shares_include_external = data.shares_include_external
     appCfg.shares_manage_external = data.shares_manage_external
+    appCfg.apps_data_root = data.apps_data_root || defaultAppsDataRoot.value
     toast.success(successMsg)
   } finally {
     savingCfg.value = false

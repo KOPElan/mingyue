@@ -15,7 +15,8 @@ import (
 type AppSettingsOutput struct {
 	Body struct {
 		store.AppSettings
-		DefaultAnydropDir string `json:"default_anydrop_dir"`
+		DefaultAnydropDir   string `json:"default_anydrop_dir"`
+		DefaultAppsDataRoot string `json:"default_apps_data_root"`
 	}
 }
 
@@ -36,6 +37,15 @@ type MigrateAnydropDirOutput struct {
 
 func (s *Server) defaultAnydropDir() string {
 	return filepath.Join(s.deps.FileManager.DefaultHome(), "Anydrop")
+}
+
+func (s *Server) appsDataRoot(ctx context.Context) string {
+	if s.deps.Store != nil {
+		if cfg, err := s.deps.Store.GetAppSettings(ctx, s.defaultAnydropDir()); err == nil && cfg.AppsDataRoot != "" {
+			return cfg.AppsDataRoot
+		}
+	}
+	return store.DefaultAppsDataRoot
 }
 
 func (s *Server) applyAppSettingsRuntime(cfg store.AppSettings) {
@@ -69,6 +79,7 @@ func (s *Server) registerAppSettingsRoutes() {
 		out := &AppSettingsOutput{}
 		out.Body.AppSettings = cfg
 		out.Body.DefaultAnydropDir = defDir
+		out.Body.DefaultAppsDataRoot = store.DefaultAppsDataRoot
 		return out, nil
 	})
 
@@ -100,6 +111,7 @@ func (s *Server) registerAppSettingsRoutes() {
 		out := &AppSettingsOutput{}
 		out.Body.AppSettings = saved
 		out.Body.DefaultAnydropDir = defDir
+		out.Body.DefaultAppsDataRoot = store.DefaultAppsDataRoot
 		return out, nil
 	})
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net/http"
-	"path/filepath"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -292,8 +291,6 @@ func (s *Server) registerDockerRoutes() {
 		return &DockerCommandResp{Body: res}, nil
 	})
 
-	composeRoot := filepath.Join(s.deps.Paths.DataDir, "compose")
-
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "listDockerComposeStacks",
 		Method:      http.MethodGet,
@@ -314,7 +311,7 @@ func (s *Server) registerDockerRoutes() {
 		defer cancel()
 		var stacks []helper.DockerComposeStack
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.list", helper.DockerComposeListParams{
-			ComposeRoot: composeRoot,
+			ComposeRoot: s.appsDataRoot(ctx),
 		}, &stacks); err != nil {
 			return nil, mapHelperErr(err)
 		}
@@ -341,7 +338,7 @@ func (s *Server) registerDockerRoutes() {
 		var stack helper.DockerComposeStack
 		if err := s.deps.HelperClient.Call(ctx, u.Username, "docker.compose.get", helper.DockerComposeGetParams{
 			Name:        in.Name,
-			ComposeRoot: composeRoot,
+			ComposeRoot: s.appsDataRoot(ctx),
 		}, &stack); err != nil {
 			return nil, mapHelperErr(err)
 		}
@@ -368,7 +365,7 @@ func (s *Server) registerDockerRoutes() {
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.deploy", helper.DockerComposeDeployParams{
 			Name:        in.Body.Name,
 			Content:     in.Body.Content,
-			ComposeRoot: composeRoot,
+			ComposeRoot: s.appsDataRoot(ctx),
 			Deploy:      in.Body.Deploy,
 			Pull:        in.Body.Pull,
 		}, &res); err != nil {
@@ -397,7 +394,7 @@ func (s *Server) registerDockerRoutes() {
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.action", helper.DockerComposeActionParams{
 			Name:        in.Name,
 			Action:      in.Action,
-			ComposeRoot: composeRoot,
+			ComposeRoot: s.appsDataRoot(ctx),
 		}, &res); err != nil {
 			return nil, mapHelperErr(err)
 		}
@@ -423,7 +420,7 @@ func (s *Server) registerDockerRoutes() {
 		var res helper.DockerCommandOutput
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.delete", helper.DockerComposeDeleteParams{
 			Name:        in.Name,
-			ComposeRoot: composeRoot,
+			ComposeRoot: s.appsDataRoot(ctx),
 		}, &res); err != nil {
 			return nil, mapHelperErr(err)
 		}

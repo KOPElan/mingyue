@@ -488,6 +488,10 @@ onMounted(async () => {
   if (telemetry.features.length === 0) {
     void telemetry.fetchFeatures()
   }
+  const { data: appSet } = await apiClient.GET('/api/v1/settings/apps')
+  if (appSet?.apps_data_root) {
+    installForm.data_root = appSet.apps_data_root
+  }
   await loadSources()
   await loadApps()
 })

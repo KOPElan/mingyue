@@ -4414,6 +4414,7 @@ export interface operations {
                 category?: string;
                 source_id?: string;
                 limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;

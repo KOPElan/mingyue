@@ -248,7 +248,8 @@ type ListAppStoreAppsInput struct {
 	Query    string `query:"q"`
 	Category string `query:"category"`
 	SourceID string `query:"source_id"`
-	Limit    int    `query:"limit" default:"120" minimum:"1" maximum:"500"`
+	Limit    int    `query:"limit" default:"24" minimum:"1" maximum:"500"`
+	Offset   int    `query:"offset" default:"0" minimum:"0"`
 }
 
 type ListAppStoreAppsOutput struct {
@@ -1076,7 +1077,11 @@ func (s *Server) registerAppStoreRoutes() {
 		srcFilter := strings.TrimSpace(input.SourceID)
 		limit := input.Limit
 		if limit <= 0 || limit > 500 {
-			limit = 120
+			limit = 24
+		}
+		offset := input.Offset
+		if offset < 0 {
+			offset = 0
 		}
 
 		catCounts := make(map[string]int)
@@ -1117,11 +1122,16 @@ func (s *Server) registerAppStoreRoutes() {
 		sort.Strings(cats)
 
 		total := len(matched)
-		if len(matched) > limit {
-			matched = matched[:limit]
+		if offset > total {
+			offset = total
 		}
+		end := offset + limit
+		if end > total {
+			end = total
+		}
+		paged := matched[offset:end]
 		out := &ListAppStoreAppsOutput{}
-		out.Body.Items = matched
+		out.Body.Items = paged
 		out.Body.Categories = cats
 		out.Body.CategoryCounts = catCounts
 		out.Body.AllCount = allCount

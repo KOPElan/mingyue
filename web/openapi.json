@@ -6586,10 +6586,21 @@
             "in": "query",
             "name": "limit",
             "schema": {
-              "default": 120,
+              "default": 24,
               "format": "int64",
               "maximum": 500,
               "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "default": 0,
+              "format": "int64",
+              "minimum": 0,
               "type": "integer"
             }
           }

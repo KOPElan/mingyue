@@ -380,7 +380,7 @@
                           >
                             <div class="w-8 h-8 rounded-lg bg-white/95 p-1 flex items-center justify-center">
                               <img
-                                :src="`/api/v1/icons/dashboard/${encodeURIComponent(slug)}`"
+                                :src="`/api/v1/icons/dashboard/${encodeURIComponent(slug)}.svg`"
                                 :alt="slug"
                                 class="w-full h-full object-contain"
                                 loading="lazy"

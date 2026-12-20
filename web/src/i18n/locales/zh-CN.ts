@@ -1052,7 +1052,7 @@ const zhCN = {
   'storeSettings.manageApps': '管理应用',
   'storeSettings.closeManage': '收起',
   'storeSettings.exportZip': '导出 ZIP',
-  'storeSettings.localAppsList': '私有应用列表（{count}）',
+  'storeSettings.localAppsList': '应用列表（{count}）',
   'storeSettings.addAppBtn': '添加应用',
   'storeSettings.noLocalApps': '该私有商店暂无应用，点击右上角「添加应用」开始录入',
   'storeSettings.addAppTitle': '添加私有商店应用',

@@ -14,8 +14,23 @@
           </button>
           <div class="flex flex-wrap items-center gap-2 pt-0.5">
             <h1 class="text-lg font-semibold text-white truncate">{{ storeName || storeId }}</h1>
+            <button
+              type="button"
+              class="btn-ghost btn-icon-sm !w-6 !h-6"
+              title="编辑商店信息"
+              aria-label="编辑商店信息"
+              @click="openEditStoreModal"
+            >
+              <Pencil class="w-3.5 h-3.5" />
+            </button>
             <span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/15 text-emerald-300">
               local
+            </span>
+            <span
+              class="px-1.5 py-0.5 rounded text-[10px] font-medium"
+              :class="storeEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-700/60 text-zinc-400'"
+            >
+              {{ storeEnabled ? '已启用' : '已停用' }}
             </span>
             <span v-if="gitStatus.initialized" class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/8 text-zinc-300">
               {{ gitStatus.branch || 'main' }}
@@ -24,6 +39,12 @@
           </div>
           <div class="text-[11px] font-mono text-zinc-400 break-all">{{ localPath }}</div>
           <div v-if="gitRemote" class="text-[11px] font-mono text-sky-300/90 break-all">Git: {{ gitRemote }} ({{ gitBranch }})</div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-zinc-400">
+            <span>最后索引：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastIndexedAt) }}</span></span>
+            <span>最后拉取：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPulledAt) }}</span></span>
+            <span>最后推送：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPushedAt) }}</span></span>
+            <span>最后发布：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPublishedAt) }}</span></span>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -56,10 +77,27 @@
 
     <!-- 应用列表 -->
     <section class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-3">
-      <div class="flex items-center justify-between gap-2">
-        <h2 class="text-sm font-semibold text-white">
-          {{ t('storeSettings.localAppsList', { count: localApps.length }) }}
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <h2 class="text-sm font-semibold text-white shrink-0">
+          {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
         </h2>
+        <div class="relative w-full sm:w-64">
+          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            v-model="appSearchQuery"
+            type="text"
+            placeholder="搜索名称、Slug 或分类..."
+            class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs w-full"
+          />
+          <button
+            v-if="appSearchQuery"
+            type="button"
+            class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            @click="appSearchQuery = ''"
+          >
+            <X class="w-3 h-3" />
+          </button>
+        </div>
       </div>
 
       <div v-if="loading" class="text-xs text-zinc-400 py-6 text-center">{{ t('common.loading') }}</div>
@@ -72,19 +110,36 @@
         </button>
       </div>
 
+      <div v-else-if="filteredApps.length === 0" class="rounded-xl bg-black/20 border border-white/6 p-8 text-center text-xs text-zinc-400">
+        没有找到匹配的应用
+      </div>
+
       <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
         <div
-          v-for="app in localApps"
+          v-for="app in filteredApps"
           :key="app.slug"
           class="rounded-xl bg-black/25 border border-white/8 p-4 flex flex-col justify-between gap-3"
         >
-          <div class="space-y-1 min-w-0">
-            <div class="flex items-center justify-between gap-2">
-              <div class="text-sm font-semibold text-white truncate">{{ app.title_zh || app.title }}</div>
-              <span v-if="app.version" class="text-[10px] font-mono text-zinc-400 shrink-0">{{ app.version }}</span>
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-[22.5%] bg-white/95 p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+              <img
+                v-if="app.icon_url && !brokenIcons.has(app.slug)"
+                :src="app.icon_url"
+                :alt="app.title_zh || app.title"
+                class="w-full h-full object-contain"
+                loading="lazy"
+                @error="markIconBroken(app.slug)"
+              />
+              <Box v-else class="w-5 h-5 text-slate-500" />
             </div>
-            <div class="text-[11px] font-mono text-zinc-500 truncate">{{ app.slug }}</div>
-            <p class="text-xs text-zinc-400 line-clamp-2">{{ app.tagline_zh || app.tagline || app.category }}</p>
+            <div class="space-y-1 min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="text-sm font-semibold text-white truncate">{{ app.title_zh || app.title }}</div>
+                <span v-if="app.version" class="text-[10px] font-mono text-zinc-400 shrink-0">{{ app.version }}</span>
+              </div>
+              <div class="text-[11px] font-mono text-zinc-500 truncate">{{ app.slug }}</div>
+              <p class="text-xs text-zinc-400 line-clamp-2">{{ app.tagline_zh || app.tagline || app.category }}</p>
+            </div>
           </div>
 
           <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/6">
@@ -253,12 +308,50 @@
         </div>
       </div>
     </Teleport>
+
+    <!-- 编辑商店信息弹窗 -->
+    <Teleport to="body">
+      <div
+        v-if="editStoreModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="editStoreModalOpen = false"
+      >
+        <div class="fluent-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <h3 class="text-base font-semibold text-white">编辑商店信息</h3>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="editStoreModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+          <form class="space-y-3" @submit.prevent="saveStoreInfo">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">商店名称 *</label>
+              <input v-model="editStoreName" required class="ui-input ui-input-sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">商店标识（只读）</label>
+              <input :value="storeId" disabled class="ui-input ui-input-sm font-mono opacity-65 cursor-not-allowed" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">本地目录（只读）</label>
+              <input :value="localPath" disabled class="ui-input ui-input-sm font-mono opacity-65 cursor-not-allowed" />
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+              <button type="button" class="btn-ghost btn-sm" @click="editStoreModalOpen = false">{{ t('common.cancel') }}</button>
+              <button type="submit" :disabled="savingStoreInfo || !editStoreName.trim()" class="btn-primary btn-sm px-5">
+                {{ t('common.save') }}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ArrowLeft, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Trash2, UploadCloud } from 'lucide-vue-next'
+import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Search, Trash2, UploadCloud, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import { useI18n } from '@/i18n'
@@ -295,11 +388,69 @@ interface GitStatus {
 
 const loading = ref(true)
 const storeName = ref('')
+const storeEnabled = ref(true)
 const localPath = ref('')
 const gitRemote = ref('')
 const gitBranch = ref('main')
+const lastIndexedAt = ref('')
+const lastPulledAt = ref('')
+const lastPushedAt = ref('')
+const lastPublishedAt = ref('')
 const gitStatus = ref<GitStatus>({ initialized: false, dirty_count: 0 })
 const localApps = ref<LocalAppDetail[]>([])
+const appSearchQuery = ref('')
+const brokenIcons = ref<Set<string>>(new Set())
+
+const filteredApps = computed(() => {
+  const q = appSearchQuery.value.trim().toLowerCase()
+  if (!q) return localApps.value
+  return localApps.value.filter((a) => {
+    const hay = `${a.title} ${a.title_zh ?? ''} ${a.slug} ${a.tagline ?? ''} ${a.tagline_zh ?? ''} ${a.category}`.toLowerCase()
+    return hay.includes(q)
+  })
+})
+
+function markIconBroken(slug: string) {
+  const next = new Set(brokenIcons.value)
+  next.add(slug)
+  brokenIcons.value = next
+}
+
+function formatTimestamp(ts?: string): string {
+  if (!ts) return '-'
+  const d = new Date(ts)
+  if (Number.isNaN(d.getTime())) return ts
+  return d.toLocaleString()
+}
+
+const editStoreModalOpen = ref(false)
+const editStoreName = ref('')
+const savingStoreInfo = ref(false)
+
+function openEditStoreModal() {
+  editStoreName.value = storeName.value
+  editStoreModalOpen.value = true
+}
+
+async function saveStoreInfo() {
+  if (!editStoreName.value.trim()) return
+  savingStoreInfo.value = true
+  try {
+    const { data, error } = await apiClient.PUT('/api/v1/appstore/local/{storeId}/config', {
+      params: { path: { storeId: storeId.value } },
+      body: { name: editStoreName.value.trim() },
+    })
+    if (error || !data) {
+      toast.error(extractApiError(error, '保存商店信息失败'))
+      return
+    }
+    storeName.value = data.source.name
+    editStoreModalOpen.value = false
+    toast.success('商店信息已更新')
+  } finally {
+    savingStoreInfo.value = false
+  }
+}
 
 const reindexing = ref(false)
 const pulling = ref(false)
@@ -339,9 +490,14 @@ async function loadInfo() {
     return
   }
   storeName.value = data.source.name
+  storeEnabled.value = data.source.enabled
   localPath.value = data.local_path
   gitRemote.value = data.source.git_remote || data.git.remote_url || ''
   gitBranch.value = data.source.git_branch || data.git.branch || 'main'
+  lastIndexedAt.value = data.source.last_indexed_at || ''
+  lastPulledAt.value = data.source.last_pulled_at || ''
+  lastPushedAt.value = data.source.last_pushed_at || ''
+  lastPublishedAt.value = data.source.last_published_at || ''
   gitStatus.value = data.git
 }
 
@@ -385,7 +541,7 @@ async function pullFromGit() {
       return
     }
     gitStatus.value = data.git
-    await loadApps()
+    await Promise.all([loadApps(), loadInfo()])
     toast.success(t('storeSettings.pulled'))
   } finally {
     pulling.value = false
@@ -501,6 +657,7 @@ async function publishToGit() {
     gitStatus.value = data.git
     gitRemote.value = publishForm.git_remote.trim()
     gitBranch.value = publishForm.git_branch.trim() || 'main'
+    await loadInfo()
     toast.success(t('storeSettings.published'))
   } finally {
     publishing.value = false

@@ -1054,7 +1054,7 @@ const enUS: Record<MessageKey, string> = {
   'storeSettings.manageApps': 'Manage Apps',
   'storeSettings.closeManage': 'Close',
   'storeSettings.exportZip': 'Export ZIP',
-  'storeSettings.localAppsList': 'Private Apps ({count})',
+  'storeSettings.localAppsList': 'Apps ({count})',
   'storeSettings.addAppBtn': 'Add App',
   'storeSettings.noLocalApps': 'No apps in this private store yet. Click "Add App" to create one.',
   'storeSettings.addAppTitle': 'Add Private Store App',

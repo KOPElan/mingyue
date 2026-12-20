@@ -1054,7 +1054,7 @@ const zhTW: Record<MessageKey, string> = {
   'storeSettings.manageApps': '管理應用',
   'storeSettings.closeManage': '收起',
   'storeSettings.exportZip': '匯出 ZIP',
-  'storeSettings.localAppsList': '私有應用清單（{count}）',
+  'storeSettings.localAppsList': '應用列表（{count}）',
   'storeSettings.addAppBtn': '新增應用',
   'storeSettings.noLocalApps': '此私有商店尚無應用，點擊右上角「新增應用」開始建立',
   'storeSettings.addAppTitle': '新增私有商店應用',

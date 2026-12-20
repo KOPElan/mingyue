@@ -519,7 +519,7 @@
             <input
               v-model="batchDestDir"
               required
-              placeholder="/home/elan/..."
+              placeholder="/home/user/..."
               class="ui-input font-mono"
             />
           </div>

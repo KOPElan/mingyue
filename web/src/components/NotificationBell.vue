@@ -4,7 +4,7 @@
       type="button"
       :title="t('notify.title')"
       :aria-label="t('notify.title')"
-      class="fluent-card rounded-xl p-2 text-zinc-300 hover:text-white transition-colors relative"
+      class="btn-secondary btn-icon-sm relative"
       @click="toggleOpen"
     >
       <Bell class="w-4 h-4" />

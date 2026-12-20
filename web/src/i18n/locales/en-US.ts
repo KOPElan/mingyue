@@ -195,13 +195,13 @@ const enUS: Record<MessageKey, string> = {
   'layout.portalHome': 'Portal Home',
   'layout.backHome': 'Back to Home',
   'layout.systemSettings': 'Settings',
-  'layout.navFeatures': 'Privileges & System',
+  'layout.navFeatures': 'System Center',
   'layout.navPortal': 'Portal Settings',
   'layout.navAccount': 'Account',
   'layout.navApps': 'App Settings',
-  'layout.navIcons': 'Icons',
-  'layout.navStore': 'Store',
-  'layout.navMaintenance': 'Version & Backup',
+  'layout.navIcons': 'Icon Settings',
+  'layout.navStore': 'Store Settings',
+  'layout.navMaintenance': 'Updates & Backup',
 
   // Portal Settings Page
   'portalSet.title': 'Portal Settings',
@@ -1009,7 +1009,7 @@ const enUS: Record<MessageKey, string> = {
   'store.deployed': '"{name}" deployed to Docker Compose stack!',
 
   // Store Settings & Private Local Store
-  'storeSettings.title': 'Store Management',
+  'storeSettings.title': 'Store Settings',
   'storeSettings.subtitle': 'Manage remote store sources (with pluggable adapters) and local private stores',
   'storeSettings.openStoreBtn': 'Open App Store',
   'storeSettings.remoteTitle': 'Store Sources',
@@ -1036,7 +1036,7 @@ const enUS: Record<MessageKey, string> = {
   'storeSettings.importing': 'Importing…',
   'storeSettings.importConfirmBtn': 'Import',
   'storeSettings.imported': 'Private store imported',
-  'storeSettings.backToStores': 'Back to Store Management',
+  'storeSettings.backToStores': 'Back to Store Settings',
   'storeSettings.gitDirty': 'uncommitted changes',
   'storeSettings.gitRemoteLabel': 'Git Remote URL',
   'storeSettings.gitBranchLabel': 'Git Branch',

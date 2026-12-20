@@ -195,13 +195,13 @@ const zhTW: Record<MessageKey, string> = {
   'layout.portalHome': '入口桌面',
   'layout.backHome': '返回入口桌面',
   'layout.systemSettings': '系統設定',
-  'layout.navFeatures': '特權與系統中心',
+  'layout.navFeatures': '系統中心',
   'layout.navPortal': '入口設定',
   'layout.navAccount': '帳戶設定',
   'layout.navApps': '應用設定',
   'layout.navIcons': '圖示設定',
-  'layout.navStore': '商店管理',
-  'layout.navMaintenance': '版本與備份',
+  'layout.navStore': '商店設定',
+  'layout.navMaintenance': '更新與備份',
 
   // Portal Settings Page
   'portalSet.title': '入口設定',
@@ -1009,7 +1009,7 @@ const zhTW: Record<MessageKey, string> = {
   'store.deployed': '「{name}」已成功部署至 Compose 堆疊！',
 
   // Store Settings & Private Local Store
-  'storeSettings.title': '商店管理',
+  'storeSettings.title': '商店設定',
   'storeSettings.subtitle': '集中管理遠端商店源（支援可插拔轉接器）與本機私有商店',
   'storeSettings.openStoreBtn': '開啟應用商店',
   'storeSettings.remoteTitle': '商店源',
@@ -1036,7 +1036,7 @@ const zhTW: Record<MessageKey, string> = {
   'storeSettings.importing': '匯入中…',
   'storeSettings.importConfirmBtn': '確認匯入',
   'storeSettings.imported': '已匯入私有商店',
-  'storeSettings.backToStores': '返回商店管理',
+  'storeSettings.backToStores': '返回商店設定',
   'storeSettings.gitDirty': '處未提交變更',
   'storeSettings.gitRemoteLabel': 'Git 倉庫位址',
   'storeSettings.gitBranchLabel': 'Git 分支',

@@ -193,13 +193,13 @@ const zhCN = {
   'layout.portalHome': '门户桌面',
   'layout.backHome': '返回门户桌面',
   'layout.systemSettings': '系统设置',
-  'layout.navFeatures': '特权与系统中心',
+  'layout.navFeatures': '系统中心',
   'layout.navPortal': '门户设置',
   'layout.navAccount': '账户设置',
   'layout.navApps': '应用设置',
-  'layout.navIcons': '图标配置',
-  'layout.navStore': '商店管理',
-  'layout.navMaintenance': '版本与备份',
+  'layout.navIcons': '图标设置',
+  'layout.navStore': '商店设置',
+  'layout.navMaintenance': '更新与备份',
 
   // Portal Settings Page
   'portalSet.title': '门户设置',
@@ -959,7 +959,7 @@ const zhCN = {
   'icons.groupBuiltin': '默认内置图标',
   'icons.groupLibrary': '图标库 (dashboard-icons)',
   'icons.noMatchLibrary': '图标库中没有匹配项',
-  'icons.libraryNotSynced': '尚未拉取图标库，可前往「设置 > 图标配置」一键拉取',
+  'icons.libraryNotSynced': '尚未拉取图标库，可前往「设置 > 图标设置」一键拉取',
 
   // Version, Update & Backup
   'maint.versionTitle': '系统版本与更新',
@@ -1007,7 +1007,7 @@ const zhCN = {
   'store.deployed': '「{name}」已成功部署到 Compose 栈！',
 
   // Store Settings & Private Local Store
-  'storeSettings.title': '商店管理',
+  'storeSettings.title': '商店设置',
   'storeSettings.subtitle': '集中管理远程商店源（支持可插拔适配器）与本地私有商店',
   'storeSettings.openStoreBtn': '打开应用商店',
   'storeSettings.remoteTitle': '商店源',
@@ -1034,7 +1034,7 @@ const zhCN = {
   'storeSettings.importing': '导入中…',
   'storeSettings.importConfirmBtn': '确认导入',
   'storeSettings.imported': '已导入私有商店',
-  'storeSettings.backToStores': '返回商店管理',
+  'storeSettings.backToStores': '返回商店设置',
   'storeSettings.gitDirty': '处未提交变更',
   'storeSettings.gitRemoteLabel': 'Git 仓库地址',
   'storeSettings.gitBranchLabel': 'Git 分支',

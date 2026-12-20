@@ -67,10 +67,6 @@
             <Download class="w-3.5 h-3.5" />
             <span>{{ t('storeSettings.exportZip') }}</span>
           </a>
-          <button type="button" class="btn-primary btn-sm" @click="openNewLocalApp">
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.addAppBtn') }}</span>
-          </button>
         </div>
       </div>
     </section>
@@ -81,21 +77,27 @@
         <h2 class="text-sm font-semibold text-white shrink-0">
           {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
         </h2>
-        <div class="relative w-full sm:w-64">
-          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            v-model="appSearchQuery"
-            type="text"
-            placeholder="搜索名称、Slug 或分类..."
-            class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs w-full"
-          />
-          <button
-            v-if="appSearchQuery"
-            type="button"
-            class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
-            @click="appSearchQuery = ''"
-          >
-            <X class="w-3 h-3" />
+        <div class="flex items-center gap-2 w-full sm:w-auto">
+          <div class="relative flex-1 sm:w-64">
+            <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              v-model="appSearchQuery"
+              type="text"
+              placeholder="搜索名称、Slug 或分类..."
+              class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs w-full"
+            />
+            <button
+              v-if="appSearchQuery"
+              type="button"
+              class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+              @click="appSearchQuery = ''"
+            >
+              <X class="w-3 h-3" />
+            </button>
+          </div>
+          <button type="button" class="btn-primary btn-sm shrink-0" @click="openNewLocalApp">
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('storeSettings.addAppBtn') }}</span>
           </button>
         </div>
       </div>
@@ -165,88 +167,328 @@
         v-if="appModalOpen"
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
       >
-        <div class="fluent-popover w-full max-w-2xl max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3">
+        <div class="fluent-popover w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl">
+          <div class="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-6 pt-5 pb-3.5 border-b border-white/10">
             <div>
               <h3 class="text-base font-semibold text-white">
                 {{ editingSlug ? t('storeSettings.editAppTitle') : t('storeSettings.addAppTitle') }}
               </h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.appModalSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="appModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" @click="appModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
-          <form class="space-y-3" @submit.prevent="saveLocalApp">
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">Slug *</label>
-                <input
-                  v-model="appForm.slug"
+          <form class="flex flex-col flex-1 min-h-0" @submit.prevent="saveLocalApp">
+            <div class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 space-y-5">
+              <!-- 基础信息 -->
+              <div class="space-y-3">
+                <div class="text-xs font-semibold text-zinc-200">基础信息</div>
+                <div>
+                  <label class="block text-[11px] text-zinc-400 mb-1">
+                    应用标识 (Slug) *
+                    <span class="text-zinc-500 ml-1">英文/数字/短横线，用于目录名 apps/&lt;slug&gt;/ 与默认容器栈名，创建后不可修改</span>
+                  </label>
+                  <input
+                    v-model="appForm.slug"
+                    required
+                    :disabled="Boolean(editingSlug)"
+                    placeholder="my-app"
+                    class="ui-input ui-input-sm font-mono disabled:opacity-65 disabled:cursor-not-allowed"
+                  />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleEN') }} *</label>
+                    <input v-model="appForm.title" required placeholder="My App" class="ui-input ui-input-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleZH') }}</label>
+                    <input v-model="appForm.title_zh" placeholder="我的应用" class="ui-input ui-input-sm" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">一句话简介 (English)</label>
+                    <input v-model="appForm.tagline" placeholder="Short summary" class="ui-input ui-input-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTaglineZH') }}</label>
+                    <input v-model="appForm.tagline_zh" placeholder="一句话介绍" class="ui-input ui-input-sm" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">详细描述 (English)</label>
+                    <textarea v-model="appForm.description" rows="3" placeholder="Detailed description..." class="ui-input ui-input-sm resize-y" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">详细描述 (中文)</label>
+                    <textarea v-model="appForm.description_zh" rows="3" placeholder="应用的详细功能与说明..." class="ui-input ui-input-sm resize-y" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- 分类与元信息 -->
+              <div class="space-y-3 pt-3 border-t border-white/8">
+                <div class="text-xs font-semibold text-zinc-200">分类与访问信息</div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldCategory') }} *</label>
+                    <select v-model="appForm.category" class="ui-select !py-1.5 !text-xs">
+                      <option v-for="c in officialCategories" :key="c.id" :value="c.id">
+                        {{ categoryOptionLabel(c) }} ({{ c.id }})
+                      </option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldVersion') }}</label>
+                    <input v-model="appForm.version" placeholder="latest" class="ui-input ui-input-sm font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">开发者 (Developer)</label>
+                    <input v-model="appForm.developer" placeholder="Upstream project" class="ui-input ui-input-sm" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">作者 (Author)</label>
+                    <input v-model="appForm.author" :placeholder="storeName || 'Maintainer'" class="ui-input ui-input-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldScheme') }}</label>
+                    <select v-model="appForm.scheme" class="ui-select !py-1.5 !text-xs">
+                      <option value="http">http</option>
+                      <option value="https">https</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldPort') }}</label>
+                    <input v-model="appForm.port" placeholder="8080" class="ui-input ui-input-sm font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">Index Path</label>
+                    <input v-model="appForm.index_path" placeholder="/" class="ui-input ui-input-sm font-mono" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1.5">支持架构 (Architectures)</label>
+                    <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+                      <label v-for="arch in archOptions" :key="arch" class="inline-flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          :value="arch"
+                          v-model="appForm.architectures"
+                          class="rounded accent-sky-400 w-3.5 h-3.5"
+                        />
+                        <span class="font-mono">{{ arch }}</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">安装提示 (Tips)</label>
+                    <input v-model="appForm.tips" placeholder="可选：默认账号密码或注意事项" class="ui-input ui-input-sm" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- 图标配置 -->
+              <div class="space-y-2.5 pt-3 border-t border-white/8">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-semibold text-zinc-200">应用图标</div>
+                  <div class="flex items-center gap-2">
+                    <input
+                      ref="iconFileInputRef"
+                      type="file"
+                      accept=".png,.svg,.webp,.jpg,.jpeg,image/*"
+                      class="hidden"
+                      @change="onIconFileSelected"
+                    />
+                    <button
+                      type="button"
+                      class="btn-secondary btn-xs"
+                      :disabled="!editingSlug || uploadingIcon"
+                      :title="editingSlug ? '上传本地图标文件' : '请先保存应用后再上传本地图标'"
+                      @click="iconFileInputRef?.click()"
+                    >
+                      <Upload class="w-3 h-3" />
+                      <span>{{ uploadingIcon ? '上传中...' : '上传图标' }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex items-start gap-3">
+                  <div class="w-12 h-12 rounded-[22.5%] bg-white/95 p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+                    <img v-if="appForm.icon" :src="appForm.icon" class="w-full h-full object-contain" />
+                    <Box v-else class="w-6 h-6 text-slate-500" />
+                  </div>
+                  <div class="flex-1 min-w-0 space-y-2">
+                    <input
+                      v-model="appForm.icon"
+                      placeholder="https://... 或上传本地图标"
+                      class="ui-input ui-input-sm font-mono w-full"
+                    />
+                    <div class="flex flex-wrap items-center gap-2">
+                      <input
+                        v-model="dashboardIconSlug"
+                        placeholder="dashboard-icons 名称（如 jellyfin、alist）"
+                        class="ui-input ui-input-sm font-mono flex-1 min-w-[180px]"
+                        @keydown.enter.prevent="applyDashboardIcon"
+                      />
+                      <button
+                        type="button"
+                        class="btn-secondary btn-xs shrink-0"
+                        @click="applyDashboardIcon"
+                      >
+                        使用 dashboard-icons
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 截屏管理 -->
+              <div class="space-y-2.5 pt-3 border-t border-white/8">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="text-xs font-semibold text-zinc-200">预览截图</div>
+                  <div class="flex items-center gap-2">
+                    <input
+                      ref="screenshotFileInputRef"
+                      type="file"
+                      accept=".png,.svg,.webp,.jpg,.jpeg,image/*"
+                      class="hidden"
+                      @change="onScreenshotFileSelected"
+                    />
+                    <button
+                      type="button"
+                      class="btn-secondary btn-xs"
+                      :disabled="!editingSlug || uploadingScreenshot"
+                      :title="editingSlug ? '上传本地截图' : '请先保存应用后再上传本地截图'"
+                      @click="screenshotFileInputRef?.click()"
+                    >
+                      <Upload class="w-3 h-3" />
+                      <span>{{ uploadingScreenshot ? '上传中...' : '上传截图' }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <input
+                    v-model="newScreenshotURL"
+                    placeholder="或粘贴远程截图 URL（https://...）"
+                    class="ui-input ui-input-sm font-mono flex-1"
+                    @keydown.enter.prevent="addScreenshotURL"
+                  />
+                  <button type="button" class="btn-secondary btn-xs shrink-0" @click="addScreenshotURL">
+                    添加 URL
+                  </button>
+                </div>
+
+                <div v-if="appForm.screenshots.length > 0" class="flex flex-wrap gap-2.5">
+                  <div
+                    v-for="(shot, idx) in appForm.screenshots"
+                    :key="`${shot}-${idx}`"
+                    class="relative group rounded-lg overflow-hidden border border-white/10 bg-black/30"
+                  >
+                    <img :src="shot" class="h-20 w-32 object-cover" loading="lazy" />
+                    <button
+                      type="button"
+                      class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      @click="removeScreenshot(idx)"
+                    >
+                      <X class="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+                <p v-else-if="!editingSlug" class="text-[11px] text-zinc-500">
+                  保存应用后可点击右上角「上传截图」直接上传本地图片到 screenshots/ 目录。
+                </p>
+              </div>
+
+              <!-- 可配置变量 fields -->
+              <div class="space-y-2.5 pt-3 border-t border-white/8">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-semibold text-zinc-200">可配置变量 (fields)</div>
+                    <p class="text-[11px] text-zinc-400">
+                      对应 docker-compose.yml 中的 <code class="font-mono">${KEY}</code> 占位符，安装向导会自动渲染输入项
+                    </p>
+                  </div>
+                  <button type="button" class="btn-secondary btn-xs shrink-0" @click="addConfigField">
+                    <Plus class="w-3 h-3" />
+                    <span>添加变量</span>
+                  </button>
+                </div>
+
+                <div v-if="appForm.fields.length === 0" class="text-[11px] text-zinc-500">
+                  暂无自定义配置变量（PUID / PGID / TZ / UMASK / AppID 为系统内置变量，无需添加）。
+                </div>
+
+                <div
+                  v-for="(field, idx) in appForm.fields"
+                  :key="idx"
+                  class="rounded-xl bg-black/25 border border-white/8 p-3 space-y-2"
+                >
+                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+                    <div class="sm:col-span-4">
+                      <label class="block text-[10px] text-zinc-400 mb-0.5">变量名 (KEY) *</label>
+                      <input v-model="field.key" placeholder="MEDIA_DIR" class="ui-input ui-input-sm font-mono" />
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block text-[10px] text-zinc-400 mb-0.5">类型</label>
+                      <select v-model="field.type" class="ui-select !py-1.5 !text-xs">
+                        <option value="path">目录路径 (path)</option>
+                        <option value="text">文本 (text)</option>
+                        <option value="password">密码 (password)</option>
+                        <option value="number">数字 (number)</option>
+                      </select>
+                    </div>
+                    <div class="sm:col-span-3">
+                      <label class="block text-[10px] text-zinc-400 mb-0.5">默认值</label>
+                      <input v-model="field.default" placeholder="/srv/media" class="ui-input ui-input-sm font-mono" />
+                    </div>
+                    <div class="sm:col-span-2 flex items-center justify-end gap-2">
+                      <label class="inline-flex items-center gap-1 text-[11px] text-zinc-300 cursor-pointer">
+                        <input v-model="field.required" type="checkbox" class="rounded accent-sky-400 w-3.5 h-3.5" />
+                        <span>必填</span>
+                      </label>
+                      <button
+                        type="button"
+                        class="btn-ghost btn-icon-sm !w-7 !h-7 hover:!text-rose-400"
+                        @click="removeConfigField(idx)"
+                      >
+                        <Trash2 class="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input v-model="field.label_zh" placeholder="中文标签（如 媒体目录）" class="ui-input ui-input-sm" />
+                    <input v-model="field.label_en" placeholder="English Label" class="ui-input ui-input-sm" />
+                    <input v-model="field.desc_zh" placeholder="说明（可选）" class="ui-input ui-input-sm" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Docker Compose -->
+              <div class="space-y-2 pt-3 border-t border-white/8">
+                <label class="block text-xs font-semibold text-zinc-200">docker-compose.yml *</label>
+                <textarea
+                  v-model="appForm.compose_yaml"
                   required
-                  :disabled="Boolean(editingSlug)"
-                  placeholder="my-app"
-                  class="ui-input ui-input-sm font-mono"
+                  rows="10"
+                  class="w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
                 />
               </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleEN') }} *</label>
-                <input v-model="appForm.title" required placeholder="My App" class="ui-input ui-input-sm" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleZH') }}</label>
-                <input v-model="appForm.title_zh" placeholder="我的应用" class="ui-input ui-input-sm" />
-              </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTaglineZH') }}</label>
-                <input v-model="appForm.tagline_zh" placeholder="一句话介绍" class="ui-input ui-input-sm" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldCategory') }}</label>
-                <input v-model="appForm.category" placeholder="Utilities" class="ui-input ui-input-sm" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldPort') }}</label>
-                <input v-model="appForm.port" placeholder="8080" class="ui-input ui-input-sm font-mono" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldScheme') }}</label>
-                <select v-model="appForm.scheme" class="ui-select !py-1.5 !text-xs">
-                  <option value="http">http</option>
-                  <option value="https">https</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldVersion') }}</label>
-                <input v-model="appForm.version" placeholder="latest" class="ui-input ui-input-sm font-mono" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">Index Path</label>
-                <input v-model="appForm.index_path" placeholder="/" class="ui-input ui-input-sm font-mono" />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldIcon') }}</label>
-              <input v-model="appForm.icon" placeholder="https://... or icon.svg" class="ui-input ui-input-sm font-mono" />
-            </div>
-
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">docker-compose.yml *</label>
-              <textarea
-                v-model="appForm.compose_yaml"
-                required
-                rows="10"
-                class="w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
-              />
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+            <div class="shrink-0 flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-white/10">
               <button type="button" class="btn-ghost btn-sm" @click="appModalOpen = false">{{ t('common.cancel') }}</button>
               <button type="submit" :disabled="savingApp" class="btn-primary btn-sm px-5">
                 {{ savingApp ? t('common.saving') : t('common.save') }}
@@ -351,18 +593,44 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Search, Trash2, UploadCloud, X } from 'lucide-vue-next'
+import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Search, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()
 
 const storeId = computed(() => String(route.params.storeId || ''))
+
+interface CategoryDef {
+  id: string
+  label?: Record<string, string>
+}
+
+interface ConfigFieldDTO {
+  key: string
+  type: string
+  label?: Record<string, string>
+  description?: Record<string, string>
+  default?: string
+  placeholder?: string
+  required?: boolean
+}
+
+interface ConfigFieldForm {
+  key: string
+  type: string
+  label_zh: string
+  label_en: string
+  desc_zh: string
+  default: string
+  placeholder: string
+  required: boolean
+}
 
 interface LocalAppDetail {
   slug: string
@@ -370,9 +638,18 @@ interface LocalAppDetail {
   title_zh?: string
   tagline?: string
   tagline_zh?: string
+  description?: string
+  description_zh?: string
   category: string
   version?: string
+  developer?: string
+  author?: string
   icon_url?: string
+  thumbnail_url?: string
+  screenshots?: string[]
+  architectures?: string[]
+  tips?: string
+  fields?: ConfigFieldDTO[]
   port_map?: string
   scheme: string
   index_path: string
@@ -398,8 +675,129 @@ const lastPushedAt = ref('')
 const lastPublishedAt = ref('')
 const gitStatus = ref<GitStatus>({ initialized: false, dirty_count: 0 })
 const localApps = ref<LocalAppDetail[]>([])
+const officialCategories = ref<CategoryDef[]>([])
+const archOptions = ['amd64', 'arm64', 'arm/v7'] as const
 const appSearchQuery = ref('')
 const brokenIcons = ref<Set<string>>(new Set())
+const dashboardIconSlug = ref('')
+const newScreenshotURL = ref('')
+const iconFileInputRef = ref<HTMLInputElement | null>(null)
+const screenshotFileInputRef = ref<HTMLInputElement | null>(null)
+const uploadingIcon = ref(false)
+const uploadingScreenshot = ref(false)
+
+function categoryOptionLabel(c: CategoryDef): string {
+  const loc = locale.value.toLowerCase()
+  if (loc === 'zh-cn' && c.label?.zh_cn) return c.label.zh_cn
+  if (loc === 'zh-tw' && c.label?.zh_tw) return c.label.zh_tw
+  if (loc.startsWith('zh') && c.label?.zh_cn) return c.label.zh_cn
+  return c.label?.en_us || c.id
+}
+
+async function loadCategories() {
+  const { data } = await apiClient.GET('/api/v1/appstore/categories')
+  if (data?.categories) {
+    officialCategories.value = data.categories as CategoryDef[]
+  }
+}
+
+function applyDashboardIcon() {
+  const slug = dashboardIconSlug.value.trim().toLowerCase().replace(/^di:/, '').replace(/\.svg$/, '')
+  if (!slug) return
+  appForm.icon = `https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/${encodeURIComponent(slug)}.svg`
+}
+
+async function onIconFileSelected(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || !editingSlug.value) return
+  uploadingIcon.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch(
+      `/api/v1/appstore/local/${encodeURIComponent(storeId.value)}/apps/${encodeURIComponent(editingSlug.value)}/icon`,
+      { method: 'POST', credentials: 'same-origin', body: fd },
+    )
+    const data = (await res.json()) as { url?: string; detail?: string }
+    if (!res.ok || !data.url) {
+      toast.error(data.detail || '上传图标失败')
+      return
+    }
+    appForm.icon = `${data.url}?t=${Date.now()}`
+    await loadApps()
+    toast.success('图标已上传')
+  } finally {
+    uploadingIcon.value = false
+  }
+}
+
+async function onScreenshotFileSelected(e: Event) {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file || !editingSlug.value) return
+  uploadingScreenshot.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    const res = await fetch(
+      `/api/v1/appstore/local/${encodeURIComponent(storeId.value)}/apps/${encodeURIComponent(editingSlug.value)}/screenshots`,
+      { method: 'POST', credentials: 'same-origin', body: fd },
+    )
+    const data = (await res.json()) as { url?: string; detail?: string }
+    if (!res.ok || !data.url) {
+      toast.error(data.detail || '上传截图失败')
+      return
+    }
+    appForm.screenshots.push(data.url)
+    await loadApps()
+    toast.success('截图已上传')
+  } finally {
+    uploadingScreenshot.value = false
+  }
+}
+
+function addScreenshotURL() {
+  const u = newScreenshotURL.value.trim()
+  if (!u) return
+  appForm.screenshots.push(u)
+  newScreenshotURL.value = ''
+}
+
+async function removeScreenshot(idx: number) {
+  const url = appForm.screenshots[idx]
+  if (!url) return
+  const prefix = `/api/v1/appstore/assets/${storeId.value}/${editingSlug.value}/`
+  if (editingSlug.value && url.startsWith(prefix)) {
+    const filename = url.slice(prefix.length).split('?')[0] ?? ''
+    if (filename) {
+      await fetch(
+        `/api/v1/appstore/local/${encodeURIComponent(storeId.value)}/apps/${encodeURIComponent(editingSlug.value)}/screenshots/${encodeURIComponent(filename)}`,
+        { method: 'DELETE', credentials: 'same-origin' },
+      )
+    }
+  }
+  appForm.screenshots.splice(idx, 1)
+}
+
+function addConfigField() {
+  appForm.fields.push({
+    key: '',
+    type: 'path',
+    label_zh: '',
+    label_en: '',
+    desc_zh: '',
+    default: '',
+    placeholder: '',
+    required: true,
+  })
+}
+
+function removeConfigField(idx: number) {
+  appForm.fields.splice(idx, 1)
+}
 
 const filteredApps = computed(() => {
   const q = appSearchQuery.value.trim().toLowerCase()
@@ -462,10 +860,20 @@ const appForm = reactive({
   slug: '',
   title: '',
   title_zh: '',
+  tagline: '',
   tagline_zh: '',
-  category: 'Utilities',
+  description: '',
+  description_zh: '',
+  category: 'utilities',
   version: 'latest',
+  developer: '',
+  author: '',
   icon: '',
+  thumbnail: '',
+  screenshots: [] as string[],
+  architectures: ['amd64', 'arm64'] as string[],
+  tips: '',
+  fields: [] as ConfigFieldForm[],
   port: '',
   scheme: 'http',
   index_path: '/',
@@ -550,13 +958,25 @@ async function pullFromGit() {
 
 function openNewLocalApp() {
   editingSlug.value = ''
+  dashboardIconSlug.value = ''
+  newScreenshotURL.value = ''
   appForm.slug = ''
   appForm.title = ''
   appForm.title_zh = ''
+  appForm.tagline = ''
   appForm.tagline_zh = ''
-  appForm.category = 'Utilities'
+  appForm.description = ''
+  appForm.description_zh = ''
+  appForm.category = 'utilities'
   appForm.version = 'latest'
+  appForm.developer = ''
+  appForm.author = storeName.value || ''
   appForm.icon = ''
+  appForm.thumbnail = ''
+  appForm.screenshots = []
+  appForm.architectures = ['amd64', 'arm64']
+  appForm.tips = ''
+  appForm.fields = []
   appForm.port = ''
   appForm.scheme = 'http'
   appForm.index_path = '/'
@@ -566,13 +986,34 @@ function openNewLocalApp() {
 
 function openEditLocalApp(app: LocalAppDetail) {
   editingSlug.value = app.slug
+  dashboardIconSlug.value = ''
+  newScreenshotURL.value = ''
   appForm.slug = app.slug
   appForm.title = app.title
   appForm.title_zh = app.title_zh ?? ''
+  appForm.tagline = app.tagline ?? ''
   appForm.tagline_zh = app.tagline_zh ?? ''
-  appForm.category = app.category || 'Utilities'
+  appForm.description = app.description ?? ''
+  appForm.description_zh = app.description_zh ?? ''
+  appForm.category = app.category || 'utilities'
   appForm.version = app.version ?? 'latest'
+  appForm.developer = app.developer ?? ''
+  appForm.author = app.author ?? ''
   appForm.icon = app.icon_url ?? ''
+  appForm.thumbnail = app.thumbnail_url ?? ''
+  appForm.screenshots = [...(app.screenshots ?? [])]
+  appForm.architectures = app.architectures && app.architectures.length > 0 ? [...app.architectures] : ['amd64', 'arm64']
+  appForm.tips = app.tips ?? ''
+  appForm.fields = (app.fields ?? []).map((f) => ({
+    key: f.key,
+    type: f.type || 'path',
+    label_zh: f.label?.zh_cn ?? '',
+    label_en: f.label?.en_us ?? '',
+    desc_zh: f.description?.zh_cn ?? '',
+    default: f.default ?? '',
+    placeholder: f.placeholder ?? '',
+    required: Boolean(f.required),
+  }))
   appForm.port = app.port_map ?? ''
   appForm.scheme = app.scheme || 'http'
   appForm.index_path = app.index_path || '/'
@@ -583,14 +1024,38 @@ function openEditLocalApp(app: LocalAppDetail) {
 async function saveLocalApp() {
   savingApp.value = true
   try {
+    const cleanFields = appForm.fields
+      .filter((f) => f.key.trim() !== '')
+      .map((f) => ({
+        key: f.key.trim(),
+        type: f.type || 'text',
+        label: {
+          en_us: f.label_en.trim() || f.label_zh.trim() || f.key.trim(),
+          zh_cn: f.label_zh.trim() || f.label_en.trim() || f.key.trim(),
+        },
+        description: f.desc_zh.trim() ? { zh_cn: f.desc_zh.trim(), en_us: f.desc_zh.trim() } : undefined,
+        default: f.default.trim() || undefined,
+        placeholder: f.placeholder.trim() || undefined,
+        required: f.required,
+      }))
     const payload = {
       slug: appForm.slug.trim(),
       title: appForm.title.trim(),
       title_zh: appForm.title_zh.trim() || undefined,
+      tagline: appForm.tagline.trim() || undefined,
       tagline_zh: appForm.tagline_zh.trim() || undefined,
-      category: appForm.category.trim() || 'Utilities',
+      description: appForm.description.trim() || undefined,
+      description_zh: appForm.description_zh.trim() || undefined,
+      category: appForm.category.trim() || 'utilities',
       version: appForm.version.trim() || undefined,
-      icon: appForm.icon.trim() || undefined,
+      developer: appForm.developer.trim() || undefined,
+      author: appForm.author.trim() || undefined,
+      icon: appForm.icon.startsWith('/api/v1/appstore/assets/') ? undefined : appForm.icon.trim() || undefined,
+      thumbnail: appForm.thumbnail.trim() || undefined,
+      screenshots: appForm.screenshots.filter((u) => !u.startsWith('/api/v1/appstore/assets/')),
+      architectures: appForm.architectures.length > 0 ? appForm.architectures : ['amd64', 'arm64'],
+      tips: appForm.tips.trim() || undefined,
+      fields: cleanFields.length > 0 ? cleanFields : undefined,
       port: appForm.port.trim() || undefined,
       scheme: appForm.scheme,
       index_path: appForm.index_path.trim() || '/',
@@ -667,7 +1132,7 @@ async function publishToGit() {
 onMounted(async () => {
   loading.value = true
   try {
-    await Promise.all([loadInfo(), loadApps()])
+    await Promise.all([loadInfo(), loadApps(), loadCategories()])
   } finally {
     loading.value = false
   }

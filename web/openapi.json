@@ -880,6 +880,33 @@
         ],
         "type": "object"
       },
+      "AppStoreCategoriesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AppStoreCategoriesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryDef"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "categories"
+        ],
+        "type": "object"
+      },
       "AppStoreSourcesOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -3304,6 +3331,9 @@
               "null"
             ]
           },
+          "author": {
+            "type": "string"
+          },
           "category": {
             "type": "string"
           },
@@ -3319,6 +3349,15 @@
           "developer": {
             "type": "string"
           },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ConfigField"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "icon": {
             "type": "string"
           },
@@ -3331,6 +3370,15 @@
           "scheme": {
             "type": "string"
           },
+          "screenshots": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "slug": {
             "type": "string"
           },
@@ -3338,6 +3386,12 @@
             "type": "string"
           },
           "tagline_zh": {
+            "type": "string"
+          },
+          "thumbnail": {
+            "type": "string"
+          },
+          "tips": {
             "type": "string"
           },
           "title": {
@@ -6781,6 +6835,37 @@
           }
         },
         "summary": "获取单个应用商店应用详情与原始 docker-compose.yml",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/categories": {
+      "get": {
+        "operationId": "listAppStoreCategories",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreCategoriesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取官方受控应用分类注册表",
         "tags": [
           "AppStore"
         ]

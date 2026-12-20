@@ -418,7 +418,28 @@ func (s *Server) activeStoreCategories(sources []appstore.Source) []appstore.Cat
 	return appstore.DefaultCategories()
 }
 
+type AppStoreCategoriesOutput struct {
+	Body struct {
+		Categories []appstore.CategoryDef `json:"categories"`
+	}
+}
+
 func (s *Server) registerAppStoreRoutes() {
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "listAppStoreCategories",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/appstore/categories",
+		Summary:     "获取官方受控应用分类注册表",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, _ *struct{}) (*AppStoreCategoriesOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		out := &AppStoreCategoriesOutput{}
+		out.Body.Categories = s.activeStoreCategories(sources)
+		return out, nil
+	})
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "listAppStoreAdapters",
 		Method:      http.MethodGet,
@@ -1471,12 +1492,27 @@ func (s *Server) handleAppStoreAsset(w http.ResponseWriter, r *http.Request) {
 	sourceID := chi.URLParam(r, "sourceId")
 	slug := chi.URLParam(r, "slug")
 	filename := strings.ToLower(chi.URLParam(r, "filename"))
-	if !appstore.IsValidSlug(sourceID) || !appstore.IsValidSlug(slug) || strings.Contains(filename, "..") || strings.Contains(filename, "/") {
+	if !appstore.IsValidSlug(sourceID) || !appstore.IsValidSlug(slug) || strings.Contains(filename, "..") || strings.Contains(filename, "/") || strings.Contains(filename, "\\") {
 		http.NotFound(w, r)
 		return
 	}
 	rt := s.ensureAppStore()
 	fullPath := filepath.Join(rt.baseDir, sourceID, slug, filename)
+	if _, err := os.Stat(fullPath); err != nil {
+		sources := s.loadStoreSources(r.Context())
+		if src, ok := findSourceByID(sources, sourceID); ok && normalizeSourceAdapter(src.Adapter) == "local" {
+			localAppDir := filepath.Join(s.localStoreDir(src), "apps", slug)
+			cand := filepath.Join(localAppDir, filename)
+			if _, e1 := os.Stat(cand); e1 == nil {
+				fullPath = cand
+			} else {
+				cand2 := filepath.Join(localAppDir, "screenshots", filename)
+				if _, e2 := os.Stat(cand2); e2 == nil {
+					fullPath = cand2
+				}
+			}
+		}
+	}
 	f, err := os.Open(fullPath)
 	if err != nil {
 		http.NotFound(w, r)
@@ -1500,4 +1536,154 @@ func (s *Server) handleAppStoreAsset(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "public, max-age=86400")
 	_, _ = io.Copy(w, f)
+}
+
+func isValidImageExt(ext string) bool {
+	switch strings.ToLower(ext) {
+	case ".png", ".svg", ".webp", ".jpg", ".jpeg":
+		return true
+	default:
+		return false
+	}
+}
+
+func (s *Server) handleLocalAppIconUpload(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	storeID := chi.URLParam(r, "storeId")
+	slug := chi.URLParam(r, "slug")
+	if !appstore.IsValidSlug(storeID) || !appstore.IsValidSlug(slug) {
+		http.Error(w, `{"detail":"无效的商店或应用标识"}`, http.StatusBadRequest)
+		return
+	}
+	sources := s.loadStoreSources(r.Context())
+	src, ok := findSourceByID(sources, storeID)
+	if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+		http.Error(w, `{"detail":"未找到本地私有商店"}`, http.StatusNotFound)
+		return
+	}
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		http.Error(w, `{"detail":"解析上传文件失败"}`, http.StatusBadRequest)
+		return
+	}
+	file, hdr, err := r.FormFile("file")
+	if err != nil {
+		http.Error(w, `{"detail":"缺少 file 字段"}`, http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+	ext := strings.ToLower(filepath.Ext(hdr.Filename))
+	if !isValidImageExt(ext) {
+		http.Error(w, `{"detail":"仅支持 png / svg / webp / jpg / jpeg 图片"}`, http.StatusBadRequest)
+		return
+	}
+	appDir := filepath.Join(s.localStoreDir(src), "apps", slug)
+	if err := os.MkdirAll(appDir, 0o755); err != nil {
+		http.Error(w, `{"detail":"创建目录失败"}`, http.StatusInternalServerError)
+		return
+	}
+	for _, oldExt := range []string{".png", ".svg", ".webp", ".jpg", ".jpeg"} {
+		_ = os.Remove(filepath.Join(appDir, "icon"+oldExt))
+	}
+	saveName := "icon" + ext
+	dst, err := os.OpenFile(filepath.Join(appDir, saveName), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	if err != nil {
+		http.Error(w, `{"detail":"保存图标失败"}`, http.StatusInternalServerError)
+		return
+	}
+	if _, err := io.Copy(dst, io.LimitReader(file, 8<<20)); err != nil {
+		_ = dst.Close()
+		http.Error(w, `{"detail":"写入图标失败"}`, http.StatusInternalServerError)
+		return
+	}
+	_ = dst.Close()
+	s.refreshLocalStoreCatalog(src)
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"filename": saveName,
+		"url":      fmt.Sprintf("/api/v1/appstore/assets/%s/%s/%s", src.ID, slug, saveName),
+	})
+}
+
+func (s *Server) handleLocalAppScreenshotUpload(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	storeID := chi.URLParam(r, "storeId")
+	slug := chi.URLParam(r, "slug")
+	if !appstore.IsValidSlug(storeID) || !appstore.IsValidSlug(slug) {
+		http.Error(w, `{"detail":"无效的商店或应用标识"}`, http.StatusBadRequest)
+		return
+	}
+	sources := s.loadStoreSources(r.Context())
+	src, ok := findSourceByID(sources, storeID)
+	if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+		http.Error(w, `{"detail":"未找到本地私有商店"}`, http.StatusNotFound)
+		return
+	}
+	if err := r.ParseMultipartForm(8 << 20); err != nil {
+		http.Error(w, `{"detail":"解析上传文件失败"}`, http.StatusBadRequest)
+		return
+	}
+	file, hdr, err := r.FormFile("file")
+	if err != nil {
+		http.Error(w, `{"detail":"缺少 file 字段"}`, http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+	ext := strings.ToLower(filepath.Ext(hdr.Filename))
+	if !isValidImageExt(ext) {
+		http.Error(w, `{"detail":"仅支持 png / svg / webp / jpg / jpeg 图片"}`, http.StatusBadRequest)
+		return
+	}
+	shotDir := filepath.Join(s.localStoreDir(src), "apps", slug, "screenshots")
+	if err := os.MkdirAll(shotDir, 0o755); err != nil {
+		http.Error(w, `{"detail":"创建目录失败"}`, http.StatusInternalServerError)
+		return
+	}
+	saveName := fmt.Sprintf("screenshot-%d%s", time.Now().UnixMilli(), ext)
+	dst, err := os.OpenFile(filepath.Join(shotDir, saveName), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	if err != nil {
+		http.Error(w, `{"detail":"保存截图失败"}`, http.StatusInternalServerError)
+		return
+	}
+	if _, err := io.Copy(dst, io.LimitReader(file, 8<<20)); err != nil {
+		_ = dst.Close()
+		http.Error(w, `{"detail":"写入截图失败"}`, http.StatusInternalServerError)
+		return
+	}
+	_ = dst.Close()
+	s.refreshLocalStoreCatalog(src)
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]string{
+		"filename": saveName,
+		"url":      fmt.Sprintf("/api/v1/appstore/assets/%s/%s/%s", src.ID, slug, saveName),
+	})
+}
+
+func (s *Server) handleLocalAppScreenshotDelete(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	storeID := chi.URLParam(r, "storeId")
+	slug := chi.URLParam(r, "slug")
+	filename := strings.ToLower(chi.URLParam(r, "filename"))
+	if !appstore.IsValidSlug(storeID) || !appstore.IsValidSlug(slug) || strings.Contains(filename, "..") || strings.Contains(filename, "/") || strings.Contains(filename, "\\") {
+		http.Error(w, `{"detail":"无效参数"}`, http.StatusBadRequest)
+		return
+	}
+	sources := s.loadStoreSources(r.Context())
+	src, ok := findSourceByID(sources, storeID)
+	if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+		http.Error(w, `{"detail":"未找到本地私有商店"}`, http.StatusNotFound)
+		return
+	}
+	_ = os.Remove(filepath.Join(s.localStoreDir(src), "apps", slug, "screenshots", filename))
+	s.refreshLocalStoreCatalog(src)
+	w.Header().Set("Content-Type", "application/json")
+	_, _ = w.Write([]byte(`{"ok":true}`))
 }

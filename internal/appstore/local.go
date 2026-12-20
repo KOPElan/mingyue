@@ -18,22 +18,27 @@ import (
 
 // LocalAppInput holds fields for creating or updating an app inside a private local store.
 type LocalAppInput struct {
-	Slug          string   `json:"slug"`
-	Title         string   `json:"title"`
-	TitleZH       string   `json:"title_zh,omitempty"`
-	Tagline       string   `json:"tagline,omitempty"`
-	TaglineZH     string   `json:"tagline_zh,omitempty"`
-	Description   string   `json:"description,omitempty"`
-	DescriptionZH string   `json:"description_zh,omitempty"`
-	Category      string   `json:"category,omitempty"`
-	Version       string   `json:"version,omitempty"`
-	Developer     string   `json:"developer,omitempty"`
-	Icon          string   `json:"icon,omitempty"`
-	Port          string   `json:"port,omitempty"`
-	Scheme        string   `json:"scheme,omitempty"`
-	IndexPath     string   `json:"index_path,omitempty"`
-	Architectures []string `json:"architectures,omitempty"`
-	ComposeYAML   string   `json:"compose_yaml"`
+	Slug          string        `json:"slug"`
+	Title         string        `json:"title"`
+	TitleZH       string        `json:"title_zh,omitempty"`
+	Tagline       string        `json:"tagline,omitempty"`
+	TaglineZH     string        `json:"tagline_zh,omitempty"`
+	Description   string        `json:"description,omitempty"`
+	DescriptionZH string        `json:"description_zh,omitempty"`
+	Category      string        `json:"category,omitempty"`
+	Version       string        `json:"version,omitempty"`
+	Developer     string        `json:"developer,omitempty"`
+	Author        string        `json:"author,omitempty"`
+	Icon          string        `json:"icon,omitempty"`
+	Thumbnail     string        `json:"thumbnail,omitempty"`
+	Screenshots   []string      `json:"screenshots,omitempty"`
+	Port          string        `json:"port,omitempty"`
+	Scheme        string        `json:"scheme,omitempty"`
+	IndexPath     string        `json:"index_path,omitempty"`
+	Architectures []string      `json:"architectures,omitempty"`
+	Tips          string        `json:"tips,omitempty"`
+	Fields        []ConfigField `json:"fields,omitempty"`
+	ComposeYAML   string        `json:"compose_yaml"`
 }
 
 // InitLocalStore creates a valid MingYue Native Store Spec v1 directory with index.json and apps/.
@@ -71,7 +76,7 @@ func SaveLocalApp(storeDir, storeName string, in LocalAppInput) (string, error) 
 
 	category := strings.TrimSpace(in.Category)
 	if category == "" {
-		category = "Utilities"
+		category = "utilities"
 	}
 	scheme := strings.ToLower(strings.TrimSpace(in.Scheme))
 	if scheme != "https" {
@@ -87,6 +92,10 @@ func SaveLocalApp(storeDir, storeName string, in LocalAppInput) (string, error) 
 	if len(archs) == 0 {
 		archs = []string{"amd64", "arm64"}
 	}
+	author := strings.TrimSpace(in.Author)
+	if author == "" {
+		author = storeName
+	}
 
 	manifest := NativeAppManifest{
 		ID:            slug,
@@ -96,12 +105,16 @@ func SaveLocalApp(storeDir, storeName string, in LocalAppInput) (string, error) 
 		Category:      category,
 		Version:       strings.TrimSpace(in.Version),
 		Developer:     strings.TrimSpace(in.Developer),
-		Author:        storeName,
+		Author:        author,
 		Icon:          strings.TrimSpace(in.Icon),
+		Thumbnail:     strings.TrimSpace(in.Thumbnail),
+		Screenshots:   in.Screenshots,
 		Architectures: archs,
 		Scheme:        scheme,
 		Port:          strings.TrimSpace(in.Port),
 		IndexPath:     indexPath,
+		Tips:          strings.TrimSpace(in.Tips),
+		Fields:        in.Fields,
 	}
 
 	appDir := filepath.Join(storeDir, "apps", slug)
@@ -182,6 +195,35 @@ func RebuildLocalIndex(storeDir, storeName string) (*StoreIndex, error) {
 	return idx, nil
 }
 
+// ScanLocalAppAssets collects local icon, thumbnail, and screenshots inside apps/<slug>/.
+func ScanLocalAppAssets(appDir string) []string {
+	var assets []string
+	if entries, err := os.ReadDir(appDir); err == nil {
+		for _, e := range entries {
+			if e.IsDir() {
+				continue
+			}
+			lower := strings.ToLower(e.Name())
+			if isImageAssetName(lower) {
+				assets = append(assets, e.Name())
+			}
+		}
+	}
+	if shotEntries, err := os.ReadDir(filepath.Join(appDir, "screenshots")); err == nil {
+		for _, e := range shotEntries {
+			if e.IsDir() {
+				continue
+			}
+			lower := strings.ToLower(e.Name())
+			if isImageAssetName(lower) {
+				assets = append(assets, e.Name())
+			}
+		}
+	}
+	sort.Strings(assets)
+	return assets
+}
+
 // LoadLocalApps reads all apps from a local private store as normalized AppSummary items.
 func LoadLocalApps(src Source, storeDir string) ([]AppSummary, error) {
 	appsRoot := filepath.Join(storeDir, "apps")
@@ -198,11 +240,13 @@ func LoadLocalApps(src Source, storeDir string) ([]AppSummary, error) {
 			continue
 		}
 		slug := e.Name()
-		metaRaw, err := os.ReadFile(filepath.Join(appsRoot, slug, "app.json"))
+		appDir := filepath.Join(appsRoot, slug)
+		metaRaw, err := os.ReadFile(filepath.Join(appDir, "app.json"))
 		if err != nil {
 			continue
 		}
-		item := ParseNativeApp(src, slug, metaRaw, nil)
+		assets := ScanLocalAppAssets(appDir)
+		item := ParseNativeApp(src, slug, metaRaw, assets)
 		item.SourceAdapter = "local"
 		items = append(items, item)
 	}

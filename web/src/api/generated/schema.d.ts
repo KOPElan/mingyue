@@ -194,6 +194,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appstore/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取官方受控应用分类注册表 */
+        get: operations["listAppStoreCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appstore/install": {
         parameters: {
             query?: never;
@@ -2266,6 +2283,15 @@ export interface components {
             readonly $schema?: string;
             adapters: components["schemas"]["AdapterInfo"][] | null;
         };
+        AppStoreCategoriesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AppStoreCategoriesOutputBody.json
+             */
+            readonly $schema?: string;
+            categories: components["schemas"]["CategoryDef"][] | null;
+        };
         AppStoreSourcesOutputBody: {
             /**
              * Format: uri
@@ -3083,18 +3109,23 @@ export interface components {
              */
             readonly $schema?: string;
             architectures?: string[] | null;
+            author?: string;
             category?: string;
             compose_yaml: string;
             description?: string;
             description_zh?: string;
             developer?: string;
+            fields?: components["schemas"]["ConfigField"][] | null;
             icon?: string;
             index_path?: string;
             port?: string;
             scheme?: string;
+            screenshots?: string[] | null;
             slug: string;
             tagline?: string;
             tagline_zh?: string;
+            thumbnail?: string;
+            tips?: string;
             title: string;
             title_zh?: string;
             version?: string;
@@ -4492,6 +4523,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppDetail"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listAppStoreCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppStoreCategoriesOutputBody"];
                 };
             };
             /** @description Error */

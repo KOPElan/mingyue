@@ -43,6 +43,12 @@
               <span v-if="src.built_in" class="px-1.5 py-0.5 rounded text-[10px] bg-white/10 text-zinc-300">
                 {{ t('store.builtInTag') }}
               </span>
+              <span
+                class="px-1.5 py-0.5 rounded text-[10px] font-medium"
+                :class="src.enabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-700/60 text-zinc-400'"
+              >
+                {{ src.enabled ? '已启用' : '已停用' }}
+              </span>
               <span class="px-1.5 py-0.5 rounded text-[10px] bg-white/8 text-zinc-300 font-mono">
                 {{ t('store.appCount', { count: src.app_count }) }}
               </span>
@@ -52,11 +58,16 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
-            <label class="inline-flex items-center cursor-pointer">
+            <label
+              class="inline-flex items-center"
+              :class="src.id === 'mingyue-official' ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+              :title="src.id === 'mingyue-official' ? '官方商店源不可停用' : ''"
+            >
               <input
                 type="checkbox"
                 class="ui-switch"
                 :checked="src.enabled"
+                :disabled="src.id === 'mingyue-official'"
                 @change="toggleSourceEnabled(src)"
               />
             </label>
@@ -118,6 +129,12 @@
               <span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/15 text-emerald-300">
                 local
               </span>
+              <span
+                class="px-1.5 py-0.5 rounded text-[10px] font-medium"
+                :class="src.enabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-700/60 text-zinc-400'"
+              >
+                {{ src.enabled ? '已启用' : '已停用' }}
+              </span>
               <span class="px-1.5 py-0.5 rounded text-[10px] bg-white/8 text-zinc-300 font-mono">
                 {{ t('store.appCount', { count: src.app_count }) }}
               </span>
@@ -129,11 +146,16 @@
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0" @click.stop>
-            <label class="inline-flex items-center cursor-pointer">
+            <label
+              class="inline-flex items-center"
+              :class="src.id === 'mingyue-official' ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+              :title="src.id === 'mingyue-official' ? '官方商店源不可停用' : ''"
+            >
               <input
                 type="checkbox"
                 class="ui-switch"
                 :checked="src.enabled"
+                :disabled="src.id === 'mingyue-official'"
                 @change="toggleSourceEnabled(src)"
               />
             </label>
@@ -141,7 +163,7 @@
               type="button"
               class="btn-ghost btn-icon-sm hover:!text-rose-400"
               :title="t('common.delete')"
-              @click="deleteSource(src.id)"
+              @click="requestDeleteLocalStore(src)"
             >
               <Trash2 class="w-3.5 h-3.5" />
             </button>
@@ -311,7 +333,7 @@
               <input
                 v-model="importForm.local_path"
                 required
-                placeholder="/home/elan/my-mingyue-store"
+                placeholder="/home/user/my-mingyue-store"
                 class="ui-input ui-input-sm font-mono"
               />
             </div>
@@ -328,6 +350,37 @@
               </button>
             </div>
           </form>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- 删除本地私有商店二次确认弹窗 -->
+    <Teleport to="body">
+      <div
+        v-if="deleteConfirmTarget"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="deleteConfirmTarget = null"
+      >
+        <div class="fluent-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="space-y-1.5">
+            <h3 class="text-base font-semibold text-white">确认移除私有商店</h3>
+            <p class="text-xs text-zinc-300 leading-relaxed">
+              确定要从 MingYue 中移除本地私有商店 <span class="font-semibold text-white">「{{ deleteConfirmTarget.name }}」</span> 吗？
+              移除后不会删除宿主机上的商店目录文件。
+            </p>
+          </div>
+          <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+            <button type="button" class="btn-ghost btn-sm" @click="deleteConfirmTarget = null">
+              {{ t('common.cancel') }}
+            </button>
+            <button
+              type="button"
+              class="btn-danger-solid btn-sm px-4"
+              @click="confirmDeleteLocalStore"
+            >
+              {{ t('common.delete') }}
+            </button>
+          </div>
         </div>
       </div>
     </Teleport>
@@ -457,7 +510,21 @@ async function syncSingleSource(sourceId: string) {
   toast.info(t('store.syncStarted'))
 }
 
+const deleteConfirmTarget = ref<StoreSource | null>(null)
+
+function requestDeleteLocalStore(src: StoreSource) {
+  deleteConfirmTarget.value = src
+}
+
+async function confirmDeleteLocalStore() {
+  if (!deleteConfirmTarget.value) return
+  const id = deleteConfirmTarget.value.id
+  deleteConfirmTarget.value = null
+  await deleteSource(id)
+}
+
 async function toggleSourceEnabled(src: StoreSource) {
+  if (src.id === 'mingyue-official' && src.enabled) return
   const { data, error } = await apiClient.PUT('/api/v1/appstore/sources/{id}', {
     params: { path: { id: src.id } },
     body: { enabled: !src.enabled },

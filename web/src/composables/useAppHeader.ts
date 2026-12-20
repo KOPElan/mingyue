@@ -1,4 +1,4 @@
-import { computed, inject, onBeforeUnmount, reactive, ref, shallowRef, unref, type Component, type ComputedRef, type MaybeRef } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, shallowRef, unref, type Component, type ComputedRef, type MaybeRef } from 'vue'
 
 export type AppHeaderTarget = 'modal' | 'page'
 
@@ -38,7 +38,9 @@ const mountedTargets = reactive<Record<AppHeaderTarget, boolean>>({
 })
 
 export function registerAppHeaderTarget(target: AppHeaderTarget) {
-  mountedTargets[target] = true
+  onMounted(() => {
+    mountedTargets[target] = true
+  })
   onBeforeUnmount(() => {
     mountedTargets[target] = false
   })

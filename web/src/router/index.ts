@@ -115,6 +115,11 @@ const router = createRouter({
           component: () => import('@/pages/IconSettingsPage.vue'),
         },
         {
+          path: 'store',
+          name: 'system-store',
+          component: () => import('@/pages/StoreSettingsPage.vue'),
+        },
+        {
           path: 'maintenance',
           name: 'system-maintenance',
           component: () => import('@/pages/SystemMaintenancePage.vue'),

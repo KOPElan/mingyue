@@ -156,6 +156,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Get("/api/v1/portal/wallpaper", s.handleWallpaperServe)
 	r.Get("/api/v1/icons/dashboard/{name}", s.handleDashboardIconSVG)
 	r.Get("/api/v1/appstore/assets/{sourceId}/{slug}/{filename}", s.handleAppStoreAsset)
+	r.Get("/api/v1/appstore/local/{storeId}/export", s.handleLocalStoreExport)
 	r.Get("/api/v1/system/backup/export", s.handleBackupExport)
 	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
 

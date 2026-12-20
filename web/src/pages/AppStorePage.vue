@@ -24,7 +24,7 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button type="button" class="btn-secondary btn-sm" @click="sourcesModalOpen = true">
+          <button type="button" class="btn-secondary btn-sm" @click="router.push('/system/store')">
             <Settings2 class="w-3.5 h-3.5" />
             <span>{{ t('store.sourcesBtn') }}</span>
           </button>
@@ -104,7 +104,12 @@
         <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/6">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 truncate">{{ item.category }}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/12 text-sky-300 truncate">{{ item.source_name }}</span>
+            <span
+              class="px-1.5 py-0.5 rounded-full text-[10px] font-mono uppercase shrink-0"
+              :class="adapterBadgeClass(item.source_adapter)"
+            >
+              {{ item.source_adapter || 'native' }}
+            </span>
           </div>
           <button
             type="button"
@@ -116,79 +121,6 @@
         </div>
       </div>
     </section>
-
-    <!-- 商店源管理弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="sourcesModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="sourcesModalOpen = false"
-      >
-        <div class="fluent-popover w-full max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="text-base font-semibold text-white">{{ t('store.sourcesTitle') }}</h3>
-              <p class="text-xs text-zinc-400 mt-0.5">{{ t('store.sourcesSub') }}</p>
-            </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="sourcesModalOpen = false">✕</button>
-          </div>
-
-          <div class="space-y-2">
-            <div
-              v-for="src in sources"
-              :key="src.id"
-              class="rounded-xl bg-black/25 border border-white/8 p-3.5 flex items-start justify-between gap-3"
-            >
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-sm font-medium text-white truncate">{{ src.name }}</span>
-                  <span v-if="src.built_in" class="px-1.5 py-0.5 rounded text-[10px] bg-sky-500/15 text-sky-300">
-                    {{ t('store.builtInTag') }}
-                  </span>
-                  <span class="px-1.5 py-0.5 rounded text-[10px] bg-white/8 text-zinc-300 font-mono">
-                    {{ t('store.appCount', { count: src.app_count }) }}
-                  </span>
-                </div>
-                <div class="text-[11px] font-mono text-zinc-400 truncate">{{ src.repo_url }} ({{ src.branch }})</div>
-                <div v-if="src.last_error" class="text-[11px] text-rose-300">{{ src.last_error }}</div>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  :disabled="src.syncing"
-                  class="btn-secondary btn-xs"
-                  @click="syncSingleSource(src.id)"
-                >
-                  <RefreshCw class="w-3 h-3" :class="src.syncing ? 'animate-spin' : ''" />
-                </button>
-                <button
-                  v-if="!src.built_in"
-                  type="button"
-                  class="btn-ghost btn-icon-sm hover:!text-rose-400"
-                  @click="deleteSource(src.id)"
-                >
-                  <Trash2 class="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <form class="pt-3 border-t border-white/10 space-y-2.5" @submit.prevent="addCustomSource">
-            <div class="text-xs font-medium text-zinc-200">{{ t('store.addSourceTitle') }}</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input v-model="newSource.name" required :placeholder="t('store.sourceNamePh')" class="ui-input ui-input-sm" />
-              <input v-model="newSource.repo_url" required :placeholder="t('store.sourceUrlPh')" class="ui-input ui-input-sm sm:col-span-2 font-mono" />
-            </div>
-            <div class="flex items-center justify-end gap-2">
-              <input v-model="newSource.branch" placeholder="main" class="ui-input ui-input-sm !w-24 font-mono" />
-              <button type="submit" :disabled="addingSource" class="btn-primary btn-sm">
-                {{ t('store.addSourceBtn') }}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
-    </Teleport>
 
     <!-- 应用详情与一键部署弹窗 -->
     <Teleport to="body">
@@ -314,7 +246,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { Box, RefreshCw, Search, Settings2, ShoppingBag, Trash2 } from 'lucide-vue-next'
+import { Box, RefreshCw, Search, Settings2, ShoppingBag } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
@@ -322,6 +255,7 @@ import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
 const { t, locale } = useI18n()
+const router = useRouter()
 const portal = usePortalStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -329,8 +263,9 @@ const toast = useToastStore()
 interface StoreSource {
   id: string
   name: string
-  repo_url: string
-  branch: string
+  adapter?: string
+  repo_url?: string
+  branch?: string
   enabled: boolean
   built_in: boolean
   app_count: number
@@ -343,6 +278,7 @@ interface StoreApp {
   id: string
   source_id: string
   source_name: string
+  source_adapter?: string
   slug: string
   app_id: string
   title: string
@@ -377,10 +313,6 @@ const searchQuery = ref('')
 const activeCategory = ref('ALL')
 const sourceFilter = ref('')
 const brokenIcons = ref<Set<string>>(new Set())
-
-const sourcesModalOpen = ref(false)
-const addingSource = ref(false)
-const newSource = reactive({ name: '', repo_url: '', branch: 'main' })
 
 const detailOpen = ref(false)
 const selectedDetail = ref<StoreAppDetail | null>(null)
@@ -498,52 +430,10 @@ async function syncAllSources() {
   toast.info(t('store.syncStarted'))
 }
 
-async function syncSingleSource(sourceId: string) {
-  const { error } = await apiClient.POST('/api/v1/appstore/sync', {
-    body: { source_id: sourceId },
-  })
-  if (error) {
-    toast.error(extractApiError(error, 'Sync failed'))
-    return
-  }
-  syncing.value = true
-  startPolling()
-  toast.info(t('store.syncStarted'))
-}
-
-async function addCustomSource() {
-  addingSource.value = true
-  try {
-    const { data, error } = await apiClient.POST('/api/v1/appstore/sources', {
-      body: {
-        name: newSource.name.trim(),
-        repo_url: newSource.repo_url.trim(),
-        branch: newSource.branch.trim() || 'main',
-      },
-    })
-    if (error || !data) {
-      toast.error(extractApiError(error, 'Failed to add source'))
-      return
-    }
-    sources.value = (data.sources ?? []) as StoreSource[]
-    newSource.name = ''
-    newSource.repo_url = ''
-    newSource.branch = 'main'
-  } finally {
-    addingSource.value = false
-  }
-}
-
-async function deleteSource(id: string) {
-  const { data, error } = await apiClient.DELETE('/api/v1/appstore/sources/{id}', {
-    params: { path: { id } },
-  })
-  if (error || !data) {
-    toast.error(extractApiError(error, 'Failed to delete source'))
-    return
-  }
-  sources.value = (data.sources ?? []) as StoreSource[]
-  await loadApps()
+function adapterBadgeClass(adapter?: string): string {
+  if (adapter === 'casaos') return 'bg-amber-500/15 text-amber-300'
+  if (adapter === 'local') return 'bg-emerald-500/15 text-emerald-300'
+  return 'bg-sky-500/15 text-sky-300'
 }
 
 async function openDetail(item: StoreApp) {

@@ -25,11 +25,12 @@ import (
 const appStoreSourcesSettingKey = "appstore.sources"
 
 type appStoreRuntime struct {
-	mu      sync.RWMutex
-	baseDir string
-	sources map[string]sourceStatus
-	catalog map[string][]appstore.AppSummary
-	loaded  bool
+	mu       sync.RWMutex
+	baseDir  string // <dataDir>/appstore/cache
+	localDir string // <dataDir>/appstore/local
+	sources  map[string]sourceStatus
+	catalog  map[string][]appstore.AppSummary
+	loaded   bool
 }
 
 type sourceStatus struct {
@@ -43,19 +44,36 @@ func (s *Server) ensureAppStore() *appStoreRuntime {
 	if s.appStore != nil {
 		return s.appStore
 	}
-	baseDir := ""
+	dataDir := ""
 	if s.deps.Paths.DBPath != "" && s.deps.Paths.DBPath != ":memory:" {
-		baseDir = filepath.Dir(s.deps.Paths.DBPath)
+		dataDir = filepath.Dir(s.deps.Paths.DBPath)
 	} else {
-		baseDir = filepath.Join(".", "data")
+		dataDir = filepath.Join(".", "data")
 	}
 	rt := &appStoreRuntime{
-		baseDir: filepath.Join(baseDir, "appstore", "cache"),
-		sources: make(map[string]sourceStatus),
-		catalog: make(map[string][]appstore.AppSummary),
+		baseDir:  filepath.Join(dataDir, "appstore", "cache"),
+		localDir: filepath.Join(dataDir, "appstore", "local"),
+		sources:  make(map[string]sourceStatus),
+		catalog:  make(map[string][]appstore.AppSummary),
 	}
 	s.appStore = rt
 	return rt
+}
+
+func normalizeSourceAdapter(a string) string {
+	key := strings.ToLower(strings.TrimSpace(a))
+	if key == "" {
+		return "native"
+	}
+	return key
+}
+
+func (s *Server) composeFilePath(src appstore.Source, slug string) string {
+	rt := s.ensureAppStore()
+	if normalizeSourceAdapter(src.Adapter) == "local" {
+		return filepath.Join(rt.localDir, src.ID, "apps", slug, "docker-compose.yml")
+	}
+	return filepath.Join(rt.baseDir, src.ID, slug, "docker-compose.yml")
 }
 
 func (s *Server) loadStoreSources(ctx context.Context) []appstore.Source {
@@ -68,6 +86,15 @@ func (s *Server) loadStoreSources(ctx context.Context) []appstore.Source {
 			}
 		}
 	}
+	for i := range sources {
+		if sources[i].Adapter == "" {
+			if sources[i].ID == "casaos-community" {
+				sources[i].Adapter = "casaos"
+			} else {
+				sources[i].Adapter = "native"
+			}
+		}
+	}
 
 	rt := s.ensureAppStore()
 	rt.mu.RLock()
@@ -76,6 +103,19 @@ func (s *Server) loadStoreSources(ctx context.Context) []appstore.Source {
 	if !loaded {
 		rt.mu.Lock()
 		for _, src := range sources {
+			if normalizeSourceAdapter(src.Adapter) == "local" {
+				dir := filepath.Join(rt.localDir, src.ID)
+				if items, err := appstore.LoadLocalApps(src, dir); err == nil {
+					rt.catalog[src.ID] = items
+					st := rt.sources[src.ID]
+					st.appCount = len(items)
+					if info, statErr := os.Stat(filepath.Join(dir, "index.json")); statErr == nil {
+						st.lastSyncedAt = info.ModTime().UTC().Format(time.RFC3339)
+					}
+					rt.sources[src.ID] = st
+				}
+				continue
+			}
 			if items, err := appstore.LoadCachedCatalog(filepath.Join(rt.baseDir, src.ID)); err == nil {
 				rt.catalog[src.ID] = items
 				st := rt.sources[src.ID]
@@ -109,6 +149,7 @@ func (s *Server) saveStoreSources(ctx context.Context, sources []appstore.Source
 		clean = append(clean, appstore.Source{
 			ID:      src.ID,
 			Name:    src.Name,
+			Adapter: normalizeSourceAdapter(src.Adapter),
 			RepoURL: src.RepoURL,
 			Branch:  src.Branch,
 			Enabled: src.Enabled,
@@ -122,6 +163,39 @@ func (s *Server) saveStoreSources(ctx context.Context, sources []appstore.Source
 	return s.deps.Store.SetSetting(ctx, appStoreSourcesSettingKey, string(raw))
 }
 
+func (s *Server) refreshLocalStoreCatalog(src appstore.Source) {
+	rt := s.ensureAppStore()
+	dir := filepath.Join(rt.localDir, src.ID)
+	items, err := appstore.LoadLocalApps(src, dir)
+	rt.mu.Lock()
+	st := rt.sources[src.ID]
+	if err != nil {
+		st.lastError = err.Error()
+	} else {
+		rt.catalog[src.ID] = items
+		st.appCount = len(items)
+		st.lastSyncedAt = time.Now().UTC().Format(time.RFC3339)
+		st.lastError = ""
+	}
+	rt.sources[src.ID] = st
+	rt.mu.Unlock()
+}
+
+func findSourceByID(sources []appstore.Source, id string) (appstore.Source, bool) {
+	for _, src := range sources {
+		if src.ID == id {
+			return src, true
+		}
+	}
+	return appstore.Source{}, false
+}
+
+type AppStoreAdaptersOutput struct {
+	Body struct {
+		Adapters []appstore.AdapterInfo `json:"adapters"`
+	}
+}
+
 type AppStoreSourcesOutput struct {
 	Body struct {
 		Sources []appstore.Source `json:"sources"`
@@ -132,8 +206,20 @@ type AppStoreSourcesOutput struct {
 type AddAppStoreSourceInput struct {
 	Body struct {
 		Name    string `json:"name" minLength:"1"`
+		Adapter string `json:"adapter,omitempty"`
 		RepoURL string `json:"repo_url" minLength:"1"`
 		Branch  string `json:"branch" default:"main"`
+	}
+}
+
+type UpdateAppStoreSourceInput struct {
+	ID   string `path:"id"`
+	Body struct {
+		Name    *string `json:"name,omitempty"`
+		Adapter *string `json:"adapter,omitempty"`
+		RepoURL *string `json:"repo_url,omitempty"`
+		Branch  *string `json:"branch,omitempty"`
+		Enabled *bool   `json:"enabled,omitempty"`
 	}
 }
 
@@ -173,14 +259,14 @@ type AppStoreDetailOutput struct {
 
 type InstallAppStoreInput struct {
 	Body struct {
-		ID         string `json:"id" minLength:"1"`
-		AppID      string `json:"app_id" minLength:"1"`
-		HostPort   string `json:"host_port,omitempty"`
-		DataRoot   string `json:"data_root,omitempty"`
+		ID          string `json:"id" minLength:"1"`
+		AppID       string `json:"app_id" minLength:"1"`
+		HostPort    string `json:"host_port,omitempty"`
+		DataRoot    string `json:"data_root,omitempty"`
 		ComposeYAML string `json:"compose_yaml,omitempty"`
-		AddToHome  bool   `json:"add_to_home"`
-		AddToDock  bool   `json:"add_to_dock"`
-		PortalHost string `json:"portal_host,omitempty"`
+		AddToHome   bool   `json:"add_to_home"`
+		AddToDock   bool   `json:"add_to_dock"`
+		PortalHost  string `json:"portal_host,omitempty"`
 	}
 }
 
@@ -192,7 +278,82 @@ type InstallAppStoreOutput struct {
 	}
 }
 
+type CreateLocalStoreInput struct {
+	Body struct {
+		ID   string `json:"id,omitempty"`
+		Name string `json:"name" minLength:"1"`
+	}
+}
+
+type LocalStoreAppsInput struct {
+	StoreID string `path:"storeId"`
+}
+
+type LocalStoreAppsOutput struct {
+	Body struct {
+		StoreID   string               `json:"store_id"`
+		StoreName string               `json:"store_name"`
+		Items     []appstore.AppDetail `json:"items"`
+	}
+}
+
+type SaveLocalStoreAppInput struct {
+	StoreID string                 `path:"storeId"`
+	Body    appstore.LocalAppInput `json:"body"`
+}
+
+type UpdateLocalStoreAppInput struct {
+	StoreID string                 `path:"storeId"`
+	Slug    string                 `path:"slug"`
+	Body    appstore.LocalAppInput `json:"body"`
+}
+
+type DeleteLocalStoreAppInput struct {
+	StoreID string `path:"storeId"`
+	Slug    string `path:"slug"`
+}
+
+type LocalStoreAppOutput struct {
+	Body struct {
+		Slug  string               `json:"slug"`
+		Items []appstore.AppDetail `json:"items"`
+	}
+}
+
+func (s *Server) listLocalAppDetails(src appstore.Source) ([]appstore.AppDetail, error) {
+	rt := s.ensureAppStore()
+	dir := filepath.Join(rt.localDir, src.ID)
+	summaries, err := appstore.LoadLocalApps(src, dir)
+	if err != nil {
+		return nil, err
+	}
+	details := make([]appstore.AppDetail, 0, len(summaries))
+	for _, item := range summaries {
+		raw, _ := os.ReadFile(filepath.Join(dir, "apps", item.Slug, "docker-compose.yml"))
+		details = append(details, appstore.AppDetail{
+			AppSummary:  item,
+			ComposeYAML: string(raw),
+		})
+	}
+	return details, nil
+}
+
 func (s *Server) registerAppStoreRoutes() {
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "listAppStoreAdapters",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/appstore/adapters",
+		Summary:     "获取已注册的应用商店格式适配器列表",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, _ *struct{}) (*AppStoreAdaptersOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		out := &AppStoreAdaptersOutput{}
+		out.Body.Adapters = appstore.ListAdapters()
+		return out, nil
+	})
+
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "listAppStoreSources",
 		Method:      http.MethodGet,
@@ -220,11 +381,18 @@ func (s *Server) registerAppStoreRoutes() {
 		OperationID: "addAppStoreSource",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/appstore/sources",
-		Summary:     "添加自定义 GitHub 应用商店源（兼容 CasaOS AppStore 格式）",
+		Summary:     "添加自定义远程应用商店源（可指定适配器）",
 		Tags:        []string{"AppStore"},
 	}, func(ctx context.Context, input *AddAppStoreSourceInput) (*AppStoreSourcesOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
+		}
+		adapterID := normalizeSourceAdapter(input.Body.Adapter)
+		if adapterID == "local" {
+			return nil, huma.Error400BadRequest("本地私有商店请使用创建私有商店接口")
+		}
+		if _, ok := appstore.GetAdapter(adapterID); !ok {
+			return nil, huma.Error400BadRequest("不支持的商店适配器: " + adapterID)
 		}
 		repoURL := strings.TrimSpace(input.Body.RepoURL)
 		branch := strings.TrimSpace(input.Body.Branch)
@@ -239,6 +407,7 @@ func (s *Server) registerAppStoreRoutes() {
 		sources = append(sources, appstore.Source{
 			ID:      id,
 			Name:    strings.TrimSpace(input.Body.Name),
+			Adapter: adapterID,
 			RepoURL: repoURL,
 			Branch:  branch,
 			Enabled: true,
@@ -253,22 +422,86 @@ func (s *Server) registerAppStoreRoutes() {
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "updateAppStoreSource",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/appstore/sources/{id}",
+		Summary:     "更新应用商店源配置（启用/禁用、名称、适配器）",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *UpdateAppStoreSourceInput) (*AppStoreSourcesOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		found := false
+		for i := range sources {
+			if sources[i].ID != input.ID {
+				continue
+			}
+			found = true
+			if input.Body.Name != nil && strings.TrimSpace(*input.Body.Name) != "" {
+				sources[i].Name = strings.TrimSpace(*input.Body.Name)
+			}
+			if input.Body.Enabled != nil {
+				sources[i].Enabled = *input.Body.Enabled
+			}
+			if normalizeSourceAdapter(sources[i].Adapter) != "local" {
+				if input.Body.Adapter != nil {
+					nextAdapter := normalizeSourceAdapter(*input.Body.Adapter)
+					if nextAdapter == "local" {
+						return nil, huma.Error400BadRequest("远程商店源不可切换为 local 适配器")
+					}
+					if _, ok := appstore.GetAdapter(nextAdapter); !ok {
+						return nil, huma.Error400BadRequest("不支持的商店适配器: " + nextAdapter)
+					}
+					sources[i].Adapter = nextAdapter
+				}
+				if input.Body.RepoURL != nil && strings.TrimSpace(*input.Body.RepoURL) != "" {
+					br := sources[i].Branch
+					if input.Body.Branch != nil && strings.TrimSpace(*input.Body.Branch) != "" {
+						br = strings.TrimSpace(*input.Body.Branch)
+					}
+					if _, err := appstore.BuildTarballURL(strings.TrimSpace(*input.Body.RepoURL), br); err != nil {
+						return nil, huma.Error400BadRequest(err.Error())
+					}
+					sources[i].RepoURL = strings.TrimSpace(*input.Body.RepoURL)
+					sources[i].Branch = br
+				} else if input.Body.Branch != nil && strings.TrimSpace(*input.Body.Branch) != "" {
+					sources[i].Branch = strings.TrimSpace(*input.Body.Branch)
+				}
+			}
+			break
+		}
+		if !found {
+			return nil, huma.Error404NotFound("未找到指定商店源")
+		}
+		if err := s.saveStoreSources(ctx, sources); err != nil {
+			return nil, huma.Error500InternalServerError("保存商店源失败")
+		}
+		out := &AppStoreSourcesOutput{}
+		out.Body.Sources = s.loadStoreSources(ctx)
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "deleteAppStoreSource",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/appstore/sources/{id}",
-		Summary:     "移除自定义应用商店源",
+		Summary:     "移除自定义或本地私有应用商店源",
 		Tags:        []string{"AppStore"},
 	}, func(ctx context.Context, input *DeleteAppStoreSourceInput) (*AppStoreSourcesOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
 		sources := s.loadStoreSources(ctx)
+		var removed *appstore.Source
 		next := make([]appstore.Source, 0, len(sources))
 		for _, src := range sources {
 			if src.ID == input.ID {
 				if src.BuiltIn {
 					return nil, huma.Error400BadRequest("内置商店源不可删除")
 				}
+				cp := src
+				removed = &cp
 				continue
 			}
 			next = append(next, src)
@@ -281,7 +514,11 @@ func (s *Server) registerAppStoreRoutes() {
 		delete(rt.catalog, input.ID)
 		delete(rt.sources, input.ID)
 		rt.mu.Unlock()
-		_ = os.RemoveAll(filepath.Join(rt.baseDir, input.ID))
+		if removed != nil && normalizeSourceAdapter(removed.Adapter) == "local" {
+			_ = os.RemoveAll(filepath.Join(rt.localDir, input.ID))
+		} else {
+			_ = os.RemoveAll(filepath.Join(rt.baseDir, input.ID))
+		}
 
 		out := &AppStoreSourcesOutput{}
 		out.Body.Sources = s.loadStoreSources(ctx)
@@ -292,7 +529,7 @@ func (s *Server) registerAppStoreRoutes() {
 		OperationID: "syncAppStore",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/appstore/sync",
-		Summary:     "异步拉取/更新应用商店仓库（支持单个或全部）",
+		Summary:     "异步拉取/更新远程应用商店仓库（本地商店自动刷新索引）",
 		Tags:        []string{"AppStore"},
 	}, func(ctx context.Context, input *SyncAppStoreInput) (*AppStoreSourcesOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
@@ -306,6 +543,10 @@ func (s *Server) registerAppStoreRoutes() {
 				continue
 			}
 			if !src.Enabled {
+				continue
+			}
+			if normalizeSourceAdapter(src.Adapter) == "local" {
+				s.refreshLocalStoreCatalog(src)
 				continue
 			}
 			rt.mu.Lock()
@@ -323,7 +564,167 @@ func (s *Server) registerAppStoreRoutes() {
 		}
 		out := &AppStoreSourcesOutput{}
 		out.Body.Sources = s.loadStoreSources(ctx)
-		out.Body.Syncing = true
+		out.Body.Syncing = len(targets) > 0
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "createLocalAppStore",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/appstore/local/stores",
+		Summary:     "创建本地私有应用商店（自动初始化原生 Spec v1 目录与 index.json）",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *CreateLocalStoreInput) (*AppStoreSourcesOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		name := strings.TrimSpace(input.Body.Name)
+		if name == "" {
+			return nil, huma.Error400BadRequest("商店名称不能为空")
+		}
+		slug := strings.TrimSpace(input.Body.ID)
+		if slug == "" {
+			slug = fmt.Sprintf("local-%d", time.Now().Unix())
+		} else {
+			slug = "local-" + appstore.SanitizeSlug(slug)
+		}
+		if !appstore.IsValidSlug(slug) {
+			return nil, huma.Error400BadRequest("无效的商店标识")
+		}
+		sources := s.loadStoreSources(ctx)
+		if _, exists := findSourceByID(sources, slug); exists {
+			return nil, huma.Error409Conflict("商店标识已存在")
+		}
+		rt := s.ensureAppStore()
+		dir := filepath.Join(rt.localDir, slug)
+		if err := appstore.InitLocalStore(dir, name); err != nil {
+			return nil, huma.Error500InternalServerError("初始化本地商店失败: " + err.Error())
+		}
+		newSrc := appstore.Source{
+			ID:      slug,
+			Name:    name,
+			Adapter: "local",
+			Enabled: true,
+			BuiltIn: false,
+		}
+		sources = append(sources, newSrc)
+		if err := s.saveStoreSources(ctx, sources); err != nil {
+			return nil, huma.Error500InternalServerError("保存商店源失败")
+		}
+		s.refreshLocalStoreCatalog(newSrc)
+		out := &AppStoreSourcesOutput{}
+		out.Body.Sources = s.loadStoreSources(ctx)
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "listLocalStoreApps",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/appstore/local/{storeId}/apps",
+		Summary:     "获取本地私有商店中的应用列表及 Compose 模板",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *LocalStoreAppsInput) (*LocalStoreAppsOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		items, err := s.listLocalAppDetails(src)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("读取本地商店失败: " + err.Error())
+		}
+		out := &LocalStoreAppsOutput{}
+		out.Body.StoreID = src.ID
+		out.Body.StoreName = src.Name
+		out.Body.Items = items
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "createLocalStoreApp",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/appstore/local/{storeId}/apps",
+		Summary:     "向本地私有商店添加应用并自动重建 index.json",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *SaveLocalStoreAppInput) (*LocalStoreAppOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		rt := s.ensureAppStore()
+		slug, err := appstore.SaveLocalApp(filepath.Join(rt.localDir, src.ID), src.Name, input.Body)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		s.refreshLocalStoreCatalog(src)
+		items, _ := s.listLocalAppDetails(src)
+		out := &LocalStoreAppOutput{}
+		out.Body.Slug = slug
+		out.Body.Items = items
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "updateLocalStoreApp",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/appstore/local/{storeId}/apps/{slug}",
+		Summary:     "更新本地私有商店中的应用并自动重建 index.json",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *UpdateLocalStoreAppInput) (*LocalStoreAppOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		body := input.Body
+		body.Slug = input.Slug
+		rt := s.ensureAppStore()
+		slug, err := appstore.SaveLocalApp(filepath.Join(rt.localDir, src.ID), src.Name, body)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		s.refreshLocalStoreCatalog(src)
+		items, _ := s.listLocalAppDetails(src)
+		out := &LocalStoreAppOutput{}
+		out.Body.Slug = slug
+		out.Body.Items = items
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "deleteLocalStoreApp",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/appstore/local/{storeId}/apps/{slug}",
+		Summary:     "删除本地私有商店中的应用并自动重建 index.json",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *DeleteLocalStoreAppInput) (*LocalStoreAppOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+			return nil, huma.Error404NotFound("未找到该本地私有商店")
+		}
+		rt := s.ensureAppStore()
+		if err := appstore.DeleteLocalApp(filepath.Join(rt.localDir, src.ID), src.Name, input.Slug); err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		s.refreshLocalStoreCatalog(src)
+		items, _ := s.listLocalAppDetails(src)
+		out := &LocalStoreAppOutput{}
+		out.Body.Slug = input.Slug
+		out.Body.Items = items
 		return out, nil
 	})
 
@@ -331,7 +732,7 @@ func (s *Server) registerAppStoreRoutes() {
 		OperationID: "listAppStoreApps",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/appstore/apps",
-		Summary:     "检索已缓存的应用商店应用目录",
+		Summary:     "检索已缓存与本地私有商店的应用目录",
 		Tags:        []string{"AppStore"},
 	}, func(ctx context.Context, input *ListAppStoreAppsInput) (*ListAppStoreAppsOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
@@ -359,6 +760,9 @@ func (s *Server) registerAppStoreRoutes() {
 
 		rt.mu.RLock()
 		for _, src := range sources {
+			if !src.Enabled && srcFilter == "" {
+				continue
+			}
 			if srcFilter != "" && src.ID != srcFilter {
 				continue
 			}
@@ -417,7 +821,11 @@ func (s *Server) registerAppStoreRoutes() {
 			return nil, huma.Error400BadRequest("无效的应用标识")
 		}
 
-		_ = s.loadStoreSources(ctx)
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, sourceID)
+		if !ok {
+			return nil, huma.Error404NotFound("未找到对应商店源")
+		}
 		rt := s.ensureAppStore()
 		rt.mu.RLock()
 		var found *appstore.AppSummary
@@ -432,7 +840,7 @@ func (s *Server) registerAppStoreRoutes() {
 		if found == nil {
 			return nil, huma.Error404NotFound("未找到该应用")
 		}
-		rawCompose, err := os.ReadFile(filepath.Join(rt.baseDir, sourceID, slug, "docker-compose.yml"))
+		rawCompose, err := os.ReadFile(s.composeFilePath(src, slug))
 		if err != nil {
 			return nil, huma.Error404NotFound("未找到该应用的 Compose 模板")
 		}
@@ -469,7 +877,11 @@ func (s *Server) registerAppStoreRoutes() {
 			return nil, huma.Error400BadRequest("无效的应用标识")
 		}
 
-		_ = s.loadStoreSources(ctx)
+		sources := s.loadStoreSources(ctx)
+		src, ok := findSourceByID(sources, sourceID)
+		if !ok {
+			return nil, huma.Error404NotFound("未找到对应商店源")
+		}
 		rt := s.ensureAppStore()
 		rt.mu.RLock()
 		var meta *appstore.AppSummary
@@ -487,7 +899,7 @@ func (s *Server) registerAppStoreRoutes() {
 
 		rawYAML := strings.TrimSpace(input.Body.ComposeYAML)
 		if rawYAML == "" {
-			b, err := os.ReadFile(filepath.Join(rt.baseDir, sourceID, slug, "docker-compose.yml"))
+			b, err := os.ReadFile(s.composeFilePath(src, slug))
 			if err != nil {
 				return nil, huma.Error404NotFound("读取 Compose 模板失败")
 			}
@@ -572,6 +984,30 @@ func (s *Server) runAppStoreSync(targets []appstore.Source) {
 		rt.sources[src.ID] = st
 		rt.mu.Unlock()
 	}
+}
+
+func (s *Server) handleLocalStoreExport(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	storeID := chi.URLParam(r, "storeId")
+	if !appstore.IsValidSlug(storeID) {
+		http.NotFound(w, r)
+		return
+	}
+	sources := s.loadStoreSources(r.Context())
+	src, ok := findSourceByID(sources, storeID)
+	if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
+		http.NotFound(w, r)
+		return
+	}
+	rt := s.ensureAppStore()
+	dir := filepath.Join(rt.localDir, storeID)
+	w.Header().Set("Content-Type", "application/zip")
+	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.zip"`, storeID))
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	_ = appstore.ExportLocalStoreZip(dir, w)
 }
 
 func (s *Server) handleAppStoreAsset(w http.ResponseWriter, r *http.Request) {

@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { ArrowLeft, DatabaseBackup, Image, LayoutGrid, ShieldCheck, SlidersHorizontal, UserCog } from 'lucide-vue-next'
+import { ArrowLeft, DatabaseBackup, Image, LayoutGrid, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { useI18n, type MessageKey } from '@/i18n'
@@ -97,6 +97,7 @@ const navItems: { to: string; labelKey: MessageKey; icon: typeof ShieldCheck }[]
   { to: '/system/account', labelKey: 'layout.navAccount', icon: UserCog },
   { to: '/system/apps', labelKey: 'layout.navApps', icon: SlidersHorizontal },
   { to: '/system/icons', labelKey: 'layout.navIcons', icon: Image },
+  { to: '/system/store', labelKey: 'layout.navStore', icon: ShoppingBag },
   { to: '/system/maintenance', labelKey: 'layout.navMaintenance', icon: DatabaseBackup },
 ]
 </script>

@@ -111,6 +111,30 @@
         ],
         "type": "object"
       },
+      "AdapterInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "remote": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "remote"
+        ],
+        "type": "object"
+      },
       "AddAppStoreSourceInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -121,6 +145,9 @@
             ],
             "format": "uri",
             "readOnly": true,
+            "type": "string"
+          },
+          "adapter": {
             "type": "string"
           },
           "branch": {
@@ -679,6 +706,9 @@
           "slug": {
             "type": "string"
           },
+          "source_adapter": {
+            "type": "string"
+          },
           "source_id": {
             "type": "string"
           },
@@ -712,6 +742,7 @@
           "id",
           "source_id",
           "source_name",
+          "source_adapter",
           "slug",
           "app_id",
           "title",
@@ -789,6 +820,33 @@
           "anydrop_storage_dir",
           "shares_include_external",
           "shares_manage_external"
+        ],
+        "type": "object"
+      },
+      "AppStoreAdaptersOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AppStoreAdaptersOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "adapters": {
+            "items": {
+              "$ref": "#/components/schemas/AdapterInfo"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "adapters"
         ],
         "type": "object"
       },
@@ -880,6 +938,9 @@
           "slug": {
             "type": "string"
           },
+          "source_adapter": {
+            "type": "string"
+          },
           "source_id": {
             "type": "string"
           },
@@ -912,6 +973,7 @@
           "id",
           "source_id",
           "source_name",
+          "source_adapter",
           "slug",
           "app_id",
           "title",
@@ -1369,6 +1431,31 @@
         "required": [
           "token",
           "raw_token"
+        ],
+        "type": "object"
+      },
+      "CreateLocalStoreInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CreateLocalStoreInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -2976,6 +3063,146 @@
         ],
         "type": "object"
       },
+      "LocalAppInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/LocalAppInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "architectures": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "category": {
+            "type": "string"
+          },
+          "compose_yaml": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "description_zh": {
+            "type": "string"
+          },
+          "developer": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "index_path": {
+            "type": "string"
+          },
+          "port": {
+            "type": "string"
+          },
+          "scheme": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string"
+          },
+          "tagline_zh": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "title_zh": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "compose_yaml"
+        ],
+        "type": "object"
+      },
+      "LocalStoreAppOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/LocalStoreAppOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppDetail"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "items"
+        ],
+        "type": "object"
+      },
+      "LocalStoreAppsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/LocalStoreAppsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppDetail"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "store_id": {
+            "type": "string"
+          },
+          "store_name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "store_id",
+          "store_name",
+          "items"
+        ],
+        "type": "object"
+      },
       "LoginInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4536,6 +4763,9 @@
       "Source": {
         "additionalProperties": false,
         "properties": {
+          "adapter": {
+            "type": "string"
+          },
           "app_count": {
             "format": "int64",
             "type": "integer"
@@ -4571,8 +4801,7 @@
         "required": [
           "id",
           "name",
-          "repo_url",
-          "branch",
+          "adapter",
           "enabled",
           "built_in",
           "app_count",
@@ -5153,6 +5382,36 @@
           "ticket",
           "expires_at"
         ],
+        "type": "object"
+      },
+      "UpdateAppStoreSourceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UpdateAppStoreSourceInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "adapter": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "repo_url": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "UpdateCheckOutputBody": {
@@ -6020,6 +6279,37 @@
         ]
       }
     },
+    "/api/v1/appstore/adapters": {
+      "get": {
+        "operationId": "listAppStoreAdapters",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreAdaptersOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取已注册的应用商店格式适配器列表",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
     "/api/v1/appstore/apps": {
       "get": {
         "operationId": "listAppStoreApps",
@@ -6083,7 +6373,7 @@
             "description": "Error"
           }
         },
-        "summary": "检索已缓存的应用商店应用目录",
+        "summary": "检索已缓存与本地私有商店的应用目录",
         "tags": [
           "AppStore"
         ]
@@ -6171,6 +6461,243 @@
         ]
       }
     },
+    "/api/v1/appstore/local/stores": {
+      "post": {
+        "operationId": "createLocalAppStore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLocalStoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreSourcesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "创建本地私有应用商店（自动初始化原生 Spec v1 目录与 index.json）",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/local/{storeId}/apps": {
+      "get": {
+        "operationId": "listLocalStoreApps",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreAppsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取本地私有商店中的应用列表及 Compose 模板",
+        "tags": [
+          "AppStore"
+        ]
+      },
+      "post": {
+        "operationId": "createLocalStoreApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalAppInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreAppOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "向本地私有商店添加应用并自动重建 index.json",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
+    "/api/v1/appstore/local/{storeId}/apps/{slug}": {
+      "delete": {
+        "operationId": "deleteLocalStoreApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreAppOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "删除本地私有商店中的应用并自动重建 index.json",
+        "tags": [
+          "AppStore"
+        ]
+      },
+      "put": {
+        "operationId": "updateLocalStoreApp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "storeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocalAppInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LocalStoreAppOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "更新本地私有商店中的应用并自动重建 index.json",
+        "tags": [
+          "AppStore"
+        ]
+      }
+    },
     "/api/v1/appstore/sources": {
       "get": {
         "operationId": "listAppStoreSources",
@@ -6235,7 +6762,7 @@
             "description": "Error"
           }
         },
-        "summary": "添加自定义 GitHub 应用商店源（兼容 CasaOS AppStore 格式）",
+        "summary": "添加自定义远程应用商店源（可指定适配器）",
         "tags": [
           "AppStore"
         ]
@@ -6276,7 +6803,56 @@
             "description": "Error"
           }
         },
-        "summary": "移除自定义应用商店源",
+        "summary": "移除自定义或本地私有应用商店源",
+        "tags": [
+          "AppStore"
+        ]
+      },
+      "put": {
+        "operationId": "updateAppStoreSource",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAppStoreSourceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppStoreSourcesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "更新应用商店源配置（启用/禁用、名称、适配器）",
         "tags": [
           "AppStore"
         ]
@@ -6317,7 +6893,7 @@
             "description": "Error"
           }
         },
-        "summary": "异步拉取/更新应用商店仓库（支持单个或全部）",
+        "summary": "异步拉取/更新远程应用商店仓库（本地商店自动刷新索引）",
         "tags": [
           "AppStore"
         ]

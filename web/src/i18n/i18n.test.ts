@@ -21,7 +21,8 @@ describe('i18n engine', () => {
   it('switches locales, updates document lang, and interpolates placeholders', () => {
     applyLocaleToDOM('en-US')
     expect(document.documentElement.lang).toBe('en-US')
-    expect(t('home.allApps', { count: 8 })).toBe('All Apps (8)')
+    expect(t('home.allApps')).toBe('All')
+    expect(t('store.appCount', { count: 8 })).toBe('8 apps')
     expect(localizeAppTitle({ url: '/apps/files', title: '文件管理' })).toBe('Files')
     expect(localizeAppTitle({ url: '/apps/files', title: 'My Custom Files' })).toBe('My Custom Files')
     expect(localizeCategory('核心应用')).toBe('Core Apps')

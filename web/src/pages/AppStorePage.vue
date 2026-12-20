@@ -107,7 +107,7 @@
             :class="activeCategory === cat ? 'ui-pill-active' : ''"
             @click="selectCategory(cat)"
           >
-            <span>{{ cat }}</span>
+            <span>{{ categoryLabel(cat) }}</span>
             <span class="text-[10px] font-mono tabular-nums opacity-70">{{ categoryCounts[cat] ?? 0 }}</span>
           </button>
 
@@ -149,7 +149,7 @@
                     : 'text-zinc-200 hover:bg-white/10 hover:text-white'"
                   @click="selectOverflowCategory(cat)"
                 >
-                  <span class="truncate">{{ cat }}</span>
+                  <span class="truncate">{{ categoryLabel(cat) }}</span>
                   <span class="text-[10px] font-mono tabular-nums opacity-70 shrink-0">{{ categoryCounts[cat] ?? 0 }}</span>
                 </button>
               </div>
@@ -169,7 +169,7 @@
               tabindex="-1"
               class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
             >
-              <span>{{ cat }}</span>
+              <span>{{ categoryLabel(cat) }}</span>
               <span class="text-[10px] font-mono tabular-nums opacity-70">{{ categoryCounts[cat] ?? 0 }}</span>
             </button>
             <button
@@ -224,14 +224,14 @@
               <span v-if="item.version" class="text-[10px] font-mono text-zinc-400 shrink-0">{{ item.version }}</span>
             </div>
             <p class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
-              {{ displayTagline(item) || item.category }}
+              {{ displayTagline(item) || categoryLabel(item.category) }}
             </p>
           </div>
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/6">
           <div class="flex items-center gap-1.5 min-w-0">
-            <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 truncate">{{ item.category }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 truncate">{{ categoryLabel(item.category) }}</span>
             <span
               class="px-1.5 py-0.5 rounded-full text-[10px] font-mono uppercase shrink-0"
               :class="adapterBadgeClass(item.source_adapter)"
@@ -366,7 +366,7 @@
           <div v-if="detailStep === 'info'" class="flex-1 min-h-0 overflow-y-auto px-6 sm:px-7 py-5 space-y-5">
             <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
               <span v-if="selectedDetail.category" class="px-2.5 py-0.5 rounded-full bg-white/8">
-                {{ selectedDetail.category }}
+                {{ categoryLabel(selectedDetail.category) }}
               </span>
               <span v-if="selectedDetail.version" class="px-2.5 py-0.5 rounded-full bg-white/8 font-mono">
                 {{ t('store.detailVersion') }}: {{ selectedDetail.version }}
@@ -437,6 +437,37 @@
                 </div>
               </div>
 
+              <!-- 应用自定义配置项（来自 app.json fields） -->
+              <div
+                v-if="(selectedDetail.fields ?? []).length > 0"
+                class="rounded-xl bg-white/5 border border-white/8 p-4 space-y-3"
+              >
+                <div class="text-xs font-medium text-white">应用配置项</div>
+                <div class="grid grid-cols-1 gap-3">
+                  <div v-for="field in selectedDetail.fields" :key="field.key">
+                    <label class="block text-[11px] text-zinc-300 mb-1">
+                      <span>{{ pickLocalizedText(field.label, field.key) }}</span>
+                      <span v-if="field.required" class="text-rose-400 ml-0.5">*</span>
+                      <span class="ml-1.5 font-mono text-[10px] text-zinc-500">{{ field.key }}</span>
+                    </label>
+                    <input
+                      v-model="fieldValues[field.key]"
+                      :type="field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'"
+                      :placeholder="field.placeholder || field.default || ''"
+                      :required="field.required"
+                      class="ui-input ui-input-sm"
+                      :class="field.type === 'path' ? 'font-mono' : ''"
+                    />
+                    <p
+                      v-if="field.description && pickLocalizedText(field.description, '')"
+                      class="text-[11px] text-zinc-400 mt-1"
+                    >
+                      {{ pickLocalizedText(field.description, '') }}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
                 <label class="inline-flex items-center gap-2 cursor-pointer">
                   <input v-model="installForm.add_to_home" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
@@ -485,7 +516,7 @@
                 </button>
                 <button
                   type="button"
-                  :disabled="deploying || !dockerEnabled"
+                  :disabled="deploying || !dockerEnabled || missingRequiredFields"
                   class="btn-primary btn-sm px-5"
                   @click="deploySelectedApp"
                 >
@@ -590,6 +621,21 @@ interface StoreSource {
   last_error?: string
 }
 
+interface CategoryDef {
+  id: string
+  label?: Record<string, string>
+}
+
+interface ConfigField {
+  key: string
+  type: string
+  label?: Record<string, string>
+  description?: Record<string, string>
+  default?: string
+  placeholder?: string
+  required?: boolean
+}
+
 interface StoreApp {
   id: string
   source_id: string
@@ -614,6 +660,7 @@ interface StoreApp {
   scheme: string
   port_map?: string
   index_path: string
+  fields?: ConfigField[]
 }
 
 interface StoreAppDetail extends StoreApp {
@@ -623,6 +670,7 @@ interface StoreAppDetail extends StoreApp {
 const sources = ref<StoreSource[]>([])
 const apps = ref<StoreApp[]>([])
 const categories = ref<string[]>([])
+const categoriesMeta = ref<CategoryDef[]>([])
 const orderedCategories = ref<string[]>([])
 const categoryCounts = ref<Record<string, number>>({})
 const allCategoryCount = ref(0)
@@ -668,6 +716,12 @@ const installForm = reactive({
   add_to_home: true,
   add_to_dock: false,
 })
+const fieldValues = reactive<Record<string, string>>({})
+
+const missingRequiredFields = computed(() => {
+  const fields = selectedDetail.value?.fields ?? []
+  return fields.some((f) => f.required && !(fieldValues[f.key] ?? '').trim())
+})
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
@@ -703,6 +757,29 @@ const paginationItems = computed<(number | '...')[]>(() => {
   items.push(total)
   return items
 })
+
+function pickLocalizedText(map: Record<string, string> | undefined, fallback: string): string {
+  if (!map) return fallback
+  const loc = locale.value.toLowerCase()
+  if (loc === 'zh-cn' && map.zh_cn) return map.zh_cn
+  if (loc === 'zh-tw' && map.zh_tw) return map.zh_tw
+  if (loc.startsWith('zh') && map.zh_cn) return map.zh_cn
+  return map.en_us || map.zh_cn || map.zh_tw || fallback
+}
+
+function categoryLabel(id: string): string {
+  const meta = categoriesMeta.value.find((c) => c.id === id)
+  return pickLocalizedText(meta?.label, id)
+}
+
+function initFieldValues(fields?: ConfigField[]) {
+  for (const k of Object.keys(fieldValues)) {
+    delete fieldValues[k]
+  }
+  for (const f of fields ?? []) {
+    fieldValues[f.key] = f.default ?? ''
+  }
+}
 
 function displayTitle(item: StoreApp): string {
   if (locale.value.startsWith('zh') && item.title_zh) return item.title_zh
@@ -826,6 +903,7 @@ async function loadApps(resetOrder = false) {
     apps.value = (data.items ?? []) as StoreApp[]
     const nextCats = data.categories ?? []
     categories.value = nextCats
+    categoriesMeta.value = (data.categories_meta ?? []) as CategoryDef[]
     categoryCounts.value = (data.category_counts ?? {}) as Record<string, number>
     allCategoryCount.value = data.all_count ?? data.total ?? 0
     totalApps.value = data.total ?? 0
@@ -1047,6 +1125,7 @@ async function openDetail(item: StoreApp, step: 'info' | 'install' = 'info') {
   installForm.add_to_home = true
   installForm.add_to_dock = false
   showComposeEditor.value = false
+  initFieldValues((data as StoreAppDetail).fields)
   detailStep.value = step
   detailOpen.value = true
 }
@@ -1070,6 +1149,7 @@ async function deploySelectedApp() {
         add_to_home: installForm.add_to_home,
         add_to_dock: installForm.add_to_dock,
         portal_host: window.location.hostname || '127.0.0.1',
+        vars: (selectedDetail.value.fields ?? []).length > 0 ? { ...fieldValues } : undefined,
       },
     })
     if (error) {
@@ -1122,6 +1202,7 @@ onMounted(async () => {
       installForm.add_to_home = false
       installForm.add_to_dock = false
       showComposeEditor.value = false
+      initFieldValues((data as StoreAppDetail).fields)
       detailStep.value = 'install'
       detailOpen.value = true
     }

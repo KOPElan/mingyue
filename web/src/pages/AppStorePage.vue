@@ -89,11 +89,12 @@
           <button
             ref="allCategoryBtnRef"
             type="button"
-            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0"
+            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
             :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
             @click="selectCategory('ALL')"
           >
-            {{ t('store.allCategories', { count: allCategoryCount }) }}
+            <span>{{ t('store.allLabel') }}</span>
+            <span class="text-[10px] font-mono tabular-nums opacity-70">{{ allCategoryCount }}</span>
           </button>
           <button
             v-for="cat in visibleCategories"
@@ -133,7 +134,7 @@
             >
               <div
                 v-if="moreMenuOpen"
-                class="fluent-popover absolute right-0 sm:left-0 sm:right-auto top-full mt-2 z-40 min-w-[200px] max-w-[280px] max-h-72 overflow-y-auto rounded-xl p-1.5 shadow-xl space-y-0.5"
+                class="fluent-popover absolute right-0 top-full mt-2 z-40 min-w-[200px] max-w-[min(280px,calc(100vw-2rem))] max-h-72 overflow-y-auto rounded-xl p-1.5 shadow-xl space-y-0.5"
               >
                 <button
                   v-for="cat in overflowCategories"
@@ -178,22 +179,6 @@
               <ChevronDown class="w-3.5 h-3.5" />
             </button>
           </div>
-        </div>
-
-        <!-- 筛选状态与快速重置 -->
-        <div
-          v-if="hasActiveFilters"
-          class="flex items-center justify-between gap-2 pt-0.5 px-0.5 text-xs text-zinc-400"
-        >
-          <span class="tabular-nums">{{ t('store.resultCount', { count: totalApps }) }}</span>
-          <button
-            type="button"
-            class="inline-flex items-center gap-1 text-xs text-sky-300 hover:text-sky-200 transition-colors cursor-pointer"
-            @click="resetFilters"
-          >
-            <RotateCcw class="w-3 h-3" />
-            <span>{{ t('store.resetFilters') }}</span>
-          </button>
         </div>
       </div>
     </section>
@@ -259,6 +244,61 @@
             {{ t('store.installBtn') }}
           </button>
         </div>
+      </div>
+    </section>
+
+    <!-- 分页栏 -->
+    <section
+      v-if="totalApps > 0"
+      ref="paginationAnchorRef"
+      class="flex flex-wrap items-center justify-between gap-3 pt-2 pb-1 px-1 text-xs text-zinc-400"
+    >
+      <div class="flex items-center gap-3">
+        <span class="tabular-nums">{{ t('store.resultCount', { count: totalApps }) }}</span>
+        <select
+          v-model.number="pageSize"
+          class="ui-select !py-1 !px-2.5 !text-xs !w-auto !rounded-lg"
+          @change="onPageSizeChange"
+        >
+          <option v-for="sz in pageSizeOptions" :key="sz" :value="sz">
+            {{ t('store.perPage', { count: sz }) }}
+          </option>
+        </select>
+      </div>
+
+      <div v-if="totalPages > 1" class="flex items-center gap-1">
+        <button
+          type="button"
+          class="ui-pill !py-1 !px-2.5 !text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+          :disabled="currentPage <= 1"
+          @click="goToPage(currentPage - 1)"
+        >
+          <ChevronLeft class="w-3.5 h-3.5" />
+          <span class="hidden sm:inline">{{ t('store.prevPage') }}</span>
+        </button>
+
+        <template v-for="(p, idx) in paginationItems" :key="`${p}-${idx}`">
+          <span v-if="p === '...'" class="px-1.5 text-zinc-500 select-none">…</span>
+          <button
+            v-else
+            type="button"
+            class="ui-pill !py-1 !min-w-[28px] !px-2 !text-xs tabular-nums"
+            :class="currentPage === p ? 'ui-pill-active' : ''"
+            @click="goToPage(p)"
+          >
+            {{ p }}
+          </button>
+        </template>
+
+        <button
+          type="button"
+          class="ui-pill !py-1 !px-2.5 !text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+          :disabled="currentPage >= totalPages"
+          @click="goToPage(currentPage + 1)"
+        >
+          <span class="hidden sm:inline">{{ t('store.nextPage') }}</span>
+          <ChevronRight class="w-3.5 h-3.5" />
+        </button>
       </div>
     </section>
 
@@ -386,7 +426,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { Box, ChevronDown, RefreshCw, RotateCcw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
+import { Box, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
@@ -462,6 +502,10 @@ const categoryMeasureRef = ref<HTMLElement | null>(null)
 const moreBtnMeasureRef = ref<HTMLElement | null>(null)
 const moreDropdownRef = ref<HTMLElement | null>(null)
 const totalApps = ref(0)
+const pageSizeOptions = [12, 24, 48] as const
+const pageSize = ref(24)
+const currentPage = ref(1)
+const paginationAnchorRef = ref<HTMLElement | null>(null)
 const syncing = ref(false)
 useAppHeader({
   refresh: {
@@ -504,9 +548,24 @@ const hasAnyCachedApps = computed(() => sources.value.some((s) => s.app_count > 
 const allSourcesCount = computed(() =>
   sources.value.reduce((sum, s) => sum + (s.app_count || 0), 0),
 )
-const hasActiveFilters = computed(
-  () => searchQuery.value.trim() !== '' || sourceFilter.value !== '' || activeCategory.value !== 'ALL',
-)
+const totalPages = computed(() => Math.max(1, Math.ceil(totalApps.value / pageSize.value)))
+const paginationItems = computed<(number | '...')[]>(() => {
+  const total = totalPages.value
+  const cur = currentPage.value
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  const items: (number | '...')[] = [1]
+  if (cur > 3) items.push('...')
+  const start = Math.max(2, cur - 1)
+  const end = Math.min(total - 1, cur + 1)
+  for (let i = start; i <= end; i++) {
+    items.push(i)
+  }
+  if (cur < total - 2) items.push('...')
+  items.push(total)
+  return items
+})
 
 function displayTitle(item: StoreApp): string {
   if (locale.value.startsWith('zh') && item.title_zh) return item.title_zh
@@ -610,13 +669,15 @@ function recomputeCategoryOverflow() {
 }
 
 async function loadApps(resetOrder = false) {
+  const offset = (currentPage.value - 1) * pageSize.value
   const { data } = await apiClient.GET('/api/v1/appstore/apps', {
     params: {
       query: {
         q: searchQuery.value.trim() || undefined,
         category: activeCategory.value !== 'ALL' ? activeCategory.value : undefined,
         source_id: sourceFilter.value || undefined,
-        limit: 120,
+        limit: pageSize.value,
+        offset,
       },
     },
   })
@@ -632,6 +693,12 @@ async function loadApps(resetOrder = false) {
     if (activeCategory.value !== 'ALL' && !nextCats.includes(activeCategory.value)) {
       activeCategory.value = 'ALL'
     }
+    const maxPage = Math.max(1, Math.ceil(totalApps.value / pageSize.value))
+    if (currentPage.value > maxPage) {
+      currentPage.value = maxPage
+      await loadApps(resetOrder)
+      return
+    }
     await nextTick()
     recomputeCategoryOverflow()
   }
@@ -640,12 +707,14 @@ async function loadApps(resetOrder = false) {
 function debouncedLoadApps() {
   if (debounceTimer) clearTimeout(debounceTimer)
   debounceTimer = setTimeout(() => {
+    currentPage.value = 1
     void loadApps()
   }, 180)
 }
 
 function selectCategory(cat: string) {
   activeCategory.value = cat
+  currentPage.value = 1
   moreMenuOpen.value = false
   void loadApps()
 }
@@ -671,6 +740,7 @@ async function selectOverflowCategory(cat: string) {
   }
   moreMenuOpen.value = false
   activeCategory.value = cat
+  currentPage.value = 1
   await loadApps()
   await nextTick()
   recomputeCategoryOverflow()
@@ -687,24 +757,40 @@ async function selectOverflowCategory(cat: string) {
 
 function selectSource(id: string) {
   sourceFilter.value = id
+  currentPage.value = 1
   moreMenuOpen.value = false
   void loadApps(true)
 }
 
 function clearSearch() {
   searchQuery.value = ''
+  currentPage.value = 1
   if (debounceTimer) clearTimeout(debounceTimer)
   void loadApps()
   searchInputRef.value?.focus()
 }
 
-function resetFilters() {
-  searchQuery.value = ''
-  sourceFilter.value = ''
-  activeCategory.value = 'ALL'
-  moreMenuOpen.value = false
-  if (debounceTimer) clearTimeout(debounceTimer)
-  void loadApps(true)
+function scrollToStoreTop() {
+  const modalBody = paginationAnchorRef.value?.closest('.overflow-y-auto')
+  if (modalBody) {
+    modalBody.scrollTo({ top: 0, behavior: 'smooth' })
+  } else {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+}
+
+function goToPage(page: number) {
+  const target = Math.min(Math.max(1, page), totalPages.value)
+  if (target === currentPage.value) return
+  currentPage.value = target
+  void loadApps()
+  scrollToStoreTop()
+}
+
+function onPageSizeChange() {
+  currentPage.value = 1
+  void loadApps()
+  scrollToStoreTop()
 }
 
 function handleDocumentClick(e: MouseEvent) {

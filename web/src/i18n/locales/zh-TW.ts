@@ -987,6 +987,10 @@ const zhTW: Record<MessageKey, string> = {
   // App Store
   'store.searchPlaceholder': '搜尋應用名稱、簡介或分類...',
   'store.allCategories': '全部 ({count})',
+  'store.allLabel': '全部',
+  'store.prevPage': '上一頁',
+  'store.nextPage': '下一頁',
+  'store.perPage': '{count} / 頁',
   'store.allSources': '全部商店源',
   'store.syncBtn': '重新整理商店',
   'store.syncing': '同步中...',

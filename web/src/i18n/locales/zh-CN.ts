@@ -985,6 +985,10 @@ const zhCN = {
   // App Store
   'store.searchPlaceholder': '搜索应用名称、简介或分类...',
   'store.allCategories': '全部 ({count})',
+  'store.allLabel': '全部',
+  'store.prevPage': '上一页',
+  'store.nextPage': '下一页',
+  'store.perPage': '{count} / 页',
   'store.allSources': '全部商店源',
   'store.syncBtn': '刷新商店',
   'store.syncing': '同步中...',

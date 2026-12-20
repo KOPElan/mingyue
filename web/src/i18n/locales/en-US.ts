@@ -987,6 +987,10 @@ const enUS: Record<MessageKey, string> = {
   // App Store
   'store.searchPlaceholder': 'Search apps by name, tagline, or category...',
   'store.allCategories': 'All ({count})',
+  'store.allLabel': 'All',
+  'store.prevPage': 'Prev',
+  'store.nextPage': 'Next',
+  'store.perPage': '{count} / page',
   'store.allSources': 'All Sources',
   'store.syncBtn': 'Sync Store',
   'store.syncing': 'Syncing...',

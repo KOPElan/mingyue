@@ -996,6 +996,7 @@ const zhCN = {
   'store.resultCount': '共 {count} 个应用',
   'store.sourceLabel': '来源',
   'store.categoryLabel': '分类',
+  'store.moreCategories': '更多 ({count})',
   'store.installBtn': '安装',
   'store.deployBtn': '一键部署',
   'store.deploying': '部署中...',

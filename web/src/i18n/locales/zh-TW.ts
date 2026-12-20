@@ -998,6 +998,7 @@ const zhTW: Record<MessageKey, string> = {
   'store.resultCount': '共 {count} 個應用',
   'store.sourceLabel': '來源',
   'store.categoryLabel': '分類',
+  'store.moreCategories': '更多 ({count})',
   'store.installBtn': '安裝',
   'store.deployBtn': '一鍵部署',
   'store.deploying': '部署中...',

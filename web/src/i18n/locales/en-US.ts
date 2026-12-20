@@ -998,6 +998,7 @@ const enUS: Record<MessageKey, string> = {
   'store.resultCount': '{count} apps',
   'store.sourceLabel': 'Source',
   'store.categoryLabel': 'Category',
+  'store.moreCategories': 'More ({count})',
   'store.installBtn': 'Install',
   'store.deployBtn': 'Deploy',
   'store.deploying': 'Deploying...',

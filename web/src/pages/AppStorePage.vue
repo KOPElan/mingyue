@@ -35,11 +35,12 @@
         <AppHeaderPortal>
           <button
             type="button"
-            class="btn-secondary btn-sm shrink-0"
+            class="btn-secondary btn-icon-sm shrink-0"
+            :title="t('store.sourcesBtn')"
+            :aria-label="t('store.sourcesBtn')"
             @click="router.push('/system/store')"
           >
-            <Settings2 class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">{{ t('store.sourcesBtn') }}</span>
+            <Settings2 class="w-4 h-4" />
           </button>
         </AppHeaderPortal>
       </div>
@@ -79,28 +80,105 @@
         </div>
 
         <div
-          v-if="categories.length > 0"
-          class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+          v-if="orderedCategories.length > 0"
+          ref="categoryBarRef"
+          class="relative flex items-center gap-1.5 py-0.5 min-w-0"
         >
-          <span class="text-[11px] text-zinc-400 shrink-0 mr-1">{{ t('store.categoryLabel') }}</span>
+          <span ref="categoryLabelRef" class="text-[11px] text-zinc-400 shrink-0 mr-1 whitespace-nowrap">
+            {{ t('store.categoryLabel') }}
+          </span>
           <button
+            ref="allCategoryBtnRef"
             type="button"
-            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap"
+            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0"
             :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
             @click="selectCategory('ALL')"
           >
-            {{ t('store.allCategories', { count: totalApps }) }}
+            {{ t('store.allCategories', { count: allCategoryCount }) }}
           </button>
           <button
-            v-for="cat in categories"
+            v-for="cat in visibleCategories"
             :key="cat"
             type="button"
-            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap"
+            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
             :class="activeCategory === cat ? 'ui-pill-active' : ''"
             @click="selectCategory(cat)"
           >
-            {{ cat }}
+            <span>{{ cat }}</span>
+            <span class="text-[10px] font-mono tabular-nums opacity-70">{{ categoryCounts[cat] ?? 0 }}</span>
           </button>
+
+          <!-- 超出宽度的分类折叠下拉 -->
+          <div v-if="overflowCategories.length > 0" ref="moreDropdownRef" class="relative shrink-0">
+            <button
+              type="button"
+              class="ui-pill !py-1 !px-2.5 !text-xs whitespace-nowrap gap-1"
+              :class="moreMenuOpen ? 'bg-white/15 border-white/25 text-white' : ''"
+              :aria-expanded="moreMenuOpen"
+              @click="moreMenuOpen = !moreMenuOpen"
+            >
+              <span>{{ t('store.moreCategories', { count: overflowCategories.length }) }}</span>
+              <ChevronDown
+                class="w-3.5 h-3.5 transition-transform duration-150"
+                :class="moreMenuOpen ? 'rotate-180' : ''"
+              />
+            </button>
+
+            <Transition
+              enter-active-class="transition duration-150 ease-out"
+              enter-from-class="opacity-0 scale-95 -translate-y-1"
+              enter-to-class="opacity-100 scale-100 translate-y-0"
+              leave-active-class="transition duration-100 ease-in"
+              leave-from-class="opacity-100 scale-100 translate-y-0"
+              leave-to-class="opacity-0 scale-95 -translate-y-1"
+            >
+              <div
+                v-if="moreMenuOpen"
+                class="fluent-popover absolute right-0 sm:left-0 sm:right-auto top-full mt-2 z-40 min-w-[200px] max-w-[280px] max-h-72 overflow-y-auto rounded-xl p-1.5 shadow-xl space-y-0.5"
+              >
+                <button
+                  v-for="cat in overflowCategories"
+                  :key="cat"
+                  type="button"
+                  class="w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors cursor-pointer"
+                  :class="activeCategory === cat
+                    ? 'bg-sky-500/20 text-sky-200 font-medium'
+                    : 'text-zinc-200 hover:bg-white/10 hover:text-white'"
+                  @click="selectOverflowCategory(cat)"
+                >
+                  <span class="truncate">{{ cat }}</span>
+                  <span class="text-[10px] font-mono tabular-nums opacity-70 shrink-0">{{ categoryCounts[cat] ?? 0 }}</span>
+                </button>
+              </div>
+            </Transition>
+          </div>
+
+          <!-- 隐藏测量行：用于精确计算每个分类胶囊宽度 -->
+          <div
+            ref="categoryMeasureRef"
+            aria-hidden="true"
+            class="absolute left-0 top-0 invisible pointer-events-none flex items-center gap-1.5 whitespace-nowrap overflow-hidden max-w-full"
+          >
+            <button
+              v-for="cat in orderedCategories"
+              :key="`m-${cat}`"
+              type="button"
+              tabindex="-1"
+              class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
+            >
+              <span>{{ cat }}</span>
+              <span class="text-[10px] font-mono tabular-nums opacity-70">{{ categoryCounts[cat] ?? 0 }}</span>
+            </button>
+            <button
+              ref="moreBtnMeasureRef"
+              type="button"
+              tabindex="-1"
+              class="ui-pill !py-1 !px-2.5 !text-xs whitespace-nowrap shrink-0 gap-1"
+            >
+              <span>{{ t('store.moreCategories', { count: orderedCategories.length }) }}</span>
+              <ChevronDown class="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
 
         <!-- 筛选状态与快速重置 -->
@@ -308,8 +386,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { Box, RefreshCw, RotateCcw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { Box, ChevronDown, RefreshCw, RotateCcw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
@@ -373,6 +451,17 @@ interface StoreAppDetail extends StoreApp {
 const sources = ref<StoreSource[]>([])
 const apps = ref<StoreApp[]>([])
 const categories = ref<string[]>([])
+const orderedCategories = ref<string[]>([])
+const categoryCounts = ref<Record<string, number>>({})
+const allCategoryCount = ref(0)
+const visibleCatCount = ref(999)
+const moreMenuOpen = ref(false)
+const categoryBarRef = ref<HTMLElement | null>(null)
+const categoryLabelRef = ref<HTMLElement | null>(null)
+const allCategoryBtnRef = ref<HTMLElement | null>(null)
+const categoryMeasureRef = ref<HTMLElement | null>(null)
+const moreBtnMeasureRef = ref<HTMLElement | null>(null)
+const moreDropdownRef = ref<HTMLElement | null>(null)
 const totalApps = ref(0)
 const syncing = ref(false)
 useAppHeader({
@@ -403,6 +492,10 @@ const installForm = reactive({
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let categoryResizeObserver: ResizeObserver | null = null
+
+const visibleCategories = computed(() => orderedCategories.value.slice(0, visibleCatCount.value))
+const overflowCategories = computed(() => orderedCategories.value.slice(visibleCatCount.value))
 
 const dockerEnabled = computed(() =>
   telemetry.features.some((f) => f.id === 'docker' && f.enabled),
@@ -454,7 +547,70 @@ async function loadSources() {
   }
 }
 
-async function loadApps() {
+function syncOrderedCategories(nextCats: string[], resetOrder = false) {
+  if (resetOrder || orderedCategories.value.length === 0) {
+    orderedCategories.value = [...nextCats]
+    return
+  }
+  const nextSet = new Set(nextCats)
+  const kept = orderedCategories.value.filter((c) => nextSet.has(c))
+  const keptSet = new Set(kept)
+  const added = nextCats.filter((c) => !keptSet.has(c))
+  orderedCategories.value = [...kept, ...added]
+}
+
+function recomputeCategoryOverflow() {
+  const bar = categoryBarRef.value
+  const measure = categoryMeasureRef.value
+  const cats = orderedCategories.value
+  if (!bar || !measure || cats.length === 0) {
+    visibleCatCount.value = cats.length
+    return
+  }
+  const gap = 6 // gap-1.5
+  const barWidth = bar.clientWidth
+  if (barWidth <= 0) {
+    visibleCatCount.value = cats.length
+    return
+  }
+  const labelW = (categoryLabelRef.value?.offsetWidth ?? 0) + 4 // mr-1
+  const allBtnW = allCategoryBtnRef.value?.offsetWidth ?? 0
+  const reservedBase = labelW + gap + allBtnW
+  const available = barWidth - reservedBase
+  const moreW = (moreBtnMeasureRef.value?.offsetWidth ?? 80) + gap
+
+  const measureButtons = Array.from(measure.querySelectorAll('button')).slice(0, cats.length)
+  const widths = measureButtons.map((el) => (el as HTMLElement).offsetWidth)
+  if (widths.length !== cats.length) {
+    visibleCatCount.value = cats.length
+    return
+  }
+
+  let totalW = 0
+  for (const w of widths) {
+    totalW += gap + w
+  }
+  if (totalW <= available) {
+    visibleCatCount.value = cats.length
+    moreMenuOpen.value = false
+    return
+  }
+
+  let used = 0
+  let count = 0
+  for (const w of widths) {
+    const nextUsed = used + gap + w
+    if (nextUsed + moreW <= available) {
+      used = nextUsed
+      count++
+    } else {
+      break
+    }
+  }
+  visibleCatCount.value = Math.max(0, count)
+}
+
+async function loadApps(resetOrder = false) {
   const { data } = await apiClient.GET('/api/v1/appstore/apps', {
     params: {
       query: {
@@ -467,9 +623,18 @@ async function loadApps() {
   })
   if (data) {
     apps.value = (data.items ?? []) as StoreApp[]
-    categories.value = data.categories ?? []
+    const nextCats = data.categories ?? []
+    categories.value = nextCats
+    categoryCounts.value = (data.category_counts ?? {}) as Record<string, number>
+    allCategoryCount.value = data.all_count ?? data.total ?? 0
     totalApps.value = data.total ?? 0
     syncing.value = Boolean(data.syncing)
+    syncOrderedCategories(nextCats, resetOrder)
+    if (activeCategory.value !== 'ALL' && !nextCats.includes(activeCategory.value)) {
+      activeCategory.value = 'ALL'
+    }
+    await nextTick()
+    recomputeCategoryOverflow()
   }
 }
 
@@ -482,12 +647,49 @@ function debouncedLoadApps() {
 
 function selectCategory(cat: string) {
   activeCategory.value = cat
+  moreMenuOpen.value = false
   void loadApps()
+}
+
+async function selectOverflowCategory(cat: string) {
+  const list = [...orderedCategories.value]
+  const fromIdx = list.indexOf(cat)
+  if (fromIdx >= 0 && visibleCatCount.value > 0 && fromIdx >= visibleCatCount.value) {
+    const swapIdx = visibleCatCount.value - 1
+    const temp = list[swapIdx]
+    const chosen = list[fromIdx]
+    if (temp !== undefined && chosen !== undefined) {
+      list[swapIdx] = chosen
+      list[fromIdx] = temp
+      orderedCategories.value = list
+    }
+  } else if (fromIdx > 0 && visibleCatCount.value === 0) {
+    const [picked] = list.splice(fromIdx, 1)
+    if (picked !== undefined) {
+      list.unshift(picked)
+      orderedCategories.value = list
+    }
+  }
+  moreMenuOpen.value = false
+  activeCategory.value = cat
+  await loadApps()
+  await nextTick()
+  recomputeCategoryOverflow()
+  const curIdx = orderedCategories.value.indexOf(cat)
+  if (curIdx >= 0 && curIdx >= visibleCatCount.value && visibleCatCount.value > 0) {
+    const arr = [...orderedCategories.value]
+    const [picked] = arr.splice(curIdx, 1)
+    if (picked !== undefined) {
+      arr.splice(Math.max(0, visibleCatCount.value - 1), 0, picked)
+      orderedCategories.value = arr
+    }
+  }
 }
 
 function selectSource(id: string) {
   sourceFilter.value = id
-  void loadApps()
+  moreMenuOpen.value = false
+  void loadApps(true)
 }
 
 function clearSearch() {
@@ -501,12 +703,25 @@ function resetFilters() {
   searchQuery.value = ''
   sourceFilter.value = ''
   activeCategory.value = 'ALL'
+  moreMenuOpen.value = false
   if (debounceTimer) clearTimeout(debounceTimer)
-  void loadApps()
+  void loadApps(true)
+}
+
+function handleDocumentClick(e: MouseEvent) {
+  if (!moreMenuOpen.value) return
+  const target = e.target as Node | null
+  if (target && moreDropdownRef.value && !moreDropdownRef.value.contains(target)) {
+    moreMenuOpen.value = false
+  }
 }
 
 function handleGlobalKeydown(e: KeyboardEvent) {
   if (detailOpen.value) return
+  if (e.key === 'Escape' && moreMenuOpen.value) {
+    moreMenuOpen.value = false
+    return
+  }
   const target = e.target as HTMLElement | null
   const isTyping =
     target?.tagName === 'INPUT' ||
@@ -606,8 +821,20 @@ async function deploySelectedApp() {
   }
 }
 
+watch(categoryBarRef, (el) => {
+  categoryResizeObserver?.disconnect()
+  if (el && typeof ResizeObserver !== 'undefined') {
+    categoryResizeObserver = new ResizeObserver(() => {
+      recomputeCategoryOverflow()
+    })
+    categoryResizeObserver.observe(el)
+    recomputeCategoryOverflow()
+  }
+})
+
 onMounted(async () => {
   window.addEventListener('keydown', handleGlobalKeydown)
+  document.addEventListener('mousedown', handleDocumentClick)
   if (telemetry.features.length === 0) {
     void telemetry.fetchFeatures()
   }
@@ -637,6 +864,8 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleGlobalKeydown)
+  document.removeEventListener('mousedown', handleDocumentClick)
+  categoryResizeObserver?.disconnect()
   stopPolling()
   if (debounceTimer) clearTimeout(debounceTimer)
 })

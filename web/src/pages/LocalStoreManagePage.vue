@@ -276,6 +276,9 @@
                     <input v-model="appForm.index_path" placeholder="/" class="ui-input ui-input-sm font-mono" />
                   </div>
                 </div>
+                <p class="text-[11px] text-zinc-500">
+                  协议 + 端口 + Index Path 用于拼接首页/Dock 快捷方式访问地址（<code class="font-mono">{{ appForm.scheme }}://&lt;IP&gt;:{{ appForm.port || '端口' }}{{ appForm.index_path || '/' }}</code>）；多 service 时仅填主 Web 入口服务端口，不会改动原 Compose 模板。
+                </p>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
@@ -335,20 +338,58 @@
                       placeholder="https://... 或上传本地图标"
                       class="ui-input ui-input-sm font-mono w-full"
                     />
-                    <div class="flex flex-wrap items-center gap-2">
-                      <input
-                        v-model="dashboardIconSlug"
-                        placeholder="dashboard-icons 名称（如 jellyfin、alist）"
-                        class="ui-input ui-input-sm font-mono flex-1 min-w-[180px]"
-                        @keydown.enter.prevent="applyDashboardIcon"
-                      />
-                      <button
-                        type="button"
-                        class="btn-secondary btn-xs shrink-0"
-                        @click="applyDashboardIcon"
+                    <div class="relative space-y-2">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <div class="relative flex-1 min-w-[180px]">
+                          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            v-model="dashboardIconQuery"
+                            placeholder="搜索 homarr-labs/dashboard-icons 图标..."
+                            class="ui-input ui-input-sm !pl-8 font-mono w-full"
+                            @focus="openDashboardIconPicker"
+                            @input="debouncedSearchDashboardIcons"
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          class="btn-secondary btn-xs shrink-0"
+                          @click="toggleDashboardIconPicker"
+                        >
+                          {{ iconPickerOpen ? '收起图标库' : '浏览图标库' }}
+                        </button>
+                      </div>
+
+                      <div
+                        v-if="iconPickerOpen"
+                        class="rounded-xl bg-black/45 border border-white/10 p-2.5 max-h-56 overflow-y-auto space-y-2"
                       >
-                        使用 dashboard-icons
-                      </button>
+                        <div v-if="loadingDashboardIcons" class="text-[11px] text-zinc-400 py-4 text-center">
+                          正在检索图标库...
+                        </div>
+                        <div v-else-if="dashboardIconResults.length === 0" class="text-[11px] text-zinc-500 py-4 text-center">
+                          {{ dashboardIconSynced ? '未找到匹配的图标' : '本地图标库尚未同步，请先在「系统设置 → 图标库」拉取' }}
+                        </div>
+                        <div v-else class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                          <button
+                            v-for="slug in dashboardIconResults"
+                            :key="slug"
+                            type="button"
+                            class="flex flex-col items-center gap-1 p-1.5 rounded-lg border border-transparent bg-white/[0.03] hover:bg-white/10 hover:border-sky-400/40 transition-colors cursor-pointer"
+                            :title="slug"
+                            @click="selectDashboardIcon(slug)"
+                          >
+                            <div class="w-8 h-8 rounded-lg bg-white/95 p-1 flex items-center justify-center">
+                              <img
+                                :src="`/api/v1/icons/dashboard/${encodeURIComponent(slug)}`"
+                                :alt="slug"
+                                class="w-full h-full object-contain"
+                                loading="lazy"
+                              />
+                            </div>
+                            <span class="text-[10px] font-mono text-zinc-300 truncate w-full text-center">{{ slug }}</span>
+                          </button>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -679,7 +720,12 @@ const officialCategories = ref<CategoryDef[]>([])
 const archOptions = ['amd64', 'arm64', 'arm/v7'] as const
 const appSearchQuery = ref('')
 const brokenIcons = ref<Set<string>>(new Set())
-const dashboardIconSlug = ref('')
+const dashboardIconQuery = ref('')
+const dashboardIconResults = ref<string[]>([])
+const loadingDashboardIcons = ref(false)
+const iconPickerOpen = ref(false)
+const dashboardIconSynced = ref(true)
+let iconSearchTimer: ReturnType<typeof setTimeout> | null = null
 const newScreenshotURL = ref('')
 const iconFileInputRef = ref<HTMLInputElement | null>(null)
 const screenshotFileInputRef = ref<HTMLInputElement | null>(null)
@@ -701,10 +747,47 @@ async function loadCategories() {
   }
 }
 
-function applyDashboardIcon() {
-  const slug = dashboardIconSlug.value.trim().toLowerCase().replace(/^di:/, '').replace(/\.svg$/, '')
-  if (!slug) return
+async function searchDashboardIcons(q: string) {
+  loadingDashboardIcons.value = true
+  try {
+    const { data } = await apiClient.GET('/api/v1/icons/list', {
+      params: { query: { q: q.trim(), limit: 36 } },
+    })
+    if (data) {
+      dashboardIconResults.value = data.items ?? []
+      dashboardIconSynced.value = (data.total ?? 0) > 0 || q.trim() !== ''
+    }
+  } finally {
+    loadingDashboardIcons.value = false
+  }
+}
+
+function openDashboardIconPicker() {
+  if (!iconPickerOpen.value) {
+    iconPickerOpen.value = true
+    void searchDashboardIcons(dashboardIconQuery.value)
+  }
+}
+
+function toggleDashboardIconPicker() {
+  iconPickerOpen.value = !iconPickerOpen.value
+  if (iconPickerOpen.value && dashboardIconResults.value.length === 0) {
+    void searchDashboardIcons(dashboardIconQuery.value)
+  }
+}
+
+function debouncedSearchDashboardIcons() {
+  iconPickerOpen.value = true
+  if (iconSearchTimer) clearTimeout(iconSearchTimer)
+  iconSearchTimer = setTimeout(() => {
+    void searchDashboardIcons(dashboardIconQuery.value)
+  }, 180)
+}
+
+function selectDashboardIcon(slug: string) {
   appForm.icon = `https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/svg/${encodeURIComponent(slug)}.svg`
+  dashboardIconQuery.value = slug
+  iconPickerOpen.value = false
 }
 
 async function onIconFileSelected(e: Event) {
@@ -958,7 +1041,8 @@ async function pullFromGit() {
 
 function openNewLocalApp() {
   editingSlug.value = ''
-  dashboardIconSlug.value = ''
+  dashboardIconQuery.value = ''
+  iconPickerOpen.value = false
   newScreenshotURL.value = ''
   appForm.slug = ''
   appForm.title = ''
@@ -986,7 +1070,8 @@ function openNewLocalApp() {
 
 function openEditLocalApp(app: LocalAppDetail) {
   editingSlug.value = app.slug
-  dashboardIconSlug.value = ''
+  dashboardIconQuery.value = ''
+  iconPickerOpen.value = false
   newScreenshotURL.value = ''
   appForm.slug = app.slug
   appForm.title = app.title

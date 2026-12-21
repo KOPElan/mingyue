@@ -322,7 +322,9 @@ export const useTelemetryStore = defineStore('telemetry', () => {
         const parsed = JSON.parse((ev as MessageEvent).data) as NotificationItem
         notifications.value = [parsed, ...notifications.value].slice(0, 50)
         unreadNotifications.value++
-        anydropUnread.value++
+        if (parsed.source === 'anydrop') {
+          anydropUnread.value++
+        }
       } catch {
         void fetchNotifications()
       }

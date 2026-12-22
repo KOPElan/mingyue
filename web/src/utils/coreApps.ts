@@ -75,6 +75,14 @@ export const CORE_APPS: Record<string, CoreAppDefinition> = {
     accent: 'teal',
     component: defineAsyncComponent(() => import('@/pages/CronPage.vue')),
   },
+  '/apps/agents': {
+    path: '/apps/agents',
+    titleKey: 'app.agents.title',
+    subtitleKey: 'app.agents.subtitle',
+    icon: 'bot',
+    accent: 'violet',
+    component: defineAsyncComponent(() => import('@/pages/AgentsPage.vue')),
+  },
   '/apps/all': {
     path: '/apps/all',
     titleKey: 'app.all.title',

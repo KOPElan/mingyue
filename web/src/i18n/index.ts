@@ -152,6 +152,11 @@ const BUILTIN_APP_MAP: Record<
     titleKey: 'app.cron.title',
     subtitleKey: 'app.cron.subtitle',
   },
+  '/apps/agents': {
+    defaultTitles: ['AI Agents', '智能体中心'],
+    titleKey: 'app.agents.title',
+    subtitleKey: 'app.agents.subtitle',
+  },
   '/apps/store': {
     defaultTitles: ['应用商店', '應用商店', 'App Store'],
     titleKey: 'app.store.title',

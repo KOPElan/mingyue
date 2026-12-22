@@ -331,6 +331,38 @@
     </div>
   </div>
 
+  <!-- 1格：AI Agents 任务状态紧凑卡 -->
+  <div v-else-if="type === 'agents_mini'" class="flex flex-col justify-between h-full space-y-2.5">
+    <div class="flex items-center justify-between">
+      <span class="text-[11px] font-medium text-zinc-400 truncate">{{ t('widget.agents_mini.title') }}</span>
+      <Bot class="w-3.5 h-3.5 text-violet-400 shrink-0" />
+    </div>
+    <div v-if="agents.enabled" class="space-y-1">
+      <div class="flex items-center justify-between text-xs">
+        <span class="inline-flex items-center gap-1.5 text-violet-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-violet-400" :class="agents.runningCount > 0 ? 'animate-pulse' : ''" />
+          {{ t('widget.agentsRunning') }}
+        </span>
+        <span class="text-base font-semibold text-white font-mono">{{ agents.runningCount }}</span>
+      </div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="inline-flex items-center gap-1.5" :class="agents.waitingApprovalCount > 0 ? 'text-amber-300' : 'text-emerald-300'">
+          <span class="w-1.5 h-1.5 rounded-full" :class="agents.waitingApprovalCount > 0 ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'" />
+          {{ agents.waitingApprovalCount > 0 ? t('widget.agentsWaiting') : t('widget.agentsReview') }}
+        </span>
+        <span class="text-base font-semibold font-mono" :class="agents.waitingApprovalCount > 0 ? 'text-amber-200' : 'text-zinc-200'">
+          {{ agents.waitingApprovalCount > 0 ? agents.waitingApprovalCount : agents.inReviewCount }}
+        </span>
+      </div>
+    </div>
+    <div v-else class="text-sm font-medium text-zinc-400">
+      {{ agents.loaded ? t('gate.locked') : '...' }}
+    </div>
+    <div class="text-[10px] text-zinc-400 truncate">
+      {{ agents.enabled ? t('widget.agentsProjects', { count: agents.projectCount }) : 'AI Agents' }}
+    </div>
+  </div>
+
   <!-- 1格：CPU 折线图紧凑卡 -->
   <div v-else-if="type === 'cpu_chart_mini'" class="flex flex-col justify-between h-full space-y-1.5">
     <div class="flex items-center justify-between gap-1">
@@ -472,7 +504,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted } from 'vue'
-import { Activity, ArrowDown, ArrowUp, Box, Clock, Cpu, Gauge, HardDrive, ListTree, MemoryStick, ServerCog, Thermometer } from 'lucide-vue-next'
+import { Activity, ArrowDown, ArrowUp, Bot, Box, Clock, Cpu, Gauge, HardDrive, ListTree, MemoryStick, ServerCog, Thermometer } from 'lucide-vue-next'
 import SparklineChart from '@/components/SparklineChart.vue'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
@@ -499,6 +531,7 @@ const txSpeed = computed(() => formatSpeed(snap.value?.net_tx_bytes_per_sec))
 const diskReadSpeed = computed(() => formatSpeed(snap.value?.disk_read_bytes_per_sec))
 const diskWriteSpeed = computed(() => formatSpeed(snap.value?.disk_write_bytes_per_sec))
 const docker = computed(() => telemetry.dockerCounts)
+const agents = computed(() => telemetry.agentsSummary)
 const svc = computed(() => telemetry.servicesCounts)
 const procs = computed(() => telemetry.topProcesses)
 
@@ -537,6 +570,11 @@ onMounted(() => {
     void telemetry.fetchDockerCounts()
     pollTimer = setInterval(() => {
       void telemetry.fetchDockerCounts()
+    }, 30_000)
+  } else if (props.type === 'agents_mini') {
+    void telemetry.fetchAgentsSummary()
+    pollTimer = setInterval(() => {
+      void telemetry.fetchAgentsSummary()
     }, 30_000)
   } else if (props.type === 'services_mini') {
     void telemetry.fetchServicesCounts()

@@ -29,6 +29,7 @@
 import { computed, ref, watch, type Component } from 'vue'
 import {
   Activity,
+  Bot,
   Box,
   Clock,
   Cloud,
@@ -79,6 +80,7 @@ const librarySrc = computed(() => (isLibraryIcon(props.icon) ? libraryIconURL(pr
 
 const iconMap: Record<string, Component> = {
   activity: Activity,
+  bot: Bot,
   clock: Clock,
   'shield-check': ShieldCheck,
   'shopping-bag': ShoppingBag,

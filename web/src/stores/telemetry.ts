@@ -23,6 +23,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const anydropUnread = ref(0)
   const featuresTick = ref(0)
   const cronTick = ref(0)
+  const agentsTick = ref(0)
   const history = ref<MetricPoint[]>([])
   const notifications = ref<NotificationItem[]>([])
   const unreadNotifications = ref(0)
@@ -33,6 +34,16 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     runningCount: 0,
     stoppedCount: 0,
     total: 0,
+  })
+  const agentsSummary = ref({
+    loaded: false,
+    enabled: false,
+    projectCount: 0,
+    openCount: 0,
+    runningCount: 0,
+    waitingApprovalCount: 0,
+    inReviewCount: 0,
+    closedCount: 0,
   })
   const servicesCounts = ref({
     loaded: false,
@@ -51,6 +62,8 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   })
   let dockerLastFetchedAt = 0
   let dockerInFlight: Promise<void> | null = null
+  let agentsLastFetchedAt = 0
+  let agentsInFlight: Promise<void> | null = null
   let svcLastFetchedAt = 0
   let svcInFlight: Promise<void> | null = null
   let procsLastFetchedAt = 0
@@ -159,6 +172,40 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       }
     })()
     return dockerInFlight
+  }
+
+  async function fetchAgentsSummary(force = false) {
+    const now = Date.now()
+    if (!force && agentsSummary.value.loaded && now - agentsLastFetchedAt < 15_000) {
+      return
+    }
+    if (agentsInFlight) return agentsInFlight
+    agentsInFlight = (async () => {
+      try {
+        const { data } = await apiClient.GET('/api/v1/agents/summary')
+        if (data) {
+          agentsSummary.value = {
+            loaded: true,
+            enabled: Boolean(data.enabled),
+            projectCount: data.summary?.project_count ?? 0,
+            openCount: data.summary?.open_count ?? 0,
+            runningCount: data.summary?.running_count ?? 0,
+            waitingApprovalCount: data.summary?.waiting_approval_count ?? 0,
+            inReviewCount: data.summary?.in_review_count ?? 0,
+            closedCount: data.summary?.closed_count ?? 0,
+          }
+          agentsLastFetchedAt = Date.now()
+        }
+      } catch {
+        agentsSummary.value = {
+          ...agentsSummary.value,
+          loaded: true,
+        }
+      } finally {
+        agentsInFlight = null
+      }
+    })()
+    return agentsInFlight
   }
 
   async function fetchServicesCounts(force = false) {
@@ -317,6 +364,37 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       cronTick.value++
     })
 
+    source.addEventListener('agent.summary.updated', (ev) => {
+      agentsTick.value++
+      try {
+        const s = JSON.parse((ev as MessageEvent).data) as {
+          project_count?: number
+          open_count?: number
+          running_count?: number
+          waiting_approval_count?: number
+          in_review_count?: number
+          closed_count?: number
+        }
+        agentsSummary.value = {
+          ...agentsSummary.value,
+          loaded: true,
+          enabled: true,
+          projectCount: s.project_count ?? 0,
+          openCount: s.open_count ?? 0,
+          runningCount: s.running_count ?? 0,
+          waitingApprovalCount: s.waiting_approval_count ?? 0,
+          inReviewCount: s.in_review_count ?? 0,
+          closedCount: s.closed_count ?? 0,
+        }
+      } catch {
+        // ignore
+      }
+    })
+
+    source.addEventListener('agent.task.updated', () => {
+      agentsTick.value++
+    })
+
     source.addEventListener('notification.created', (ev) => {
       try {
         const parsed = JSON.parse((ev as MessageEvent).data) as NotificationItem
@@ -353,15 +431,18 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     anydropUnread,
     featuresTick,
     cronTick,
+    agentsTick,
     history,
     notifications,
     unreadNotifications,
     dockerCounts,
+    agentsSummary,
     servicesCounts,
     topProcesses,
     fetchInitialOverview,
     fetchFeatures,
     fetchDockerCounts,
+    fetchAgentsSummary,
     fetchServicesCounts,
     fetchTopProcesses,
     fetchNotifications,

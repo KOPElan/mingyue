@@ -68,6 +68,11 @@ const router = createRouter({
           component: () => import('@/pages/CronPage.vue'),
         },
         {
+          path: 'agents',
+          name: 'app-agents',
+          component: () => import('@/pages/AgentsPage.vue'),
+        },
+        {
           path: 'all',
           name: 'app-all',
           component: () => import('@/pages/AllAppsPage.vue'),

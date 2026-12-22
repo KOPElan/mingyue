@@ -203,6 +203,60 @@ CREATE TABLE IF NOT EXISTS notifications (
 	created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(id DESC);
+
+CREATE TABLE IF NOT EXISTS agent_projects (
+	id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+	name                  TEXT NOT NULL,
+	description           TEXT NOT NULL DEFAULT '',
+	work_dir              TEXT NOT NULL UNIQUE,
+	default_agent         TEXT NOT NULL DEFAULT 'codex',
+	default_approval_mode TEXT NOT NULL DEFAULT 'approval',
+	created_at            TEXT NOT NULL,
+	updated_at            TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_tasks (
+	id            INTEGER PRIMARY KEY AUTOINCREMENT,
+	project_id    INTEGER NOT NULL REFERENCES agent_projects(id) ON DELETE CASCADE,
+	seq_no        INTEGER NOT NULL,
+	title         TEXT NOT NULL,
+	body          TEXT NOT NULL DEFAULT '',
+	status        TEXT NOT NULL DEFAULT 'open',
+	approval_mode TEXT NOT NULL DEFAULT '',
+	active_agent  TEXT NOT NULL DEFAULT '',
+	created_at    TEXT NOT NULL,
+	updated_at    TEXT NOT NULL,
+	closed_at     TEXT NOT NULL DEFAULT '',
+	UNIQUE(project_id, seq_no)
+);
+CREATE INDEX IF NOT EXISTS idx_agent_tasks_project_status ON agent_tasks(project_id, status, updated_at DESC);
+CREATE INDEX IF NOT EXISTS idx_agent_tasks_status_updated ON agent_tasks(status, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS agent_task_entries (
+	id              INTEGER PRIMARY KEY AUTOINCREMENT,
+	task_id         INTEGER NOT NULL REFERENCES agent_tasks(id) ON DELETE CASCADE,
+	kind            TEXT NOT NULL,
+	author          TEXT NOT NULL,
+	mentioned_agent TEXT NOT NULL DEFAULT '',
+	content         TEXT NOT NULL DEFAULT '',
+	run_status      TEXT NOT NULL DEFAULT '',
+	summary_json    TEXT NOT NULL DEFAULT '{}',
+	log_path        TEXT NOT NULL DEFAULT '',
+	created_at      TEXT NOT NULL,
+	updated_at      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_task_entries_task_id ON agent_task_entries(task_id, id ASC);
+
+CREATE TABLE IF NOT EXISTS agent_task_sessions (
+	id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+	task_id              INTEGER NOT NULL REFERENCES agent_tasks(id) ON DELETE CASCADE,
+	agent_id             TEXT NOT NULL,
+	external_session_id  TEXT NOT NULL,
+	last_synced_entry_id INTEGER NOT NULL DEFAULT 0,
+	created_at           TEXT NOT NULL,
+	updated_at           TEXT NOT NULL,
+	UNIQUE(task_id, agent_id)
+);
 `
 	if _, err := s.db.ExecContext(ctx, schema); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
@@ -265,6 +319,9 @@ CREATE INDEX IF NOT EXISTS idx_notifications_created_at ON notifications(id DESC
 	}
 	if err := s.ensureCronPortalApp(ctx); err != nil {
 		return fmt.Errorf("ensure cron portal app: %w", err)
+	}
+	if err := s.ensureAgentsPortalApp(ctx); err != nil {
+		return fmt.Errorf("ensure agents portal app: %w", err)
 	}
 	if err := s.ensureMergedSystemSettingsApp(ctx); err != nil {
 		return fmt.Errorf("ensure merged system settings app: %w", err)
@@ -382,6 +439,33 @@ func (s *Store) ensureCronPortalApp(ctx context.Context) error {
 	}
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_cron_app', '1', datetime('now'))`,
+	)
+	return err
+}
+
+func (s *Store) ensureAgentsPortalApp(ctx context.Context) error {
+	var hasUsers int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM users`).Scan(&hasUsers); err != nil || hasUsers == 0 {
+		return err
+	}
+	var migrated int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM settings WHERE key = 'migration.add_agents_app'`).Scan(&migrated); err != nil || migrated > 0 {
+		return err
+	}
+	var hasAgents int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM portal_apps WHERE url = '/apps/agents'`).Scan(&hasAgents); err != nil {
+		return err
+	}
+	if hasAgents == 0 {
+		if _, err := s.db.ExecContext(ctx,
+			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at)
+			 VALUES ('AI Agents', '任务派发 · 无人值守 · Codex / Copilot / Antigravity', '/apps/agents', 'bot', 'violet', '核心应用', 'workspace', 1, 1, 52, 52, datetime('now'), datetime('now'))`,
+		); err != nil {
+			return err
+		}
+	}
+	_, err := s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_agents_app', '1', datetime('now'))`,
 	)
 	return err
 }

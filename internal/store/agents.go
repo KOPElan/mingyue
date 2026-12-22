@@ -1,0 +1,810 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"path/filepath"
+	"strings"
+	"time"
+)
+
+const (
+	AgentApprovalModeApproval   = "approval"
+	AgentApprovalModeUnattended = "unattended"
+
+	AgentTaskStatusOpen            = "open"
+	AgentTaskStatusRunning         = "running"
+	AgentTaskStatusWaitingApproval = "waiting_approval"
+	AgentTaskStatusInReview        = "in_review"
+	AgentTaskStatusClosed          = "closed"
+
+	AgentEntryKindUserComment = "user_comment"
+	AgentEntryKindAgentReply  = "agent_reply"
+	AgentEntryKindSystemEvent = "system_event"
+
+	AgentRunStatusRunning         = "running"
+	AgentRunStatusWaitingApproval = "waiting_approval"
+	AgentRunStatusCompleted       = "completed"
+	AgentRunStatusFailed          = "failed"
+	AgentRunStatusCancelled       = "cancelled"
+	AgentRunStatusInterrupted     = "interrupted"
+)
+
+// AgentProject binds a host working directory to an AI Agent task workspace.
+type AgentProject struct {
+	ID                  int64  `json:"id"`
+	Name                string `json:"name"`
+	Description         string `json:"description"`
+	WorkDir             string `json:"work_dir"`
+	DefaultAgent        string `json:"default_agent"`
+	DefaultApprovalMode string `json:"default_approval_mode"`
+	OpenTaskCount       int    `json:"open_task_count"`
+	RunningTaskCount    int    `json:"running_task_count"`
+	CreatedAt           string `json:"created_at"`
+	UpdatedAt           string `json:"updated_at"`
+}
+
+// AgentProjectInput carries create/update fields for an AgentProject.
+type AgentProjectInput struct {
+	Name                string `json:"name"`
+	Description         string `json:"description,omitempty"`
+	WorkDir             string `json:"work_dir"`
+	DefaultAgent        string `json:"default_agent,omitempty"`
+	DefaultApprovalMode string `json:"default_approval_mode,omitempty"`
+}
+
+// AgentTask represents an asynchronous requirement-driven task thread inside a project.
+type AgentTask struct {
+	ID           int64  `json:"id"`
+	ProjectID    int64  `json:"project_id"`
+	ProjectName  string `json:"project_name,omitempty"`
+	WorkDir      string `json:"work_dir,omitempty"`
+	SeqNo        int64  `json:"seq_no"`
+	Title        string `json:"title"`
+	Body         string `json:"body"`
+	Status       string `json:"status"`
+	ApprovalMode string `json:"approval_mode"`
+	ActiveAgent  string `json:"active_agent"`
+	EntryCount   int    `json:"entry_count"`
+	CreatedAt    string `json:"created_at"`
+	UpdatedAt    string `json:"updated_at"`
+	ClosedAt     string `json:"closed_at,omitempty"`
+}
+
+// AgentTaskInput carries creation fields for an AgentTask.
+type AgentTaskInput struct {
+	ProjectID    int64  `json:"project_id"`
+	Title        string `json:"title"`
+	Body         string `json:"body"`
+	ApprovalMode string `json:"approval_mode,omitempty"`
+	ActiveAgent  string `json:"active_agent,omitempty"`
+}
+
+// AgentTaskFilter filters tasks across projects or within one project.
+type AgentTaskFilter struct {
+	ProjectID int64
+	Status    string // "" (all) | open_group (non-closed) | open | running | waiting_approval | in_review | closed
+	InboxOnly bool   // true -> running, waiting_approval, in_review
+}
+
+// AgentTaskEntry represents one timeline floor inside a task (user comment, agent reply, or system event).
+type AgentTaskEntry struct {
+	ID             int64  `json:"id"`
+	TaskID         int64  `json:"task_id"`
+	Kind           string `json:"kind"`
+	Author         string `json:"author"`
+	MentionedAgent string `json:"mentioned_agent,omitempty"`
+	Content        string `json:"content"`
+	RunStatus      string `json:"run_status,omitempty"`
+	SummaryJSON    string `json:"summary_json"`
+	LogPath        string `json:"log_path,omitempty"`
+	CreatedAt      string `json:"created_at"`
+	UpdatedAt      string `json:"updated_at"`
+}
+
+// AgentTaskEntryInput creates a new timeline entry.
+type AgentTaskEntryInput struct {
+	TaskID         int64
+	Kind           string
+	Author         string
+	MentionedAgent string
+	Content        string
+	RunStatus      string
+	SummaryJSON    string
+	LogPath        string
+}
+
+// AgentTaskSession maps (task_id, agent_id) to an external CLI thread/session ID for incremental resume.
+type AgentTaskSession struct {
+	ID                int64  `json:"id"`
+	TaskID            int64  `json:"task_id"`
+	AgentID           string `json:"agent_id"`
+	ExternalSessionID string `json:"external_session_id"`
+	LastSyncedEntryID int64  `json:"last_synced_entry_id"`
+	CreatedAt         string `json:"created_at"`
+	UpdatedAt         string `json:"updated_at"`
+}
+
+// AgentSummary holds lightweight counters for the inbox and portal widget.
+type AgentSummary struct {
+	ProjectCount         int `json:"project_count"`
+	OpenCount            int `json:"open_count"`
+	RunningCount         int `json:"running_count"`
+	WaitingApprovalCount int `json:"waiting_approval_count"`
+	InReviewCount        int `json:"in_review_count"`
+	ClosedCount          int `json:"closed_count"`
+}
+
+// AgentSettings stores host-level agent CLI binary overrides and PATH extensions.
+type AgentSettings struct {
+	CodexBin            string            `json:"codex_bin"`
+	ExtraPaths          []string          `json:"extra_paths"`
+	DefaultApprovalMode string            `json:"default_approval_mode"`
+	CustomEnv           map[string]string `json:"custom_env,omitempty"`
+}
+
+const agentSettingsKey = "agents.config"
+
+func normalizeApprovalMode(raw string, fallback string) (string, error) {
+	v := strings.ToLower(strings.TrimSpace(raw))
+	if v == "" {
+		v = fallback
+	}
+	switch v {
+	case AgentApprovalModeApproval, AgentApprovalModeUnattended:
+		return v, nil
+	default:
+		return "", errors.New("审批模式仅支持 approval 或 unattended")
+	}
+}
+
+func normalizeAgentID(raw string, fallback string) string {
+	v := strings.ToLower(strings.TrimSpace(raw))
+	if v == "" {
+		return fallback
+	}
+	return v
+}
+
+func normalizeAgentProjectInput(in AgentProjectInput) (AgentProjectInput, error) {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Description = strings.TrimSpace(in.Description)
+	in.WorkDir = strings.TrimSpace(in.WorkDir)
+	in.DefaultAgent = normalizeAgentID(in.DefaultAgent, "codex")
+
+	if in.Name == "" {
+		return in, errors.New("项目名称不能为空")
+	}
+	if len([]rune(in.Name)) > 80 {
+		return in, errors.New("项目名称不能超过 80 个字符")
+	}
+	if in.WorkDir == "" {
+		return in, errors.New("项目工作目录不能为空")
+	}
+	in.WorkDir = filepath.Clean(in.WorkDir)
+	mode, err := normalizeApprovalMode(in.DefaultApprovalMode, AgentApprovalModeApproval)
+	if err != nil {
+		return in, err
+	}
+	in.DefaultApprovalMode = mode
+	return in, nil
+}
+
+// GetAgentSettings reads saved CLI path overrides and default settings.
+func (s *Store) GetAgentSettings(ctx context.Context) (AgentSettings, error) {
+	def := AgentSettings{
+		ExtraPaths:          []string{},
+		DefaultApprovalMode: AgentApprovalModeApproval,
+		CustomEnv:           map[string]string{},
+	}
+	var raw string
+	err := s.db.QueryRowContext(ctx, `SELECT value FROM settings WHERE key = ?`, agentSettingsKey).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return def, nil
+	}
+	if err != nil {
+		return def, err
+	}
+	var cfg AgentSettings
+	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
+		return def, nil
+	}
+	if cfg.ExtraPaths == nil {
+		cfg.ExtraPaths = []string{}
+	}
+	if cfg.CustomEnv == nil {
+		cfg.CustomEnv = map[string]string{}
+	}
+	if mode, err := normalizeApprovalMode(cfg.DefaultApprovalMode, AgentApprovalModeApproval); err == nil {
+		cfg.DefaultApprovalMode = mode
+	} else {
+		cfg.DefaultApprovalMode = AgentApprovalModeApproval
+	}
+	return cfg, nil
+}
+
+// SaveAgentSettings validates and persists agent CLI settings.
+func (s *Store) SaveAgentSettings(ctx context.Context, cfg AgentSettings) (AgentSettings, error) {
+	cfg.CodexBin = strings.TrimSpace(cfg.CodexBin)
+	mode, err := normalizeApprovalMode(cfg.DefaultApprovalMode, AgentApprovalModeApproval)
+	if err != nil {
+		return cfg, err
+	}
+	cfg.DefaultApprovalMode = mode
+
+	cleanPaths := make([]string, 0, len(cfg.ExtraPaths))
+	seen := make(map[string]bool)
+	for _, p := range cfg.ExtraPaths {
+		p = strings.TrimSpace(p)
+		if p == "" || seen[p] {
+			continue
+		}
+		seen[p] = true
+		cleanPaths = append(cleanPaths, p)
+	}
+	cfg.ExtraPaths = cleanPaths
+
+	cleanEnv := make(map[string]string)
+	for k, v := range cfg.CustomEnv {
+		k = strings.TrimSpace(k)
+		if k != "" {
+			cleanEnv[k] = v
+		}
+	}
+	cfg.CustomEnv = cleanEnv
+
+	raw, err := json.Marshal(cfg)
+	if err != nil {
+		return cfg, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, err = s.db.ExecContext(ctx,
+		`INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
+		 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+		agentSettingsKey, string(raw), now,
+	)
+	return cfg, err
+}
+
+// ListAgentProjects returns all projects along with live task counters.
+func (s *Store) ListAgentProjects(ctx context.Context) ([]AgentProject, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT p.id, p.name, p.description, p.work_dir, p.default_agent, p.default_approval_mode,
+		        COALESCE(SUM(CASE WHEN t.status != 'closed' THEN 1 ELSE 0 END), 0) AS open_cnt,
+		        COALESCE(SUM(CASE WHEN t.status IN ('running', 'waiting_approval') THEN 1 ELSE 0 END), 0) AS running_cnt,
+		        p.created_at, p.updated_at
+		 FROM agent_projects p
+		 LEFT JOIN agent_tasks t ON t.project_id = p.id
+		 GROUP BY p.id
+		 ORDER BY p.id ASC`,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]AgentProject, 0)
+	for rows.Next() {
+		var p AgentProject
+		if err := rows.Scan(
+			&p.ID, &p.Name, &p.Description, &p.WorkDir, &p.DefaultAgent, &p.DefaultApprovalMode,
+			&p.OpenTaskCount, &p.RunningTaskCount, &p.CreatedAt, &p.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+// GetAgentProject loads a single project by ID.
+func (s *Store) GetAgentProject(ctx context.Context, id int64) (*AgentProject, error) {
+	var p AgentProject
+	err := s.db.QueryRowContext(ctx,
+		`SELECT p.id, p.name, p.description, p.work_dir, p.default_agent, p.default_approval_mode,
+		        COALESCE(SUM(CASE WHEN t.status != 'closed' THEN 1 ELSE 0 END), 0) AS open_cnt,
+		        COALESCE(SUM(CASE WHEN t.status IN ('running', 'waiting_approval') THEN 1 ELSE 0 END), 0) AS running_cnt,
+		        p.created_at, p.updated_at
+		 FROM agent_projects p
+		 LEFT JOIN agent_tasks t ON t.project_id = p.id
+		 WHERE p.id = ?
+		 GROUP BY p.id`,
+		id,
+	).Scan(
+		&p.ID, &p.Name, &p.Description, &p.WorkDir, &p.DefaultAgent, &p.DefaultApprovalMode,
+		&p.OpenTaskCount, &p.RunningTaskCount, &p.CreatedAt, &p.UpdatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+// CreateAgentProject creates a new workspace project bound to a host directory.
+func (s *Store) CreateAgentProject(ctx context.Context, in AgentProjectInput) (*AgentProject, error) {
+	norm, err := normalizeAgentProjectInput(in)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := s.db.ExecContext(ctx,
+		`INSERT INTO agent_projects (name, description, work_dir, default_agent, default_approval_mode, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		norm.Name, norm.Description, norm.WorkDir, norm.DefaultAgent, norm.DefaultApprovalMode, now, now,
+	)
+	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "unique") {
+			return nil, errors.New("该工作目录已绑定到其他项目")
+		}
+		return nil, err
+	}
+	id, err := res.LastInsertId()
+	if err != nil {
+		return nil, err
+	}
+	return s.GetAgentProject(ctx, id)
+}
+
+// UpdateAgentProject modifies project metadata and defaults.
+func (s *Store) UpdateAgentProject(ctx context.Context, id int64, in AgentProjectInput) (*AgentProject, error) {
+	norm, err := normalizeAgentProjectInput(in)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE agent_projects
+		 SET name = ?, description = ?, work_dir = ?, default_agent = ?, default_approval_mode = ?, updated_at = ?
+		 WHERE id = ?`,
+		norm.Name, norm.Description, norm.WorkDir, norm.DefaultAgent, norm.DefaultApprovalMode, now, id,
+	)
+	if err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "unique") {
+			return nil, errors.New("该工作目录已绑定到其他项目")
+		}
+		return nil, err
+	}
+	aff, _ := res.RowsAffected()
+	if aff == 0 {
+		return nil, ErrNotFound
+	}
+	return s.GetAgentProject(ctx, id)
+}
+
+// DeleteAgentProject deletes a project and cascades to all its tasks and entries.
+func (s *Store) DeleteAgentProject(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM agent_projects WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	aff, _ := res.RowsAffected()
+	if aff == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// CreateAgentTask creates a task inside a project with an atomic project-scoped seq_no.
+func (s *Store) CreateAgentTask(ctx context.Context, in AgentTaskInput) (*AgentTask, error) {
+	in.Title = strings.TrimSpace(in.Title)
+	in.Body = strings.TrimSpace(in.Body)
+	if in.ProjectID <= 0 {
+		return nil, errors.New("必须指定所属项目")
+	}
+	if in.Title == "" {
+		return nil, errors.New("任务标题不能为空")
+	}
+	if len([]rune(in.Title)) > 160 {
+		return nil, errors.New("任务标题不能超过 160 个字符")
+	}
+
+	proj, err := s.GetAgentProject(ctx, in.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+
+	mode := strings.TrimSpace(in.ApprovalMode)
+	if mode != "" {
+		mode, err = normalizeApprovalMode(mode, proj.DefaultApprovalMode)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		mode = proj.DefaultApprovalMode
+	}
+
+	activeAgent := normalizeAgentID(in.ActiveAgent, proj.DefaultAgent)
+
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var nextSeq int64
+	if err := tx.QueryRowContext(ctx, `SELECT COALESCE(MAX(seq_no), 0) + 1 FROM agent_tasks WHERE project_id = ?`, in.ProjectID).Scan(&nextSeq); err != nil {
+		return nil, err
+	}
+
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := tx.ExecContext(ctx,
+		`INSERT INTO agent_tasks (project_id, seq_no, title, body, status, approval_mode, active_agent, created_at, updated_at, closed_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '')`,
+		in.ProjectID, nextSeq, in.Title, in.Body, AgentTaskStatusOpen, mode, activeAgent, now, now,
+	)
+	if err != nil {
+		return nil, err
+	}
+	taskID, err := res.LastInsertId()
+	if err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return s.GetAgentTask(ctx, taskID)
+}
+
+// GetAgentTask returns a task with project metadata and entry count.
+func (s *Store) GetAgentTask(ctx context.Context, id int64) (*AgentTask, error) {
+	var t AgentTask
+	err := s.db.QueryRowContext(ctx,
+		`SELECT t.id, t.project_id, p.name, p.work_dir, t.seq_no, t.title, t.body, t.status,
+		        t.approval_mode, t.active_agent,
+		        (SELECT COUNT(1) FROM agent_task_entries e WHERE e.task_id = t.id) AS entry_cnt,
+		        t.created_at, t.updated_at, t.closed_at
+		 FROM agent_tasks t
+		 JOIN agent_projects p ON p.id = t.project_id
+		 WHERE t.id = ?`,
+		id,
+	).Scan(
+		&t.ID, &t.ProjectID, &t.ProjectName, &t.WorkDir, &t.SeqNo, &t.Title, &t.Body, &t.Status,
+		&t.ApprovalMode, &t.ActiveAgent, &t.EntryCount, &t.CreatedAt, &t.UpdatedAt, &t.ClosedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+// ListAgentTasks queries tasks ordered by most recently updated.
+func (s *Store) ListAgentTasks(ctx context.Context, filter AgentTaskFilter) ([]AgentTask, error) {
+	where := make([]string, 0, 3)
+	args := make([]any, 0, 3)
+
+	if filter.ProjectID > 0 {
+		where = append(where, "t.project_id = ?")
+		args = append(args, filter.ProjectID)
+	}
+	if filter.InboxOnly {
+		where = append(where, "t.status IN ('running', 'waiting_approval', 'in_review')")
+	} else if st := strings.ToLower(strings.TrimSpace(filter.Status)); st != "" {
+		switch st {
+		case "open_group", "active":
+			where = append(where, "t.status != 'closed'")
+		case AgentTaskStatusOpen, AgentTaskStatusRunning, AgentTaskStatusWaitingApproval, AgentTaskStatusInReview, AgentTaskStatusClosed:
+			where = append(where, "t.status = ?")
+			args = append(args, st)
+		}
+	}
+
+	q := `SELECT t.id, t.project_id, p.name, p.work_dir, t.seq_no, t.title, t.body, t.status,
+	             t.approval_mode, t.active_agent,
+	             (SELECT COUNT(1) FROM agent_task_entries e WHERE e.task_id = t.id) AS entry_cnt,
+	             t.created_at, t.updated_at, t.closed_at
+	      FROM agent_tasks t
+	      JOIN agent_projects p ON p.id = t.project_id`
+	if len(where) > 0 {
+		q += " WHERE " + strings.Join(where, " AND ")
+	}
+	q += " ORDER BY CASE t.status WHEN 'waiting_approval' THEN 0 WHEN 'running' THEN 1 WHEN 'in_review' THEN 2 WHEN 'open' THEN 3 ELSE 4 END, t.updated_at DESC, t.id DESC"
+
+	rows, err := s.db.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]AgentTask, 0)
+	for rows.Next() {
+		var t AgentTask
+		if err := rows.Scan(
+			&t.ID, &t.ProjectID, &t.ProjectName, &t.WorkDir, &t.SeqNo, &t.Title, &t.Body, &t.Status,
+			&t.ApprovalMode, &t.ActiveAgent, &t.EntryCount, &t.CreatedAt, &t.UpdatedAt, &t.ClosedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
+}
+
+// UpdateAgentTaskStatus updates task status (and optional active_agent / approval_mode) atomically.
+func (s *Store) UpdateAgentTaskStatus(ctx context.Context, id int64, status string, activeAgent string, approvalMode string) (*AgentTask, error) {
+	status = strings.ToLower(strings.TrimSpace(status))
+	switch status {
+	case AgentTaskStatusOpen, AgentTaskStatusRunning, AgentTaskStatusWaitingApproval, AgentTaskStatusInReview, AgentTaskStatusClosed:
+	default:
+		return nil, errors.New("无效的任务状态")
+	}
+
+	existing, err := s.GetAgentTask(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	now := time.Now().UTC().Format(time.RFC3339)
+	closedAt := existing.ClosedAt
+	if status == AgentTaskStatusClosed {
+		if closedAt == "" {
+			closedAt = now
+		}
+	} else {
+		closedAt = ""
+	}
+
+	nextAgent := existing.ActiveAgent
+	if strings.TrimSpace(activeAgent) != "" {
+		nextAgent = normalizeAgentID(activeAgent, existing.ActiveAgent)
+	}
+	nextMode := existing.ApprovalMode
+	if strings.TrimSpace(approvalMode) != "" {
+		m, err := normalizeApprovalMode(approvalMode, existing.ApprovalMode)
+		if err != nil {
+			return nil, err
+		}
+		nextMode = m
+	}
+
+	_, err = s.db.ExecContext(ctx,
+		`UPDATE agent_tasks SET status = ?, active_agent = ?, approval_mode = ?, closed_at = ?, updated_at = ? WHERE id = ?`,
+		status, nextAgent, nextMode, closedAt, now, id,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return s.GetAgentTask(ctx, id)
+}
+
+// DeleteAgentTask deletes a task and all its timeline entries and sessions.
+func (s *Store) DeleteAgentTask(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM agent_tasks WHERE id = ?`, id)
+	if err != nil {
+		return err
+	}
+	aff, _ := res.RowsAffected()
+	if aff == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// GetAgentSummary aggregates global task counts for the portal widget and sidebar badges.
+func (s *Store) GetAgentSummary(ctx context.Context) (AgentSummary, error) {
+	var sum AgentSummary
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM agent_projects`).Scan(&sum.ProjectCount); err != nil {
+		return sum, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT status, COUNT(1) FROM agent_tasks GROUP BY status`)
+	if err != nil {
+		return sum, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var st string
+		var cnt int
+		if err := rows.Scan(&st, &cnt); err != nil {
+			return sum, err
+		}
+		switch st {
+		case AgentTaskStatusOpen:
+			sum.OpenCount = cnt
+		case AgentTaskStatusRunning:
+			sum.RunningCount = cnt
+		case AgentTaskStatusWaitingApproval:
+			sum.WaitingApprovalCount = cnt
+		case AgentTaskStatusInReview:
+			sum.InReviewCount = cnt
+		case AgentTaskStatusClosed:
+			sum.ClosedCount = cnt
+		}
+	}
+	return sum, rows.Err()
+}
+
+// CreateAgentTaskEntry appends a new timeline floor to a task and bumps task.updated_at.
+func (s *Store) CreateAgentTaskEntry(ctx context.Context, in AgentTaskEntryInput) (*AgentTaskEntry, error) {
+	if in.TaskID <= 0 {
+		return nil, errors.New("task_id 不能为空")
+	}
+	if strings.TrimSpace(in.SummaryJSON) == "" {
+		in.SummaryJSON = "{}"
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := s.db.ExecContext(ctx,
+		`INSERT INTO agent_task_entries (task_id, kind, author, mentioned_agent, content, run_status, summary_json, log_path, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		in.TaskID, in.Kind, in.Author, in.MentionedAgent, in.Content, in.RunStatus, in.SummaryJSON, in.LogPath, now, now,
+	)
+	if err != nil {
+		return nil, err
+	}
+	_, _ = s.db.ExecContext(ctx, `UPDATE agent_tasks SET updated_at = ? WHERE id = ?`, now, in.TaskID)
+
+	id, err := res.LastInsertId()
+	if err != nil {
+		return nil, err
+	}
+	return s.GetAgentTaskEntry(ctx, id)
+}
+
+// GetAgentTaskEntry returns a single timeline floor by ID.
+func (s *Store) GetAgentTaskEntry(ctx context.Context, id int64) (*AgentTaskEntry, error) {
+	var e AgentTaskEntry
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, task_id, kind, author, mentioned_agent, content, run_status, summary_json, log_path, created_at, updated_at
+		 FROM agent_task_entries WHERE id = ?`,
+		id,
+	).Scan(
+		&e.ID, &e.TaskID, &e.Kind, &e.Author, &e.MentionedAgent, &e.Content,
+		&e.RunStatus, &e.SummaryJSON, &e.LogPath, &e.CreatedAt, &e.UpdatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &e, nil
+}
+
+// ListAgentTaskEntries lists all timeline floors of a task in chronological order.
+func (s *Store) ListAgentTaskEntries(ctx context.Context, taskID int64) ([]AgentTaskEntry, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, task_id, kind, author, mentioned_agent, content, run_status, summary_json, log_path, created_at, updated_at
+		 FROM agent_task_entries WHERE task_id = ? ORDER BY id ASC`,
+		taskID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]AgentTaskEntry, 0)
+	for rows.Next() {
+		var e AgentTaskEntry
+		if err := rows.Scan(
+			&e.ID, &e.TaskID, &e.Kind, &e.Author, &e.MentionedAgent, &e.Content,
+			&e.RunStatus, &e.SummaryJSON, &e.LogPath, &e.CreatedAt, &e.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+// UpdateAgentTaskEntry updates content, run_status, summary_json, and log_path of a timeline entry.
+func (s *Store) UpdateAgentTaskEntry(ctx context.Context, id int64, content, runStatus, summaryJSON, logPath string) (*AgentTaskEntry, error) {
+	existing, err := s.GetAgentTaskEntry(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if summaryJSON == "" {
+		summaryJSON = existing.SummaryJSON
+	}
+	if logPath == "" {
+		logPath = existing.LogPath
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, err = s.db.ExecContext(ctx,
+		`UPDATE agent_task_entries
+		 SET content = ?, run_status = ?, summary_json = ?, log_path = ?, updated_at = ?
+		 WHERE id = ?`,
+		content, runStatus, summaryJSON, logPath, now, id,
+	)
+	if err != nil {
+		return nil, err
+	}
+	_, _ = s.db.ExecContext(ctx, `UPDATE agent_tasks SET updated_at = ? WHERE id = ?`, now, existing.TaskID)
+	return s.GetAgentTaskEntry(ctx, id)
+}
+
+// GetAgentTaskSession returns the persisted external CLI session for (taskID, agentID).
+func (s *Store) GetAgentTaskSession(ctx context.Context, taskID int64, agentID string) (*AgentTaskSession, error) {
+	var sess AgentTaskSession
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, task_id, agent_id, external_session_id, last_synced_entry_id, created_at, updated_at
+		 FROM agent_task_sessions WHERE task_id = ? AND agent_id = ?`,
+		taskID, normalizeAgentID(agentID, ""),
+	).Scan(
+		&sess.ID, &sess.TaskID, &sess.AgentID, &sess.ExternalSessionID,
+		&sess.LastSyncedEntryID, &sess.CreatedAt, &sess.UpdatedAt,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &sess, nil
+}
+
+// ListAgentTaskSessions returns all bound CLI sessions for a task.
+func (s *Store) ListAgentTaskSessions(ctx context.Context, taskID int64) ([]AgentTaskSession, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, task_id, agent_id, external_session_id, last_synced_entry_id, created_at, updated_at
+		 FROM agent_task_sessions WHERE task_id = ? ORDER BY id ASC`,
+		taskID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := make([]AgentTaskSession, 0)
+	for rows.Next() {
+		var sess AgentTaskSession
+		if err := rows.Scan(
+			&sess.ID, &sess.TaskID, &sess.AgentID, &sess.ExternalSessionID,
+			&sess.LastSyncedEntryID, &sess.CreatedAt, &sess.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		out = append(out, sess)
+	}
+	return out, rows.Err()
+}
+
+// UpsertAgentTaskSession stores or updates the external CLI session mapping for (taskID, agentID).
+func (s *Store) UpsertAgentTaskSession(ctx context.Context, taskID int64, agentID, externalSessionID string, lastSyncedEntryID int64) (*AgentTaskSession, error) {
+	agentID = normalizeAgentID(agentID, "")
+	externalSessionID = strings.TrimSpace(externalSessionID)
+	if taskID <= 0 || agentID == "" || externalSessionID == "" {
+		return nil, errors.New("无效的 Agent 会话映射参数")
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, err := s.db.ExecContext(ctx,
+		`INSERT INTO agent_task_sessions (task_id, agent_id, external_session_id, last_synced_entry_id, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?)
+		 ON CONFLICT(task_id, agent_id) DO UPDATE
+		 SET external_session_id = excluded.external_session_id,
+		     last_synced_entry_id = excluded.last_synced_entry_id,
+		     updated_at = excluded.updated_at`,
+		taskID, agentID, externalSessionID, lastSyncedEntryID, now, now,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return s.GetAgentTaskSession(ctx, taskID, agentID)
+}
+
+// RecoverInterruptedAgentRuns reconciles orphaned running/waiting runs left over from a prior server restart.
+func (s *Store) RecoverInterruptedAgentRuns(ctx context.Context) (int64, error) {
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE agent_task_entries
+		 SET run_status = ?, updated_at = ?
+		 WHERE run_status IN ('running', 'waiting_approval')`,
+		AgentRunStatusInterrupted, now,
+	)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	_, err = s.db.ExecContext(ctx,
+		`UPDATE agent_tasks
+		 SET status = ?, updated_at = ?
+		 WHERE status IN ('running', 'waiting_approval')`,
+		AgentTaskStatusOpen, now,
+	)
+	return n, err
+}

@@ -18,7 +18,7 @@ func IsSystemAppURL(rawURL string) bool {
 	u := strings.TrimSpace(rawURL)
 	switch u {
 	case "/apps/files", "/apps/anydrop", "/apps/docker", "/apps/disks",
-		"/apps/shares", "/apps/terminal", "/apps/ops", "/apps/cron", "/apps/store",
+		"/apps/shares", "/apps/terminal", "/apps/ops", "/apps/cron", "/apps/agents", "/apps/store",
 		"/system/features", "/system/settings", "/system/portal":
 		return true
 	}
@@ -58,6 +58,7 @@ func normalizePortalWidgets(in []PortalWidget) []PortalWidget {
 		"uptime_mini":    1,
 		"load_mini":      1,
 		"docker_mini":    1,
+		"agents_mini":    1,
 		"temp_mini":      1,
 		"disk_io_mini":   1,
 		"services_mini":  1,

@@ -128,6 +128,15 @@ func Registry() []FeatureSpec {
 			PackagesByMgr: map[PackageManager][]string{},
 			ConfigNotes:   "默认受 NoNewPrivileges 硬约束禁止 sudo；如需允许应急手输系统密码执行 sudo，请在终端显式执行 `sudo mingyue feature enable terminal --allow-sudo`。",
 		},
+		{
+			ID:            "agents",
+			Title:         "AI Agents 任务工作台",
+			Summary:       "通过 Web 端向本机已安装的 AI CLI（Codex、Antigravity、Copilot 等）派发异步任务、实时查看进度与交互式权限审批。",
+			Category:      "AI 与自动化",
+			RequiredBins:  []string{},
+			PackagesByMgr: map[PackageManager][]string{},
+			ConfigNotes:   "Agent 以宿主机当前普通用户身份运行，自动复用用户目录下的 CLI 登录态与配置；请确保工作目录权限合理。",
+		},
 	}
 }
 

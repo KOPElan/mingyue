@@ -1,0 +1,162 @@
+package store
+
+import (
+	"context"
+	"path/filepath"
+	"testing"
+)
+
+func TestAgentProjectsTasksEntriesSessions(t *testing.T) {
+	st, err := Open(filepath.Join(t.TempDir(), "agents.db"))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	ctx := context.Background()
+
+	// 1. Settings round-trip
+	cfg, err := st.GetAgentSettings(ctx)
+	if err != nil {
+		t.Fatalf("get default settings: %v", err)
+	}
+	if cfg.DefaultApprovalMode != AgentApprovalModeApproval {
+		t.Fatalf("unexpected default approval mode: %q", cfg.DefaultApprovalMode)
+	}
+	saved, err := st.SaveAgentSettings(ctx, AgentSettings{
+		CodexBin:            "/usr/local/bin/codex",
+		ExtraPaths:          []string{"/home/user/.nvm/versions/node/v22/bin", "/home/user/.nvm/versions/node/v22/bin"},
+		DefaultApprovalMode: AgentApprovalModeUnattended,
+	})
+	if err != nil {
+		t.Fatalf("save settings: %v", err)
+	}
+	if len(saved.ExtraPaths) != 1 || saved.CodexBin != "/usr/local/bin/codex" {
+		t.Fatalf("unexpected saved settings: %+v", saved)
+	}
+
+	// 2. Project CRUD + duplicate work_dir rejection
+	proj, err := st.CreateAgentProject(ctx, AgentProjectInput{
+		Name:        "MingYue",
+		Description: "Private Linux portal",
+		WorkDir:     "/srv/projects/mingyue",
+	})
+	if err != nil {
+		t.Fatalf("create project: %v", err)
+	}
+	if proj.DefaultAgent != "codex" || proj.DefaultApprovalMode != AgentApprovalModeApproval {
+		t.Fatalf("unexpected project defaults: %+v", proj)
+	}
+	if _, err := st.CreateAgentProject(ctx, AgentProjectInput{
+		Name:    "Duplicate",
+		WorkDir: "/srv/projects/mingyue",
+	}); err == nil {
+		t.Fatalf("expected error on duplicate work_dir")
+	}
+
+	// 3. Task creation with project-scoped seq_no
+	t1, err := st.CreateAgentTask(ctx, AgentTaskInput{
+		ProjectID: proj.ID,
+		Title:     "Add Codex adapter",
+		Body:      "Implement codex app-server JSON-RPC client",
+	})
+	if err != nil {
+		t.Fatalf("create task 1: %v", err)
+	}
+	t2, err := st.CreateAgentTask(ctx, AgentTaskInput{
+		ProjectID:    proj.ID,
+		Title:        "Fix dark mode contrast",
+		Body:         "Check diff viewer colors",
+		ApprovalMode: AgentApprovalModeUnattended,
+	})
+	if err != nil {
+		t.Fatalf("create task 2: %v", err)
+	}
+	if t1.SeqNo != 1 || t2.SeqNo != 2 {
+		t.Fatalf("expected seq_no 1 and 2, got %d and %d", t1.SeqNo, t2.SeqNo)
+	}
+	if t2.ApprovalMode != AgentApprovalModeUnattended {
+		t.Fatalf("expected unattended override, got %q", t2.ApprovalMode)
+	}
+
+	// 4. Entries & multi-agent sessions
+	e1, err := st.CreateAgentTaskEntry(ctx, AgentTaskEntryInput{
+		TaskID:         t1.ID,
+		Kind:           AgentEntryKindAgentReply,
+		Author:         "codex",
+		MentionedAgent: "codex",
+		RunStatus:      AgentRunStatusRunning,
+		LogPath:        "/tmp/run1.jsonl",
+	})
+	if err != nil {
+		t.Fatalf("create entry: %v", err)
+	}
+	if _, err := st.UpdateAgentTaskStatus(ctx, t1.ID, AgentTaskStatusRunning, "codex", ""); err != nil {
+		t.Fatalf("update status running: %v", err)
+	}
+
+	sess, err := st.UpsertAgentTaskSession(ctx, t1.ID, "codex", "thread_123", e1.ID)
+	if err != nil {
+		t.Fatalf("upsert session: %v", err)
+	}
+	if sess.ExternalSessionID != "thread_123" || sess.LastSyncedEntryID != e1.ID {
+		t.Fatalf("unexpected session: %+v", sess)
+	}
+
+	// Summary check before recovery
+	sum, err := st.GetAgentSummary(ctx)
+	if err != nil {
+		t.Fatalf("get summary: %v", err)
+	}
+	if sum.ProjectCount != 1 || sum.RunningCount != 1 || sum.OpenCount != 1 {
+		t.Fatalf("unexpected summary: %+v", sum)
+	}
+
+	// 5. Restart recovery reconciles orphaned running tasks/entries
+	recovered, err := st.RecoverInterruptedAgentRuns(ctx)
+	if err != nil {
+		t.Fatalf("recover interrupted: %v", err)
+	}
+	if recovered != 1 {
+		t.Fatalf("expected 1 recovered entry, got %d", recovered)
+	}
+	e1After, err := st.GetAgentTaskEntry(ctx, e1.ID)
+	if err != nil {
+		t.Fatalf("reload entry: %v", err)
+	}
+	if e1After.RunStatus != AgentRunStatusInterrupted {
+		t.Fatalf("expected interrupted entry status, got %q", e1After.RunStatus)
+	}
+	t1After, err := st.GetAgentTask(ctx, t1.ID)
+	if err != nil {
+		t.Fatalf("reload task: %v", err)
+	}
+	if t1After.Status != AgentTaskStatusOpen {
+		t.Fatalf("expected recovered task status open, got %q", t1After.Status)
+	}
+
+	// 6. Close & Reopen task
+	closed, err := st.UpdateAgentTaskStatus(ctx, t1.ID, AgentTaskStatusClosed, "", "")
+	if err != nil {
+		t.Fatalf("close task: %v", err)
+	}
+	if closed.ClosedAt == "" || closed.Status != AgentTaskStatusClosed {
+		t.Fatalf("expected closed_at set, got %+v", closed)
+	}
+	reopened, err := st.UpdateAgentTaskStatus(ctx, t1.ID, AgentTaskStatusOpen, "", "")
+	if err != nil {
+		t.Fatalf("reopen task: %v", err)
+	}
+	if reopened.ClosedAt != "" {
+		t.Fatalf("expected closed_at cleared on reopen, got %q", reopened.ClosedAt)
+	}
+
+	// 7. Portal protection & widget normalization
+	if !IsSystemAppURL("/apps/agents") {
+		t.Fatalf("expected /apps/agents to be protected system app URL")
+	}
+	widgets := normalizePortalWidgets([]PortalWidget{{ID: "w-agents", Type: "agents_mini", Span: 1}})
+	if len(widgets) != 1 || widgets[0].Type != "agents_mini" {
+		t.Fatalf("expected agents_mini widget accepted, got %+v", widgets)
+	}
+}

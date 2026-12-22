@@ -195,6 +195,17 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 			SortOrder: 50,
 		},
 		{
+			Title:     "AI Agents",
+			Subtitle:  "任务派发 · 无人值守 · Codex / Copilot / Antigravity",
+			URL:       "/apps/agents",
+			Icon:      "bot",
+			Accent:    "violet",
+			Category:  "核心应用",
+			OpenMode:  "workspace",
+			IsDock:    true,
+			SortOrder: 52,
+		},
+		{
 			Title:     "设置",
 			Subtitle:  "特权中心 · 门户 · 账户 · 应用设置",
 			URL:       "/system/features",

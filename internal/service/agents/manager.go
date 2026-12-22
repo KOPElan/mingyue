@@ -1,0 +1,823 @@
+package agents
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/KOPElan/mingyue/internal/events"
+	"github.com/KOPElan/mingyue/internal/service/notify"
+	"github.com/KOPElan/mingyue/internal/store"
+)
+
+type activeRun struct {
+	taskID    int64
+	entryID   int64
+	agentID   string
+	workDir   string
+	cancel    context.CancelFunc
+	mu        sync.Mutex
+	pending   map[string]*pendingApproval
+	steps     []ToolStepSummary
+	stepIndex map[string]int
+}
+
+type pendingApproval struct {
+	req ApprovalRequest
+	ch  chan string
+}
+
+// Manager orchestrates asynchronous multi-agent task runs, live event replay, approvals, and notifications.
+type Manager struct {
+	store    *store.Store
+	hub      *events.Hub
+	notifier *notify.Service
+	runsDir  string
+
+	adapters map[string]Adapter
+	planned  []AgentInfo
+
+	mu          sync.RWMutex
+	activeByID  map[int64]*activeRun // taskID -> activeRun
+	activeDirs  map[string]int64     // clean workDir -> taskID
+	subscribers map[int64]map[chan Event]struct{}
+}
+
+// NewManager initializes the Agent orchestrator with the Codex adapter and planned placeholders.
+func NewManager(st *store.Store, hub *events.Hub, notifier *notify.Service, dataDir string) *Manager {
+	runsDir := filepath.Join(dataDir, "agents", "runs")
+	if dataDir == "" {
+		runsDir = filepath.Join(os.TempDir(), "mingyue-agents-runs")
+	}
+
+	m := &Manager{
+		store:       st,
+		hub:         hub,
+		notifier:    notifier,
+		runsDir:     runsDir,
+		adapters:    make(map[string]Adapter),
+		activeByID:  make(map[int64]*activeRun),
+		activeDirs:  make(map[string]int64),
+		subscribers: make(map[int64]map[chan Event]struct{}),
+		planned: []AgentInfo{
+			{
+				ID:           "antigravity",
+				Name:         "Antigravity CLI",
+				Description:  "下一期接入：Google Antigravity CLI 异步任务驱动",
+				Supported:    false,
+				Planned:      true,
+				LoginCommand: "agy auth login",
+			},
+			{
+				ID:           "copilot",
+				Name:         "GitHub Copilot CLI",
+				Description:  "下一期接入：通过原生 copilot --acp 协议接入",
+				Supported:    false,
+				Planned:      true,
+				LoginCommand: "copilot auth login",
+			},
+		},
+	}
+	m.RegisterAdapter(NewCodexAdapter())
+	return m
+}
+
+// RegisterAdapter registers (or overrides) an agent CLI adapter by its ID.
+func (m *Manager) RegisterAdapter(adapter Adapter) {
+	if adapter == nil {
+		return
+	}
+	m.adapters[adapter.ID()] = adapter
+}
+
+// RecoverInterrupted reconciles orphaned running entries left over from a prior server shutdown.
+func (m *Manager) RecoverInterrupted(ctx context.Context) (int64, error) {
+	if m.store == nil {
+		return 0, nil
+	}
+	return m.store.RecoverInterruptedAgentRuns(ctx)
+}
+
+// Shutdown cancels all currently running agent subprocesses cleanly.
+func (m *Manager) Shutdown() {
+	m.mu.RLock()
+	cancels := make([]context.CancelFunc, 0, len(m.activeByID))
+	for _, run := range m.activeByID {
+		cancels = append(cancels, run.cancel)
+	}
+	m.mu.RUnlock()
+	for _, cancel := range cancels {
+		cancel()
+	}
+}
+
+// DetectAgents probes all registered and planned CLIs on the host.
+func (m *Manager) DetectAgents(ctx context.Context) []AgentInfo {
+	cfg := store.AgentSettings{}
+	if m.store != nil {
+		if saved, err := m.store.GetAgentSettings(ctx); err == nil {
+			cfg = saved
+		}
+	}
+
+	out := make([]AgentInfo, 0, len(m.adapters)+len(m.planned))
+	for _, id := range []string{"codex"} {
+		if ad, ok := m.adapters[id]; ok {
+			out = append(out, ad.Detect(ctx, cfg))
+		}
+	}
+	for id, ad := range m.adapters {
+		if id == "codex" {
+			continue
+		}
+		out = append(out, ad.Detect(ctx, cfg))
+	}
+	out = append(out, m.planned...)
+	return out
+}
+
+// CreateTask creates a new task and optionally dispatches it to the requested agent immediately.
+func (m *Manager) CreateTask(ctx context.Context, in store.AgentTaskInput, dispatchAgent string) (*store.AgentTask, *store.AgentTaskEntry, error) {
+	task, err := m.store.CreateAgentTask(ctx, in)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	targetAgent := strings.ToLower(strings.TrimSpace(dispatchAgent))
+	if targetAgent == "" {
+		targetAgent = ParseMentionedAgent(in.Body)
+	}
+	if targetAgent == "" {
+		targetAgent = task.ActiveAgent
+	}
+
+	var replyEntry *store.AgentTaskEntry
+	if targetAgent != "" {
+		entry, derr := m.dispatchLocked(ctx, task, targetAgent, task.ApprovalMode, 0)
+		if derr != nil {
+			// Task itself is persisted; return dispatch error so UI can inform user clearly.
+			m.broadcastTaskSummary(ctx, task.ID)
+			return task, nil, derr
+		}
+		replyEntry = entry
+	}
+
+	updatedTask, err := m.store.GetAgentTask(ctx, task.ID)
+	if err == nil {
+		task = updatedTask
+	}
+	m.broadcastTaskSummary(ctx, task.ID)
+	return task, replyEntry, nil
+}
+
+// AddComment appends a user review comment to a task and optionally triggers an @mentioned (or explicit) agent.
+func (m *Manager) AddComment(ctx context.Context, taskID int64, content string, explicitAgent string, approvalMode string) (*store.AgentTaskEntry, *store.AgentTaskEntry, error) {
+	content = strings.TrimSpace(content)
+	if content == "" {
+		return nil, nil, errors.New("评论内容不能为空")
+	}
+	task, err := m.store.GetAgentTask(ctx, taskID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	targetAgent := strings.ToLower(strings.TrimSpace(explicitAgent))
+	if targetAgent == "" {
+		targetAgent = ParseMentionedAgent(content)
+	}
+
+	userEntry, err := m.store.CreateAgentTaskEntry(ctx, store.AgentTaskEntryInput{
+		TaskID:         taskID,
+		Kind:           store.AgentEntryKindUserComment,
+		Author:         "user",
+		MentionedAgent: targetAgent,
+		Content:        content,
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var agentEntry *store.AgentTaskEntry
+	if targetAgent != "" {
+		mode := strings.TrimSpace(approvalMode)
+		if mode == "" {
+			mode = task.ApprovalMode
+		}
+		entry, derr := m.dispatchLocked(ctx, task, targetAgent, mode, userEntry.ID)
+		if derr != nil {
+			m.broadcastTaskSummary(ctx, taskID)
+			return userEntry, nil, derr
+		}
+		agentEntry = entry
+	}
+
+	m.broadcastTaskSummary(ctx, taskID)
+	return userEntry, agentEntry, nil
+}
+
+// PendingApprovals returns all currently waiting approval cards for a task (used on reconnect).
+func (m *Manager) PendingApprovals(taskID int64) []ApprovalRequest {
+	m.mu.RLock()
+	run := m.activeByID[taskID]
+	m.mu.RUnlock()
+	if run == nil {
+		return []ApprovalRequest{}
+	}
+	run.mu.Lock()
+	defer run.mu.Unlock()
+	out := make([]ApprovalRequest, 0, len(run.pending))
+	for _, p := range run.pending {
+		out = append(out, p.req)
+	}
+	return out
+}
+
+// SubmitApproval delivers a user's decision ("accept", "acceptForSession", "decline", "cancel") to a waiting run.
+func (m *Manager) SubmitApproval(ctx context.Context, taskID int64, approvalID string, decision string) error {
+	decision = strings.TrimSpace(decision)
+	switch decision {
+	case "accept", "acceptForSession", "decline", "cancel":
+	default:
+		return errors.New("不支持的审批决策，仅允许 accept / acceptForSession / decline / cancel")
+	}
+
+	m.mu.RLock()
+	run := m.activeByID[taskID]
+	m.mu.RUnlock()
+	if run == nil {
+		return errors.New("当前任务没有正在等待审批的运行")
+	}
+
+	run.mu.Lock()
+	pa, ok := run.pending[approvalID]
+	if ok {
+		delete(run.pending, approvalID)
+	}
+	remaining := len(run.pending)
+	run.mu.Unlock()
+
+	if !ok {
+		return errors.New("该审批请求已失效或已处理")
+	}
+
+	select {
+	case pa.ch <- decision:
+	default:
+	}
+
+	if remaining == 0 {
+		_, _ = m.store.UpdateAgentTaskStatus(ctx, taskID, store.AgentTaskStatusRunning, run.agentID, "")
+		_, _ = m.store.UpdateAgentTaskEntry(ctx, run.entryID, "", store.AgentRunStatusRunning, "", "")
+		m.broadcastTaskSummary(ctx, taskID)
+	}
+	return nil
+}
+
+// CancelRun interrupts an active agent execution on a task.
+func (m *Manager) CancelRun(taskID int64) error {
+	m.mu.RLock()
+	run := m.activeByID[taskID]
+	m.mu.RUnlock()
+	if run == nil {
+		return errors.New("当前任务没有正在运行的 Agent")
+	}
+	run.cancel()
+	return nil
+}
+
+// SubscribeTask registers a live event channel for a specific task.
+func (m *Manager) SubscribeTask(taskID int64) (<-chan Event, func()) {
+	ch := make(chan Event, 64)
+	m.mu.Lock()
+	if m.subscribers[taskID] == nil {
+		m.subscribers[taskID] = make(map[chan Event]struct{})
+	}
+	m.subscribers[taskID][ch] = struct{}{}
+	m.mu.Unlock()
+
+	unsub := func() {
+		m.mu.Lock()
+		if subs := m.subscribers[taskID]; subs != nil {
+			delete(subs, ch)
+			if len(subs) == 0 {
+				delete(m.subscribers, taskID)
+			}
+		}
+		m.mu.Unlock()
+	}
+	return ch, unsub
+}
+
+// ReadEntryEvents reads persisted NDJSON events from disk for reconnect replay or inspecting past runs.
+func (m *Manager) ReadEntryEvents(ctx context.Context, entryID int64, limit int) ([]Event, error) {
+	entry, err := m.store.GetAgentTaskEntry(ctx, entryID)
+	if err != nil {
+		return nil, err
+	}
+	if entry.LogPath == "" {
+		return []Event{}, nil
+	}
+	return readEventsFile(entry.LogPath, limit)
+}
+
+// GetTaskDiff performs a read-only git status & diff inspection on the task's project directory.
+func (m *Manager) GetTaskDiff(ctx context.Context, taskID int64) (*TaskDiffResult, error) {
+	task, err := m.store.GetAgentTask(ctx, taskID)
+	if err != nil {
+		return nil, err
+	}
+	return inspectGitDiff(ctx, task.WorkDir), nil
+}
+
+func (m *Manager) dispatchLocked(ctx context.Context, task *store.AgentTask, agentID string, approvalMode string, triggerEntryID int64) (*store.AgentTaskEntry, error) {
+	adapter, ok := m.adapters[agentID]
+	if !ok {
+		return nil, fmt.Errorf("Agent %q 暂未启用（当前已支持: codex）", agentID)
+	}
+	if _, err := os.Stat(task.WorkDir); err != nil {
+		return nil, fmt.Errorf("项目工作目录不可访问 (%s): %w", task.WorkDir, err)
+	}
+
+	cleanDir := filepath.Clean(task.WorkDir)
+	m.mu.Lock()
+	if _, busy := m.activeByID[task.ID]; busy {
+		m.mu.Unlock()
+		return nil, errors.New("当前任务已有 Agent 正在执行，请等待完成或先停止当前运行")
+	}
+	if otherTaskID, dirBusy := m.activeDirs[cleanDir]; dirBusy {
+		m.mu.Unlock()
+		return nil, fmt.Errorf("工作目录 %s 当前正由任务 #%d 占用，为防止文件冲突请等待其完成", cleanDir, otherTaskID)
+	}
+
+	runCtx, cancel := context.WithCancel(context.Background())
+	run := &activeRun{
+		taskID:    task.ID,
+		agentID:   agentID,
+		workDir:   cleanDir,
+		cancel:    cancel,
+		pending:   make(map[string]*pendingApproval),
+		stepIndex: make(map[string]int),
+	}
+	m.activeByID[task.ID] = run
+	m.activeDirs[cleanDir] = task.ID
+	m.mu.Unlock()
+
+	release := func() {
+		m.mu.Lock()
+		delete(m.activeByID, task.ID)
+		if m.activeDirs[cleanDir] == task.ID {
+			delete(m.activeDirs, cleanDir)
+		}
+		m.mu.Unlock()
+	}
+
+	if err := os.MkdirAll(m.runsDir, 0o750); err != nil {
+		release()
+		return nil, fmt.Errorf("创建运行日志目录失败: %w", err)
+	}
+
+	entry, err := m.store.CreateAgentTaskEntry(ctx, store.AgentTaskEntryInput{
+		TaskID:         task.ID,
+		Kind:           store.AgentEntryKindAgentReply,
+		Author:         agentID,
+		MentionedAgent: agentID,
+		RunStatus:      store.AgentRunStatusRunning,
+	})
+	if err != nil {
+		release()
+		return nil, err
+	}
+	run.entryID = entry.ID
+
+	logPath := filepath.Join(m.runsDir, fmt.Sprintf("entry-%d.jsonl", entry.ID))
+	entry, _ = m.store.UpdateAgentTaskEntry(ctx, entry.ID, "", store.AgentRunStatusRunning, "{}", logPath)
+	_, _ = m.store.UpdateAgentTaskStatus(ctx, task.ID, store.AgentTaskStatusRunning, agentID, approvalMode)
+
+	// Build prompt & determine session resume vs fresh Context Brief
+	prompt, externalSessionID, lastSyncedID := m.buildPromptForAgent(ctx, task, agentID, entry.ID, triggerEntryID)
+	settings, _ := m.store.GetAgentSettings(ctx)
+
+	go m.executeRun(runCtx, release, run, adapter, task, entry, prompt, externalSessionID, lastSyncedID, approvalMode, settings, logPath)
+	return entry, nil
+}
+
+func (m *Manager) executeRun(
+	runCtx context.Context,
+	release func(),
+	run *activeRun,
+	adapter Adapter,
+	task *store.AgentTask,
+	entry *store.AgentTaskEntry,
+	prompt string,
+	externalSessionID string,
+	lastSyncedID int64,
+	approvalMode string,
+	settings store.AgentSettings,
+	logPath string,
+) {
+	defer release()
+	startedAt := time.Now()
+
+	logFile, _ := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o640)
+	var logMu sync.Mutex
+	var seq atomic.Int64
+
+	emit := func(ev Event) {
+		ev.Seq = seq.Add(1)
+		ev.EntryID = entry.ID
+		ev.TaskID = task.ID
+		if ev.Timestamp == "" {
+			ev.Timestamp = time.Now().UTC().Format(time.RFC3339Nano)
+		}
+
+		// Track compact step summaries for entry metadata
+		if ev.Type == EventTypeItemStarted || ev.Type == EventTypeItemCompleted {
+			run.mu.Lock()
+			key := ev.ItemID
+			if key == "" {
+				key = fmt.Sprintf("step-%d", ev.Seq)
+			}
+			if idx, ok := run.stepIndex[key]; ok {
+				if ev.Status != "" {
+					run.steps[idx].Status = ev.Status
+				}
+				if ev.Title != "" {
+					run.steps[idx].Title = ev.Title
+				}
+			} else if len(run.steps) < 50 {
+				run.stepIndex[key] = len(run.steps)
+				run.steps = append(run.steps, ToolStepSummary{
+					ItemID:  key,
+					Kind:    ev.ItemKind,
+					Title:   ev.Title,
+					Command: ev.Command,
+					Status:  ev.Status,
+				})
+			}
+			run.mu.Unlock()
+		}
+
+		if logFile != nil {
+			if raw, err := json.Marshal(ev); err == nil {
+				logMu.Lock()
+				_, _ = logFile.Write(append(raw, '\n'))
+				logMu.Unlock()
+			}
+		}
+		m.publishTaskEvent(task.ID, ev)
+	}
+
+	defer func() {
+		if logFile != nil {
+			_ = logFile.Close()
+		}
+	}()
+
+	emit(Event{
+		Type:   EventTypeStatus,
+		Status: store.AgentRunStatusRunning,
+		Title:  fmt.Sprintf("@%s 已开始执行", adapter.ID()),
+	})
+
+	waitApproval := func(wctx context.Context, req ApprovalRequest) (string, error) {
+		pa := &pendingApproval{
+			req: req,
+			ch:  make(chan string, 1),
+		}
+		run.mu.Lock()
+		run.pending[req.ApprovalID] = pa
+		run.mu.Unlock()
+
+		bgCtx := context.Background()
+		_, _ = m.store.UpdateAgentTaskStatus(bgCtx, task.ID, store.AgentTaskStatusWaitingApproval, adapter.ID(), "")
+		_, _ = m.store.UpdateAgentTaskEntry(bgCtx, entry.ID, "", store.AgentRunStatusWaitingApproval, "", "")
+		emit(Event{
+			Type:     EventTypeApprovalRequest,
+			Title:    req.Title,
+			Command:  req.Command,
+			Cwd:      req.Cwd,
+			Approval: &req,
+		})
+		m.broadcastTaskSummary(bgCtx, task.ID)
+
+		if m.notifier != nil {
+			_, _ = m.notifier.Emit(
+				bgCtx,
+				"warning",
+				"agent",
+				fmt.Sprintf("任务 #%d 等待审批", task.SeqNo),
+				fmt.Sprintf("项目「%s」中的 @%s 请求执行：%s", task.ProjectName, adapter.ID(), firstNonEmpty(req.Command, req.Title)),
+				"agents",
+			)
+		}
+
+		select {
+		case <-wctx.Done():
+			run.mu.Lock()
+			delete(run.pending, req.ApprovalID)
+			run.mu.Unlock()
+			emit(Event{
+				Type:     EventTypeApprovalResolved,
+				Decision: "cancel",
+				Approval: &req,
+			})
+			return "cancel", wctx.Err()
+		case decision := <-pa.ch:
+			emit(Event{
+				Type:     EventTypeApprovalResolved,
+				Decision: decision,
+				Approval: &req,
+			})
+			return decision, nil
+		}
+	}
+
+	res, err := adapter.RunTurn(runCtx, TurnRequest{
+		TaskID:            task.ID,
+		EntryID:           entry.ID,
+		WorkDir:           task.WorkDir,
+		Prompt:            prompt,
+		ExternalSessionID: externalSessionID,
+		ApprovalMode:      approvalMode,
+		Settings:          settings,
+		WaitApproval:      waitApproval,
+	}, emit)
+
+	bgCtx := context.Background()
+	durationMs := time.Since(startedAt).Milliseconds()
+
+	finalStatus := store.AgentRunStatusCompleted
+	finalText := ""
+	errMsg := ""
+	sessionID := externalSessionID
+
+	if res != nil {
+		if res.ExternalSessionID != "" {
+			sessionID = res.ExternalSessionID
+		}
+		finalText = res.FinalText
+		if res.Status != "" {
+			finalStatus = res.Status
+		}
+		errMsg = res.ErrorMessage
+	}
+	if err != nil {
+		if errors.Is(err, context.Canceled) {
+			finalStatus = store.AgentRunStatusCancelled
+		} else {
+			finalStatus = store.AgentRunStatusFailed
+			if errMsg == "" {
+				errMsg = err.Error()
+			}
+		}
+	}
+
+	if finalText == "" {
+		switch finalStatus {
+		case store.AgentRunStatusCancelled:
+			finalText = "_本次执行已被手动中止。_"
+		case store.AgentRunStatusFailed:
+			finalText = fmt.Sprintf("执行失败：%s", firstNonEmpty(errMsg, "未知错误"))
+		default:
+			finalText = "_执行已完成，未产生额外文本回复。_"
+		}
+	}
+
+	run.mu.Lock()
+	stepsCopy := append([]ToolStepSummary(nil), run.steps...)
+	run.mu.Unlock()
+
+	sumBytes, _ := json.Marshal(RunSummary{
+		DurationMs: durationMs,
+		SessionID:  sessionID,
+		Steps:      stepsCopy,
+		Error:      errMsg,
+	})
+
+	_, _ = m.store.UpdateAgentTaskEntry(bgCtx, entry.ID, finalText, finalStatus, string(sumBytes), logPath)
+
+	if sessionID != "" {
+		syncID := entry.ID
+		if lastSyncedID > syncID {
+			syncID = lastSyncedID
+		}
+		_, _ = m.store.UpsertAgentTaskSession(bgCtx, task.ID, adapter.ID(), sessionID, syncID)
+	}
+
+	nextTaskStatus := store.AgentTaskStatusInReview
+	if finalStatus == store.AgentRunStatusFailed || finalStatus == store.AgentRunStatusCancelled {
+		nextTaskStatus = store.AgentTaskStatusOpen
+	}
+	_, _ = m.store.UpdateAgentTaskStatus(bgCtx, task.ID, nextTaskStatus, adapter.ID(), "")
+
+	emit(Event{
+		Type:   EventTypeStatus,
+		Status: finalStatus,
+		Text:   errMsg,
+	})
+	m.broadcastTaskSummary(bgCtx, task.ID)
+
+	if m.notifier != nil {
+		switch finalStatus {
+		case store.AgentRunStatusCompleted:
+			_, _ = m.notifier.Emit(
+				bgCtx,
+				"info",
+				"agent",
+				fmt.Sprintf("任务 #%d 已完成待验收", task.SeqNo),
+				fmt.Sprintf("项目「%s」中的任务「%s」已由 @%s 执行完成，请前往验收。", task.ProjectName, task.Title, adapter.ID()),
+				"agents",
+			)
+		case store.AgentRunStatusFailed:
+			_, _ = m.notifier.Emit(
+				bgCtx,
+				"error",
+				"agent",
+				fmt.Sprintf("任务 #%d 执行失败", task.SeqNo),
+				fmt.Sprintf("项目「%s」中的 @%s 执行出错：%s", task.ProjectName, adapter.ID(), firstNonEmpty(errMsg, "请查看运行日志")),
+				"agents",
+			)
+		}
+	}
+}
+
+func (m *Manager) buildPromptForAgent(ctx context.Context, task *store.AgentTask, agentID string, currentEntryID int64, triggerEntryID int64) (string, string, int64) {
+	entries, _ := m.store.ListAgentTaskEntries(ctx, task.ID)
+	sess, err := m.store.GetAgentTaskSession(ctx, task.ID, agentID)
+
+	// Case 1: Same agent resuming its own session -> send only new floors since lastSyncedEntryID.
+	if err == nil && sess != nil && sess.ExternalSessionID != "" {
+		var sb strings.Builder
+		sb.WriteString("以下是任务后续新增的反馈与讨论，请基于当前上下文继续处理：\n\n")
+		count := 0
+		for _, e := range entries {
+			if e.ID >= currentEntryID || e.ID <= sess.LastSyncedEntryID {
+				continue
+			}
+			if strings.TrimSpace(e.Content) == "" {
+				continue
+			}
+			sb.WriteString(fmt.Sprintf("[%s]:\n%s\n\n", formatAuthorLabel(e), e.Content))
+			count++
+		}
+		if count == 0 && triggerEntryID > 0 {
+			if trig, terr := m.store.GetAgentTaskEntry(ctx, triggerEntryID); terr == nil {
+				sb.WriteString(trig.Content)
+			}
+		}
+		return strings.TrimSpace(sb.String()), sess.ExternalSessionID, sess.LastSyncedEntryID
+	}
+
+	// Case 2: Fresh session for this agent -> build structured Context Brief.
+	var sb strings.Builder
+	sb.WriteString(fmt.Sprintf("# 任务 #%d: %s\n\n", task.SeqNo, task.Title))
+	if strings.TrimSpace(task.Body) != "" {
+		sb.WriteString("## 原始需求\n")
+		sb.WriteString(task.Body)
+		sb.WriteString("\n\n")
+	}
+
+	hasHistory := false
+	for _, e := range entries {
+		if e.ID >= currentEntryID || strings.TrimSpace(e.Content) == "" {
+			continue
+		}
+		if !hasHistory {
+			sb.WriteString("## 历史讨论与进展\n")
+			hasHistory = true
+		}
+		sb.WriteString(fmt.Sprintf("### %s\n%s\n\n", formatAuthorLabel(e), e.Content))
+	}
+
+	return strings.TrimSpace(sb.String()), "", 0
+}
+
+func (m *Manager) publishTaskEvent(taskID int64, ev Event) {
+	m.mu.RLock()
+	subs := m.subscribers[taskID]
+	if len(subs) == 0 {
+		m.mu.RUnlock()
+		return
+	}
+	chans := make([]chan Event, 0, len(subs))
+	for ch := range subs {
+		chans = append(chans, ch)
+	}
+	m.mu.RUnlock()
+
+	for _, ch := range chans {
+		select {
+		case ch <- ev:
+		default:
+		}
+	}
+}
+
+func (m *Manager) broadcastTaskSummary(ctx context.Context, taskID int64) {
+	if m.hub == nil || m.hub.SubscriberCount() == 0 {
+		return
+	}
+	if sum, err := m.store.GetAgentSummary(ctx); err == nil {
+		m.hub.Publish("agent.summary.updated", sum)
+	}
+	if task, err := m.store.GetAgentTask(ctx, taskID); err == nil {
+		m.hub.Publish("agent.task.updated", task)
+	}
+}
+
+func readEventsFile(path string, limit int) ([]Event, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return []Event{}, nil
+		}
+		return nil, err
+	}
+	defer f.Close()
+
+	out := make([]Event, 0, 64)
+	sc := bufio.NewScanner(f)
+	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" {
+			continue
+		}
+		var ev Event
+		if err := json.Unmarshal([]byte(line), &ev); err == nil {
+			out = append(out, ev)
+		}
+	}
+	if limit > 0 && len(out) > limit {
+		out = out[len(out)-limit:]
+	}
+	return out, sc.Err()
+}
+
+func inspectGitDiff(ctx context.Context, workDir string) *TaskDiffResult {
+	res := &TaskDiffResult{Files: []GitDiffFile{}}
+	tctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+
+	chk := exec.CommandContext(tctx, "git", "-C", workDir, "rev-parse", "--is-inside-work-tree")
+	out, err := chk.Output()
+	if err != nil || strings.TrimSpace(string(out)) != "true" {
+		res.IsGitRepo = false
+		return res
+	}
+	res.IsGitRepo = true
+
+	if br, err := exec.CommandContext(tctx, "git", "-C", workDir, "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
+		res.Branch = strings.TrimSpace(string(br))
+	}
+
+	if stOut, err := exec.CommandContext(tctx, "git", "-C", workDir, "status", "--porcelain").Output(); err == nil {
+		for _, line := range strings.Split(strings.TrimRight(string(stOut), "\r\n"), "\n") {
+			if len(line) < 4 {
+				continue
+			}
+			code := strings.TrimSpace(line[:2])
+			path := strings.TrimSpace(line[3:])
+			res.Files = append(res.Files, GitDiffFile{Status: code, Path: path})
+		}
+	}
+
+	diffOut, err := exec.CommandContext(tctx, "git", "-C", workDir, "diff", "HEAD").Output()
+	if err != nil {
+		// Repository might have no initial commit yet; fallback to unstaged diff.
+		diffOut, _ = exec.CommandContext(tctx, "git", "-C", workDir, "diff").Output()
+	}
+	const maxDiffBytes = 256 * 1024
+	if len(diffOut) > maxDiffBytes {
+		res.Diff = string(diffOut[:maxDiffBytes])
+		res.Truncated = true
+	} else {
+		res.Diff = string(diffOut)
+	}
+	return res
+}
+
+func formatAuthorLabel(e store.AgentTaskEntry) string {
+	if e.Kind == store.AgentEntryKindUserComment {
+		return "用户评论"
+	}
+	return "@" + e.Author
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if strings.TrimSpace(v) != "" {
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
+}

@@ -216,6 +216,54 @@
         ],
         "type": "object"
       },
+      "AgentAttachment": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "type": "string"
+          },
+          "entry_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "filename": {
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "is_image": {
+            "type": "boolean"
+          },
+          "mime_type": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "task_id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "entry_id",
+          "filename",
+          "mime_type",
+          "size_bytes",
+          "is_image",
+          "url",
+          "created_at"
+        ],
+        "type": "object"
+      },
       "AgentEntryEventsOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -305,6 +353,136 @@
         },
         "required": [
           "ok"
+        ],
+        "type": "object"
+      },
+      "AgentProfile": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentProfile.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cli_type": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "is_default": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reasoning_effort": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "system_prompt": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "cli_type",
+          "model",
+          "reasoning_effort",
+          "system_prompt",
+          "is_default",
+          "enabled",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "AgentProfileInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentProfileInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cli_type": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "model": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "reasoning_effort": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "system_prompt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "cli_type"
+        ],
+        "type": "object"
+      },
+      "AgentProfilesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentProfilesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/AgentProfile"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "profiles"
         ],
         "type": "object"
       },
@@ -597,6 +775,16 @@
           "approval_mode": {
             "type": "string"
           },
+          "attachment_ids": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "content": {
             "type": "string"
           },
@@ -650,6 +838,16 @@
           },
           "approval_mode": {
             "type": "string"
+          },
+          "attachment_ids": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "body": {
             "type": "string"
@@ -711,6 +909,15 @@
             "readOnly": true,
             "type": "string"
           },
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AgentAttachment"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "entries": {
             "items": {
               "$ref": "#/components/schemas/AgentTaskEntry"
@@ -745,6 +952,7 @@
         "required": [
           "task",
           "entries",
+          "attachments",
           "sessions",
           "pending_approvals"
         ],
@@ -861,6 +1069,44 @@
         ],
         "type": "object"
       },
+      "AgentTaskUpdateInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentTaskUpdateInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "approval_mode": {
+            "type": "string"
+          },
+          "attachment_ids": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "type": "object"
+      },
       "AgentTasksListOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -922,6 +1168,15 @@
           "enabled": {
             "type": "boolean"
           },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/AgentProfile"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "settings": {
             "$ref": "#/components/schemas/AgentSettings"
           },
@@ -934,6 +1189,7 @@
           "enable_command",
           "disable_command",
           "agents",
+          "profiles",
           "settings",
           "summary"
         ],
@@ -7122,6 +7378,168 @@
         ]
       }
     },
+    "/api/v1/agents/profiles": {
+      "get": {
+        "operationId": "listAgentProfiles",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentProfilesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "获取所有已配置的自定义与内置 AI Agent 实例列表",
+        "tags": [
+          "Agents"
+        ]
+      },
+      "post": {
+        "operationId": "createAgentProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentProfile"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "新建自定义 AI Agent 实例（指定昵称、@标识、CLI、模型与思考强度）",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
+    "/api/v1/agents/profiles/{id}": {
+      "delete": {
+        "operationId": "deleteAgentProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "删除自定义 AI Agent 实例",
+        "tags": [
+          "Agents"
+        ]
+      },
+      "put": {
+        "operationId": "updateAgentProfile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentProfile"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "编辑 AI Agent 实例配置",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
     "/api/v1/agents/projects": {
       "get": {
         "operationId": "listAgentProjects",
@@ -7561,6 +7979,56 @@
           }
         },
         "summary": "获取任务详情、楼层时间线、关联会话及挂起中的审批卡片",
+        "tags": [
+          "Agents"
+        ]
+      },
+      "put": {
+        "operationId": "updateAgentTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTaskUpdateInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTask"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "编辑任务 1 楼标题、需求正文与审批策略",
         "tags": [
           "Agents"
         ]

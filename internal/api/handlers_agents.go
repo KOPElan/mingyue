@@ -21,13 +21,33 @@ import (
 
 type AgentsStatusOutput struct {
 	Body struct {
-		Enabled        bool                `json:"enabled"`
-		EnableCommand  string              `json:"enable_command"`
-		DisableCommand string              `json:"disable_command"`
-		Agents         []agents.AgentInfo  `json:"agents"`
-		Settings       store.AgentSettings `json:"settings"`
-		Summary        store.AgentSummary  `json:"summary"`
+		Enabled        bool                 `json:"enabled"`
+		EnableCommand  string               `json:"enable_command"`
+		DisableCommand string               `json:"disable_command"`
+		Agents         []agents.AgentInfo   `json:"agents"`
+		Profiles       []store.AgentProfile `json:"profiles"`
+		Settings       store.AgentSettings  `json:"settings"`
+		Summary        store.AgentSummary   `json:"summary"`
 	}
+}
+
+type AgentProfilesOutput struct {
+	Body struct {
+		Profiles []store.AgentProfile `json:"profiles"`
+	}
+}
+
+type AgentProfileCreateInput struct {
+	Body store.AgentProfileInput
+}
+
+type AgentProfileUpdateInput struct {
+	ID   int64 `path:"id"`
+	Body store.AgentProfileInput
+}
+
+type AgentProfileOutput struct {
+	Body store.AgentProfile
 }
 
 type AgentSettingsInput struct {
@@ -79,11 +99,22 @@ type AgentTasksListOutput struct {
 
 type AgentTaskCreateInput struct {
 	Body struct {
-		ProjectID     int64  `json:"project_id"`
-		Title         string `json:"title"`
-		Body          string `json:"body"`
-		ApprovalMode  string `json:"approval_mode,omitempty"`
-		DispatchAgent string `json:"dispatch_agent,omitempty"`
+		ProjectID     int64   `json:"project_id"`
+		Title         string  `json:"title"`
+		Body          string  `json:"body"`
+		ApprovalMode  string  `json:"approval_mode,omitempty"`
+		DispatchAgent string  `json:"dispatch_agent,omitempty"`
+		AttachmentIDs []int64 `json:"attachment_ids,omitempty"`
+	}
+}
+
+type AgentTaskUpdateInput struct {
+	ID   int64 `path:"id"`
+	Body struct {
+		Title         string  `json:"title"`
+		Body          string  `json:"body"`
+		ApprovalMode  string  `json:"approval_mode,omitempty"`
+		AttachmentIDs []int64 `json:"attachment_ids,omitempty"`
 	}
 }
 
@@ -99,6 +130,7 @@ type AgentTaskDetailOutput struct {
 	Body struct {
 		Task             store.AgentTask          `json:"task"`
 		Entries          []store.AgentTaskEntry   `json:"entries"`
+		Attachments      []store.AgentAttachment  `json:"attachments"`
 		Sessions         []store.AgentTaskSession `json:"sessions"`
 		PendingApprovals []agents.ApprovalRequest `json:"pending_approvals"`
 	}
@@ -118,9 +150,10 @@ type AgentTaskOutput struct {
 type AgentTaskCommentInput struct {
 	ID   int64 `path:"id"`
 	Body struct {
-		Content        string `json:"content"`
-		MentionedAgent string `json:"mentioned_agent,omitempty"`
-		ApprovalMode   string `json:"approval_mode,omitempty"`
+		Content        string  `json:"content"`
+		MentionedAgent string  `json:"mentioned_agent,omitempty"`
+		ApprovalMode   string  `json:"approval_mode,omitempty"`
+		AttachmentIDs  []int64 `json:"attachment_ids,omitempty"`
 	}
 }
 
@@ -184,12 +217,92 @@ func (s *Server) registerAgentRoutes() {
 		out.Body.EnableCommand = "sudo mingyue feature enable agents"
 		out.Body.DisableCommand = "sudo mingyue feature disable agents"
 		out.Body.Agents = s.deps.AgentManager.DetectAgents(ctx)
+		if profs, err := s.deps.Store.ListAgentProfiles(ctx); err == nil {
+			out.Body.Profiles = profs
+		}
 		if cfg, err := s.deps.Store.GetAgentSettings(ctx); err == nil {
 			out.Body.Settings = cfg
 		}
 		if sum, err := s.deps.Store.GetAgentSummary(ctx); err == nil {
 			out.Body.Summary = sum
 		}
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "listAgentProfiles",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/agents/profiles",
+		Summary:     "获取所有已配置的自定义与内置 AI Agent 实例列表",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, _ *struct{}) (*AgentProfilesOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		profs, err := s.deps.Store.ListAgentProfiles(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("读取 Agent 列表失败")
+		}
+		out := &AgentProfilesOutput{}
+		out.Body.Profiles = profs
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "createAgentProfile",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/agents/profiles",
+		Summary:     "新建自定义 AI Agent 实例（指定昵称、@标识、CLI、模型与思考强度）",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentProfileCreateInput) (*AgentProfileOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		prof, err := s.deps.Store.CreateAgentProfile(ctx, in.Body)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &AgentProfileOutput{Body: *prof}, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "updateAgentProfile",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/agents/profiles/{id}",
+		Summary:     "编辑 AI Agent 实例配置",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentProfileUpdateInput) (*AgentProfileOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		prof, err := s.deps.Store.UpdateAgentProfile(ctx, in.ID, in.Body)
+		if err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				return nil, huma.Error404NotFound("Agent 不存在")
+			}
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &AgentProfileOutput{Body: *prof}, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "deleteAgentProfile",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/agents/profiles/{id}",
+		Summary:     "删除自定义 AI Agent 实例",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentIDPathInput) (*AgentOKOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.deps.Store.DeleteAgentProfile(ctx, in.ID); err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				return nil, huma.Error404NotFound("Agent 不存在")
+			}
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		out := &AgentOKOutput{}
+		out.Body.OK = true
 		return out, nil
 	})
 
@@ -203,19 +316,19 @@ func (s *Server) registerAgentRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		if err := s.requireAgentsFeature(); err != nil {
-			return nil, err
-		}
 		saved, err := s.deps.Store.SaveAgentSettings(ctx, in.Body)
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
 		out := &AgentsStatusOutput{}
-		out.Body.Enabled = true
+		out.Body.Enabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents")
 		out.Body.EnableCommand = "sudo mingyue feature enable agents"
 		out.Body.DisableCommand = "sudo mingyue feature disable agents"
 		out.Body.Settings = saved
 		out.Body.Agents = s.deps.AgentManager.DetectAgents(ctx)
+		if profs, err := s.deps.Store.ListAgentProfiles(ctx); err == nil {
+			out.Body.Profiles = profs
+		}
 		if sum, err := s.deps.Store.GetAgentSummary(ctx); err == nil {
 			out.Body.Summary = sum
 		}
@@ -379,8 +492,7 @@ func (s *Server) registerAgentRoutes() {
 			Title:        in.Body.Title,
 			Body:         in.Body.Body,
 			ApprovalMode: in.Body.ApprovalMode,
-			ActiveAgent:  in.Body.DispatchAgent,
-		}, in.Body.DispatchAgent)
+		}, in.Body.DispatchAgent, in.Body.AttachmentIDs)
 		if task == nil && derr != nil {
 			return nil, huma.Error400BadRequest(derr.Error())
 		}
@@ -391,6 +503,35 @@ func (s *Server) registerAgentRoutes() {
 			out.Body.DispatchError = derr.Error()
 		}
 		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "updateAgentTask",
+		Method:      http.MethodPut,
+		Path:        "/api/v1/agents/tasks/{id}",
+		Summary:     "编辑任务 1 楼标题、需求正文与审批策略",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentTaskUpdateInput) (*AgentTaskOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		task, err := s.deps.Store.UpdateAgentTask(ctx, in.ID, in.Body.Title, in.Body.Body, in.Body.ApprovalMode)
+		if err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				return nil, huma.Error404NotFound("任务不存在")
+			}
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		if len(in.Body.AttachmentIDs) > 0 {
+			_ = s.deps.Store.BindAgentAttachments(ctx, in.Body.AttachmentIDs, task.ID, 0)
+		}
+		if s.deps.EventHub != nil {
+			s.deps.EventHub.Publish("agent.task.updated", task)
+		}
+		return &AgentTaskOutput{Body: *task}, nil
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
@@ -415,9 +556,11 @@ func (s *Server) registerAgentRoutes() {
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
 		sessions, _ := s.deps.Store.ListAgentTaskSessions(ctx, in.ID)
+		atts, _ := s.deps.Store.ListAgentAttachmentsByTask(ctx, in.ID)
 		out := &AgentTaskDetailOutput{}
 		out.Body.Task = *task
 		out.Body.Entries = entries
+		out.Body.Attachments = atts
 		out.Body.Sessions = sessions
 		out.Body.PendingApprovals = s.deps.AgentManager.PendingApprovals(in.ID)
 		return out, nil
@@ -469,8 +612,7 @@ func (s *Server) registerAgentRoutes() {
 		if err := s.requireAgentsFeature(); err != nil {
 			return nil, err
 		}
-		_ = s.deps.AgentManager.CancelRun(in.ID)
-		if err := s.deps.Store.DeleteAgentTask(ctx, in.ID); err != nil {
+		if err := s.deps.AgentManager.DeleteTaskWithCleanup(ctx, in.ID); err != nil {
 			if errors.Is(err, store.ErrNotFound) {
 				return nil, huma.Error404NotFound("任务不存在")
 			}
@@ -500,7 +642,7 @@ func (s *Server) registerAgentRoutes() {
 			return nil, err
 		}
 		userEntry, agentEntry, derr := s.deps.AgentManager.AddComment(
-			ctx, in.ID, in.Body.Content, in.Body.MentionedAgent, in.Body.ApprovalMode,
+			ctx, in.ID, in.Body.Content, in.Body.MentionedAgent, in.Body.ApprovalMode, in.Body.AttachmentIDs,
 		)
 		if userEntry == nil && derr != nil {
 			if errors.Is(derr, store.ErrNotFound) {
@@ -680,4 +822,65 @@ func (s *Server) handleAgentTaskStream(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 	}
+}
+
+// handleAgentAttachmentUpload handles multipart image/file upload for tasks and comments.
+func (s *Server) handleAgentAttachmentUpload(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents") {
+		http.Error(w, `{"title":"Forbidden","status":403,"detail":"AI Agents 模块尚未启用"}`, http.StatusForbidden)
+		return
+	}
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		http.Error(w, `{"title":"Bad Request","status":400,"detail":"无法解析上传文件"}`, http.StatusBadRequest)
+		return
+	}
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		http.Error(w, `{"title":"Bad Request","status":400,"detail":"缺少 file 字段"}`, http.StatusBadRequest)
+		return
+	}
+	defer file.Close()
+
+	att, err := s.deps.AgentManager.SaveAttachment(r.Context(), header.Filename, header.Header.Get("Content-Type"), file)
+	if err != nil {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]any{"detail": err.Error()})
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(att)
+}
+
+// handleAgentAttachmentRaw serves an uploaded agent attachment image or file.
+func (s *Server) handleAgentAttachmentRaw(w http.ResponseWriter, r *http.Request) {
+	if userFromContext(r.Context()) == nil {
+		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
+		return
+	}
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil || id <= 0 {
+		http.Error(w, `{"title":"Bad Request","status":400,"detail":"无效的附件 ID"}`, http.StatusBadRequest)
+		return
+	}
+	att, err := s.deps.Store.GetAgentAttachment(r.Context(), id)
+	if err != nil {
+		http.Error(w, `{"title":"Not Found","status":404,"detail":"附件不存在"}`, http.StatusNotFound)
+		return
+	}
+	if _, err := os.Stat(att.StoragePath); err != nil {
+		http.Error(w, `{"title":"Not Found","status":404,"detail":"附件文件已丢失"}`, http.StatusNotFound)
+		return
+	}
+	if att.MimeType != "" {
+		w.Header().Set("Content-Type", att.MimeType)
+	}
+	if !att.IsImage {
+		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", att.Filename))
+	}
+	http.ServeFile(w, r, att.StoragePath)
 }

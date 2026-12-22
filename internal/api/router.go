@@ -169,6 +169,8 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Get("/api/v1/system/backup/export", s.handleBackupExport)
 	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
 	r.Get("/api/v1/agents/tasks/{id}/stream", s.handleAgentTaskStream)
+	r.Post("/api/v1/agents/attachments", s.handleAgentAttachmentUpload)
+	r.Get("/api/v1/agents/attachments/{id}/raw", s.handleAgentAttachmentRaw)
 
 	// Authenticated SSE stream endpoint outside Huma's JSON response lifecycle.
 	r.Get("/api/v1/events", func(w http.ResponseWriter, req *http.Request) {

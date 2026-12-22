@@ -139,13 +139,49 @@ func TestAgentsAPILifecycle(t *testing.T) {
 		t.Fatalf("unexpected create task result: %+v", created)
 	}
 
-	// 4. Status & summary endpoint works
+	// 4. Status & profiles endpoint works + create custom profile
 	rec = doJSON(http.MethodGet, "/api/v1/agents/status", nil)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 on status, got %d", rec.Code)
 	}
+	rec = doJSON(http.MethodPost, "/api/v1/agents/profiles", map[string]any{
+		"slug":             "codex-fast",
+		"name":             "快速 Codex",
+		"cli_type":         "codex",
+		"model":            "gpt-5.4-mini",
+		"reasoning_effort": "low",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 creating profile, got %d: %s", rec.Code, rec.Body.String())
+	}
 
-	// 5. Close task
+	// 5. Draft task (no dispatch_agent) stays open without running CLI + can be edited
+	rec = doJSON(http.MethodPost, "/api/v1/agents/tasks", map[string]any{
+		"project_id": proj.ID,
+		"title":      "Draft idea",
+		"body":       "Still thinking...",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 creating draft task, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var draftRes struct {
+		Task          store.AgentTask       `json:"task"`
+		Entry         *store.AgentTaskEntry `json:"entry"`
+		DispatchError string                `json:"dispatch_error"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &draftRes)
+	if draftRes.Entry != nil || draftRes.DispatchError != "" || draftRes.Task.ActiveAgent != "" {
+		t.Fatalf("draft task should not dispatch: %+v", draftRes)
+	}
+	rec = doJSON(http.MethodPut, "/api/v1/agents/tasks/2", map[string]any{
+		"title": "Draft idea updated",
+		"body":  "Added details",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 updating draft task, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 6. Close task
 	rec = doJSON(http.MethodPost, "/api/v1/agents/tasks/1/status", map[string]any{"status": "closed"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 closing task, got %d: %s", rec.Code, rec.Body.String())

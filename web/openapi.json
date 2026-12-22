@@ -656,6 +656,9 @@
           "default_approval_mode": {
             "type": "string"
           },
+          "default_projects_dir": {
+            "type": "string"
+          },
           "extra_paths": {
             "items": {
               "type": "string"
@@ -669,6 +672,7 @@
         "required": [
           "codex_bin",
           "extra_paths",
+          "default_projects_dir",
           "default_approval_mode"
         ],
         "type": "object"

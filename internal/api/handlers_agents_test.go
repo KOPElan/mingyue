@@ -117,6 +117,19 @@ func TestAgentsAPILifecycle(t *testing.T) {
 		t.Fatalf("decode project: %v (%s)", err, rec.Body.String())
 	}
 
+	// 2b. Creating a project with a brand-new directory automatically creates it on disk
+	newProjDir := filepath.Join(tmp, "auto-created-project")
+	rec = doJSON(http.MethodPost, "/api/v1/agents/projects", map[string]any{
+		"name":     "Auto Dir Project",
+		"work_dir": newProjDir,
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 auto-creating project dir, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if stInfo, err := os.Stat(newProjDir); err != nil || !stInfo.IsDir() {
+		t.Fatalf("expected directory %s to be auto-created", newProjDir)
+	}
+
 	// 3. Create task & dispatch to stub codex
 	rec = doJSON(http.MethodPost, "/api/v1/agents/tasks", map[string]any{
 		"project_id":     proj.ID,

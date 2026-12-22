@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -201,6 +202,37 @@ type AgentEntryEventsOutput struct {
 	}
 }
 
+func ensureProjectWorkDir(raw string) (string, error) {
+	dir := strings.TrimSpace(raw)
+	if dir == "" {
+		return "", errors.New("项目工作目录不能为空")
+	}
+	if dir == "~" || strings.HasPrefix(dir, "~/") || strings.HasPrefix(dir, `~\`) {
+		if home, err := os.UserHomeDir(); err == nil && home != "" {
+			if dir == "~" {
+				dir = home
+			} else {
+				dir = filepath.Join(home, dir[2:])
+			}
+		}
+	}
+	dir = filepath.Clean(dir)
+	info, err := os.Stat(dir)
+	if err == nil {
+		if !info.IsDir() {
+			return "", fmt.Errorf("目标路径已存在但不是目录: %s", dir)
+		}
+		return dir, nil
+	}
+	if !os.IsNotExist(err) {
+		return "", fmt.Errorf("无法访问工作目录 (%s): %w", dir, err)
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return "", fmt.Errorf("自动创建项目目录失败 (%s): %w", dir, err)
+	}
+	return dir, nil
+}
+
 func (s *Server) requireAgentsFeature() error {
 	if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents") {
 		return huma.Error403Forbidden("AI Agents 模块默认锁定，请先在服务器终端执行: sudo mingyue feature enable agents")
@@ -392,11 +424,11 @@ func (s *Server) registerAgentRoutes() {
 		if err := s.requireAgentsFeature(); err != nil {
 			return nil, err
 		}
-		dir := strings.TrimSpace(in.Body.WorkDir)
-		info, err := os.Stat(dir)
-		if err != nil || !info.IsDir() {
-			return nil, huma.Error400BadRequest("工作目录不存在或不是有效目录: " + dir)
+		dir, err := ensureProjectWorkDir(in.Body.WorkDir)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
 		}
+		in.Body.WorkDir = dir
 		proj, err := s.deps.Store.CreateAgentProject(ctx, in.Body)
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
@@ -417,11 +449,11 @@ func (s *Server) registerAgentRoutes() {
 		if err := s.requireAgentsFeature(); err != nil {
 			return nil, err
 		}
-		dir := strings.TrimSpace(in.Body.WorkDir)
-		info, err := os.Stat(dir)
-		if err != nil || !info.IsDir() {
-			return nil, huma.Error400BadRequest("工作目录不存在或不是有效目录: " + dir)
+		dir, err := ensureProjectWorkDir(in.Body.WorkDir)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
 		}
+		in.Body.WorkDir = dir
 		proj, err := s.deps.Store.UpdateAgentProject(ctx, in.ID, in.Body)
 		if err != nil {
 			if errors.Is(err, store.ErrNotFound) {

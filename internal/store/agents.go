@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -143,6 +144,7 @@ type AgentSummary struct {
 type AgentSettings struct {
 	CodexBin            string            `json:"codex_bin"`
 	ExtraPaths          []string          `json:"extra_paths"`
+	DefaultProjectsDir  string            `json:"default_projects_dir"`
 	DefaultApprovalMode string            `json:"default_approval_mode"`
 	CustomEnv           map[string]string `json:"custom_env,omitempty"`
 }
@@ -234,10 +236,36 @@ func normalizeAgentProjectInput(in AgentProjectInput) (AgentProjectInput, error)
 	return in, nil
 }
 
+func defaultAgentProjectsDir() string {
+	if home, err := os.UserHomeDir(); err == nil && strings.TrimSpace(home) != "" {
+		return filepath.Join(home, "projects")
+	}
+	return ""
+}
+
+func expandHomePath(raw string) string {
+	p := strings.TrimSpace(raw)
+	if p == "" {
+		return ""
+	}
+	if p == "~" || strings.HasPrefix(p, "~/") || strings.HasPrefix(p, `~\`) {
+		if home, err := os.UserHomeDir(); err == nil && home != "" {
+			if p == "~" {
+				p = home
+			} else {
+				p = filepath.Join(home, p[2:])
+			}
+		}
+	}
+	return filepath.Clean(p)
+}
+
 // GetAgentSettings reads saved CLI path overrides and default settings.
 func (s *Store) GetAgentSettings(ctx context.Context) (AgentSettings, error) {
+	defDir := defaultAgentProjectsDir()
 	def := AgentSettings{
 		ExtraPaths:          []string{},
+		DefaultProjectsDir:  defDir,
 		DefaultApprovalMode: AgentApprovalModeApproval,
 		CustomEnv:           map[string]string{},
 	}
@@ -259,6 +287,9 @@ func (s *Store) GetAgentSettings(ctx context.Context) (AgentSettings, error) {
 	if cfg.CustomEnv == nil {
 		cfg.CustomEnv = map[string]string{}
 	}
+	if strings.TrimSpace(cfg.DefaultProjectsDir) == "" {
+		cfg.DefaultProjectsDir = defDir
+	}
 	if mode, err := normalizeApprovalMode(cfg.DefaultApprovalMode, AgentApprovalModeApproval); err == nil {
 		cfg.DefaultApprovalMode = mode
 	} else {
@@ -270,6 +301,7 @@ func (s *Store) GetAgentSettings(ctx context.Context) (AgentSettings, error) {
 // SaveAgentSettings validates and persists agent CLI settings.
 func (s *Store) SaveAgentSettings(ctx context.Context, cfg AgentSettings) (AgentSettings, error) {
 	cfg.CodexBin = strings.TrimSpace(cfg.CodexBin)
+	cfg.DefaultProjectsDir = expandHomePath(cfg.DefaultProjectsDir)
 	mode, err := normalizeApprovalMode(cfg.DefaultApprovalMode, AgentApprovalModeApproval)
 	if err != nil {
 		return cfg, err

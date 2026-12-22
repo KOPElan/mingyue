@@ -159,6 +159,16 @@
       <!-- 路径与默认策略表单 -->
       <form class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3.5" @submit.prevent="saveSettings">
         <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.defaultProjectsDir') }}</label>
+          <PathInput
+            v-model="settingsForm.default_projects_dir"
+            mode="dir"
+            placeholder="/home/user/projects"
+          />
+          <p class="text-[11px] text-zinc-500">{{ t('agents.defaultProjectsDirHint') }}</p>
+        </div>
+
+        <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.codexBin') }}</label>
           <PathInput
             v-model="settingsForm.codex_bin"
@@ -310,6 +320,7 @@ const profiles = ref<AgentProfile[]>([])
 
 const savingSettings = ref(false)
 const settingsForm = reactive({
+  default_projects_dir: '',
   codex_bin: '',
   extra_paths_text: '',
   default_approval_mode: 'approval',
@@ -356,6 +367,7 @@ async function loadAll() {
       detectedAgents.value = data.agents ?? []
       profiles.value = data.profiles ?? []
       if (data.settings) {
+        settingsForm.default_projects_dir = data.settings.default_projects_dir ?? ''
         settingsForm.codex_bin = data.settings.codex_bin ?? ''
         settingsForm.extra_paths_text = (data.settings.extra_paths ?? []).join('\n')
         settingsForm.default_approval_mode = data.settings.default_approval_mode ?? 'approval'
@@ -375,6 +387,7 @@ async function saveSettings() {
       .filter(Boolean)
     const { data, error } = await apiClient.PUT('/api/v1/agents/settings', {
       body: {
+        default_projects_dir: settingsForm.default_projects_dir.trim(),
         codex_bin: settingsForm.codex_bin.trim(),
         extra_paths: extraPaths,
         default_approval_mode: settingsForm.default_approval_mode,

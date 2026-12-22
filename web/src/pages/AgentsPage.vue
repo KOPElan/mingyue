@@ -826,12 +826,25 @@
         <form class="space-y-3.5" @submit.prevent="saveProject">
           <div class="space-y-1">
             <label class="text-xs text-zinc-300">{{ t('agents.projectName') }}</label>
-            <input v-model="projectForm.name" type="text" required class="ui-input w-full" placeholder="例如：mingyue" />
+            <input
+              v-model="projectForm.name"
+              type="text"
+              required
+              class="ui-input w-full"
+              placeholder="例如：mingyue"
+              @input="onProjectNameInput"
+            />
           </div>
 
           <div class="space-y-1">
             <label class="text-xs text-zinc-300">{{ t('agents.projectWorkDir') }}</label>
-            <PathInput v-model="projectForm.work_dir" required placeholder="/home/user/projects/my-app" />
+            <PathInput
+              :model-value="projectForm.work_dir"
+              required
+              placeholder="/home/user/projects/my-app"
+              @update:model-value="onProjectWorkDirManualChange"
+            />
+            <p class="text-[11px] text-zinc-500">{{ t('agents.projectAutoCreateHint') }}</p>
           </div>
 
           <div class="space-y-1">
@@ -1114,6 +1127,7 @@ const statusLoaded = ref(false)
 const featureEnabled = ref(false)
 const enableCommand = ref('sudo mingyue feature enable agents')
 const profiles = ref<AgentProfile[]>([])
+const defaultProjectsDir = ref('')
 const defaultApprovalMode = ref('approval')
 const projects = ref<AgentProject[]>([])
 const tasks = ref<AgentTask[]>([])
@@ -1153,6 +1167,7 @@ let taskStream: EventSource | null = null
 // Modals & forms
 const projectModalOpen = ref(false)
 const editingProjectId = ref(0)
+const workDirManuallyEdited = ref(false)
 const savingProject = ref(false)
 const projectForm = reactive({
   name: '',
@@ -1319,6 +1334,9 @@ async function loadStatus() {
     enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
     profiles.value = data.profiles ?? []
     if (data.summary) summary.value = data.summary
+    if (data.settings?.default_projects_dir !== undefined) {
+      defaultProjectsDir.value = data.settings.default_projects_dir ?? ''
+    }
     if (data.settings?.default_approval_mode) {
       defaultApprovalMode.value = data.settings.default_approval_mode
     }
@@ -1483,9 +1501,40 @@ function connectTaskStream(taskId: number, entryId: number) {
   })
 }
 
+function sanitizeProjectDirName(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s+/g, '-')
+    .replace(/[\\/:*?"<>|~`!@#$%^&()+=[\]{};,'’“”！？，。、：；（）【】《》]+/g, '')
+    .replace(/-+/g, '-')
+    .replace(/^[-.]+|[-.]+$/g, '')
+}
+
+function joinDirPath(base: string, child: string): string {
+  const cleanBase = base.trim().replace(/[\\/]+$/, '')
+  if (!cleanBase) return child
+  if (!child) return cleanBase
+  const sep = cleanBase.includes('\\') && !cleanBase.includes('/') ? '\\' : '/'
+  return `${cleanBase}${sep}${child}`
+}
+
+function onProjectNameInput() {
+  if (editingProjectId.value || workDirManuallyEdited.value) return
+  const base = defaultProjectsDir.value.trim()
+  if (!base) return
+  const safeName = sanitizeProjectDirName(projectForm.name)
+  projectForm.work_dir = safeName ? joinDirPath(base, safeName) : base
+}
+
+function onProjectWorkDirManualChange(val: string) {
+  projectForm.work_dir = val
+  workDirManuallyEdited.value = true
+}
+
 function openProjectModal(proj?: AgentProject) {
   if (proj) {
     editingProjectId.value = proj.id
+    workDirManuallyEdited.value = true
     projectForm.name = proj.name
     projectForm.description = proj.description
     projectForm.work_dir = proj.work_dir
@@ -1493,9 +1542,10 @@ function openProjectModal(proj?: AgentProject) {
     projectForm.default_approval_mode = proj.default_approval_mode || 'approval'
   } else {
     editingProjectId.value = 0
+    workDirManuallyEdited.value = false
     projectForm.name = ''
     projectForm.description = ''
-    projectForm.work_dir = ''
+    projectForm.work_dir = defaultProjectsDir.value.trim()
     projectForm.default_agent = 'codex'
     projectForm.default_approval_mode = defaultApprovalMode.value || 'approval'
   }

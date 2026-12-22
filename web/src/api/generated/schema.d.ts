@@ -2492,6 +2492,7 @@ export interface components {
                 [key: string]: string;
             };
             default_approval_mode: string;
+            default_projects_dir: string;
             extra_paths: string[] | null;
         };
         AgentSummary: {

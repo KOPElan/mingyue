@@ -288,6 +288,16 @@
 
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
               <button
+                v-if="activeTaskDetail.task.work_dir"
+                type="button"
+                class="btn-secondary btn-xs"
+                :title="activeTaskDetail.task.work_dir"
+                @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+              >
+                <FolderOpen class="w-3.5 h-3.5 text-amber-300" />
+                <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
+              </button>
+              <button
                 type="button"
                 class="btn-secondary btn-xs"
                 @click="openDiffModal(activeTaskDetail.task.id)"
@@ -371,6 +381,16 @@
 
                 <div class="flex flex-wrap items-center gap-1.5 shrink-0">
                   <button
+                    v-if="activeTaskDetail.task.work_dir"
+                    type="button"
+                    class="btn-secondary btn-xs"
+                    :title="activeTaskDetail.task.work_dir"
+                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                  >
+                    <FolderOpen class="w-3.5 h-3.5 text-amber-300" />
+                    <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
+                  </button>
+                  <button
                     type="button"
                     class="btn-secondary btn-xs"
                     @click="openDiffModal(activeTaskDetail.task.id)"
@@ -431,9 +451,16 @@
                 <span class="px-2 py-0.5 rounded-md text-[11px] bg-violet-500/15 text-violet-200">
                   {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
                 </span>
-                <span class="text-[11px] font-mono text-zinc-500 truncate max-w-[260px]" :title="activeTaskDetail.task.work_dir">
-                  {{ activeTaskDetail.task.work_dir }}
-                </span>
+                <button
+                  v-if="activeTaskDetail.task.work_dir"
+                  type="button"
+                  class="text-[11px] font-mono text-zinc-400 hover:text-sky-300 truncate max-w-[260px] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                  :title="`${t('agents.openProjectDir')}: ${activeTaskDetail.task.work_dir}`"
+                  @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                >
+                  <FolderOpen class="w-3 h-3 shrink-0 text-amber-300/80" />
+                  <span class="truncate">{{ activeTaskDetail.task.work_dir }}</span>
+                </button>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <button
@@ -817,12 +844,29 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0">
                 <h2 class="text-base font-semibold text-white truncate">{{ currentScopeTitle }}</h2>
-                <p v-if="currentProject" class="text-xs font-mono text-zinc-400 truncate">
-                  {{ currentProject.work_dir }}
-                </p>
+                <button
+                  v-if="currentProject"
+                  type="button"
+                  class="text-xs font-mono text-zinc-400 hover:text-sky-300 truncate inline-flex items-center gap-1.5 max-w-full transition-colors cursor-pointer"
+                  :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
+                  @click="openProjectInFiles(currentProject.work_dir)"
+                >
+                  <FolderOpen class="w-3.5 h-3.5 shrink-0 text-amber-300/85" />
+                  <span class="truncate">{{ currentProject.work_dir }}</span>
+                </button>
               </div>
 
               <div class="flex items-center gap-2">
+                <button
+                  v-if="currentProject"
+                  type="button"
+                  class="btn-secondary btn-sm"
+                  :title="currentProject.work_dir"
+                  @click="openProjectInFiles(currentProject.work_dir)"
+                >
+                  <FolderOpen class="w-3.5 h-3.5 text-amber-300" />
+                  <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
+                </button>
                 <button type="button" class="btn-secondary btn-sm" @click="loadTasks()">
                   <RefreshCw class="w-3.5 h-3.5" />
                 </button>
@@ -1184,6 +1228,14 @@
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button
+                type="button"
+                class="btn-soft btn-xs"
+                @click="openFileInFiles(filePreviewModal.path)"
+              >
+                <FolderOpen class="w-3.5 h-3.5" />
+                <span>{{ t('agents.openInFiles') }}</span>
+              </button>
+              <button
                 v-if="filePreviewModal.content"
                 type="button"
                 class="btn-secondary btn-xs"
@@ -1263,7 +1315,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   Archive,
@@ -1279,6 +1331,7 @@ import {
   FileDiff,
   FileText,
   FolderGit2,
+  FolderOpen,
   Inbox,
   ListTodo,
   Loader2,
@@ -1304,6 +1357,8 @@ import AgentRichText from '@/components/AgentRichText.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import { useI18n } from '@/i18n'
+import { useAgentsWorkspaceStore } from '@/stores/agentsWorkspace'
+import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
@@ -1333,6 +1388,8 @@ const structuredMentionRe = /@\{agent:([a-z0-9][a-z0-9_-]{0,31})\}/
 
 const router = useRouter()
 const { t } = useI18n()
+const portal = usePortalStore()
+const workspace = useAgentsWorkspaceStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 const inAppModal = inject<boolean>('inAppModal', false)
@@ -1354,14 +1411,14 @@ const summary = ref<AgentSummary>({
   closed_count: 0,
 })
 
-const activeView = ref<'inbox' | 'all' | 'project'>('inbox')
-const selectedProjectId = ref(0)
+const activeView = ref<'inbox' | 'all' | 'project'>(workspace.activeView)
+const selectedProjectId = ref(workspace.selectedProjectId)
 const showArchivedProjects = ref(false)
 const taskPaneRef = ref<HTMLElement | null>(null)
 const inFlowHeaderRef = ref<HTMLElement | null>(null)
 const titlePinned = ref(false)
-const statusFilter = ref<'open_group' | 'in_review' | 'closed' | ''>('open_group')
-const searchQuery = ref('')
+const statusFilter = ref<'open_group' | 'in_review' | 'closed' | ''>(workspace.statusFilter)
+const searchQuery = ref(workspace.searchQuery)
 
 const activeTaskDetail = ref<{
   task: AgentTask
@@ -1596,10 +1653,23 @@ async function loadTasks() {
   }
 }
 
-async function loadAll() {
+async function loadAll(restoreWorkspace = false) {
   await loadStatus()
   if (featureEnabled.value) {
-    await Promise.all([loadProjects(), loadTasks()])
+    await loadProjects()
+    if (
+      activeView.value === 'project' &&
+      selectedProjectId.value > 0 &&
+      !projects.value.some((p) => p.id === selectedProjectId.value)
+    ) {
+      activeView.value = 'inbox'
+      selectedProjectId.value = 0
+      workspace.setScope('inbox', 0)
+    }
+    await loadTasks()
+    if (restoreWorkspace && workspace.activeTaskId > 0) {
+      await openTaskDetail(workspace.activeTaskId, false, true)
+    }
   }
 }
 
@@ -1607,12 +1677,88 @@ function selectScope(view: 'inbox' | 'all' | 'project', projectId: number) {
   closeTaskDetail()
   activeView.value = view
   selectedProjectId.value = projectId
+  workspace.setScope(view, projectId)
   void loadTasks()
 }
 
 function setStatusFilter(val: 'open_group' | 'in_review' | 'closed' | '') {
   statusFilter.value = val
+  workspace.setStatusFilter(val)
   void loadTasks()
+}
+
+function saveActiveCommentDraft() {
+  const currentTaskId = activeTaskDetail.value?.task.id
+  if (!currentTaskId) return
+  workspace.saveDraft(currentTaskId, {
+    text: commentText.value,
+    approvalMode: commentApprovalMode.value,
+    attachments: commentAttachments.value,
+  })
+}
+
+function persistCurrentWorkspaceState() {
+  workspace.setScope(activeView.value, selectedProjectId.value)
+  workspace.setStatusFilter(statusFilter.value)
+  workspace.searchQuery = searchQuery.value
+  workspace.setActiveTask(activeTaskDetail.value?.task.id ?? 0)
+  if (taskPaneRef.value) {
+    workspace.setScrollTop(taskPaneRef.value.scrollTop)
+  }
+  saveActiveCommentDraft()
+}
+
+function getParentDir(filePath: string): string {
+  const trimmed = filePath.trim()
+  if (!trimmed) return '/'
+  if (/^[a-zA-Z]:\\/.test(trimmed)) {
+    const idx = trimmed.lastIndexOf('\\')
+    return idx > 2 ? trimmed.slice(0, idx) : trimmed.slice(0, 3)
+  }
+  const normalized = trimmed.replace(/\/+$/, '')
+  const idx = normalized.lastIndexOf('/')
+  if (idx <= 0) return '/'
+  return normalized.slice(0, idx)
+}
+
+function buildFilesReturnContext() {
+  const activeTask = activeTaskDetail.value?.task
+  return {
+    path: '/apps/agents',
+    label: activeTask
+      ? t('agents.returnToTask', { seq: activeTask.seq_no })
+      : t('agents.returnToAgents'),
+    inModal: inAppModal,
+  }
+}
+
+function openProjectInFiles(workDir?: string) {
+  const dir = workDir?.trim()
+  if (!dir) return
+  persistCurrentWorkspaceState()
+  portal.openFilesAt(
+    {
+      dir,
+      returnTo: buildFilesReturnContext(),
+    },
+    router,
+  )
+}
+
+function openFileInFiles(filePath?: string) {
+  const target = filePath?.trim()
+  if (!target) return
+  filePreviewModal.open = false
+  persistCurrentWorkspaceState()
+  const dir = getParentDir(target) || activeTaskDetail.value?.task.work_dir || '/'
+  portal.openFilesAt(
+    {
+      dir,
+      filePath: target,
+      returnTo: buildFilesReturnContext(),
+    },
+    router,
+  )
 }
 
 function disconnectTaskStream() {
@@ -1629,13 +1775,15 @@ function resetLiveState(entryId = 0) {
   liveState.steps = []
 }
 
-async function openTaskDetail(taskId: number, keepStream = false) {
+async function openTaskDetail(taskId: number, keepStream = false, restoreScroll = false) {
+  const savedScrollTop = restoreScroll ? workspace.taskPaneScrollTop : 0
   if (!keepStream) {
+    saveActiveCommentDraft()
     disconnectTaskStream()
     resetLiveState()
     editingTaskBody.value = false
     titlePinned.value = false
-    if (taskPaneRef.value) {
+    if (taskPaneRef.value && !restoreScroll) {
       taskPaneRef.value.scrollTop = 0
     }
   }
@@ -1643,7 +1791,11 @@ async function openTaskDetail(taskId: number, keepStream = false) {
     params: { path: { id: taskId } },
   })
   if (error || !data) {
-    toast.error('加载任务详情失败')
+    if (restoreScroll) {
+      workspace.setActiveTask(0)
+    } else {
+      toast.error('加载任务详情失败')
+    }
     return
   }
   activeTaskDetail.value = {
@@ -1652,6 +1804,14 @@ async function openTaskDetail(taskId: number, keepStream = false) {
     attachments: data.attachments ?? [],
     sessions: data.sessions ?? [],
     pending_approvals: data.pending_approvals ?? [],
+  }
+  workspace.setActiveTask(taskId)
+
+  if (!keepStream) {
+    const draft = workspace.getDraft(taskId)
+    commentText.value = draft?.text ?? ''
+    commentApprovalMode.value = draft?.approvalMode ?? ''
+    commentAttachments.value = draft ? [...draft.attachments] : []
   }
 
   const runningEntry = (data.entries ?? []).find(
@@ -1664,14 +1824,24 @@ async function openTaskDetail(taskId: number, keepStream = false) {
   } else {
     disconnectTaskStream()
   }
+
+  if (restoreScroll && savedScrollTop > 0) {
+    await nextTick()
+    if (taskPaneRef.value) {
+      taskPaneRef.value.scrollTop = savedScrollTop
+      handleTaskPaneScroll()
+    }
+  }
 }
 
 function closeTaskDetail() {
+  saveActiveCommentDraft()
   disconnectTaskStream()
   resetLiveState()
   editingTaskBody.value = false
   titlePinned.value = false
   activeTaskDetail.value = null
+  workspace.setActiveTask(0)
   if (taskPaneRef.value) {
     taskPaneRef.value.scrollTop = 0
   }
@@ -1947,6 +2117,7 @@ async function submitComment() {
     }
     commentText.value = ''
     commentAttachments.value = []
+    workspace.clearDraft(activeTaskDetail.value.task.id)
     if (data.dispatch_error) {
       toast.error(`评论已保存，但派发失败：${data.dispatch_error}`)
     }
@@ -2011,6 +2182,7 @@ async function confirmDeleteTask(task: AgentTask) {
     toast.error('删除任务失败')
     return
   }
+  workspace.clearDraft(task.id)
   closeTaskDetail()
   await Promise.all([loadProjects(), loadTasks()])
 }
@@ -2254,6 +2426,7 @@ watch(
 function handleTaskPaneScroll() {
   const pane = taskPaneRef.value
   if (pane && pane.scrollHeight > pane.clientHeight + 2) {
+    workspace.setScrollTop(pane.scrollTop)
     titlePinned.value = pane.scrollTop > 52
     return
   }
@@ -2270,12 +2443,17 @@ function handleWindowScroll() {
   handleTaskPaneScroll()
 }
 
+watch(searchQuery, (val) => {
+  workspace.searchQuery = val
+})
+
 onMounted(() => {
-  void loadAll()
+  void loadAll(true)
   window.addEventListener('scroll', handleWindowScroll, { passive: true })
 })
 
 onUnmounted(() => {
+  persistCurrentWorkspaceState()
   disconnectTaskStream()
   window.removeEventListener('scroll', handleWindowScroll)
 })

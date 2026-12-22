@@ -113,7 +113,7 @@ watch(
   () => route.fullPath,
   () => {
     if (portal.activeModalAppPath) {
-      portal.closeModalApp()
+      portal.closeModalApp({ preserveFilesReturn: route.path === '/apps/files' })
     }
   },
 )
@@ -149,9 +149,14 @@ function onBackdropClick() {
 
 function openFullscreenPage() {
   const path = currentApp.value?.path
-  portal.closeModalApp()
+  const isFiles = path === '/apps/files'
+  portal.closeModalApp({ preserveFilesReturn: isFiles })
   if (path) {
-    void router.push(path)
+    if (isFiles && portal.lastOpenedFilesDir) {
+      void router.push({ path, query: { path: portal.lastOpenedFilesDir } })
+    } else {
+      void router.push(path)
+    }
   }
 }
 

@@ -22,6 +22,18 @@ import {
   type ResolvedTheme,
 } from '@/utils/theme'
 
+export interface FilesReturnContext {
+  path: string
+  label: string
+  inModal: boolean
+}
+
+export interface FilesLaunchTarget {
+  dir: string
+  filePath?: string
+  returnTo?: FilesReturnContext
+}
+
 const MOBILE_QUERY = '(max-width: 767px)'
 
 export const usePortalStore = defineStore('portal', () => {
@@ -81,6 +93,9 @@ export const usePortalStore = defineStore('portal', () => {
   const paletteOpen = ref(false)
   const customizeMode = ref(false)
   const activeModalAppPath = ref<string | null>(null)
+  const filesLaunchTarget = ref<FilesLaunchTarget | null>(null)
+  const filesReturnContext = ref<FilesReturnContext | null>(null)
+  const lastOpenedFilesDir = ref<string>('')
 
   function syncThemeDOM() {
     const mode = normalizeThemeMode(settings.value.theme_mode)
@@ -403,12 +418,73 @@ export const usePortalStore = defineStore('portal', () => {
   function openModalApp(path: string) {
     const normalized = normalizeCoreAppPath(path)
     if (normalized) {
+      if (normalized !== '/apps/files') {
+        filesReturnContext.value = null
+      }
       activeModalAppPath.value = normalized
     }
   }
 
-  function closeModalApp() {
+  function closeModalApp(options?: { preserveFilesReturn?: boolean }) {
     activeModalAppPath.value = null
+    if (!options?.preserveFilesReturn) {
+      filesReturnContext.value = null
+    }
+  }
+
+  function openFilesAt(target: FilesLaunchTarget, router: Router) {
+    const dir = target.dir.trim()
+    if (!dir) return
+    filesLaunchTarget.value = {
+      dir,
+      filePath: target.filePath,
+      returnTo: target.returnTo,
+    }
+    filesReturnContext.value = target.returnTo ?? null
+
+    // 桌面端：全屏页上方以浮窗打开文件管理（关窗即原位继续）；窗口模式内则切换窗口并保留一键返回
+    if (!isMobile.value) {
+      activeModalAppPath.value = '/apps/files'
+      return
+    }
+
+    // 移动端：全屏路由跳转，同时将目标路径写入 query 方便直达
+    closeModalApp({ preserveFilesReturn: true })
+    const query: Record<string, string> = { path: dir }
+    if (target.filePath) {
+      query.file = target.filePath
+    }
+    void router.push({ path: '/apps/files', query })
+  }
+
+  function consumeFilesLaunchTarget(): FilesLaunchTarget | null {
+    const next = filesLaunchTarget.value
+    filesLaunchTarget.value = null
+    return next
+  }
+
+  function clearFilesReturnContext() {
+    filesReturnContext.value = null
+  }
+
+  function returnFromFiles(router: Router, inModal: boolean) {
+    const ctx = filesReturnContext.value
+    filesReturnContext.value = null
+    if (!ctx) return
+
+    // 如果当前是在原全屏页面之上打开的浮窗文件管理，直接关闭浮窗即可无缝继续
+    if (inModal && !ctx.inModal && router.currentRoute.value.path === ctx.path) {
+      activeModalAppPath.value = null
+      return
+    }
+
+    if (ctx.inModal && !isMobile.value) {
+      activeModalAppPath.value = ctx.path
+      return
+    }
+
+    activeModalAppPath.value = null
+    void router.push(ctx.path)
   }
 
   function launchApp(app: PortalApp, router: Router) {
@@ -501,6 +577,9 @@ export const usePortalStore = defineStore('portal', () => {
     paletteOpen,
     customizeMode,
     activeModalAppPath,
+    filesLaunchTarget,
+    filesReturnContext,
+    lastOpenedFilesDir,
     dockApps,
     categories,
     fetchHome,
@@ -523,6 +602,10 @@ export const usePortalStore = defineStore('portal', () => {
     reorderApps,
     openModalApp,
     closeModalApp,
+    openFilesAt,
+    consumeFilesLaunchTarget,
+    clearFilesReturnContext,
+    returnFromFiles,
     openAllApps,
     launchApp,
   }

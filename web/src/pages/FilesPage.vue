@@ -22,6 +22,16 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <button
+            v-if="returnContext"
+            type="button"
+            class="btn-soft btn-sm shrink-0"
+            @click="handleReturnToSource"
+          >
+            <ArrowLeft class="w-3.5 h-3.5" />
+            <span>{{ returnContext.label }}</span>
+          </button>
+
+          <button
             type="button"
             :disabled="!parentPath"
             :title="t('files.parentDir')"
@@ -789,9 +799,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import {
   ArchiveRestore,
+  ArrowLeft,
   ArrowUp,
   Cloud,
   Copy,
@@ -826,12 +838,23 @@ import {
   type WebDAVSettings,
 } from '@/api/client'
 import { useI18n } from '@/i18n'
+import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const portal = usePortalStore()
 const toast = useToastStore()
+const inAppModal = inject<boolean>('inAppModal', false)
+
+const returnContext = computed(() => portal.filesReturnContext)
+
+function handleReturnToSource() {
+  portal.returnFromFiles(router, inAppModal)
+}
 
 const currentPath = ref('')
 const parentPath = ref('')
@@ -1071,6 +1094,28 @@ function formatTime(iso: string): string {
   }
 }
 
+async function openFileTargetIfMatched(filePath?: string) {
+  if (!filePath) return
+  const normalizedTarget = filePath.replace(/\\/g, '/').replace(/\/+$/, '')
+  const baseName = normalizedTarget.split('/').pop() || ''
+  const matched =
+    entries.value.find((e) => !e.is_dir && e.path.replace(/\\/g, '/') === normalizedTarget) ??
+    entries.value.find((e) => !e.is_dir && baseName && e.name === baseName)
+  if (matched) {
+    await openEntry(matched)
+  }
+}
+
+async function applyLaunchTarget(dir?: string, filePath?: string): Promise<boolean> {
+  const cleanDir = dir?.trim()
+  if (!cleanDir) return false
+  await loadDir(cleanDir)
+  if (filePath) {
+    await openFileTargetIfMatched(filePath)
+  }
+  return true
+}
+
 async function loadRoots() {
   const { data } = await apiClient.GET('/api/v1/files/roots')
   if (data) {
@@ -1079,6 +1124,16 @@ async function loadRoots() {
     webdav.value = data.webdav
     webdavForm.enabled = data.webdav.enabled
     webdavForm.root_dir = data.webdav.root_dir
+
+    const launch = portal.consumeFilesLaunchTarget()
+    if (launch && (await applyLaunchTarget(launch.dir, launch.filePath))) {
+      return
+    }
+    const queryPath = !inAppModal && typeof route.query.path === 'string' ? route.query.path : ''
+    const queryFile = !inAppModal && typeof route.query.file === 'string' ? route.query.file : ''
+    if (queryPath && (await applyLaunchTarget(queryPath, queryFile))) {
+      return
+    }
     if (!currentPath.value) {
       await loadDir(data.default_home)
     }
@@ -1098,6 +1153,7 @@ async function loadDir(dirPath: string) {
       return
     }
     currentPath.value = data.path
+    portal.lastOpenedFilesDir = data.path
     parentPath.value = data.parent
     entries.value = data.entries ?? []
     searchQuery.value = ''
@@ -1346,7 +1402,18 @@ async function extractArchiveFile(item: FileEntry) {
 
 useAppHeader({ refresh: { handler: () => loadDir(currentPath.value), loading } })
 
+watch(
+  () => portal.filesLaunchTarget,
+  async (next) => {
+    if (!next) return
+    const consumed = portal.consumeFilesLaunchTarget()
+    if (consumed) {
+      await applyLaunchTarget(consumed.dir, consumed.filePath)
+    }
+  },
+)
+
 onMounted(() => {
-  loadRoots()
+  void loadRoots()
 })
 </script>

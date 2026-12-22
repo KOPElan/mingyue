@@ -201,6 +201,7 @@ const enUS: Record<MessageKey, string> = {
   'layout.navPortal': 'Portal Settings',
   'layout.navAccount': 'Account',
   'layout.navApps': 'App Settings',
+  'layout.navAgents': 'AI Agents',
   'layout.navIcons': 'Icon Settings',
   'layout.navStore': 'Store Settings',
   'layout.navMaintenance': 'Updates & Backup',
@@ -1156,6 +1157,23 @@ const enUS: Record<MessageKey, string> = {
   'agents.extraPathsHint': 'Example: ~/.nvm/versions/node/v22.0.0/bin',
   'agents.deleteProjectConfirm': 'Delete project "{name}" and its task records? (Host directory files will NOT be deleted)',
   'agents.deleteTaskConfirm': 'Delete task #{seq} "{title}"?',
+
+  // System Settings -> AI Agent Settings
+  'agentSet.title': 'AI Agent Settings',
+  'agentSet.subtitle': 'Manage host AI CLI runtimes and custom Agent profiles (nickname, @handle, model & reasoning effort)',
+  'agentSet.profilesTitle': 'Agent Profiles',
+  'agentSet.profilesSub': 'Create specialized Agent personas and @mention them inside any task for async collaboration',
+  'agentSet.newProfile': 'New Agent',
+  'agentSet.editProfile': 'Edit Agent',
+  'agentSet.fieldName': 'Nickname',
+  'agentSet.fieldSlug': '@Handle (slug)',
+  'agentSet.fieldCLI': 'CLI Engine',
+  'agentSet.fieldModel': 'Model Override (optional)',
+  'agentSet.fieldEffort': 'Reasoning Effort',
+  'agentSet.fieldPrompt': 'Role Instructions (optional)',
+  'agentSet.deleteProfileConfirm': 'Delete custom agent "{name} (@{slug})"?',
+  'agentSet.cliTitle': 'Host CLI Runtime',
+  'agentSet.cliSub': 'Detect installed host CLIs, add extra PATH directories (nvm/fnm/npm), and configure default approval policy',
 }
 
 export default enUS

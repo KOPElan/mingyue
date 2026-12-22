@@ -115,6 +115,11 @@ const router = createRouter({
           component: () => import('@/pages/AppSettingsPage.vue'),
         },
         {
+          path: 'agents',
+          name: 'system-agents',
+          component: () => import('@/pages/AgentSettingsPage.vue'),
+        },
+        {
           path: 'icons',
           name: 'system-icons',
           component: () => import('@/pages/IconSettingsPage.vue'),

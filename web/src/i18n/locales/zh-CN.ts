@@ -199,6 +199,7 @@ const zhCN = {
   'layout.navPortal': '门户设置',
   'layout.navAccount': '账户设置',
   'layout.navApps': '应用设置',
+  'layout.navAgents': 'AI Agent 设置',
   'layout.navIcons': '图标设置',
   'layout.navStore': '商店设置',
   'layout.navMaintenance': '更新与备份',
@@ -1154,6 +1155,23 @@ const zhCN = {
   'agents.extraPathsHint': '例如：~/.nvm/versions/node/v22.0.0/bin',
   'agents.deleteProjectConfirm': '确定删除项目「{name}」及其任务记录吗？（不会删除宿主机目录中的任何文件）',
   'agents.deleteTaskConfirm': '确定删除任务 #{seq}「{title}」吗？',
+
+  // System Settings -> AI Agent Settings
+  'agentSet.title': 'AI Agent 设置',
+  'agentSet.subtitle': '统一管理宿主机 AI CLI 运行环境与自定义 Agent 实例（昵称、@标识、模型与思考强度）',
+  'agentSet.profilesTitle': 'Agent 实例管理',
+  'agentSet.profilesSub': '为不同场景创建专属 Agent 角色，在任务中通过 @昵称 精准派发与接力协作',
+  'agentSet.newProfile': '新建 Agent',
+  'agentSet.editProfile': '编辑 Agent',
+  'agentSet.fieldName': 'Agent 昵称',
+  'agentSet.fieldSlug': '@ 标识 (slug)',
+  'agentSet.fieldCLI': '底层 CLI 引擎',
+  'agentSet.fieldModel': '指定模型（可选）',
+  'agentSet.fieldEffort': '思考强度',
+  'agentSet.fieldPrompt': '角色指令前缀（可选）',
+  'agentSet.deleteProfileConfirm': '确定删除自定义 Agent「{name} (@{slug})」吗？',
+  'agentSet.cliTitle': '宿主机 CLI 运行环境',
+  'agentSet.cliSub': '探测本机已安装的 CLI 二进制、补充 PATH（兼容 nvm/fnm/npm）与默认审批策略',
 } as const
 
 export type MessageKey = keyof typeof zhCN

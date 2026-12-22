@@ -201,6 +201,7 @@ const zhTW: Record<MessageKey, string> = {
   'layout.navPortal': '入口設定',
   'layout.navAccount': '帳戶設定',
   'layout.navApps': '應用設定',
+  'layout.navAgents': 'AI Agent 設定',
   'layout.navIcons': '圖示設定',
   'layout.navStore': '商店設定',
   'layout.navMaintenance': '更新與備份',
@@ -1156,6 +1157,23 @@ const zhTW: Record<MessageKey, string> = {
   'agents.extraPathsHint': '例如：~/.nvm/versions/node/v22.0.0/bin',
   'agents.deleteProjectConfirm': '確定刪除專案「{name}」及其任務紀錄嗎？（不會刪除主機目錄中的任何檔案）',
   'agents.deleteTaskConfirm': '確定刪除任務 #{seq}「{title}」嗎？',
+
+  // System Settings -> AI Agent Settings
+  'agentSet.title': 'AI Agent 設定',
+  'agentSet.subtitle': '統一管理主機 AI CLI 執行環境與自訂 Agent 實例（暱稱、@識別、模型與思考強度）',
+  'agentSet.profilesTitle': 'Agent 實例管理',
+  'agentSet.profilesSub': '為不同場景建立專屬 Agent 角色，在任務中透過 @暱稱 精準派發與接力協作',
+  'agentSet.newProfile': '新增 Agent',
+  'agentSet.editProfile': '編輯 Agent',
+  'agentSet.fieldName': 'Agent 暱稱',
+  'agentSet.fieldSlug': '@ 識別 (slug)',
+  'agentSet.fieldCLI': '底層 CLI 引擎',
+  'agentSet.fieldModel': '指定模型（選填）',
+  'agentSet.fieldEffort': '思考強度',
+  'agentSet.fieldPrompt': '角色指令前綴（選填）',
+  'agentSet.deleteProfileConfirm': '確定刪除自訂 Agent「{name} (@{slug})」嗎？',
+  'agentSet.cliTitle': '主機 CLI 執行環境',
+  'agentSet.cliSub': '偵測本機已安裝的 CLI 執行檔、補充 PATH（相容 nvm/fnm/npm）與預設審批策略',
 }
 
 export default zhTW

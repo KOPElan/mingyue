@@ -28,12 +28,16 @@
           <RefreshCw class="w-3.5 h-3.5" />
           <span>{{ t('common.refresh') }}</span>
         </button>
+        <button type="button" class="btn-secondary btn-sm" @click="router.push('/system/agents')">
+          <Settings2 class="w-3.5 h-3.5" />
+          <span>{{ t('layout.navAgents') }}</span>
+        </button>
       </div>
     </section>
 
     <!-- 已解锁主工作台 -->
     <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- 左侧导航栏：收件箱 + 项目列表 + CLI 环境 -->
+      <!-- 左侧导航栏：收件箱 + 项目列表 + 可用 Agents 快捷入口 -->
       <aside class="lg:col-span-3 space-y-3">
         <!-- 导航与收件箱 -->
         <section class="fluent-acrylic rounded-2xl p-3 space-y-1.5">
@@ -136,62 +140,41 @@
           </div>
         </section>
 
-        <!-- 宿主机 CLI 环境状态卡 -->
+        <!-- 可用 Agent 实例概览 + 跳转「系统设置 -> AI Agent 设置」 -->
         <section class="fluent-acrylic rounded-2xl p-3 space-y-2.5">
           <div class="flex items-center justify-between px-1">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              {{ t('agents.envTitle') }}
+              AI Agents
             </span>
-            <button type="button" class="btn-secondary btn-xs" @click="openSettingsModal()">
+            <button
+              type="button"
+              class="btn-secondary btn-xs"
+              @click="router.push('/system/agents')"
+            >
               <Settings2 class="w-3 h-3" />
-              <span>{{ t('agents.settings') }}</span>
+              <span>{{ t('layout.navAgents') }}</span>
             </button>
           </div>
 
           <div class="space-y-1.5">
             <div
-              v-for="ag in detectedAgents"
-              :key="ag.id"
-              class="rounded-xl bg-black/25 border border-white/6 px-2.5 py-2 space-y-1"
+              v-for="prof in enabledProfiles"
+              :key="prof.id"
+              class="rounded-xl bg-black/25 border border-white/6 px-2.5 py-2 space-y-0.5"
             >
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-medium text-white truncate">{{ ag.name }}</span>
+                <span class="text-xs font-medium text-white truncate">{{ prof.name }}</span>
                 <span
-                  v-if="ag.planned"
-                  class="px-1.5 py-0.5 rounded-md text-[10px] bg-white/8 text-zinc-400 shrink-0"
-                >
-                  {{ t('agents.plannedBadge') }}
-                </span>
-                <span
-                  v-else-if="ag.installed"
-                  class="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25 shrink-0"
-                >
-                  {{ t('agents.installed') }}
-                </span>
-                <span
-                  v-else
-                  class="px-1.5 py-0.5 rounded-md text-[10px] bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/25 shrink-0"
-                >
-                  {{ t('agents.notInstalled') }}
-                </span>
+                  class="w-2 h-2 rounded-full shrink-0"
+                  :class="isCLIInstalled(prof.cli_type) ? 'bg-emerald-400' : 'bg-amber-400'"
+                  :title="isCLIInstalled(prof.cli_type) ? t('agents.installed') : t('agents.notInstalled')"
+                />
               </div>
-              <div v-if="ag.version" class="text-[10px] font-mono text-zinc-400 truncate" :title="ag.binary_path">
-                {{ ag.version }}
-              </div>
-              <div v-else-if="ag.error && !ag.planned" class="text-[10px] text-amber-300/80 leading-snug">
-                {{ ag.error }}
+              <div class="text-[10px] font-mono text-zinc-400 truncate">
+                @{{ prof.slug }} · {{ prof.model || '默认模型' }}
               </div>
             </div>
           </div>
-
-          <button
-            type="button"
-            class="w-full btn-secondary btn-xs justify-center"
-            @click="router.push('/apps/terminal')"
-          >
-            <Terminal class="w-3.5 h-3.5" />
-            <span>{{ t('agents.loginTerminal') }} (codex login)</span>
-          </button>
         </section>
       </aside>
 
@@ -283,18 +266,101 @@
             </div>
           </div>
 
-          <!-- 1 楼：原始需求卡片 -->
-          <article class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-2.5 border border-white/10">
-            <div class="flex items-center justify-between text-xs text-zinc-400">
+          <!-- 1 楼：原始需求卡片（支持随时编辑补充想法 & 附件预览） -->
+          <article class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-3 border border-white/10">
+            <div class="flex items-center justify-between gap-2 text-xs text-zinc-400">
               <span class="font-medium text-zinc-200 inline-flex items-center gap-1.5">
                 <User class="w-3.5 h-3.5 text-sky-300" />
                 <span>#1 · 原始需求</span>
               </span>
-              <span>{{ formatTime(activeTaskDetail.task.created_at) }}</span>
+              <div class="flex items-center gap-2">
+                <button
+                  v-if="!editingTaskBody"
+                  type="button"
+                  class="btn-secondary btn-xs"
+                  @click="startEditTaskBody"
+                >
+                  <Pencil class="w-3 h-3" />
+                  <span>{{ t('common.edit') }}</span>
+                </button>
+                <span>{{ formatTime(activeTaskDetail.task.created_at) }}</span>
+              </div>
             </div>
-            <div class="text-sm text-zinc-100 whitespace-pre-wrap leading-relaxed">
-              {{ activeTaskDetail.task.body || activeTaskDetail.task.title }}
-            </div>
+
+            <!-- 1 楼编辑态 -->
+            <form v-if="editingTaskBody" class="space-y-3" @submit.prevent="saveTaskBodyEdit">
+              <input
+                v-model="editTaskForm.title"
+                type="text"
+                required
+                class="ui-input w-full text-sm font-medium"
+                :placeholder="t('agents.taskTitle')"
+              />
+              <AgentMentionEditor
+                v-model="editTaskForm.body"
+                :profiles="profiles"
+                :attachments="editTaskAttachments"
+                :uploading="uploadingEditAtts"
+                placeholder="继续补充需求细节与验收标准..."
+                @upload-files="uploadFilesTo($event, editTaskAttachments, (v) => (uploadingEditAtts = v))"
+                @remove-attachment="removeAttachmentFrom(editTaskAttachments, $event)"
+              />
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <select v-model="editTaskForm.approval_mode" class="ui-input ui-input-sm !w-auto !text-xs">
+                  <option value="approval">{{ t('agents.modeApproval') }}</option>
+                  <option value="unattended">{{ t('agents.modeUnattended') }}</option>
+                </select>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="btn-secondary btn-xs" @click="editingTaskBody = false">
+                    {{ t('common.cancel') }}
+                  </button>
+                  <button type="submit" class="btn-primary btn-xs" :disabled="savingTaskEdit">
+                    {{ savingTaskEdit ? t('common.saving') : t('common.save') }}
+                  </button>
+                </div>
+              </div>
+            </form>
+
+            <!-- 1 楼只读展示态 -->
+            <template v-else>
+              <div class="text-sm text-zinc-100">
+                <AgentRichText
+                  :text="activeTaskDetail.task.body || activeTaskDetail.task.title"
+                  :profiles="profiles"
+                />
+              </div>
+
+              <!-- 1 楼附件与图片 -->
+              <div v-if="attachmentsForFloor(0).length > 0" class="flex flex-wrap gap-2.5 pt-1">
+                <template v-for="att in attachmentsForFloor(0)" :key="att.id">
+                  <button
+                    v-if="att.is_image"
+                    type="button"
+                    class="group relative rounded-xl overflow-hidden border border-white/12 bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
+                    @click="lightboxImage = att"
+                  >
+                    <img
+                      :src="att.url"
+                      :alt="att.filename"
+                      class="h-28 max-w-[220px] object-cover group-hover:scale-[1.02] transition-transform"
+                    />
+                    <div class="px-2 py-1 text-[10px] text-zinc-300 truncate max-w-[220px] bg-black/60 text-left">
+                      {{ att.filename }}
+                    </div>
+                  </button>
+                  <a
+                    v-else
+                    :href="att.url"
+                    target="_blank"
+                    class="inline-flex items-center gap-2 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
+                  >
+                    <Paperclip class="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                    <span class="truncate max-w-[220px]">{{ att.filename }}</span>
+                    <span class="text-[10px] font-mono text-zinc-500">{{ formatSize(att.size_bytes) }}</span>
+                  </a>
+                </template>
+              </div>
+            </template>
           </article>
 
           <!-- 楼层时间线 -->
@@ -307,20 +373,33 @@
             >
               <!-- 楼层头 -->
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                   <span
                     class="inline-flex items-center gap-1.5 font-semibold"
                     :class="entry.kind === 'agent_reply' ? 'text-violet-200' : 'text-sky-200'"
                   >
                     <Bot v-if="entry.kind === 'agent_reply'" class="w-3.5 h-3.5 text-violet-300" />
                     <MessageSquare v-else class="w-3.5 h-3.5 text-sky-300" />
-                    <span>#{{ idx + 2 }} · {{ entry.kind === 'agent_reply' ? '@' + entry.author : '评论' }}</span>
+                    <span>
+                      #{{ idx + 2 }} ·
+                      {{
+                        entry.kind === 'agent_reply'
+                          ? profileDisplayName(entry.author, parseSummary(entry).profile_name)
+                          : '评论'
+                      }}
+                    </span>
                   </span>
                   <span
-                    v-if="entry.kind === 'user_comment' && entry.mentioned_agent"
-                    class="px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 text-[10px] font-mono"
+                    v-if="entry.kind === 'agent_reply' && parseSummary(entry).model"
+                    class="px-1.5 py-0.5 rounded bg-white/8 text-[10px] font-mono text-zinc-300"
                   >
-                    @{{ entry.mentioned_agent }}
+                    {{ parseSummary(entry).model }}
+                  </span>
+                  <span
+                    v-if="entry.kind === 'agent_reply' && parseSummary(entry).reasoning_effort"
+                    class="px-1.5 py-0.5 rounded bg-white/8 text-[10px] font-mono text-zinc-400"
+                  >
+                    {{ parseSummary(entry).reasoning_effort }}
                   </span>
                   <span
                     v-if="entry.kind === 'agent_reply' && entry.run_status"
@@ -349,7 +428,6 @@
 
               <!-- 实时运行中的流式内容与审批卡片 -->
               <template v-if="entry.kind === 'agent_reply' && isEntryRunning(entry)">
-                <!-- 挂起中的权限审批卡片 -->
                 <div
                   v-for="appr in pendingApprovalsForEntry(entry.id)"
                   :key="appr.approval_id"
@@ -402,7 +480,6 @@
                   </div>
                 </div>
 
-                <!-- 实时步骤列表 -->
                 <div v-if="liveState.steps.length > 0" class="space-y-1.5">
                   <div
                     v-for="step in liveState.steps"
@@ -418,7 +495,6 @@
                   </div>
                 </div>
 
-                <!-- 实时思考折叠区 -->
                 <details v-if="liveState.reasoning" class="rounded-xl bg-black/25 border border-white/6 px-3 py-2 text-xs">
                   <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
                     思考过程（实时）
@@ -428,7 +504,6 @@
                   </div>
                 </details>
 
-                <!-- 实时输出文本 -->
                 <div
                   v-if="liveState.text"
                   class="text-sm text-zinc-100 whitespace-pre-wrap leading-relaxed"
@@ -437,11 +512,11 @@
                 </div>
                 <div v-else class="flex items-center gap-2 text-xs text-violet-300 py-1">
                   <Loader2 class="w-4 h-4 animate-spin" />
-                  <span>@{{ entry.author }} 正在后台处理中，你可以随时关闭页面，完成后会收到门户通知...</span>
+                  <span>{{ profileDisplayName(entry.author) }} 正在后台处理中，你可以随时关闭页面，完成后会收到门户通知...</span>
                 </div>
               </template>
 
-              <!-- 已完成楼层：可折叠步骤摘要 + 回复正文 -->
+              <!-- 已完成楼层 -->
               <template v-else>
                 <details
                   v-if="entry.kind === 'agent_reply' && (parseSummary(entry).steps?.length ?? 0) > 0"
@@ -462,88 +537,97 @@
                   </div>
                 </details>
 
-                <div class="text-sm text-zinc-100 whitespace-pre-wrap leading-relaxed">
-                  {{ entry.content }}
+                <div v-if="entry.content" class="text-sm text-zinc-100">
+                  <AgentRichText :text="entry.content" :profiles="profiles" />
+                </div>
+
+                <!-- 楼层附件与图片 -->
+                <div v-if="attachmentsForFloor(entry.id).length > 0" class="flex flex-wrap gap-2.5 pt-1">
+                  <template v-for="att in attachmentsForFloor(entry.id)" :key="att.id">
+                    <button
+                      v-if="att.is_image"
+                      type="button"
+                      class="group relative rounded-xl overflow-hidden border border-white/12 bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
+                      @click="lightboxImage = att"
+                    >
+                      <img
+                        :src="att.url"
+                        :alt="att.filename"
+                        class="h-28 max-w-[220px] object-cover group-hover:scale-[1.02] transition-transform"
+                      />
+                      <div class="px-2 py-1 text-[10px] text-zinc-300 truncate max-w-[220px] bg-black/60 text-left">
+                        {{ att.filename }}
+                      </div>
+                    </button>
+                    <a
+                      v-else
+                      :href="att.url"
+                      target="_blank"
+                      class="inline-flex items-center gap-2 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
+                    >
+                      <Paperclip class="w-3.5 h-3.5 text-sky-300 shrink-0" />
+                      <span class="truncate max-w-[220px]">{{ att.filename }}</span>
+                      <span class="text-[10px] font-mono text-zinc-500">{{ formatSize(att.size_bytes) }}</span>
+                    </a>
+                  </template>
                 </div>
               </template>
             </article>
           </div>
 
-          <!-- 底部验收意见 / 评论派发框 -->
+          <!-- 底部评论 / 验收派发框（内联胶囊 @选择器 + 图片/附件） -->
           <section class="fluent-acrylic rounded-2xl p-4 space-y-3 border border-white/10">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                <button
-                  type="button"
-                  class="px-2.5 py-1 rounded-full bg-violet-500/20 hover:bg-violet-500/30 text-violet-200 ring-1 ring-violet-400/30 font-mono transition-colors cursor-pointer"
-                  @click="insertMention('codex')"
-                >
-                  @codex
-                </button>
-                <span
-                  class="px-2.5 py-1 rounded-full bg-white/5 text-zinc-500 font-mono cursor-not-allowed"
-                  :title="t('agents.plannedBadge')"
-                >
-                  @antigravity · {{ t('agents.plannedBadge') }}
-                </span>
-                <span
-                  class="px-2.5 py-1 rounded-full bg-white/5 text-zinc-500 font-mono cursor-not-allowed"
-                  :title="t('agents.plannedBadge')"
-                >
-                  @copilot · {{ t('agents.plannedBadge') }}
-                </span>
-              </div>
+            <AgentMentionEditor
+              v-model="commentText"
+              :profiles="profiles"
+              :attachments="commentAttachments"
+              :uploading="uploadingCommentAtts"
+              :placeholder="t('agents.commentPlaceholder')"
+              @submit="submitComment()"
+              @upload-files="uploadFilesTo($event, commentAttachments, (v) => (uploadingCommentAtts = v))"
+              @remove-attachment="removeAttachmentFrom(commentAttachments, $event)"
+            />
 
-              <div class="flex items-center gap-2 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2 text-xs">
                 <select v-model="commentApprovalMode" class="ui-input ui-input-sm !py-1 !text-xs !w-auto">
                   <option value="">沿用任务策略</option>
                   <option value="approval">{{ t('agents.modeApproval') }}</option>
                   <option value="unattended">{{ t('agents.modeUnattended') }}</option>
                 </select>
+                <span v-if="commentDetectedMention" class="text-violet-200 text-xs">
+                  将触发 <strong>{{ profileDisplayName(commentDetectedMention) }}</strong> 处理
+                </span>
+                <span v-else class="text-zinc-500 text-xs">
+                  未选中 @Agent，提交后仅作为任务补充记录
+                </span>
               </div>
-            </div>
 
-            <textarea
-              v-model="commentText"
-              rows="3"
-              class="ui-input w-full text-sm resize-y"
-              :placeholder="t('agents.commentPlaceholder')"
-              @keydown.ctrl.enter.prevent="submitComment(true)"
-              @keydown.meta.enter.prevent="submitComment(true)"
-            />
-
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="inline-flex items-center gap-2 text-xs text-zinc-300 select-none cursor-pointer">
-                <input v-model="commentAutoDispatchCodex" type="checkbox" class="rounded" />
-                <span>提交后自动派发给 @codex（不勾选则仅在包含 @mention 时触发）</span>
-              </label>
-
-              <div class="flex items-center gap-2">
-                <button
-                  type="button"
-                  class="btn-secondary btn-sm"
-                  :disabled="submittingComment || !commentText.trim()"
-                  @click="submitComment(false)"
-                >
-                  {{ t('agents.sendNoteOnly') }}
-                </button>
-                <button
-                  type="button"
-                  class="btn-primary btn-sm"
-                  :disabled="submittingComment || !commentText.trim() || isTaskBusy(activeTaskDetail.task.status)"
-                  @click="submitComment(true)"
-                >
-                  <Send class="w-3.5 h-3.5" />
-                  <span>{{ t('agents.sendAndDispatch') }}</span>
-                </button>
-              </div>
+              <button
+                type="button"
+                class="btn-primary btn-sm"
+                :disabled="
+                  submittingComment ||
+                  (!commentText.trim() && commentAttachments.length === 0) ||
+                  (Boolean(commentDetectedMention) && isTaskBusy(activeTaskDetail.task.status))
+                "
+                @click="submitComment()"
+              >
+                <Send class="w-3.5 h-3.5" />
+                <span>
+                  {{
+                    commentDetectedMention
+                      ? t('agents.sendAndDispatch')
+                      : t('agents.sendNoteOnly')
+                  }}
+                </span>
+              </button>
             </div>
           </section>
         </template>
 
         <!-- ================= 任务列表视图 ================= -->
         <template v-else>
-          <!-- 顶部筛选与操作栏 -->
           <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="min-w-0">
@@ -598,7 +682,6 @@
             </div>
           </section>
 
-          <!-- 任务列表卡片 -->
           <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4">
             <div v-if="filteredTasks.length === 0" class="py-12 text-center space-y-3">
               <Bot class="w-10 h-10 text-zinc-500 mx-auto" />
@@ -634,10 +717,7 @@
               >
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
-                    <span
-                      class="w-2 h-2 rounded-full shrink-0"
-                      :class="statusDotClass(task.status)"
-                    />
+                    <span class="w-2 h-2 rounded-full shrink-0" :class="statusDotClass(task.status)" />
                     <span class="font-mono text-xs text-zinc-500">#{{ task.seq_no }}</span>
                     <span class="text-sm font-semibold text-white truncate">{{ task.title }}</span>
                     <span
@@ -649,7 +729,10 @@
                   </div>
                   <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
                     <span class="font-mono text-zinc-300">{{ task.project_name }}</span>
-                    <span v-if="task.active_agent" class="text-violet-300 font-mono">@{{ task.active_agent }}</span>
+                    <span v-if="task.active_agent" class="text-violet-300 font-mono">
+                      {{ profileDisplayName(task.active_agent) }}
+                    </span>
+                    <span v-else class="text-zinc-500">草稿 / 未派发</span>
                     <span>{{ task.entry_count }} 条动态</span>
                     <span>{{ formatTime(task.updated_at) }}</span>
                   </div>
@@ -711,9 +794,9 @@
       </div>
     </div>
 
-    <!-- ================= 弹窗：新建任务 ================= -->
+    <!-- ================= 弹窗：新建任务（支持内联 @Agent 与附件） ================= -->
     <div v-if="taskModalOpen" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="fluent-acrylic rounded-2xl w-full max-w-xl p-5 space-y-4 border border-white/15 shadow-2xl">
+      <div class="fluent-acrylic rounded-2xl w-full max-w-2xl p-5 space-y-4 border border-white/15 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-semibold text-white">{{ t('agents.newTask') }}</h3>
           <button type="button" class="btn-secondary btn-icon-sm" @click="taskModalOpen = false">
@@ -732,8 +815,10 @@
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.dispatchTarget') }}</label>
               <select v-model="taskForm.dispatch_agent" class="ui-input w-full">
-                <option value="codex">@codex (Codex CLI)</option>
                 <option value="">{{ t('agents.dispatchNone') }}</option>
+                <option v-for="prof in enabledProfiles" :key="prof.slug" :value="prof.slug">
+                  @{{ prof.slug }} · {{ prof.name }}
+                </option>
               </select>
             </div>
           </div>
@@ -745,11 +830,16 @@
 
           <div class="space-y-1">
             <label class="text-xs text-zinc-300">{{ t('agents.taskBody') }}</label>
-            <textarea
+            <AgentMentionEditor
               v-model="taskForm.body"
-              rows="5"
-              class="ui-input w-full resize-y"
-              placeholder="补充背景信息、约束条件与验收标准..."
+              :profiles="profiles"
+              :attachments="newTaskAttachments"
+              :uploading="uploadingNewTaskAtts"
+              min-height-class="min-h-[120px]"
+              placeholder="补充背景信息、验收标准；可粘贴截图或输入 @ 选择 Agent 立即派发..."
+              @submit="submitNewTask"
+              @upload-files="uploadFilesTo($event, newTaskAttachments, (v) => (uploadingNewTaskAtts = v))"
+              @remove-attachment="removeAttachmentFrom(newTaskAttachments, $event)"
             />
           </div>
 
@@ -766,55 +856,9 @@
             <button type="button" class="btn-secondary btn-sm" @click="taskModalOpen = false">
               {{ t('common.cancel') }}
             </button>
-            <button type="submit" class="btn-primary btn-sm" :disabled="creatingTask">
+            <button type="submit" class="btn-primary btn-sm" :disabled="creatingTask || uploadingNewTaskAtts">
               <Send class="w-3.5 h-3.5" />
               <span>{{ creatingTask ? t('common.submitting') : t('common.create') }}</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- ================= 弹窗：CLI 环境设置 ================= -->
-    <div v-if="settingsModalOpen" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="fluent-acrylic rounded-2xl w-full max-w-lg p-5 space-y-4 border border-white/15 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold text-white">{{ t('agents.settings') }}</h3>
-          <button type="button" class="btn-secondary btn-icon-sm" @click="settingsModalOpen = false">
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <form class="space-y-3.5" @submit.prevent="saveSettings">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.codexBin') }}</label>
-            <input v-model="settingsForm.codex_bin" type="text" class="ui-input font-mono w-full" placeholder="/usr/local/bin/codex" />
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.extraPaths') }}</label>
-            <textarea
-              v-model="settingsForm.extra_paths_text"
-              rows="3"
-              class="ui-input font-mono text-xs w-full"
-              :placeholder="t('agents.extraPathsHint')"
-            />
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-            <select v-model="settingsForm.default_approval_mode" class="ui-input w-full">
-              <option value="approval">{{ t('agents.modeApproval') }}</option>
-              <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-            </select>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="btn-secondary btn-sm" @click="settingsModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary btn-sm" :disabled="savingSettings">
-              {{ savingSettings ? t('common.saving') : t('common.save') }}
             </button>
           </div>
         </form>
@@ -901,6 +945,28 @@
         </div>
       </div>
     </div>
+
+    <!-- ================= 弹窗：图片灯箱预览 ================= -->
+    <div
+      v-if="lightboxImage"
+      class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+      @click="lightboxImage = null"
+    >
+      <div class="max-w-5xl max-h-[90vh] flex flex-col items-center gap-3" @click.stop>
+        <img
+          :src="lightboxImage.url"
+          :alt="lightboxImage.filename"
+          class="max-h-[82vh] max-w-full rounded-xl shadow-2xl border border-white/15 object-contain"
+        />
+        <div class="flex items-center gap-3 text-xs text-zinc-300">
+          <span class="font-mono">{{ lightboxImage.filename }}</span>
+          <a :href="lightboxImage.url" target="_blank" class="text-sky-300 hover:underline">原图打开</a>
+          <button type="button" class="btn-secondary btn-xs" @click="lightboxImage = null">
+            {{ t('common.close') }}
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -920,6 +986,7 @@ import {
   ListTodo,
   Loader2,
   MessageSquare,
+  Paperclip,
   Pencil,
   Plus,
   RefreshCw,
@@ -929,23 +996,26 @@ import {
   Settings2,
   ShieldAlert,
   Square,
-  Terminal,
   Trash2,
   User,
   X,
 } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import type { components } from '@/api/generated/schema'
+import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
+import AgentRichText from '@/components/AgentRichText.vue'
 import PathInput from '@/components/PathInput.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
 type AgentInfo = components['schemas']['AgentInfo']
+type AgentProfile = components['schemas']['AgentProfile']
 type AgentProject = components['schemas']['AgentProject']
 type AgentTask = components['schemas']['AgentTask']
 type AgentTaskEntry = components['schemas']['AgentTaskEntry']
 type AgentTaskSession = components['schemas']['AgentTaskSession']
+type AgentAttachment = components['schemas']['AgentAttachment']
 type AgentSummary = components['schemas']['AgentSummary']
 type ApprovalRequest = components['schemas']['ApprovalRequest']
 type AgentEvent = components['schemas']['Event']
@@ -954,9 +1024,15 @@ type TaskDiffResult = components['schemas']['TaskDiffResult']
 interface ParsedRunSummary {
   duration_ms?: number
   session_id?: string
+  profile_name?: string
+  cli_type?: string
+  model?: string
+  reasoning_effort?: string
   steps?: { item_id: string; kind: string; title: string; command?: string; status?: string }[]
   error?: string
 }
+
+const structuredMentionRe = /@\{agent:([a-z0-9][a-z0-9_-]{0,31})\}/
 
 const router = useRouter()
 const { t } = useI18n()
@@ -967,6 +1043,8 @@ const statusLoaded = ref(false)
 const featureEnabled = ref(false)
 const enableCommand = ref('sudo mingyue feature enable agents')
 const detectedAgents = ref<AgentInfo[]>([])
+const profiles = ref<AgentProfile[]>([])
+const defaultApprovalMode = ref('approval')
 const projects = ref<AgentProject[]>([])
 const tasks = ref<AgentTask[]>([])
 const summary = ref<AgentSummary>({
@@ -986,6 +1064,7 @@ const searchQuery = ref('')
 const activeTaskDetail = ref<{
   task: AgentTask
   entries: AgentTaskEntry[]
+  attachments: AgentAttachment[]
   sessions: AgentTaskSession[]
   pending_approvals: ApprovalRequest[]
 } | null>(null)
@@ -999,7 +1078,7 @@ const liveState = reactive({
 
 let taskStream: EventSource | null = null
 
-// Modals state
+// Modals & forms
 const projectModalOpen = ref(false)
 const editingProjectId = ref(0)
 const savingProject = ref(false)
@@ -1013,20 +1092,24 @@ const projectForm = reactive({
 
 const taskModalOpen = ref(false)
 const creatingTask = ref(false)
+const uploadingNewTaskAtts = ref(false)
+const newTaskAttachments = ref<AgentAttachment[]>([])
 const taskForm = reactive({
   project_id: 0,
   title: '',
   body: '',
   approval_mode: '',
-  dispatch_agent: 'codex',
+  dispatch_agent: '',
 })
 
-const settingsModalOpen = ref(false)
-const savingSettings = ref(false)
-const settingsForm = reactive({
-  codex_bin: '',
-  extra_paths_text: '',
-  default_approval_mode: 'approval',
+const editingTaskBody = ref(false)
+const savingTaskEdit = ref(false)
+const uploadingEditAtts = ref(false)
+const editTaskAttachments = ref<AgentAttachment[]>([])
+const editTaskForm = reactive({
+  title: '',
+  body: '',
+  approval_mode: 'approval',
 })
 
 const diffModalOpen = ref(false)
@@ -1036,12 +1119,21 @@ const diffData = ref<TaskDiffResult | null>(null)
 const logModalOpen = ref(false)
 const loadingLog = ref(false)
 const entryLogEvents = ref<AgentEvent[]>([])
+const lightboxImage = ref<AgentAttachment | null>(null)
 
 const commentText = ref('')
 const commentApprovalMode = ref('')
-const commentAutoDispatchCodex = ref(true)
+const commentAttachments = ref<AgentAttachment[]>([])
+const uploadingCommentAtts = ref(false)
 const submittingComment = ref(false)
 const submittingApprovalId = ref('')
+
+const enabledProfiles = computed(() => profiles.value.filter((p) => p.enabled))
+
+const commentDetectedMention = computed(() => {
+  const m = commentText.value.match(structuredMentionRe)
+  return m ? m[1] : ''
+})
 
 const inboxCount = computed(
   () =>
@@ -1090,17 +1182,70 @@ const filteredTasks = computed(() => {
 
 const diffLines = computed(() => (diffData.value?.diff ?? '').split('\n'))
 
+function isCLIInstalled(cliType: string) {
+  return Boolean(detectedAgents.value.find((a) => a.id === cliType)?.installed)
+}
+
+function profileDisplayName(slug: string, fallbackName?: string) {
+  const prof = profiles.value.find((p) => p.slug === slug)
+  if (prof) return `@${prof.name}`
+  if (fallbackName) return `@${fallbackName}`
+  return `@${slug}`
+}
+
+function attachmentsForFloor(entryId: number) {
+  return (activeTaskDetail.value?.attachments ?? []).filter((a) => a.entry_id === entryId)
+}
+
+async function uploadFilesTo(
+  files: File[],
+  targetList: AgentAttachment[],
+  setLoading: (v: boolean) => void,
+) {
+  setLoading(true)
+  try {
+    for (const file of files) {
+      const fd = new FormData()
+      fd.append('file', file)
+      const resp = await fetch('/api/v1/agents/attachments', {
+        method: 'POST',
+        body: fd,
+        credentials: 'same-origin',
+      })
+      if (!resp.ok) {
+        let msg = `上传 ${file.name} 失败`
+        try {
+          const j = (await resp.json()) as { detail?: string }
+          if (j.detail) msg = j.detail
+        } catch {
+          // ignore
+        }
+        toast.error(msg)
+        continue
+      }
+      const att = (await resp.json()) as AgentAttachment
+      targetList.push(att)
+    }
+  } finally {
+    setLoading(false)
+  }
+}
+
+function removeAttachmentFrom(targetList: AgentAttachment[], id: number) {
+  const idx = targetList.findIndex((a) => a.id === id)
+  if (idx >= 0) targetList.splice(idx, 1)
+}
+
 async function loadStatus() {
   const { data } = await apiClient.GET('/api/v1/agents/status')
   if (data) {
     featureEnabled.value = Boolean(data.enabled)
     enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
     detectedAgents.value = data.agents ?? []
+    profiles.value = data.profiles ?? []
     if (data.summary) summary.value = data.summary
-    if (data.settings) {
-      settingsForm.codex_bin = data.settings.codex_bin ?? ''
-      settingsForm.extra_paths_text = (data.settings.extra_paths ?? []).join('\n')
-      settingsForm.default_approval_mode = data.settings.default_approval_mode ?? 'approval'
+    if (data.settings?.default_approval_mode) {
+      defaultApprovalMode.value = data.settings.default_approval_mode
     }
   }
   statusLoaded.value = true
@@ -1169,6 +1314,7 @@ async function openTaskDetail(taskId: number, keepStream = false) {
   if (!keepStream) {
     disconnectTaskStream()
     resetLiveState()
+    editingTaskBody.value = false
   }
   const { data, error } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
     params: { path: { id: taskId } },
@@ -1180,6 +1326,7 @@ async function openTaskDetail(taskId: number, keepStream = false) {
   activeTaskDetail.value = {
     task: data.task,
     entries: data.entries ?? [],
+    attachments: data.attachments ?? [],
     sessions: data.sessions ?? [],
     pending_approvals: data.pending_approvals ?? [],
   }
@@ -1199,6 +1346,7 @@ async function openTaskDetail(taskId: number, keepStream = false) {
 function closeTaskDetail() {
   disconnectTaskStream()
   resetLiveState()
+  editingTaskBody.value = false
   activeTaskDetail.value = null
 }
 
@@ -1274,7 +1422,7 @@ function openProjectModal(proj?: AgentProject) {
     projectForm.description = ''
     projectForm.work_dir = ''
     projectForm.default_agent = 'codex'
-    projectForm.default_approval_mode = settingsForm.default_approval_mode || 'approval'
+    projectForm.default_approval_mode = defaultApprovalMode.value || 'approval'
   }
   projectModalOpen.value = true
 }
@@ -1331,7 +1479,8 @@ function openTaskModal() {
   taskForm.title = ''
   taskForm.body = ''
   taskForm.approval_mode = ''
-  taskForm.dispatch_agent = 'codex'
+  taskForm.dispatch_agent = ''
+  newTaskAttachments.value = []
   taskModalOpen.value = true
 }
 
@@ -1345,6 +1494,7 @@ async function submitNewTask() {
         body: taskForm.body,
         approval_mode: taskForm.approval_mode || undefined,
         dispatch_agent: taskForm.dispatch_agent || undefined,
+        attachment_ids: newTaskAttachments.value.map((a) => a.id),
       },
     })
     if (error || !data) {
@@ -1352,10 +1502,13 @@ async function submitNewTask() {
       return
     }
     taskModalOpen.value = false
+    newTaskAttachments.value = []
     if (data.dispatch_error) {
       toast.error(`任务已创建，但派发失败：${data.dispatch_error}`)
-    } else {
+    } else if (data.entry) {
       toast.success('任务已创建并开始执行')
+    } else {
+      toast.success('任务草稿已创建，随时可编辑或 @Agent 开始处理')
     }
     await Promise.all([loadProjects(), loadTasks()])
     await openTaskDetail(data.task.id)
@@ -1364,24 +1517,53 @@ async function submitNewTask() {
   }
 }
 
-function insertMention(agentId: string) {
-  const token = `@${agentId} `
-  if (!commentText.value.includes(`@${agentId}`)) {
-    commentText.value = token + commentText.value
+function startEditTaskBody() {
+  if (!activeTaskDetail.value) return
+  editTaskForm.title = activeTaskDetail.value.task.title
+  editTaskForm.body = activeTaskDetail.value.task.body
+  editTaskForm.approval_mode = activeTaskDetail.value.task.approval_mode || 'approval'
+  editTaskAttachments.value = []
+  editingTaskBody.value = true
+}
+
+async function saveTaskBodyEdit() {
+  if (!activeTaskDetail.value) return
+  savingTaskEdit.value = true
+  try {
+    const { error } = await apiClient.PUT('/api/v1/agents/tasks/{id}', {
+      params: { path: { id: activeTaskDetail.value.task.id } },
+      body: {
+        title: editTaskForm.title,
+        body: editTaskForm.body,
+        approval_mode: editTaskForm.approval_mode,
+        attachment_ids: editTaskAttachments.value.map((a) => a.id),
+      },
+    })
+    if (error) {
+      toast.error((error as { detail?: string })?.detail || '更新任务失败')
+      return
+    }
+    editingTaskBody.value = false
+    editTaskAttachments.value = []
+    toast.success('任务内容已更新')
+    await openTaskDetail(activeTaskDetail.value.task.id, true)
+    await loadTasks()
+  } finally {
+    savingTaskEdit.value = false
   }
 }
 
-async function submitComment(withDispatch: boolean) {
-  if (!activeTaskDetail.value || !commentText.value.trim()) return
+async function submitComment() {
+  if (!activeTaskDetail.value) return
+  if (!commentText.value.trim() && commentAttachments.value.length === 0) return
   submittingComment.value = true
   try {
-    const mentioned = withDispatch && commentAutoDispatchCodex.value ? 'codex' : undefined
     const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/comments', {
       params: { path: { id: activeTaskDetail.value.task.id } },
       body: {
         content: commentText.value.trim(),
-        mentioned_agent: mentioned,
         approval_mode: commentApprovalMode.value || undefined,
+        attachment_ids: commentAttachments.value.map((a) => a.id),
       },
     })
     if (error || !data) {
@@ -1389,6 +1571,7 @@ async function submitComment(withDispatch: boolean) {
       return
     }
     commentText.value = ''
+    commentAttachments.value = []
     if (data.dispatch_error) {
       toast.error(`评论已保存，但派发失败：${data.dispatch_error}`)
     }
@@ -1455,36 +1638,6 @@ async function confirmDeleteTask(task: AgentTask) {
   }
   closeTaskDetail()
   await Promise.all([loadProjects(), loadTasks()])
-}
-
-function openSettingsModal() {
-  settingsModalOpen.value = true
-}
-
-async function saveSettings() {
-  savingSettings.value = true
-  try {
-    const extraPaths = settingsForm.extra_paths_text
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-    const { data, error } = await apiClient.PUT('/api/v1/agents/settings', {
-      body: {
-        codex_bin: settingsForm.codex_bin.trim(),
-        extra_paths: extraPaths,
-        default_approval_mode: settingsForm.default_approval_mode,
-      },
-    })
-    if (error || !data) {
-      toast.error((error as { detail?: string })?.detail || '保存环境设置失败')
-      return
-    }
-    detectedAgents.value = data.agents ?? []
-    settingsModalOpen.value = false
-    toast.success('环境设置已保存并重新探测 CLI')
-  } finally {
-    savingSettings.value = false
-  }
 }
 
 async function openDiffModal(taskId: number) {
@@ -1637,6 +1790,13 @@ function formatDuration(ms?: number) {
   const sec = Math.round(ms / 1000)
   if (sec < 60) return `${sec}s`
   return `${Math.floor(sec / 60)}m ${sec % 60}s`
+}
+
+function formatSize(bytes?: number) {
+  if (!bytes) return '0 B'
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
 function formatTime(raw?: string) {

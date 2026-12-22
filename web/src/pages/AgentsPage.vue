@@ -70,10 +70,10 @@
       </div>
     </section>
 
-    <!-- 已解锁主工作台 -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-      <!-- 左侧导航栏：收件箱 + 项目列表 + 可用 Agents 快捷入口 -->
-      <aside class="lg:col-span-3 space-y-3">
+    <!-- 已解锁主工作台（桌面端仅右侧任务区独立滚动，左侧边栏固定不动） -->
+    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:h-[calc(100dvh-6.25rem)] lg:overflow-hidden">
+      <!-- 左侧导航栏：固定高度不随任务区滚动 -->
+      <aside class="lg:col-span-3 lg:h-full lg:overflow-y-auto no-scrollbar space-y-3">
         <!-- 导航与收件箱 -->
         <section class="fluent-acrylic rounded-2xl p-3 space-y-1.5">
           <button
@@ -249,14 +249,22 @@
         </section>
       </aside>
 
-      <!-- 右侧主内容区：任务列表 OR 任务详情（GitHub Issue 风格） -->
-      <section class="lg:col-span-9 space-y-4 min-w-0">
+      <!-- 右侧主内容区：仅任务列表与任务详情独立滚动 -->
+      <section
+        ref="taskPaneRef"
+        class="lg:col-span-9 lg:h-full lg:overflow-y-auto space-y-4 min-w-0 pr-0.5 pb-6"
+        @scroll="handleTaskPaneScroll"
+      >
         <!-- ================= 任务详情视图 ================= -->
         <template v-if="activeTaskDetail">
-          <!-- 顶部固定标题栏（未滚动时与下方原始需求无缝融合为同一卡片，滚动时固定在屏幕顶部） -->
+          <!-- 顶部固定标题栏（未滚动时与下方原始需求无缝融合为同一卡片；滚动到顶固定后切换为系统级毛玻璃 fluent-popover） -->
           <div
-            class="sticky top-2 z-20 fluent-acrylic px-4 py-3 border border-white/10 transition-shadow"
-            :class="titlePinned ? 'rounded-2xl shadow-2xl shadow-black/40 border-white/18' : 'rounded-t-2xl border-b-white/8'"
+            class="sticky top-0 z-20 px-4 py-3 transition-all duration-150"
+            :class="
+              titlePinned
+                ? 'fluent-popover rounded-2xl'
+                : 'fluent-acrylic rounded-t-2xl border-b border-b-white/8'
+            "
           >
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -490,6 +498,16 @@
 
                 <div class="flex items-center gap-2 text-zinc-500">
                   <button
+                    v-if="entry.kind === 'agent_reply' && entry.content && !isEntryRunning(entry)"
+                    type="button"
+                    class="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                    :title="t('common.copy')"
+                    @click="copyText(entry.content)"
+                  >
+                    <Copy class="w-3 h-3" />
+                    <span class="hidden sm:inline">{{ t('common.copy') }}</span>
+                  </button>
+                  <button
                     v-if="entry.kind === 'agent_reply' && entry.log_path"
                     type="button"
                     class="text-[11px] text-zinc-400 hover:text-white underline-offset-2 hover:underline cursor-pointer"
@@ -581,9 +599,9 @@
 
                 <div
                   v-if="liveState.text"
-                  class="text-sm text-zinc-100 whitespace-pre-wrap leading-relaxed"
+                  class="text-zinc-100"
                 >
-                  {{ liveState.text }}
+                  <AgentRichText :text="liveState.text" :profiles="profiles" />
                 </div>
                 <div v-else class="flex items-center gap-2 text-xs text-violet-300 py-1">
                   <Loader2 class="w-4 h-4 animate-spin" />
@@ -812,242 +830,268 @@
     </div>
 
     <!-- ================= 弹窗：新建/编辑项目 ================= -->
-    <div v-if="projectModalOpen" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="fluent-acrylic rounded-2xl w-full max-w-lg p-5 space-y-4 border border-white/15 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold text-white">
-            {{ editingProjectId ? t('agents.editProject') : t('agents.newProject') }}
-          </h3>
-          <button type="button" class="btn-secondary btn-icon-sm" @click="projectModalOpen = false">
-            <X class="w-4 h-4" />
-          </button>
+    <Teleport to="body">
+      <div
+        v-if="projectModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="projectModalOpen = false"
+      >
+        <div class="fluent-popover rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-semibold text-white">
+              {{ editingProjectId ? t('agents.editProject') : t('agents.newProject') }}
+            </h3>
+            <button type="button" class="btn-secondary btn-icon-sm" @click="projectModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+
+          <form class="space-y-3.5" @submit.prevent="saveProject">
+            <div class="space-y-1">
+              <label class="text-xs text-zinc-300">{{ t('agents.projectName') }}</label>
+              <input
+                v-model="projectForm.name"
+                type="text"
+                required
+                class="ui-input w-full"
+                placeholder="例如：mingyue"
+                @input="onProjectNameInput"
+              />
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs text-zinc-300">{{ t('agents.projectWorkDir') }}</label>
+              <PathInput
+                :model-value="projectForm.work_dir"
+                required
+                placeholder="/home/user/projects/my-app"
+                @update:model-value="onProjectWorkDirManualChange"
+              />
+              <p class="text-[11px] text-zinc-500">{{ t('agents.projectAutoCreateHint') }}</p>
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs text-zinc-300">{{ t('agents.projectDesc') }}</label>
+              <input v-model="projectForm.description" type="text" class="ui-input w-full" />
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
+              <select v-model="projectForm.default_approval_mode" class="ui-input w-full">
+                <option value="approval">{{ t('agents.modeApproval') }}</option>
+                <option value="unattended">{{ t('agents.modeUnattended') }}</option>
+              </select>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" class="btn-secondary btn-sm" @click="projectModalOpen = false">
+                {{ t('common.cancel') }}
+              </button>
+              <button type="submit" class="btn-primary btn-sm" :disabled="savingProject">
+                {{ savingProject ? t('common.saving') : t('common.save') }}
+              </button>
+            </div>
+          </form>
         </div>
-
-        <form class="space-y-3.5" @submit.prevent="saveProject">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.projectName') }}</label>
-            <input
-              v-model="projectForm.name"
-              type="text"
-              required
-              class="ui-input w-full"
-              placeholder="例如：mingyue"
-              @input="onProjectNameInput"
-            />
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.projectWorkDir') }}</label>
-            <PathInput
-              :model-value="projectForm.work_dir"
-              required
-              placeholder="/home/user/projects/my-app"
-              @update:model-value="onProjectWorkDirManualChange"
-            />
-            <p class="text-[11px] text-zinc-500">{{ t('agents.projectAutoCreateHint') }}</p>
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.projectDesc') }}</label>
-            <input v-model="projectForm.description" type="text" class="ui-input w-full" />
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-            <select v-model="projectForm.default_approval_mode" class="ui-input w-full">
-              <option value="approval">{{ t('agents.modeApproval') }}</option>
-              <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-            </select>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="btn-secondary btn-sm" @click="projectModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary btn-sm" :disabled="savingProject">
-              {{ savingProject ? t('common.saving') : t('common.save') }}
-            </button>
-          </div>
-        </form>
       </div>
-    </div>
+    </Teleport>
 
     <!-- ================= 弹窗：新建任务（支持内联 @Agent 与附件） ================= -->
-    <div v-if="taskModalOpen" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="fluent-acrylic rounded-2xl w-full max-w-2xl p-5 space-y-4 border border-white/15 shadow-2xl max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold text-white">{{ t('agents.newTask') }}</h3>
-          <button type="button" class="btn-secondary btn-icon-sm" @click="taskModalOpen = false">
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <form class="space-y-3.5" @submit.prevent="submitNewTask">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
-              <select v-model.number="taskForm.project_id" required class="ui-input w-full">
-                <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
-                <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
-                  {{ p.name }} (已归档)
-                </option>
-              </select>
-            </div>
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.dispatchTarget') }}</label>
-              <select v-model="taskForm.dispatch_agent" class="ui-input w-full">
-                <option value="">{{ t('agents.dispatchNone') }}</option>
-                <option v-for="prof in enabledProfiles" :key="prof.slug" :value="prof.slug">
-                  @{{ prof.slug }} · {{ prof.name }}
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
-            <input v-model="taskForm.title" type="text" required class="ui-input w-full" placeholder="清晰描述本次要完成的目标" />
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.taskBody') }}</label>
-            <AgentMentionEditor
-              v-model="taskForm.body"
-              :profiles="profiles"
-              :attachments="newTaskAttachments"
-              :uploading="uploadingNewTaskAtts"
-              min-height-class="min-h-[120px]"
-              placeholder="补充背景信息、验收标准；可粘贴截图或输入 @ 选择 Agent 立即派发..."
-              @submit="submitNewTask"
-              @upload-files="uploadFilesTo($event, newTaskAttachments, (v) => (uploadingNewTaskAtts = v))"
-              @remove-attachment="removeAttachmentFrom(newTaskAttachments, $event)"
-            />
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-            <select v-model="taskForm.approval_mode" class="ui-input w-full">
-              <option value="">沿用项目默认策略</option>
-              <option value="approval">{{ t('agents.modeApproval') }}</option>
-              <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-            </select>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="btn-secondary btn-sm" @click="taskModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary btn-sm" :disabled="creatingTask || uploadingNewTaskAtts">
-              <Send class="w-3.5 h-3.5" />
-              <span>{{ creatingTask ? t('common.submitting') : t('common.create') }}</span>
+    <Teleport to="body">
+      <div
+        v-if="taskModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="taskModalOpen = false"
+      >
+        <div class="fluent-popover rounded-2xl w-full max-w-2xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-semibold text-white">{{ t('agents.newTask') }}</h3>
+            <button type="button" class="btn-secondary btn-icon-sm" @click="taskModalOpen = false">
+              <X class="w-4 h-4" />
             </button>
           </div>
-        </form>
-      </div>
-    </div>
 
-    <!-- ================= 弹窗：只读 Git Diff 验收 ================= -->
-    <div v-if="diffModalOpen" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-      <div class="fluent-acrylic rounded-2xl w-full max-w-4xl max-h-[85vh] flex flex-col border border-white/15 shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
-          <div class="flex items-center gap-2 min-w-0">
-            <FileDiff class="w-4 h-4 text-emerald-300 shrink-0" />
-            <h3 class="text-sm sm:text-base font-semibold text-white truncate">{{ t('agents.diffTitle') }}</h3>
-            <span v-if="diffData?.branch" class="px-2 py-0.5 rounded-md bg-white/8 text-[11px] font-mono text-sky-300">
-              {{ diffData.branch }}
-            </span>
-          </div>
-          <button type="button" class="btn-secondary btn-icon-sm" @click="diffModalOpen = false">
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-
-        <div class="p-4 overflow-y-auto space-y-4 flex-1">
-          <div v-if="loadingDiff" class="py-10 text-center text-sm text-zinc-400">
-            {{ t('common.loading') }}
-          </div>
-          <div v-else-if="!diffData?.is_git_repo" class="py-10 text-center text-sm text-zinc-400">
-            {{ t('agents.diffNotGit') }}
-          </div>
-          <div v-else-if="(diffData.files?.length ?? 0) === 0 && !diffData.diff" class="py-10 text-center text-sm text-zinc-400">
-            {{ t('agents.diffClean') }}
-          </div>
-          <template v-else>
-            <div v-if="(diffData.files?.length ?? 0) > 0" class="flex flex-wrap gap-1.5">
-              <span
-                v-for="f in diffData.files"
-                :key="f.path"
-                class="px-2 py-1 rounded-lg bg-black/35 border border-white/8 text-xs font-mono inline-flex items-center gap-1.5"
-              >
-                <span class="text-amber-300 font-semibold">{{ f.status }}</span>
-                <span class="text-zinc-200">{{ f.path }}</span>
-              </span>
-            </div>
-
-            <div class="rounded-xl bg-[#0a0d14] border border-white/10 p-3 font-mono text-xs overflow-x-auto leading-relaxed">
-              <div
-                v-for="(line, idx) in diffLines"
-                :key="idx"
-                :class="diffLineClass(line)"
-                class="whitespace-pre"
-              >
-                {{ line || ' ' }}
+          <form class="space-y-3.5" @submit.prevent="submitNewTask">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
+                <select v-model.number="taskForm.project_id" required class="ui-input w-full">
+                  <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
+                  <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
+                    {{ p.name }} (已归档)
+                  </option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs text-zinc-300">{{ t('agents.dispatchTarget') }}</label>
+                <select v-model="taskForm.dispatch_agent" class="ui-input w-full">
+                  <option value="">{{ t('agents.dispatchNone') }}</option>
+                  <option v-for="prof in enabledProfiles" :key="prof.slug" :value="prof.slug">
+                    @{{ prof.slug }} · {{ prof.name }}
+                  </option>
+                </select>
               </div>
             </div>
-          </template>
+
+            <div class="space-y-1">
+              <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
+              <input v-model="taskForm.title" type="text" required class="ui-input w-full" placeholder="清晰描述本次要完成的目标" />
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs text-zinc-300">{{ t('agents.taskBody') }}</label>
+              <AgentMentionEditor
+                v-model="taskForm.body"
+                :profiles="profiles"
+                :attachments="newTaskAttachments"
+                :uploading="uploadingNewTaskAtts"
+                min-height-class="min-h-[120px]"
+                placeholder="补充背景信息、验收标准；可粘贴截图或输入 @ 选择 Agent 立即派发..."
+                @submit="submitNewTask"
+                @upload-files="uploadFilesTo($event, newTaskAttachments, (v) => (uploadingNewTaskAtts = v))"
+                @remove-attachment="removeAttachmentFrom(newTaskAttachments, $event)"
+              />
+            </div>
+
+            <div class="space-y-1">
+              <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
+              <select v-model="taskForm.approval_mode" class="ui-input w-full">
+                <option value="">沿用项目默认策略</option>
+                <option value="approval">{{ t('agents.modeApproval') }}</option>
+                <option value="unattended">{{ t('agents.modeUnattended') }}</option>
+              </select>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" class="btn-secondary btn-sm" @click="taskModalOpen = false">
+                {{ t('common.cancel') }}
+              </button>
+              <button type="submit" class="btn-primary btn-sm" :disabled="creatingTask || uploadingNewTaskAtts">
+                <Send class="w-3.5 h-3.5" />
+                <span>{{ creatingTask ? t('common.submitting') : t('common.create') }}</span>
+              </button>
+            </div>
+          </form>
         </div>
       </div>
-    </div>
+    </Teleport>
 
-    <!-- ================= 弹窗：楼层详细事件日志 ================= -->
-    <div v-if="logModalOpen" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
-      <div class="fluent-acrylic rounded-2xl w-full max-w-3xl max-h-[82vh] flex flex-col border border-white/15 shadow-2xl overflow-hidden">
-        <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
-          <h3 class="text-sm sm:text-base font-semibold text-white">{{ t('agents.viewLog') }}</h3>
-          <button type="button" class="btn-secondary btn-icon-sm" @click="logModalOpen = false">
-            <X class="w-4 h-4" />
-          </button>
-        </div>
-        <div class="p-4 overflow-y-auto space-y-2 flex-1 font-mono text-xs">
-          <div v-if="loadingLog" class="py-8 text-center text-zinc-400">{{ t('common.loading') }}</div>
-          <div v-else-if="entryLogEvents.length === 0" class="py-8 text-center text-zinc-500">暂无日志记录</div>
-          <div
-            v-for="ev in entryLogEvents"
-            :key="ev.seq"
-            class="rounded-lg bg-black/35 border border-white/6 px-3 py-2 space-y-1"
-          >
-            <div class="flex items-center justify-between text-[10px] text-zinc-500">
-              <span class="text-sky-300 uppercase">{{ ev.type }}</span>
-              <span>{{ formatTime(ev.timestamp) }}</span>
+    <!-- ================= 弹窗：只读 Git Diff 验收 ================= -->
+    <Teleport to="body">
+      <div
+        v-if="diffModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+        @click.self="diffModalOpen = false"
+      >
+        <div class="fluent-popover rounded-2xl w-full max-w-4xl max-h-[85dvh] flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+            <div class="flex items-center gap-2 min-w-0">
+              <FileDiff class="w-4 h-4 text-emerald-300 shrink-0" />
+              <h3 class="text-sm sm:text-base font-semibold text-white truncate">{{ t('agents.diffTitle') }}</h3>
+              <span v-if="diffData?.branch" class="px-2 py-0.5 rounded-md bg-white/8 text-[11px] font-mono text-sky-300">
+                {{ diffData.branch }}
+              </span>
             </div>
-            <div v-if="ev.title || ev.command" class="text-zinc-200">{{ ev.title }} {{ ev.command }}</div>
-            <div v-if="ev.text" class="text-zinc-300 whitespace-pre-wrap break-all">{{ ev.text }}</div>
+            <button type="button" class="btn-secondary btn-icon-sm" @click="diffModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+
+          <div class="p-4 overflow-y-auto space-y-4 flex-1">
+            <div v-if="loadingDiff" class="py-10 text-center text-sm text-zinc-400">
+              {{ t('common.loading') }}
+            </div>
+            <div v-else-if="!diffData?.is_git_repo" class="py-10 text-center text-sm text-zinc-400">
+              {{ t('agents.diffNotGit') }}
+            </div>
+            <div v-else-if="(diffData.files?.length ?? 0) === 0 && !diffData.diff" class="py-10 text-center text-sm text-zinc-400">
+              {{ t('agents.diffClean') }}
+            </div>
+            <template v-else>
+              <div v-if="(diffData.files?.length ?? 0) > 0" class="flex flex-wrap gap-1.5">
+                <span
+                  v-for="f in diffData.files"
+                  :key="f.path"
+                  class="px-2 py-1 rounded-lg bg-black/35 border border-white/8 text-xs font-mono inline-flex items-center gap-1.5"
+                >
+                  <span class="text-amber-300 font-semibold">{{ f.status }}</span>
+                  <span class="text-zinc-200">{{ f.path }}</span>
+                </span>
+              </div>
+
+              <div class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-3 font-mono text-xs overflow-x-auto leading-relaxed">
+                <div
+                  v-for="(line, idx) in diffLines"
+                  :key="idx"
+                  :class="diffLineClass(line)"
+                  class="whitespace-pre"
+                >
+                  {{ line || ' ' }}
+                </div>
+              </div>
+            </template>
           </div>
         </div>
       </div>
-    </div>
+    </Teleport>
 
-    <!-- ================= 弹窗：图片灯箱预览 ================= -->
-    <div
-      v-if="lightboxImage"
-      class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
-      @click="lightboxImage = null"
-    >
-      <div class="max-w-5xl max-h-[90vh] flex flex-col items-center gap-3" @click.stop>
-        <img
-          :src="lightboxImage.url"
-          :alt="lightboxImage.filename"
-          class="max-h-[82vh] max-w-full rounded-xl shadow-2xl border border-white/15 object-contain"
-        />
-        <div class="flex items-center gap-3 text-xs text-zinc-300">
-          <span class="font-mono">{{ lightboxImage.filename }}</span>
-          <a :href="lightboxImage.url" target="_blank" class="text-sky-300 hover:underline">原图打开</a>
-          <button type="button" class="btn-secondary btn-xs" @click="lightboxImage = null">
-            {{ t('common.close') }}
-          </button>
+    <!-- ================= 弹窗：楼层详细事件日志 ================= -->
+    <Teleport to="body">
+      <div
+        v-if="logModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+        @click.self="logModalOpen = false"
+      >
+        <div class="fluent-popover rounded-2xl w-full max-w-3xl max-h-[82dvh] flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+            <h3 class="text-sm sm:text-base font-semibold text-white">{{ t('agents.viewLog') }}</h3>
+            <button type="button" class="btn-secondary btn-icon-sm" @click="logModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+          <div class="p-4 overflow-y-auto space-y-2 flex-1 font-mono text-xs">
+            <div v-if="loadingLog" class="py-8 text-center text-zinc-400">{{ t('common.loading') }}</div>
+            <div v-else-if="entryLogEvents.length === 0" class="py-8 text-center text-zinc-500">暂无日志记录</div>
+            <div
+              v-for="ev in entryLogEvents"
+              :key="ev.seq"
+              class="rounded-lg bg-black/35 border border-white/6 px-3 py-2 space-y-1"
+            >
+              <div class="flex items-center justify-between text-[10px] text-zinc-500">
+                <span class="text-sky-300 uppercase">{{ ev.type }}</span>
+                <span>{{ formatTime(ev.timestamp) }}</span>
+              </div>
+              <div v-if="ev.title || ev.command" class="text-zinc-200">{{ ev.title }} {{ ev.command }}</div>
+              <div v-if="ev.text" class="text-zinc-300 whitespace-pre-wrap break-all">{{ ev.text }}</div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </Teleport>
+
+    <!-- ================= 弹窗：图片灯箱预览 ================= -->
+    <Teleport to="body">
+      <div
+        v-if="lightboxImage"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click="lightboxImage = null"
+      >
+        <div class="fluent-popover rounded-2xl p-3 max-w-5xl max-h-[90dvh] flex flex-col items-center gap-3" @click.stop>
+          <img
+            :src="lightboxImage.url"
+            :alt="lightboxImage.filename"
+            class="max-h-[80dvh] max-w-full rounded-xl shadow-2xl border border-white/15 object-contain"
+          />
+          <div class="flex items-center gap-3 text-xs text-zinc-300">
+            <span class="font-mono">{{ lightboxImage.filename }}</span>
+            <a :href="lightboxImage.url" target="_blank" class="text-sky-300 hover:underline">原图打开</a>
+            <button type="button" class="btn-secondary btn-xs" @click="lightboxImage = null">
+              {{ t('common.close') }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -1143,6 +1187,7 @@ const summary = ref<AgentSummary>({
 const activeView = ref<'inbox' | 'all' | 'project'>('inbox')
 const selectedProjectId = ref(0)
 const showArchivedProjects = ref(false)
+const taskPaneRef = ref<HTMLElement | null>(null)
 const titlePinned = ref(false)
 const statusFilter = ref<'open_group' | 'in_review' | 'closed' | ''>('open_group')
 const searchQuery = ref('')
@@ -1408,6 +1453,10 @@ async function openTaskDetail(taskId: number, keepStream = false) {
     disconnectTaskStream()
     resetLiveState()
     editingTaskBody.value = false
+    titlePinned.value = false
+    if (taskPaneRef.value) {
+      taskPaneRef.value.scrollTop = 0
+    }
   }
   const { data, error } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
     params: { path: { id: taskId } },
@@ -1440,7 +1489,11 @@ function closeTaskDetail() {
   disconnectTaskStream()
   resetLiveState()
   editingTaskBody.value = false
+  titlePinned.value = false
   activeTaskDetail.value = null
+  if (taskPaneRef.value) {
+    taskPaneRef.value.scrollTop = 0
+  }
 }
 
 function connectTaskStream(taskId: number, entryId: number) {
@@ -1975,8 +2028,13 @@ watch(
   },
 )
 
+function handleTaskPaneScroll() {
+  const paneTop = taskPaneRef.value?.scrollTop ?? 0
+  titlePinned.value = paneTop > 8 || window.scrollY > 48
+}
+
 function handleWindowScroll() {
-  titlePinned.value = window.scrollY > 48
+  handleTaskPaneScroll()
 }
 
 onMounted(() => {

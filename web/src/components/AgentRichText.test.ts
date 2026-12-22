@@ -1,0 +1,53 @@
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { describe, expect, it } from 'vitest'
+import AgentRichText from './AgentRichText.vue'
+
+describe('AgentRichText Markdown & Mention rendering', () => {
+  it('renders GFM markdown, code blocks with copy button, and @agent pills safely', () => {
+    setActivePinia(createPinia())
+    const wrapper = mount(AgentRichText, {
+      props: {
+        text: [
+          '## 修改总结',
+          '',
+          '请 @{agent:codex-arch} 检查以下内容：',
+          '',
+          '- 支持 **Markdown** 和 `inline_code`',
+          '- [危险链接](javascript:alert(1)) 与 [安全链接](https://example.com)',
+          '',
+          '<script>alert("xss")</script>',
+          '',
+          '```go',
+          'fmt.Println("hi")',
+          '```',
+        ].join('\n'),
+        profiles: [
+          {
+            id: 1,
+            slug: 'codex-arch',
+            name: '架构评审',
+            cli_type: 'codex',
+            model: 'gpt-5.4',
+            reasoning_effort: 'high',
+            system_prompt: '',
+            is_default: false,
+            enabled: true,
+            created_at: '',
+            updated_at: '',
+          },
+        ],
+      },
+    })
+
+    const html = wrapper.html()
+    expect(html).toContain('<h2>修改总结</h2>')
+    expect(html).toContain('架构评审')
+    expect(html).toContain('<strong>Markdown</strong>')
+    expect(html).toContain('agent-inline-code')
+    expect(html).toContain('agent-copy-code-btn')
+    expect(html).toContain('https://example.com')
+    expect(html).not.toContain('href="javascript:')
+    expect(html).not.toContain('<script>')
+  })
+})

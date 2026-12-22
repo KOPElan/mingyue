@@ -204,95 +204,101 @@
     </section>
 
     <!-- 新建/编辑 Agent 实例弹窗 -->
-    <div v-if="profileModalOpen" class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div class="fluent-acrylic rounded-2xl w-full max-w-lg p-5 space-y-4 border border-white/15 shadow-2xl">
-        <div class="flex items-center justify-between">
-          <h3 class="text-base font-semibold text-white">
-            {{ editingProfileId ? t('agentSet.editProfile') : t('agentSet.newProfile') }}
-          </h3>
-          <button type="button" class="btn-secondary btn-icon-sm" @click="profileModalOpen = false">
-            <X class="w-4 h-4" />
-          </button>
-        </div>
+    <Teleport to="body">
+      <div
+        v-if="profileModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="profileModalOpen = false"
+      >
+        <div class="fluent-popover rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-semibold text-white">
+              {{ editingProfileId ? t('agentSet.editProfile') : t('agentSet.newProfile') }}
+            </h3>
+            <button type="button" class="btn-secondary btn-icon-sm" @click="profileModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
+          </div>
 
-        <form class="space-y-3.5" @submit.prevent="saveProfile">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>
-              <input v-model="profileForm.name" type="text" required class="ui-input w-full" placeholder="例如：架构评审" />
+          <form class="space-y-3.5" @submit.prevent="saveProfile">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>
+                <input v-model="profileForm.name" type="text" required class="ui-input w-full" placeholder="例如：架构评审" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs text-zinc-300">{{ t('agentSet.fieldSlug') }}</label>
+                <input
+                  v-model="profileForm.slug"
+                  type="text"
+                  required
+                  :disabled="editingIsDefault"
+                  class="ui-input font-mono w-full disabled:opacity-60"
+                  placeholder="例如：codex-arch"
+                />
+              </div>
             </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="space-y-1">
+                <label class="text-xs text-zinc-300">{{ t('agentSet.fieldCLI') }}</label>
+                <select v-model="profileForm.cli_type" :disabled="editingIsDefault" class="ui-input w-full disabled:opacity-60">
+                  <option value="codex">Codex CLI</option>
+                  <option value="antigravity" disabled>Antigravity CLI（即将接入）</option>
+                  <option value="copilot" disabled>GitHub Copilot CLI（即将接入）</option>
+                </select>
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs text-zinc-300">{{ t('agentSet.fieldEffort') }}</label>
+                <select v-model="profileForm.reasoning_effort" class="ui-input w-full">
+                  <option value="">默认思考强度（由 CLI 决定）</option>
+                  <option value="low">低 (low)</option>
+                  <option value="medium">中 (medium)</option>
+                  <option value="high">高 (high)</option>
+                  <option value="xhigh">极高 (xhigh)</option>
+                  <option value="minimal">极简 (minimal)</option>
+                  <option value="none">关闭思考 (none)</option>
+                </select>
+              </div>
+            </div>
+
             <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agentSet.fieldSlug') }}</label>
+              <label class="text-xs text-zinc-300">{{ t('agentSet.fieldModel') }}</label>
               <input
-                v-model="profileForm.slug"
+                v-model="profileForm.model"
                 type="text"
-                required
-                :disabled="editingIsDefault"
-                class="ui-input font-mono w-full disabled:opacity-60"
-                placeholder="例如：codex-arch"
+                class="ui-input font-mono w-full"
+                placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / o3）"
               />
             </div>
-          </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agentSet.fieldCLI') }}</label>
-              <select v-model="profileForm.cli_type" :disabled="editingIsDefault" class="ui-input w-full disabled:opacity-60">
-                <option value="codex">Codex CLI</option>
-                <option value="antigravity" disabled>Antigravity CLI（即将接入）</option>
-                <option value="copilot" disabled>GitHub Copilot CLI（即将接入）</option>
-              </select>
+              <label class="text-xs text-zinc-300">{{ t('agentSet.fieldPrompt') }}</label>
+              <textarea
+                v-model="profileForm.system_prompt"
+                rows="3"
+                class="ui-input text-xs w-full resize-y"
+                placeholder="可选：为该 Agent 附加固定角色偏好或审查要求..."
+              />
             </div>
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agentSet.fieldEffort') }}</label>
-              <select v-model="profileForm.reasoning_effort" class="ui-input w-full">
-                <option value="">默认思考强度（由 CLI 决定）</option>
-                <option value="low">低 (low)</option>
-                <option value="medium">中 (medium)</option>
-                <option value="high">高 (high)</option>
-                <option value="xhigh">极高 (xhigh)</option>
-                <option value="minimal">极简 (minimal)</option>
-                <option value="none">关闭思考 (none)</option>
-              </select>
+
+            <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
+              <input v-model="profileForm.enabled" type="checkbox" class="rounded" />
+              <span>启用该 Agent（停用后不会出现在 @ 下拉列表中）</span>
+            </label>
+
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" class="btn-secondary btn-sm" @click="profileModalOpen = false">
+                {{ t('common.cancel') }}
+              </button>
+              <button type="submit" class="btn-primary btn-sm" :disabled="savingProfile">
+                {{ savingProfile ? t('common.saving') : t('common.save') }}
+              </button>
             </div>
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldModel') }}</label>
-            <input
-              v-model="profileForm.model"
-              type="text"
-              class="ui-input font-mono w-full"
-              placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / o3）"
-            />
-          </div>
-
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldPrompt') }}</label>
-            <textarea
-              v-model="profileForm.system_prompt"
-              rows="3"
-              class="ui-input text-xs w-full resize-y"
-              placeholder="可选：为该 Agent 附加固定角色偏好或审查要求..."
-            />
-          </div>
-
-          <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
-            <input v-model="profileForm.enabled" type="checkbox" class="rounded" />
-            <span>启用该 Agent（停用后不会出现在 @ 下拉列表中）</span>
-          </label>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="btn-secondary btn-sm" @click="profileModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary btn-sm" :disabled="savingProfile">
-              {{ savingProfile ? t('common.saving') : t('common.save') }}
-            </button>
-          </div>
-        </form>
+          </form>
+        </div>
       </div>
-    </div>
+    </Teleport>
   </div>
 </template>
 

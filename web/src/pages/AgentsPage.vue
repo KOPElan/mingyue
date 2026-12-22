@@ -1,5 +1,11 @@
 <template>
-  <div class="space-y-4">
+  <div
+    :class="
+      inAppModal
+        ? 'flex-1 h-full min-h-0 flex flex-col'
+        : 'md:flex-1 md:h-full md:min-h-0 md:flex md:flex-col space-y-4 md:space-y-0'
+    "
+  >
     <!-- 顶部标题栏居中搜索框 + 右侧 AI Agent 设置按钮 -->
     <AppHeaderPortal position="center">
       <div v-if="featureEnabled" class="relative w-full max-w-md min-w-0">
@@ -71,9 +77,9 @@
     </section>
 
     <!-- 已解锁主工作台（桌面端仅右侧任务区独立滚动，左侧边栏固定不动） -->
-    <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start lg:h-[calc(100dvh-6.25rem)] lg:overflow-hidden">
+    <div v-else class="flex flex-col md:flex-row gap-4 md:flex-1 md:min-h-0 md:overflow-hidden">
       <!-- 左侧导航栏：固定高度不随任务区滚动 -->
-      <aside class="lg:col-span-3 lg:h-full lg:overflow-y-auto no-scrollbar space-y-3">
+      <aside class="w-full md:w-60 lg:w-64 xl:w-72 shrink-0 md:h-full md:overflow-y-auto no-scrollbar space-y-3">
         <!-- 导航与收件箱 -->
         <section class="fluent-acrylic rounded-2xl p-3 space-y-1.5">
           <button
@@ -249,12 +255,12 @@
         </section>
       </aside>
 
-      <!-- 右侧主内容区：外层 relative 容器用于挂载悬浮毛玻璃吸顶标题栏（脱离滚动容器以确保 Chromium backdrop-filter 真实模糊） -->
-      <div class="lg:col-span-9 lg:h-full relative min-w-0">
+      <!-- 右侧主内容区：外层 relative flex 容器用于挂载悬浮毛玻璃吸顶标题栏（脱离滚动容器以确保 Chromium backdrop-filter 真实模糊） -->
+      <div class="flex-1 min-w-0 md:h-full md:min-h-0 relative flex flex-col">
         <!-- 滚动吸顶悬浮标题栏（位于滚动容器之外，完整享受系统级 backdrop-filter 毛玻璃模糊） -->
         <div
           v-if="activeTaskDetail && titlePinned"
-          class="agent-sticky-bar fixed top-2 inset-x-3 lg:absolute lg:top-0 lg:inset-x-0 z-30 rounded-2xl px-4 py-3"
+          class="agent-sticky-bar fixed top-2 inset-x-3 md:absolute md:top-0 md:inset-x-0 z-30 rounded-2xl px-4 py-3"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">
@@ -330,7 +336,7 @@
 
         <section
           ref="taskPaneRef"
-          class="lg:h-full lg:overflow-y-auto space-y-4 min-w-0 pr-0.5 pb-6"
+          class="md:flex-1 md:min-h-0 md:overflow-y-auto space-y-4 min-w-0 pr-0.5 pb-6"
           @scroll="handleTaskPaneScroll"
         >
         <!-- ================= 任务详情视图 ================= -->
@@ -338,7 +344,7 @@
           <!-- 统一 1 号卡片：任务标题 + 1 楼原始需求 -->
           <article class="fluent-acrylic rounded-2xl border border-white/10 overflow-hidden">
             <!-- 卡片顶栏：任务标题与操作按钮 -->
-            <div class="px-4 py-3 border-b border-white/8">
+            <div ref="inFlowHeaderRef" class="px-4 py-3 border-b border-white/8">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0 flex-1">
                   <button
@@ -1257,7 +1263,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, inject, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   Archive,
@@ -1329,6 +1335,7 @@ const router = useRouter()
 const { t } = useI18n()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
+const inAppModal = inject<boolean>('inAppModal', false)
 
 const statusLoaded = ref(false)
 const featureEnabled = ref(false)
@@ -1351,6 +1358,7 @@ const activeView = ref<'inbox' | 'all' | 'project'>('inbox')
 const selectedProjectId = ref(0)
 const showArchivedProjects = ref(false)
 const taskPaneRef = ref<HTMLElement | null>(null)
+const inFlowHeaderRef = ref<HTMLElement | null>(null)
 const titlePinned = ref(false)
 const statusFilter = ref<'open_group' | 'in_review' | 'closed' | ''>('open_group')
 const searchQuery = ref('')
@@ -2244,8 +2252,18 @@ watch(
 )
 
 function handleTaskPaneScroll() {
-  const paneTop = taskPaneRef.value?.scrollTop ?? 0
-  titlePinned.value = paneTop > 52 || window.scrollY > 56
+  const pane = taskPaneRef.value
+  if (pane && pane.scrollHeight > pane.clientHeight + 2) {
+    titlePinned.value = pane.scrollTop > 52
+    return
+  }
+  // 移动端整页滚动场景：当 1 楼标题栏滚出视口顶部时触发吸顶
+  const headerEl = inFlowHeaderRef.value
+  if (headerEl) {
+    titlePinned.value = headerEl.getBoundingClientRect().bottom <= 8
+  } else {
+    titlePinned.value = false
+  }
 }
 
 function handleWindowScroll() {

@@ -1,5 +1,40 @@
 <template>
   <div class="space-y-4">
+    <!-- 顶部标题栏居中搜索框 + 右侧 AI Agent 设置按钮 -->
+    <AppHeaderPortal position="center">
+      <div v-if="featureEnabled" class="relative w-full max-w-md min-w-0">
+        <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+        <input
+          v-model="searchQuery"
+          type="text"
+          :placeholder="t('agents.searchTasks')"
+          class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs w-full"
+          @keydown.enter="onHeaderSearchEnter"
+        />
+        <button
+          v-if="searchQuery"
+          type="button"
+          class="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-zinc-400 hover:text-white transition-colors cursor-pointer"
+          :aria-label="t('common.clear')"
+          @click="searchQuery = ''"
+        >
+          <X class="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </AppHeaderPortal>
+
+    <AppHeaderPortal>
+      <button
+        type="button"
+        class="btn-secondary btn-icon-sm shrink-0"
+        :title="t('layout.navAgents')"
+        :aria-label="t('layout.navAgents')"
+        @click="router.push('/system/agents')"
+      >
+        <Settings2 class="w-4 h-4" />
+      </button>
+    </AppHeaderPortal>
+
     <!-- 未解锁门禁提示 -->
     <section
       v-if="statusLoaded && !featureEnabled"
@@ -135,43 +170,6 @@
                 >
                   <Trash2 class="w-3 h-3" />
                 </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 可用 Agent 实例概览 + 跳转「系统设置 -> AI Agent 设置」 -->
-        <section class="fluent-acrylic rounded-2xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between px-1">
-            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              AI Agents
-            </span>
-            <button
-              type="button"
-              class="btn-secondary btn-xs"
-              @click="router.push('/system/agents')"
-            >
-              <Settings2 class="w-3 h-3" />
-              <span>{{ t('layout.navAgents') }}</span>
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <div
-              v-for="prof in enabledProfiles"
-              :key="prof.id"
-              class="rounded-xl bg-black/25 border border-white/6 px-2.5 py-2 space-y-0.5"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-medium text-white truncate">{{ prof.name }}</span>
-                <span
-                  class="w-2 h-2 rounded-full shrink-0"
-                  :class="isCLIInstalled(prof.cli_type) ? 'bg-emerald-400' : 'bg-amber-400'"
-                  :title="isCLIInstalled(prof.cli_type) ? t('agents.installed') : t('agents.notInstalled')"
-                />
-              </div>
-              <div class="text-[10px] font-mono text-zinc-400 truncate">
-                @{{ prof.slug }} · {{ prof.model || '默认模型' }}
               </div>
             </div>
           </div>
@@ -669,16 +667,6 @@
               <div v-else class="text-xs text-zinc-400">
                 汇总所有项目的「等待审批 / 执行中 / 待验收」任务
               </div>
-
-              <div class="relative flex-1 sm:flex-initial sm:w-64 min-w-[180px]">
-                <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  v-model="searchQuery"
-                  type="text"
-                  :placeholder="t('agents.searchTasks')"
-                  class="ui-input ui-input-sm !pl-8"
-                />
-              </div>
             </div>
           </section>
 
@@ -1004,12 +992,12 @@ import { apiClient } from '@/api/client'
 import type { components } from '@/api/generated/schema'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
-type AgentInfo = components['schemas']['AgentInfo']
 type AgentProfile = components['schemas']['AgentProfile']
 type AgentProject = components['schemas']['AgentProject']
 type AgentTask = components['schemas']['AgentTask']
@@ -1042,7 +1030,6 @@ const toast = useToastStore()
 const statusLoaded = ref(false)
 const featureEnabled = ref(false)
 const enableCommand = ref('sudo mingyue feature enable agents')
-const detectedAgents = ref<AgentInfo[]>([])
 const profiles = ref<AgentProfile[]>([])
 const defaultApprovalMode = ref('approval')
 const projects = ref<AgentProject[]>([])
@@ -1182,8 +1169,10 @@ const filteredTasks = computed(() => {
 
 const diffLines = computed(() => (diffData.value?.diff ?? '').split('\n'))
 
-function isCLIInstalled(cliType: string) {
-  return Boolean(detectedAgents.value.find((a) => a.id === cliType)?.installed)
+function onHeaderSearchEnter() {
+  if (activeTaskDetail.value) {
+    closeTaskDetail()
+  }
 }
 
 function profileDisplayName(slug: string, fallbackName?: string) {
@@ -1241,7 +1230,6 @@ async function loadStatus() {
   if (data) {
     featureEnabled.value = Boolean(data.enabled)
     enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
-    detectedAgents.value = data.agents ?? []
     profiles.value = data.profiles ?? []
     if (data.summary) summary.value = data.summary
     if (data.settings?.default_approval_mode) {

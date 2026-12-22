@@ -159,4 +159,52 @@ func TestAgentProjectsTasksEntriesSessions(t *testing.T) {
 	if len(widgets) != 1 || widgets[0].Type != "agents_mini" {
 		t.Fatalf("expected agents_mini widget accepted, got %+v", widgets)
 	}
+
+	// 8. Draft task has empty ActiveAgent and can be edited
+	if t1.ActiveAgent != "" {
+		t.Fatalf("expected draft task active_agent empty, got %q", t1.ActiveAgent)
+	}
+	edited, err := st.UpdateAgentTask(ctx, t1.ID, "Updated Title", "Expanded requirements", AgentApprovalModeUnattended)
+	if err != nil || edited.Title != "Updated Title" || edited.Body != "Expanded requirements" {
+		t.Fatalf("update task failed: %+v err=%v", edited, err)
+	}
+
+	// 9. Default & custom Agent Profiles
+	profiles, err := st.ListAgentProfiles(ctx)
+	if err != nil || len(profiles) != 1 || profiles[0].Slug != "codex" || !profiles[0].IsDefault {
+		t.Fatalf("expected seeded default codex profile, got %+v err=%v", profiles, err)
+	}
+	if err := st.DeleteAgentProfile(ctx, profiles[0].ID); err == nil {
+		t.Fatalf("expected error deleting default profile")
+	}
+	arch, err := st.CreateAgentProfile(ctx, AgentProfileInput{
+		Slug:            "codex-arch",
+		Name:            "架构评审",
+		CLIType:         "codex",
+		Model:           "gpt-5.4",
+		ReasoningEffort: "high",
+		SystemPrompt:    "Focus on architecture",
+	})
+	if err != nil || arch.Slug != "codex-arch" || arch.ReasoningEffort != "high" {
+		t.Fatalf("create custom profile failed: %+v err=%v", arch, err)
+	}
+
+	// 10. Attachments creation and task binding
+	att, err := st.CreateAgentAttachment(ctx, AgentAttachment{
+		Filename:    "bug.png",
+		MimeType:    "image/png",
+		SizeBytes:   1234,
+		StoragePath: "/tmp/bug.png",
+		IsImage:     true,
+	})
+	if err != nil || att.ID == 0 || !att.IsImage {
+		t.Fatalf("create attachment failed: %+v err=%v", att, err)
+	}
+	if err := st.BindAgentAttachments(ctx, []int64{att.ID}, t1.ID, 0); err != nil {
+		t.Fatalf("bind attachment failed: %v", err)
+	}
+	list, err := st.ListAgentAttachmentsByTask(ctx, t1.ID)
+	if err != nil || len(list) != 1 || list[0].Filename != "bug.png" {
+		t.Fatalf("list task attachments failed: %+v err=%v", list, err)
+	}
 }

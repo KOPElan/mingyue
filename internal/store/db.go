@@ -257,6 +257,33 @@ CREATE TABLE IF NOT EXISTS agent_task_sessions (
 	updated_at           TEXT NOT NULL,
 	UNIQUE(task_id, agent_id)
 );
+
+CREATE TABLE IF NOT EXISTS agent_profiles (
+	id               INTEGER PRIMARY KEY AUTOINCREMENT,
+	slug             TEXT NOT NULL UNIQUE,
+	name             TEXT NOT NULL,
+	cli_type         TEXT NOT NULL DEFAULT 'codex',
+	model            TEXT NOT NULL DEFAULT '',
+	reasoning_effort TEXT NOT NULL DEFAULT '',
+	system_prompt    TEXT NOT NULL DEFAULT '',
+	is_default       INTEGER NOT NULL DEFAULT 0,
+	enabled          INTEGER NOT NULL DEFAULT 1,
+	created_at       TEXT NOT NULL,
+	updated_at       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS agent_attachments (
+	id           INTEGER PRIMARY KEY AUTOINCREMENT,
+	task_id      INTEGER NOT NULL DEFAULT 0,
+	entry_id     INTEGER NOT NULL DEFAULT 0,
+	filename     TEXT NOT NULL,
+	mime_type    TEXT NOT NULL DEFAULT 'application/octet-stream',
+	size_bytes   INTEGER NOT NULL DEFAULT 0,
+	storage_path TEXT NOT NULL,
+	is_image     INTEGER NOT NULL DEFAULT 0,
+	created_at   TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_id, entry_id, id ASC);
 `
 	if _, err := s.db.ExecContext(ctx, schema); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
@@ -288,6 +315,9 @@ CREATE TABLE IF NOT EXISTS agent_task_sessions (
 	// Ensure default Anydrop topic exists.
 	if err := s.ensureDefaultAnydropTopic(ctx); err != nil {
 		return fmt.Errorf("ensure default anydrop topic: %w", err)
+	}
+	if err := s.ensureDefaultAgentProfiles(ctx); err != nil {
+		return fmt.Errorf("ensure default agent profiles: %w", err)
 	}
 	if err := s.ensureAppStoreApp(ctx); err != nil {
 		return fmt.Errorf("ensure app store core app: %w", err)
@@ -466,6 +496,15 @@ func (s *Store) ensureAgentsPortalApp(ctx context.Context) error {
 	}
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES ('migration.add_agents_app', '1', datetime('now'))`,
+	)
+	return err
+}
+
+func (s *Store) ensureDefaultAgentProfiles(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx,
+		`INSERT OR IGNORE INTO agent_profiles
+		 (slug, name, cli_type, model, reasoning_effort, system_prompt, is_default, enabled, created_at, updated_at)
+		 VALUES ('codex', 'Codex (默认)', 'codex', '', '', '', 1, 1, datetime('now'), datetime('now'))`,
 	)
 	return err
 }

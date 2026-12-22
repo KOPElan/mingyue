@@ -131,7 +131,7 @@
 
           <div v-else class="space-y-1">
             <div
-              v-for="proj in projects"
+              v-for="proj in activeProjects"
               :key="proj.id"
               class="group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-sm transition-colors cursor-pointer"
               :class="activeView === 'project' && selectedProjectId === proj.id ? 'bg-white/14 text-white ring-1 ring-white/15' : 'text-zinc-300 hover:bg-white/8'"
@@ -147,13 +147,21 @@
                 </div>
               </div>
 
-              <div class="flex items-center gap-1 shrink-0">
+              <div class="flex items-center gap-0.5 shrink-0">
                 <span
                   v-if="proj.running_task_count > 0"
-                  class="w-2 h-2 rounded-full bg-violet-400 animate-pulse"
+                  class="w-2 h-2 rounded-full bg-violet-400 animate-pulse mr-1"
                   :title="t('agents.statusRunning')"
                 />
                 <span class="text-[11px] font-mono text-zinc-400 px-1">{{ proj.open_task_count }}</span>
+                <button
+                  type="button"
+                  class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-amber-300 transition-all"
+                  :title="t('agents.archiveProject')"
+                  @click.stop="toggleArchiveProject(proj, true)"
+                >
+                  <Archive class="w-3 h-3" />
+                </button>
                 <button
                   type="button"
                   class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white transition-all"
@@ -172,6 +180,71 @@
                 </button>
               </div>
             </div>
+
+            <!-- 已归档项目折叠区 -->
+            <div v-if="archivedProjects.length > 0" class="pt-2 mt-2 border-t border-white/8 space-y-1">
+              <button
+                type="button"
+                class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[11px] text-zinc-400 hover:text-zinc-200 hover:bg-white/6 transition-colors cursor-pointer"
+                @click="showArchivedProjects = !showArchivedProjects"
+              >
+                <span class="inline-flex items-center gap-1.5">
+                  <Archive class="w-3 h-3 text-zinc-500" />
+                  <span>{{ t('agents.archivedProjects', { count: archivedProjects.length }) }}</span>
+                </span>
+                <ChevronDown
+                  class="w-3.5 h-3.5 transition-transform"
+                  :class="showArchivedProjects ? 'rotate-180' : ''"
+                />
+              </button>
+
+              <template v-if="showArchivedProjects">
+                <div
+                  v-for="proj in archivedProjects"
+                  :key="proj.id"
+                  class="group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-sm transition-colors cursor-pointer opacity-75 hover:opacity-100"
+                  :class="activeView === 'project' && selectedProjectId === proj.id ? 'bg-white/14 text-white ring-1 ring-white/15' : 'text-zinc-400 hover:bg-white/8'"
+                  @click="selectScope('project', proj.id)"
+                >
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-1.5">
+                      <FolderGit2 class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                      <span class="font-medium truncate">{{ proj.name }}</span>
+                    </div>
+                    <div class="text-[11px] font-mono text-zinc-500 truncate pl-5" :title="proj.work_dir">
+                      {{ proj.work_dir }}
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-emerald-300 transition-all"
+                      :title="t('agents.unarchiveProject')"
+                      @click.stop="toggleArchiveProject(proj, false)"
+                    >
+                      <ArchiveRestore class="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white transition-all"
+                      :title="t('common.edit')"
+                      @click.stop="openProjectModal(proj)"
+                    >
+                      <Pencil class="w-3 h-3" />
+                    </button>
+                    <button
+                      type="button"
+                      class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 transition-all"
+                      :title="t('common.delete')"
+                      @click.stop="confirmDeleteProject(proj)"
+                    >
+                      <Trash2 class="w-3 h-3" />
+                    </button>
+                  </div>
+                </div>
+              </template>
+            </div>
           </div>
         </section>
       </aside>
@@ -180,55 +253,48 @@
       <section class="lg:col-span-9 space-y-4 min-w-0">
         <!-- ================= 任务详情视图 ================= -->
         <template v-if="activeTaskDetail">
-          <!-- 顶部操作栏 -->
-          <div class="fluent-acrylic rounded-2xl p-4 space-y-3">
-            <div class="flex flex-wrap items-start justify-between gap-3">
-              <div class="min-w-0 flex-1 space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    class="btn-secondary btn-xs"
-                    @click="closeTaskDetail()"
-                  >
-                    <ArrowLeft class="w-3.5 h-3.5" />
-                    <span>{{ t('common.back') }}</span>
-                  </button>
-                  <span class="font-mono text-xs text-zinc-400">#{{ activeTaskDetail.task.seq_no }}</span>
-                  <span
-                    class="px-2.5 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5"
-                    :class="statusBadgeClass(activeTaskDetail.task.status)"
-                  >
-                    <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(activeTaskDetail.task.status)" />
-                    {{ statusLabel(activeTaskDetail.task.status) }}
-                  </span>
-                  <span class="px-2 py-0.5 rounded-md text-[11px] bg-white/8 text-zinc-300 font-mono">
-                    {{ activeTaskDetail.task.project_name }}
-                  </span>
-                  <span class="px-2 py-0.5 rounded-md text-[11px] bg-violet-500/15 text-violet-200">
-                    {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
-                  </span>
-                </div>
-                <h2 class="text-base sm:text-lg font-semibold text-white leading-snug">
-                  {{ activeTaskDetail.task.title }}
-                </h2>
-                <div class="text-xs font-mono text-zinc-400 truncate">
-                  {{ activeTaskDetail.task.work_dir }}
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <!-- 顶部固定标题栏（未滚动时与下方原始需求无缝融合为同一卡片，滚动时固定在屏幕顶部） -->
+          <div
+            class="sticky top-2 z-20 fluent-acrylic px-4 py-3 border border-white/10 transition-shadow"
+            :class="titlePinned ? 'rounded-2xl shadow-2xl shadow-black/40 border-white/18' : 'rounded-t-2xl border-b-white/8'"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <button
                   type="button"
-                  class="btn-secondary btn-sm"
+                  class="btn-secondary btn-icon-sm shrink-0"
+                  :title="t('common.back')"
+                  :aria-label="t('common.back')"
+                  @click="closeTaskDetail()"
+                >
+                  <ArrowLeft class="w-4 h-4" />
+                </button>
+                <span class="font-mono text-xs text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
+                <h2 class="text-sm sm:text-base font-semibold text-white truncate">
+                  {{ activeTaskDetail.task.title }}
+                </h2>
+                <span
+                  class="px-2 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0"
+                  :class="statusBadgeClass(activeTaskDetail.task.status)"
+                >
+                  <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(activeTaskDetail.task.status)" />
+                  {{ statusLabel(activeTaskDetail.task.status) }}
+                </span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  class="btn-secondary btn-xs"
                   @click="openDiffModal(activeTaskDetail.task.id)"
                 >
                   <FileDiff class="w-3.5 h-3.5" />
-                  <span>{{ t('agents.viewDiff') }}</span>
+                  <span class="hidden sm:inline">{{ t('agents.viewDiff') }}</span>
                 </button>
                 <button
                   v-if="isTaskBusy(activeTaskDetail.task.status)"
                   type="button"
-                  class="btn-danger btn-sm"
+                  class="btn-danger btn-xs"
                   @click="cancelActiveRun(activeTaskDetail.task.id)"
                 >
                   <Square class="w-3.5 h-3.5" />
@@ -237,7 +303,7 @@
                 <button
                   v-if="activeTaskDetail.task.status !== 'closed'"
                   type="button"
-                  class="btn-soft btn-sm"
+                  class="btn-soft btn-xs"
                   @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
                 >
                   <CheckCircle2 class="w-3.5 h-3.5" />
@@ -246,7 +312,7 @@
                 <button
                   v-else
                   type="button"
-                  class="btn-secondary btn-sm"
+                  class="btn-secondary btn-xs"
                   @click="toggleCloseTask(activeTaskDetail.task, 'open')"
                 >
                   <RotateCcw class="w-3.5 h-3.5" />
@@ -264,14 +330,25 @@
             </div>
           </div>
 
-          <!-- 1 楼：原始需求卡片（支持随时编辑补充想法 & 附件预览） -->
-          <article class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-3 border border-white/10">
-            <div class="flex items-center justify-between gap-2 text-xs text-zinc-400">
-              <span class="font-medium text-zinc-200 inline-flex items-center gap-1.5">
-                <User class="w-3.5 h-3.5 text-sky-300" />
-                <span>#1 · 原始需求</span>
-              </span>
-              <div class="flex items-center gap-2">
+          <!-- 1 楼：原始需求正文（紧贴标题栏下方形成同一张完整卡片） -->
+          <article class="fluent-acrylic !mt-0 rounded-b-2xl rounded-t-none p-4 sm:p-5 space-y-3 border border-t-0 border-white/10">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <span class="font-medium text-zinc-200 inline-flex items-center gap-1.5">
+                  <User class="w-3.5 h-3.5 text-sky-300" />
+                  <span>#1 · 原始需求</span>
+                </span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] bg-white/8 text-zinc-300 font-mono">
+                  {{ activeTaskDetail.task.project_name }}
+                </span>
+                <span class="px-2 py-0.5 rounded-md text-[11px] bg-violet-500/15 text-violet-200">
+                  {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
+                </span>
+                <span class="text-[11px] font-mono text-zinc-500 truncate max-w-[260px]" :title="activeTaskDetail.task.work_dir">
+                  {{ activeTaskDetail.task.work_dir }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
                 <button
                   v-if="!editingTaskBody"
                   type="button"
@@ -797,7 +874,10 @@
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
               <select v-model.number="taskForm.project_id" required class="ui-input w-full">
-                <option v-for="p in projects" :key="p.id" :value="p.id">{{ p.name }}</option>
+                <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
+                <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
+                  {{ p.name }} (已归档)
+                </option>
               </select>
             </div>
             <div class="space-y-1">
@@ -962,10 +1042,13 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   Bot,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronRight,
   Copy,
   FileDiff,
@@ -1045,6 +1128,8 @@ const summary = ref<AgentSummary>({
 
 const activeView = ref<'inbox' | 'all' | 'project'>('inbox')
 const selectedProjectId = ref(0)
+const showArchivedProjects = ref(false)
+const titlePinned = ref(false)
 const statusFilter = ref<'open_group' | 'in_review' | 'closed' | ''>('open_group')
 const searchQuery = ref('')
 
@@ -1116,6 +1201,8 @@ const submittingComment = ref(false)
 const submittingApprovalId = ref('')
 
 const enabledProfiles = computed(() => profiles.value.filter((p) => p.enabled))
+const activeProjects = computed(() => projects.value.filter((p) => !p.archived))
+const archivedProjects = computed(() => projects.value.filter((p) => p.archived))
 
 const commentDetectedMention = computed(() => {
   const m = commentText.value.match(structuredMentionRe)
@@ -1447,6 +1534,22 @@ async function saveProject() {
   }
 }
 
+async function toggleArchiveProject(proj: AgentProject, archived: boolean) {
+  const { error } = await apiClient.POST('/api/v1/agents/projects/{id}/archive', {
+    params: { path: { id: proj.id } },
+    body: { archived },
+  })
+  if (error) {
+    toast.error(archived ? '归档项目失败' : '取消归档失败')
+    return
+  }
+  toast.success(archived ? `已归档项目「${proj.name}」` : `已恢复项目「${proj.name}」`)
+  if (archived && selectedProjectId.value === proj.id) {
+    selectScope('inbox', 0)
+  }
+  await loadProjects()
+}
+
 async function confirmDeleteProject(proj: AgentProject) {
   if (!window.confirm(t('agents.deleteProjectConfirm', { name: proj.name }))) return
   const { error } = await apiClient.DELETE('/api/v1/agents/projects/{id}', {
@@ -1463,7 +1566,7 @@ async function confirmDeleteProject(proj: AgentProject) {
 }
 
 function openTaskModal() {
-  taskForm.project_id = currentProject.value?.id || projects.value[0]?.id || 0
+  taskForm.project_id = currentProject.value?.id || activeProjects.value[0]?.id || projects.value[0]?.id || 0
   taskForm.title = ''
   taskForm.body = ''
   taskForm.approval_mode = ''
@@ -1822,11 +1925,17 @@ watch(
   },
 )
 
+function handleWindowScroll() {
+  titlePinned.value = window.scrollY > 48
+}
+
 onMounted(() => {
   void loadAll()
+  window.addEventListener('scroll', handleWindowScroll, { passive: true })
 })
 
 onUnmounted(() => {
   disconnectTaskStream()
+  window.removeEventListener('scroll', handleWindowScroll)
 })
 </script>

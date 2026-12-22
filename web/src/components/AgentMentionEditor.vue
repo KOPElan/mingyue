@@ -25,7 +25,7 @@
         :class="[minHeightClass, disabled ? 'opacity-60 cursor-not-allowed' : '']"
         @input="onInput"
         @keydown="onKeydown"
-        @keyup="updateMentionQuery"
+        @keyup="onKeyup"
         @click="updateMentionQuery"
         @compositionstart="isComposing = true"
         @compositionend="onCompositionEnd"
@@ -45,9 +45,11 @@
       <button
         v-for="(prof, idx) in filteredProfiles"
         :key="prof.slug"
+        :data-mention-idx="idx"
         type="button"
         class="w-full px-2.5 py-2 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
         :class="idx === activeIndex ? 'bg-violet-500/25 text-white' : 'text-zinc-300 hover:bg-white/10'"
+        @mouseenter="activeIndex = idx"
         @mousedown.prevent="selectProfile(prof)"
       >
         <div class="min-w-0 flex-1">
@@ -315,12 +317,37 @@ function updateMentionQuery() {
   }
   const query = m[1] ?? ''
   const atOffset = range.startOffset - query.length - 1
+  const queryChanged = !menuOpen.value || query !== mentionQuery.value
   activeMentionNode = textNode
   activeMentionStart = atOffset
   activeMentionEnd = range.startOffset
   mentionQuery.value = query
-  activeIndex.value = 0
   menuOpen.value = enabledProfiles.value.length > 0
+  if (queryChanged) {
+    activeIndex.value = 0
+  } else if (activeIndex.value >= filteredProfiles.value.length) {
+    activeIndex.value = Math.max(0, filteredProfiles.value.length - 1)
+  }
+}
+
+function onKeyup(e: KeyboardEvent) {
+  if (
+    e.key === 'ArrowDown' ||
+    e.key === 'ArrowUp' ||
+    e.key === 'Enter' ||
+    e.key === 'Tab' ||
+    e.key === 'Escape'
+  ) {
+    return
+  }
+  updateMentionQuery()
+}
+
+function scrollActiveOptionIntoView() {
+  const el = wrapperRef.value?.querySelector(`[data-mention-idx="${activeIndex.value}"]`)
+  if (el instanceof HTMLElement) {
+    el.scrollIntoView({ block: 'nearest' })
+  }
 }
 
 function selectProfile(prof: AgentProfile) {
@@ -390,12 +417,14 @@ function onKeydown(e: KeyboardEvent) {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       activeIndex.value = (activeIndex.value + 1) % filteredProfiles.value.length
+      scrollActiveOptionIntoView()
       return
     }
     if (e.key === 'ArrowUp') {
       e.preventDefault()
       activeIndex.value =
         (activeIndex.value - 1 + filteredProfiles.value.length) % filteredProfiles.value.length
+      scrollActiveOptionIntoView()
       return
     }
     if (e.key === 'Enter' || e.key === 'Tab') {

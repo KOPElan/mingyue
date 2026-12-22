@@ -501,6 +501,29 @@ function mountTerminalForTab(tab: TerminalTab) {
     }
   })
 
+  // Reply to OSC 10 (foreground) / OSC 11 (background) color queries so modern TUIs
+  // (e.g. Codex CLI, Claude Code, Neovim) detect the dark theme immediately without timing out.
+  term.parser.registerOscHandler(10, (data) => {
+    if (data === '?') {
+      const cur = runtimeMap.get(tab.id)
+      if (cur?.ws && cur.ws.readyState === WebSocket.OPEN) {
+        cur.ws.send(encoder.encode('\x1b]10;rgb:e4e4/e9e9/f5f5\x1b\\'))
+      }
+      return true
+    }
+    return false
+  })
+  term.parser.registerOscHandler(11, (data) => {
+    if (data === '?') {
+      const cur = runtimeMap.get(tab.id)
+      if (cur?.ws && cur.ws.readyState === WebSocket.OPEN) {
+        cur.ws.send(encoder.encode('\x1b]11;rgb:0909/0c0c/1414\x1b\\'))
+      }
+      return true
+    }
+    return false
+  })
+
   term.onResize(({ cols, rows }) => {
     sendResize(tab.id, cols, rows)
   })

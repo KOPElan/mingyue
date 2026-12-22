@@ -24,6 +24,7 @@ import (
 	"github.com/KOPElan/mingyue/internal/helper"
 	"github.com/KOPElan/mingyue/internal/platform"
 	"github.com/KOPElan/mingyue/internal/ratelimit"
+	"github.com/KOPElan/mingyue/internal/service/agents"
 	"github.com/KOPElan/mingyue/internal/service/anydrop"
 	"github.com/KOPElan/mingyue/internal/service/cron"
 	"github.com/KOPElan/mingyue/internal/service/files"
@@ -55,6 +56,7 @@ type Dependencies struct {
 	TerminalManager *terminal.Manager
 	CronScheduler   *cron.Scheduler
 	Notifier        *notify.Service
+	AgentManager    *agents.Manager
 }
 
 // Server wraps the HTTP router, Huma OpenAPI instance, and background SSE poller.
@@ -89,6 +91,9 @@ func NewServer(deps Dependencies) (*Server, error) {
 	}
 	if deps.Notifier == nil {
 		deps.Notifier = notify.NewService(deps.Store, deps.EventHub)
+	}
+	if deps.AgentManager == nil {
+		deps.AgentManager = agents.NewManager(deps.Store, deps.EventHub, deps.Notifier, deps.Paths.DataDir)
 	}
 	deps.CronScheduler.SetFailureHook(deps.Notifier.NotifyCronFailure)
 
@@ -144,6 +149,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerMaintenanceRoutes()
 	s.registerWeatherRoutes()
 	s.registerAppStoreRoutes()
+	s.registerAgentRoutes()
 
 	// Streaming & real-time endpoints mounted directly on chi (zero memory bloat for GB uploads/video/zip!).
 	r.Post("/api/v1/files/upload", s.handleStreamUpload)
@@ -162,6 +168,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Get("/api/v1/appstore/local/{storeId}/export", s.handleLocalStoreExport)
 	r.Get("/api/v1/system/backup/export", s.handleBackupExport)
 	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
+	r.Get("/api/v1/agents/tasks/{id}/stream", s.handleAgentTaskStream)
 
 	// Authenticated SSE stream endpoint outside Huma's JSON response lifecycle.
 	r.Get("/api/v1/events", func(w http.ResponseWriter, req *http.Request) {
@@ -185,12 +192,20 @@ func NewServer(deps Dependencies) (*Server, error) {
 // StartBackgroundPublisher broadcasts live system metrics and watches features.json changes
 // strictly while >= 1 SSE browser tab is connected (zero idle CPU overhead).
 func (s *Server) StartBackgroundPublisher(ctx context.Context) {
+	if s.deps.AgentManager != nil {
+		_, _ = s.deps.AgentManager.RecoverInterrupted(ctx)
+	}
 	if s.deps.CronScheduler != nil {
 		s.deps.CronScheduler.Start(ctx)
 	}
 	ticker := time.NewTicker(2 * time.Second)
 	go func() {
 		defer ticker.Stop()
+		defer func() {
+			if s.deps.AgentManager != nil {
+				s.deps.AgentManager.Shutdown()
+			}
+		}()
 		lastFeaturesHash := hashFileQuick(s.deps.Paths.FeaturesFile)
 		lastAlertCheck := time.Time{}
 

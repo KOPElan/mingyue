@@ -4,6 +4,231 @@
  */
 
 export interface paths {
+    "/api/v1/agents/entries/{entryId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 读取指定执行楼层落盘的结构化事件日志 */
+        get: operations["getAgentEntryEvents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取已绑定的 AI Agents 项目工作区列表 */
+        get: operations["listAgentProjects"];
+        put?: never;
+        /** 新建 AI Agents 项目工作区并绑定宿主机目录 */
+        post: operations["createAgentProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/projects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 更新 AI Agents 项目工作区配置 */
+        put: operations["updateAgentProject"];
+        post?: never;
+        /** 删除 AI Agents 项目及其任务记录（不会删除宿主机目录文件） */
+        delete: operations["deleteAgentProject"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** 保存 AI Agents CLI 路径覆盖、额外 PATH 与默认审批模式 */
+        put: operations["saveAgentSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取 AI Agents 启用状态、宿主机 CLI 探测结果与任务汇总 */
+        get: operations["getAgentsStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取 AI Agents 轻量级任务状态统计（用于门户首页卡片） */
+        get: operations["getAgentsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 按项目、状态或全局收件箱筛选任务列表 */
+        get: operations["listAgentTasks"];
+        put?: never;
+        /** 新建异步任务并立即派发给指定 Agent（默认 Codex） */
+        post: operations["createAgentTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 获取任务详情、楼层时间线、关联会话及挂起中的审批卡片 */
+        get: operations["getAgentTaskDetail"];
+        put?: never;
+        post?: never;
+        /** 删除任务及其楼层记录 */
+        delete: operations["deleteAgentTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/tasks/{id}/approvals/{approvalId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 响应 Agent 发出的权限审批请求（允许 / 本会话允许 / 拒绝） */
+        post: operations["submitAgentApproval"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/tasks/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 中止当前任务正在运行的 Agent 执行 */
+        post: operations["cancelAgentTaskRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/tasks/{id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 发表验收意见或评论，若包含 @agent 或显式指定 Agent 则触发异步续跑 */
+        post: operations["createAgentTaskComment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/tasks/{id}/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 只读查看任务工作目录的 Git 状态与改动 Diff（用于验收审阅） */
+        get: operations["getAgentTaskDiff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/tasks/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 关闭、重开或更新任务状态 */
+        post: operations["setAgentTaskStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/anydrop/connect-info": {
         parameters: {
             query?: never;
@@ -2050,6 +2275,271 @@ export interface components {
             name?: string;
             path: string;
         };
+        AgentApprovalSubmitInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentApprovalSubmitInputBody.json
+             */
+            readonly $schema?: string;
+            decision: string;
+        };
+        AgentEntryEventsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentEntryEventsOutputBody.json
+             */
+            readonly $schema?: string;
+            events: components["schemas"]["Event"][] | null;
+        };
+        AgentInfo: {
+            binary_path?: string;
+            description: string;
+            error?: string;
+            id: string;
+            installed: boolean;
+            login_command?: string;
+            name: string;
+            planned: boolean;
+            supported: boolean;
+            version?: string;
+        };
+        AgentOKOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentOKOutputBody.json
+             */
+            readonly $schema?: string;
+            ok: boolean;
+        };
+        AgentProject: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentProject.json
+             */
+            readonly $schema?: string;
+            created_at: string;
+            default_agent: string;
+            default_approval_mode: string;
+            description: string;
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: int64 */
+            open_task_count: number;
+            /** Format: int64 */
+            running_task_count: number;
+            updated_at: string;
+            work_dir: string;
+        };
+        AgentProjectInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentProjectInput.json
+             */
+            readonly $schema?: string;
+            default_agent?: string;
+            default_approval_mode?: string;
+            description?: string;
+            name: string;
+            work_dir: string;
+        };
+        AgentProjectsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentProjectsOutputBody.json
+             */
+            readonly $schema?: string;
+            projects: components["schemas"]["AgentProject"][] | null;
+        };
+        AgentSettings: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentSettings.json
+             */
+            readonly $schema?: string;
+            codex_bin: string;
+            custom_env?: {
+                [key: string]: string;
+            };
+            default_approval_mode: string;
+            extra_paths: string[] | null;
+        };
+        AgentSummary: {
+            /** Format: int64 */
+            closed_count: number;
+            /** Format: int64 */
+            in_review_count: number;
+            /** Format: int64 */
+            open_count: number;
+            /** Format: int64 */
+            project_count: number;
+            /** Format: int64 */
+            running_count: number;
+            /** Format: int64 */
+            waiting_approval_count: number;
+        };
+        AgentTask: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTask.json
+             */
+            readonly $schema?: string;
+            active_agent: string;
+            approval_mode: string;
+            body: string;
+            closed_at?: string;
+            created_at: string;
+            /** Format: int64 */
+            entry_count: number;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            project_id: number;
+            project_name?: string;
+            /** Format: int64 */
+            seq_no: number;
+            status: string;
+            title: string;
+            updated_at: string;
+            work_dir?: string;
+        };
+        AgentTaskCommentInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTaskCommentInputBody.json
+             */
+            readonly $schema?: string;
+            approval_mode?: string;
+            content: string;
+            mentioned_agent?: string;
+        };
+        AgentTaskCommentOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTaskCommentOutputBody.json
+             */
+            readonly $schema?: string;
+            agent_entry?: components["schemas"]["AgentTaskEntry"];
+            dispatch_error?: string;
+            user_entry: components["schemas"]["AgentTaskEntry"];
+        };
+        AgentTaskCreateInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTaskCreateInputBody.json
+             */
+            readonly $schema?: string;
+            approval_mode?: string;
+            body: string;
+            dispatch_agent?: string;
+            /** Format: int64 */
+            project_id: number;
+            title: string;
+        };
+        AgentTaskCreateOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTaskCreateOutputBody.json
+             */
+            readonly $schema?: string;
+            dispatch_error?: string;
+            entry?: components["schemas"]["AgentTaskEntry"];
+            task: components["schemas"]["AgentTask"];
+        };
+        AgentTaskDetailOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTaskDetailOutputBody.json
+             */
+            readonly $schema?: string;
+            entries: components["schemas"]["AgentTaskEntry"][] | null;
+            pending_approvals: components["schemas"]["ApprovalRequest"][] | null;
+            sessions: components["schemas"]["AgentTaskSession"][] | null;
+            task: components["schemas"]["AgentTask"];
+        };
+        AgentTaskEntry: {
+            author: string;
+            content: string;
+            created_at: string;
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            log_path?: string;
+            mentioned_agent?: string;
+            run_status?: string;
+            summary_json: string;
+            /** Format: int64 */
+            task_id: number;
+            updated_at: string;
+        };
+        AgentTaskSession: {
+            agent_id: string;
+            created_at: string;
+            external_session_id: string;
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            last_synced_entry_id: number;
+            /** Format: int64 */
+            task_id: number;
+            updated_at: string;
+        };
+        AgentTaskStatusUpdateInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTaskStatusUpdateInputBody.json
+             */
+            readonly $schema?: string;
+            status: string;
+        };
+        AgentTasksListOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTasksListOutputBody.json
+             */
+            readonly $schema?: string;
+            summary: components["schemas"]["AgentSummary"];
+            tasks: components["schemas"]["AgentTask"][] | null;
+        };
+        AgentsStatusOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentsStatusOutputBody.json
+             */
+            readonly $schema?: string;
+            agents: components["schemas"]["AgentInfo"][] | null;
+            disable_command: string;
+            enable_command: string;
+            enabled: boolean;
+            settings: components["schemas"]["AgentSettings"];
+            summary: components["schemas"]["AgentSummary"];
+        };
+        AgentsSummaryOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentsSummaryOutputBody.json
+             */
+            readonly $schema?: string;
+            enabled: boolean;
+            summary: components["schemas"]["AgentSummary"];
+        };
         AlertSettings: {
             /**
              * Format: uri
@@ -2328,6 +2818,19 @@ export interface components {
             title: string;
             title_zh?: string;
             version?: string;
+        };
+        ApprovalRequest: {
+            approval_id: string;
+            command?: string;
+            cwd?: string;
+            decisions: string[] | null;
+            diff?: string;
+            /** Format: int64 */
+            entry_id?: number;
+            kind: string;
+            /** Format: int64 */
+            task_id?: number;
+            title: string;
         };
         ArchiveResult: {
             /**
@@ -2819,6 +3322,25 @@ export interface components {
              */
             type: string;
         };
+        Event: {
+            approval?: components["schemas"]["ApprovalRequest"];
+            command?: string;
+            cwd?: string;
+            decision?: string;
+            /** Format: int64 */
+            entry_id?: number;
+            item_id?: string;
+            item_kind?: string;
+            /** Format: int64 */
+            seq: number;
+            status?: string;
+            /** Format: int64 */
+            task_id?: number;
+            text?: string;
+            timestamp: string;
+            title?: string;
+            type: string;
+        };
         FeatureStatus: {
             category: string;
             config_notes: string;
@@ -2979,6 +3501,10 @@ export interface components {
             statuses: {
                 [key: string]: string;
             };
+        };
+        GitDiffFile: {
+            path: string;
+            status: string;
         };
         GitStatus: {
             branch?: string;
@@ -3895,6 +4421,20 @@ export interface components {
             unit: string;
             unit_file_state: string;
         };
+        TaskDiffResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/TaskDiffResult.json
+             */
+            readonly $schema?: string;
+            branch?: string;
+            diff: string;
+            error?: string;
+            files: components["schemas"]["GitDiffFile"][] | null;
+            is_git_repo: boolean;
+            truncated: boolean;
+        };
         TerminalStatusOutputBody: {
             /**
              * Format: uri
@@ -4070,6 +4610,554 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    getAgentEntryEvents: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                entryId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentEntryEventsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listAgentProjects: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentProjectsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createAgentProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentProjectInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentProject"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updateAgentProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentProjectInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentProject"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteAgentProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    saveAgentSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentSettings"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentsStatusOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getAgentsStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentsStatusOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getAgentsSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentsSummaryOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listAgentTasks: {
+        parameters: {
+            query?: {
+                project_id?: number;
+                status?: string;
+                inbox?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTasksListOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createAgentTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTaskCreateInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTaskCreateOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getAgentTaskDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTaskDetailOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteAgentTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    submitAgentApproval: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                approvalId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentApprovalSubmitInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    cancelAgentTaskRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createAgentTaskComment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTaskCommentInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTaskCommentOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getAgentTaskDiff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskDiffResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setAgentTaskStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTaskStatusUpdateInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTask"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getAnydropConnectInfo: {
         parameters: {
             query?: never;

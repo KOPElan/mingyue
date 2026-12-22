@@ -1,0 +1,153 @@
+package api
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/KOPElan/mingyue/internal/bootstrap"
+	"github.com/KOPElan/mingyue/internal/config"
+	"github.com/KOPElan/mingyue/internal/service/agents"
+	"github.com/KOPElan/mingyue/internal/store"
+)
+
+type stubCodexAdapter struct{}
+
+func (s *stubCodexAdapter) ID() string { return "codex" }
+func (s *stubCodexAdapter) Info() agents.AgentInfo {
+	return agents.AgentInfo{ID: "codex", Name: "Codex CLI", Supported: true, Installed: true, Version: "codex-test 1.0"}
+}
+func (s *stubCodexAdapter) Detect(_ context.Context, _ store.AgentSettings) agents.AgentInfo {
+	return s.Info()
+}
+func (s *stubCodexAdapter) RunTurn(_ context.Context, req agents.TurnRequest, emit func(agents.Event)) (*agents.TurnResult, error) {
+	emit(agents.Event{Type: agents.EventTypeTextDelta, Text: "Stub reply for: " + req.Prompt})
+	return &agents.TurnResult{
+		ExternalSessionID: "stub_thread_1",
+		FinalText:         "Stub reply done",
+		Status:            store.AgentRunStatusCompleted,
+	}, nil
+}
+
+func TestAgentsAPILifecycle(t *testing.T) {
+	tmp := t.TempDir()
+	workDir := filepath.Join(tmp, "project-a")
+	if err := os.MkdirAll(workDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	paths := config.ResolvePaths(true, filepath.Join(tmp, "data"), filepath.Join(tmp, "features.json"), filepath.Join(tmp, "helper.sock"))
+	st, err := store.Open(paths.DBPath)
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	// Initialize admin user & session
+	u, err := st.InitializeSetup(context.Background(), store.SetupParams{
+		Username:    "admin",
+		DisplayName: "Admin",
+		Password:    "password123",
+		PortalTitle: "MingYue Test",
+	})
+	if err != nil {
+		t.Fatalf("init system: %v", err)
+	}
+	rawTok, _, err := st.CreateSession(context.Background(), u.ID, "test", "127.0.0.1", time.Hour)
+	if err != nil {
+		t.Fatalf("create session: %v", err)
+	}
+
+	mgr := agents.NewManager(st, nil, nil, paths.DataDir)
+	mgr.RegisterAdapter(&stubCodexAdapter{})
+
+	srv, err := NewServer(Dependencies{
+		Paths:        paths,
+		Store:        st,
+		AgentManager: mgr,
+	})
+	if err != nil {
+		t.Fatalf("new server: %v", err)
+	}
+
+	doJSON := func(method, path string, body any) *httptest.ResponseRecorder {
+		var buf bytes.Buffer
+		if body != nil {
+			_ = json.NewEncoder(&buf).Encode(body)
+		}
+		req := httptest.NewRequest(method, path, &buf)
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", "http://example.com")
+		req.AddCookie(&http.Cookie{Name: sessionCookieName, Value: rawTok})
+		rec := httptest.NewRecorder()
+		srv.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Locked by default -> POST project returns 403
+	rec := doJSON(http.MethodPost, "/api/v1/agents/projects", map[string]any{
+		"name":     "Project A",
+		"work_dir": workDir,
+	})
+	if rec.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 when agents feature disabled, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	// 2. Enable feature -> create project succeeds
+	if err := bootstrap.SetFeatureEnabled(paths.FeaturesFile, "agents", true, "test"); err != nil {
+		t.Fatal(err)
+	}
+	rec = doJSON(http.MethodPost, "/api/v1/agents/projects", map[string]any{
+		"name":                  "Project A",
+		"work_dir":              workDir,
+		"default_agent":         "codex",
+		"default_approval_mode": "unattended",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 creating project, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var proj store.AgentProject
+	if err := json.Unmarshal(rec.Body.Bytes(), &proj); err != nil || proj.ID == 0 {
+		t.Fatalf("decode project: %v (%s)", err, rec.Body.String())
+	}
+
+	// 3. Create task & dispatch to stub codex
+	rec = doJSON(http.MethodPost, "/api/v1/agents/tasks", map[string]any{
+		"project_id":     proj.ID,
+		"title":          "Test API task",
+		"body":           "Verify end-to-end API",
+		"dispatch_agent": "codex",
+	})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 creating task, got %d: %s", rec.Code, rec.Body.String())
+	}
+	var created struct {
+		Task          store.AgentTask       `json:"task"`
+		Entry         *store.AgentTaskEntry `json:"entry"`
+		DispatchError string                `json:"dispatch_error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &created); err != nil {
+		t.Fatalf("decode create task: %v", err)
+	}
+	if created.DispatchError != "" || created.Task.ID == 0 || created.Entry == nil {
+		t.Fatalf("unexpected create task result: %+v", created)
+	}
+
+	// 4. Status & summary endpoint works
+	rec = doJSON(http.MethodGet, "/api/v1/agents/status", nil)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 on status, got %d", rec.Code)
+	}
+
+	// 5. Close task
+	rec = doJSON(http.MethodPost, "/api/v1/agents/tasks/1/status", map[string]any{"status": "closed"})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 closing task, got %d: %s", rec.Code, rec.Body.String())
+	}
+}

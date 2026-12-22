@@ -13,15 +13,21 @@ import (
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
-var mentionPattern = regexp.MustCompile(`(?i)(?:^|[\s,，。(（])@(codex|antigravity|copilot|claude)\b`)
+var structuredMentionPattern = regexp.MustCompile(`@\{agent:([a-z0-9][a-z0-9_-]{0,31})\}`)
 
-// ParseMentionedAgent extracts the first recognized @agent mention from user text.
+// ParseMentionedAgent extracts the first explicit structured @{agent:<slug>} token from user text.
+// Plain '@' characters (such as emails or code annotations) are intentionally ignored to avoid ambiguity.
 func ParseMentionedAgent(text string) string {
-	m := mentionPattern.FindStringSubmatch(text)
+	m := structuredMentionPattern.FindStringSubmatch(text)
 	if len(m) >= 2 {
 		return strings.ToLower(strings.TrimSpace(m[1]))
 	}
 	return ""
+}
+
+// RenderPromptText replaces structured @{agent:<slug>} tokens with human-readable @<slug> text for LLMs.
+func RenderPromptText(text string) string {
+	return structuredMentionPattern.ReplaceAllString(text, "@$1")
 }
 
 // BuildProcessEnv constructs an environment slice with enriched PATH and optional custom env vars.

@@ -456,22 +456,34 @@ func (a *CodexAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(E
 	}
 
 	// 2. Start or resume thread
+	buildThreadStartParams := func() map[string]any {
+		p := map[string]any{
+			"cwd":            req.WorkDir,
+			"approvalPolicy": approvalPolicy,
+		}
+		if strings.TrimSpace(req.Model) != "" {
+			p["model"] = strings.TrimSpace(req.Model)
+		}
+		return p
+	}
+
 	threadCtx, cancelThread := context.WithTimeout(ctx, 20*time.Second)
 	if strings.TrimSpace(req.ExternalSessionID) != "" {
-		resRaw, err := callRPC(threadCtx, "thread/resume", map[string]any{
+		resumeParams := map[string]any{
 			"threadId":       req.ExternalSessionID,
 			"cwd":            req.WorkDir,
 			"approvalPolicy": approvalPolicy,
-		})
+		}
+		if strings.TrimSpace(req.Model) != "" {
+			resumeParams["model"] = strings.TrimSpace(req.Model)
+		}
+		resRaw, err := callRPC(threadCtx, "thread/resume", resumeParams)
 		cancelThread()
 		if err != nil {
 			// Fallback: if external thread expired/missing, start a fresh thread gracefully.
 			emit(Event{Type: EventTypeLog, Text: fmt.Sprintf("历史会话 %s 恢复失败，将创建新会话继续: %v", req.ExternalSessionID, err)})
 			freshCtx, cancelFresh := context.WithTimeout(ctx, 20*time.Second)
-			resRaw, err = callRPC(freshCtx, "thread/start", map[string]any{
-				"cwd":            req.WorkDir,
-				"approvalPolicy": approvalPolicy,
-			})
+			resRaw, err = callRPC(freshCtx, "thread/start", buildThreadStartParams())
 			cancelFresh()
 			if err != nil {
 				return nil, fmt.Errorf("codex thread/start 失败: %w", err)
@@ -479,10 +491,7 @@ func (a *CodexAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(E
 		}
 		threadID = extractThreadID(resRaw, req.ExternalSessionID)
 	} else {
-		resRaw, err := callRPC(threadCtx, "thread/start", map[string]any{
-			"cwd":            req.WorkDir,
-			"approvalPolicy": approvalPolicy,
-		})
+		resRaw, err := callRPC(threadCtx, "thread/start", buildThreadStartParams())
 		cancelThread()
 		if err != nil {
 			return nil, fmt.Errorf("codex thread/start 失败: %w", err)
@@ -493,18 +502,34 @@ func (a *CodexAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(E
 		return nil, errors.New("codex 未返回有效的 threadId")
 	}
 
-	// 3. Start turn
-	turnCtx, cancelTurn := context.WithTimeout(ctx, 20*time.Second)
-	turnResRaw, err := callRPC(turnCtx, "turn/start", map[string]any{
+	// 3. Start turn (with optional model, reasoning effort, and multimodal localImage inputs)
+	inputs := make([]map[string]any, 0, 1+len(req.Attachments))
+	inputs = append(inputs, map[string]any{
+		"type": "text",
+		"text": req.Prompt,
+	})
+	for _, att := range req.Attachments {
+		if att.IsImage && strings.TrimSpace(att.StoragePath) != "" {
+			inputs = append(inputs, map[string]any{
+				"type": "localImage",
+				"path": att.StoragePath,
+			})
+		}
+	}
+	turnParams := map[string]any{
 		"threadId": threadID,
 		"cwd":      req.WorkDir,
-		"input": []map[string]any{
-			{
-				"type": "text",
-				"text": req.Prompt,
-			},
-		},
-	})
+		"input":    inputs,
+	}
+	if strings.TrimSpace(req.Model) != "" {
+		turnParams["model"] = strings.TrimSpace(req.Model)
+	}
+	if strings.TrimSpace(req.ReasoningEffort) != "" {
+		turnParams["effort"] = strings.TrimSpace(req.ReasoningEffort)
+	}
+
+	turnCtx, cancelTurn := context.WithTimeout(ctx, 20*time.Second)
+	turnResRaw, err := callRPC(turnCtx, "turn/start", turnParams)
 	cancelTurn()
 	if err != nil {
 		return nil, fmt.Errorf("codex turn/start 失败: %w", err)

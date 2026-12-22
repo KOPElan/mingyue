@@ -61,10 +61,14 @@ type ToolStepSummary struct {
 
 // RunSummary is serialized into agent_task_entries.summary_json for quick rendering without reading raw logs.
 type RunSummary struct {
-	DurationMs int64             `json:"duration_ms"`
-	SessionID  string            `json:"session_id,omitempty"`
-	Steps      []ToolStepSummary `json:"steps,omitempty"`
-	Error      string            `json:"error,omitempty"`
+	DurationMs      int64             `json:"duration_ms"`
+	SessionID       string            `json:"session_id,omitempty"`
+	ProfileName     string            `json:"profile_name,omitempty"`
+	CLIType         string            `json:"cli_type,omitempty"`
+	Model           string            `json:"model,omitempty"`
+	ReasoningEffort string            `json:"reasoning_effort,omitempty"`
+	Steps           []ToolStepSummary `json:"steps,omitempty"`
+	Error           string            `json:"error,omitempty"`
 }
 
 // AgentInfo describes a supported or planned host CLI engine.
@@ -89,6 +93,9 @@ type TurnRequest struct {
 	Prompt            string
 	ExternalSessionID string
 	ApprovalMode      string
+	Model             string
+	ReasoningEffort   string
+	Attachments       []store.AgentAttachment
 	Settings          store.AgentSettings
 	WaitApproval      func(ctx context.Context, req ApprovalRequest) (string, error)
 }

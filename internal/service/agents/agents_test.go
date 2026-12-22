@@ -115,6 +115,16 @@ func TestHelperCodexMockServer(t *testing.T) {
 				"result":  map[string]any{"thread": map[string]any{"id": activeThread}},
 			})
 		case "turn/start":
+			gotModel := extractString(params, "model")
+			gotEffort := extractString(params, "effort")
+			hasImage := false
+			if arr, ok := params["input"].([]any); ok {
+				for _, item := range arr {
+					if m, ok := item.(map[string]any); ok && extractString(m, "type") == "localImage" {
+						hasImage = true
+					}
+				}
+			}
 			write(map[string]any{
 				"jsonrpc": "2.0",
 				"id":      json.RawMessage(env.ID),
@@ -145,7 +155,7 @@ func TestHelperCodexMockServer(t *testing.T) {
 				continue
 			}
 			// Direct completion without approval prompt
-			reply := fmt.Sprintf("Resumed reply on %s", activeThread)
+			reply := fmt.Sprintf("Resumed reply on %s (model=%s, effort=%s, img=%v)", activeThread, gotModel, gotEffort, hasImage)
 			write(map[string]any{
 				"jsonrpc": "2.0",
 				"method":  "item/agentMessage/delta",
@@ -176,14 +186,18 @@ func mockCodexFactory(requireApproval bool) func(ctx context.Context, _ string, 
 }
 
 func TestParseMentionedAgent(t *testing.T) {
-	if got := ParseMentionedAgent("请 @codex 帮我修复一下"); got != "codex" {
+	if got := ParseMentionedAgent("请 @{agent:codex} 帮我修复一下"); got != "codex" {
 		t.Fatalf("expected codex, got %q", got)
 	}
-	if got := ParseMentionedAgent("@Copilot review this"); got != "copilot" {
-		t.Fatalf("expected copilot, got %q", got)
+	if got := ParseMentionedAgent("@{agent:codex-arch} review this"); got != "codex-arch" {
+		t.Fatalf("expected codex-arch, got %q", got)
 	}
-	if got := ParseMentionedAgent("email user@codex.example.com"); got != "" {
-		t.Fatalf("expected empty for email address, got %q", got)
+	// Plain @ should NOT trigger to prevent ambiguity with emails, SSH addresses, or annotations
+	if got := ParseMentionedAgent("ssh elan@192.168.100.200 or @codex plain text"); got != "" {
+		t.Fatalf("expected empty for plain @ text, got %q", got)
+	}
+	if got := RenderPromptText("请 @{agent:codex-arch} 检查"); got != "请 @codex-arch 检查" {
+		t.Fatalf("unexpected rendered prompt: %q", got)
 	}
 }
 
@@ -225,7 +239,7 @@ func TestCodexApprovalAndResumeLifecycle(t *testing.T) {
 		ProjectID: proj.ID,
 		Title:     "Run verification",
 		Body:      "Please run tests",
-	}, "codex")
+	}, "codex", nil)
 	if err != nil {
 		t.Fatalf("create task: %v", err)
 	}
@@ -293,9 +307,9 @@ func TestCodexApprovalAndResumeLifecycle(t *testing.T) {
 		t.Fatalf("expected at least 2 notifications, got %d (err=%v)", len(notifs), err)
 	}
 
-	// 2. Follow-up user review comment mentioning @codex -> triggers thread/resume!
+	// 2. Follow-up user review comment mentioning @{agent:codex} -> triggers thread/resume!
 	codex.cmdFactory = mockCodexFactory(false)
-	_, entry2, err := mgr.AddComment(ctx, task.ID, "@codex 请再补一个边界用例", "", "")
+	_, entry2, err := mgr.AddComment(ctx, task.ID, "@{agent:codex} 请再补一个边界用例", "", "", nil)
 	if err != nil || entry2 == nil {
 		t.Fatalf("add follow-up comment: err=%v entry=%+v", err, entry2)
 	}
@@ -346,7 +360,7 @@ func TestCodexUnattendedAutoApproves(t *testing.T) {
 		ProjectID: proj.ID,
 		Title:     "Unattended run",
 		Body:      "Auto approve everything",
-	}, "codex")
+	}, "codex", nil)
 	if err != nil || entry == nil {
 		t.Fatalf("create unattended task: %v", err)
 	}
@@ -363,4 +377,80 @@ func TestCodexUnattendedAutoApproves(t *testing.T) {
 	if e.RunStatus != store.AgentRunStatusCompleted || !strings.Contains(e.Content, "decision=accept") {
 		t.Fatalf("expected auto-approved completion, got status=%q content=%q", e.RunStatus, e.Content)
 	}
+}
+
+func TestDraftTaskDoesNotDispatchAndCustomProfileWithImageWorks(t *testing.T) {
+	tmp := t.TempDir()
+	workDir := filepath.Join(tmp, "repo")
+	_ = os.MkdirAll(workDir, 0o755)
+
+	st, err := store.Open(filepath.Join(tmp, "mingyue.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+
+	mgr := NewManager(st, nil, nil, tmp)
+	defer mgr.Shutdown()
+
+	codex := NewCodexAdapter()
+	codex.cmdFactory = mockCodexFactory(false)
+	mgr.RegisterAdapter(codex)
+
+	ctx := context.Background()
+	proj, err := st.CreateAgentProject(ctx, store.AgentProjectInput{
+		Name:                "DraftDemo",
+		WorkDir:             workDir,
+		DefaultApprovalMode: store.AgentApprovalModeUnattended,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 1. Draft task with dispatchAgent="" must NOT dispatch (even though project default_agent is "codex")
+	att, err := mgr.SaveAttachment(ctx, "ui.png", "image/png", strings.NewReader("fake-png-bytes"))
+	if err != nil {
+		t.Fatalf("save attachment: %v", err)
+	}
+	draft, entry, err := mgr.CreateTask(ctx, store.AgentTaskInput{
+		ProjectID: proj.ID,
+		Title:     "Half-baked idea",
+		Body:      "Need to contact elan@192.168.100.200 later",
+	}, "", []int64{att.ID})
+	if err != nil {
+		t.Fatalf("draft task should not error: %v", err)
+	}
+	if entry != nil || draft.Status != store.AgentTaskStatusOpen || draft.ActiveAgent != "" {
+		t.Fatalf("draft task must not dispatch: task=%+v entry=%+v", draft, entry)
+	}
+
+	// 2. Create custom profile with model & reasoning effort, then mention it via @{agent:codex-arch}
+	_, err = st.CreateAgentProfile(ctx, store.AgentProfileInput{
+		Slug:            "codex-arch",
+		Name:            "架构师",
+		CLIType:         "codex",
+		Model:           "gpt-5.4",
+		ReasoningEffort: "high",
+	})
+	if err != nil {
+		t.Fatalf("create profile: %v", err)
+	}
+
+	_, agentEntry, err := mgr.AddComment(ctx, draft.ID, "请 @{agent:codex-arch} 看下这张截图", "", "", nil)
+	if err != nil || agentEntry == nil {
+		t.Fatalf("dispatch custom profile: err=%v entry=%+v", err, agentEntry)
+	}
+
+	deadline := time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		e, _ := st.GetAgentTaskEntry(ctx, agentEntry.ID)
+		if e != nil && e.RunStatus == store.AgentRunStatusCompleted {
+			if !strings.Contains(e.Content, "model=gpt-5.4") || !strings.Contains(e.Content, "effort=high") || !strings.Contains(e.Content, "img=true") {
+				t.Fatalf("expected model, effort, and localImage passed to codex, got: %q", e.Content)
+			}
+			return
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	t.Fatalf("timed out waiting for custom profile run")
 }

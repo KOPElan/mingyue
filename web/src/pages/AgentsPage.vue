@@ -249,97 +249,170 @@
         </section>
       </aside>
 
-      <!-- 右侧主内容区：仅任务列表与任务详情独立滚动 -->
-      <section
-        ref="taskPaneRef"
-        class="lg:col-span-9 lg:h-full lg:overflow-y-auto space-y-4 min-w-0 pr-0.5 pb-6"
-        @scroll="handleTaskPaneScroll"
-      >
-        <!-- ================= 任务详情视图 ================= -->
-        <template v-if="activeTaskDetail">
-          <!-- 顶部固定标题栏（未滚动时与下方原始需求无缝融合为同一卡片；滚动到顶固定后切换为系统级毛玻璃 fluent-popover） -->
-          <div
-            class="sticky top-0 z-20 px-4 py-3 transition-all duration-150"
-            :class="
-              titlePinned
-                ? 'fluent-popover rounded-2xl'
-                : 'fluent-acrylic rounded-t-2xl border-b border-b-white/8'
-            "
-          >
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <button
-                  type="button"
-                  class="btn-secondary btn-icon-sm shrink-0"
-                  :title="t('common.back')"
-                  :aria-label="t('common.back')"
-                  @click="closeTaskDetail()"
-                >
-                  <ArrowLeft class="w-4 h-4" />
-                </button>
-                <span class="font-mono text-xs text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
-                <h2 class="text-sm sm:text-base font-semibold text-white truncate">
-                  {{ activeTaskDetail.task.title }}
-                </h2>
-                <span
-                  class="px-2 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0"
-                  :class="statusBadgeClass(activeTaskDetail.task.status)"
-                >
-                  <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(activeTaskDetail.task.status)" />
-                  {{ statusLabel(activeTaskDetail.task.status) }}
-                </span>
-              </div>
+      <!-- 右侧主内容区：外层 relative 容器用于挂载悬浮毛玻璃吸顶标题栏（脱离滚动容器以确保 Chromium backdrop-filter 真实模糊） -->
+      <div class="lg:col-span-9 lg:h-full relative min-w-0">
+        <!-- 滚动吸顶悬浮标题栏（位于滚动容器之外，完整享受系统级 backdrop-filter 毛玻璃模糊） -->
+        <div
+          v-if="activeTaskDetail && titlePinned"
+          class="agent-sticky-bar fixed top-2 inset-x-3 lg:absolute lg:top-0 lg:inset-x-0 z-30 rounded-2xl px-4 py-3"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <button
+                type="button"
+                class="btn-secondary btn-icon-sm shrink-0"
+                :title="t('common.back')"
+                :aria-label="t('common.back')"
+                @click="closeTaskDetail()"
+              >
+                <ArrowLeft class="w-4 h-4" />
+              </button>
+              <span class="font-mono text-xs text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
+              <h2 class="text-sm sm:text-base font-semibold text-white truncate">
+                {{ activeTaskDetail.task.title }}
+              </h2>
+              <span
+                class="px-2 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0"
+                :class="statusBadgeClass(activeTaskDetail.task.status)"
+              >
+                <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(activeTaskDetail.task.status)" />
+                {{ statusLabel(activeTaskDetail.task.status) }}
+              </span>
+            </div>
 
-              <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs"
-                  @click="openDiffModal(activeTaskDetail.task.id)"
-                >
-                  <FileDiff class="w-3.5 h-3.5" />
-                  <span class="hidden sm:inline">{{ t('agents.viewDiff') }}</span>
-                </button>
-                <button
-                  v-if="isTaskBusy(activeTaskDetail.task.status)"
-                  type="button"
-                  class="btn-danger btn-xs"
-                  @click="cancelActiveRun(activeTaskDetail.task.id)"
-                >
-                  <Square class="w-3.5 h-3.5" />
-                  <span>{{ t('agents.stopRun') }}</span>
-                </button>
-                <button
-                  v-if="activeTaskDetail.task.status !== 'closed'"
-                  type="button"
-                  class="btn-soft btn-xs"
-                  @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
-                >
-                  <CheckCircle2 class="w-3.5 h-3.5" />
-                  <span>{{ t('agents.closeTask') }}</span>
-                </button>
-                <button
-                  v-else
-                  type="button"
-                  class="btn-secondary btn-xs"
-                  @click="toggleCloseTask(activeTaskDetail.task, 'open')"
-                >
-                  <RotateCcw class="w-3.5 h-3.5" />
-                  <span>{{ t('agents.reopenTask') }}</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn-secondary btn-icon-sm text-zinc-400 hover:text-rose-300"
-                  :title="t('common.delete')"
-                  @click="confirmDeleteTask(activeTaskDetail.task)"
-                >
-                  <Trash2 class="w-3.5 h-3.5" />
-                </button>
-              </div>
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                class="btn-secondary btn-xs"
+                @click="openDiffModal(activeTaskDetail.task.id)"
+              >
+                <FileDiff class="w-3.5 h-3.5" />
+                <span class="hidden sm:inline">{{ t('agents.viewDiff') }}</span>
+              </button>
+              <button
+                v-if="isTaskBusy(activeTaskDetail.task.status)"
+                type="button"
+                class="btn-danger btn-xs"
+                @click="cancelActiveRun(activeTaskDetail.task.id)"
+              >
+                <Square class="w-3.5 h-3.5" />
+                <span>{{ t('agents.stopRun') }}</span>
+              </button>
+              <button
+                v-if="activeTaskDetail.task.status !== 'closed'"
+                type="button"
+                class="btn-soft btn-xs"
+                @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
+              >
+                <CheckCircle2 class="w-3.5 h-3.5" />
+                <span>{{ t('agents.closeTask') }}</span>
+              </button>
+              <button
+                v-else
+                type="button"
+                class="btn-secondary btn-xs"
+                @click="toggleCloseTask(activeTaskDetail.task, 'open')"
+              >
+                <RotateCcw class="w-3.5 h-3.5" />
+                <span>{{ t('agents.reopenTask') }}</span>
+              </button>
+              <button
+                type="button"
+                class="btn-secondary btn-icon-sm text-zinc-400 hover:text-rose-300"
+                :title="t('common.delete')"
+                @click="confirmDeleteTask(activeTaskDetail.task)"
+              >
+                <Trash2 class="w-3.5 h-3.5" />
+              </button>
             </div>
           </div>
+        </div>
 
-          <!-- 1 楼：原始需求正文（紧贴标题栏下方形成同一张完整卡片） -->
-          <article class="fluent-acrylic !mt-0 rounded-b-2xl rounded-t-none p-4 sm:p-5 space-y-3 border border-t-0 border-white/10">
+        <section
+          ref="taskPaneRef"
+          class="lg:h-full lg:overflow-y-auto space-y-4 min-w-0 pr-0.5 pb-6"
+          @scroll="handleTaskPaneScroll"
+        >
+        <!-- ================= 任务详情视图 ================= -->
+        <template v-if="activeTaskDetail">
+          <!-- 统一 1 号卡片：任务标题 + 1 楼原始需求 -->
+          <article class="fluent-acrylic rounded-2xl border border-white/10 overflow-hidden">
+            <!-- 卡片顶栏：任务标题与操作按钮 -->
+            <div class="px-4 py-3 border-b border-white/8">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-icon-sm shrink-0"
+                    :title="t('common.back')"
+                    :aria-label="t('common.back')"
+                    @click="closeTaskDetail()"
+                  >
+                    <ArrowLeft class="w-4 h-4" />
+                  </button>
+                  <span class="font-mono text-xs text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
+                  <h2 class="text-sm sm:text-base font-semibold text-white truncate">
+                    {{ activeTaskDetail.task.title }}
+                  </h2>
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0"
+                    :class="statusBadgeClass(activeTaskDetail.task.status)"
+                  >
+                    <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(activeTaskDetail.task.status)" />
+                    {{ statusLabel(activeTaskDetail.task.status) }}
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-xs"
+                    @click="openDiffModal(activeTaskDetail.task.id)"
+                  >
+                    <FileDiff class="w-3.5 h-3.5" />
+                    <span class="hidden sm:inline">{{ t('agents.viewDiff') }}</span>
+                  </button>
+                  <button
+                    v-if="isTaskBusy(activeTaskDetail.task.status)"
+                    type="button"
+                    class="btn-danger btn-xs"
+                    @click="cancelActiveRun(activeTaskDetail.task.id)"
+                  >
+                    <Square class="w-3.5 h-3.5" />
+                    <span>{{ t('agents.stopRun') }}</span>
+                  </button>
+                  <button
+                    v-if="activeTaskDetail.task.status !== 'closed'"
+                    type="button"
+                    class="btn-soft btn-xs"
+                    @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
+                  >
+                    <CheckCircle2 class="w-3.5 h-3.5" />
+                    <span>{{ t('agents.closeTask') }}</span>
+                  </button>
+                  <button
+                    v-else
+                    type="button"
+                    class="btn-secondary btn-xs"
+                    @click="toggleCloseTask(activeTaskDetail.task, 'open')"
+                  >
+                    <RotateCcw class="w-3.5 h-3.5" />
+                    <span>{{ t('agents.reopenTask') }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-icon-sm text-zinc-400 hover:text-rose-300"
+                    :title="t('common.delete')"
+                    @click="confirmDeleteTask(activeTaskDetail.task)"
+                  >
+                    <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1 楼原始需求正文 -->
+            <div class="p-4 sm:p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
               <div class="flex flex-wrap items-center gap-2 min-w-0">
                 <span class="font-medium text-zinc-200 inline-flex items-center gap-1.5">
@@ -410,6 +483,8 @@
                 <AgentRichText
                   :text="activeTaskDetail.task.body || activeTaskDetail.task.title"
                   :profiles="profiles"
+                  :work-dir="activeTaskDetail.task.work_dir"
+                  @open-file="openWorkspaceFile"
                 />
               </div>
 
@@ -444,6 +519,7 @@
                 </template>
               </div>
             </template>
+            </div>
           </article>
 
           <!-- 楼层时间线 -->
@@ -601,7 +677,12 @@
                   v-if="liveState.text"
                   class="text-zinc-100"
                 >
-                  <AgentRichText :text="liveState.text" :profiles="profiles" />
+                  <AgentRichText
+                    :text="liveState.text"
+                    :profiles="profiles"
+                    :work-dir="activeTaskDetail.task.work_dir"
+                    @open-file="openWorkspaceFile"
+                  />
                 </div>
                 <div v-else class="flex items-center gap-2 text-xs text-violet-300 py-1">
                   <Loader2 class="w-4 h-4 animate-spin" />
@@ -631,7 +712,12 @@
                 </details>
 
                 <div v-if="entry.content" class="text-sm text-zinc-100">
-                  <AgentRichText :text="entry.content" :profiles="profiles" />
+                  <AgentRichText
+                    :text="entry.content"
+                    :profiles="profiles"
+                    :work-dir="activeTaskDetail.task.work_dir"
+                    @open-file="openWorkspaceFile"
+                  />
                 </div>
 
                 <!-- 楼层附件与图片 -->
@@ -826,7 +912,8 @@
             </div>
           </section>
         </template>
-      </section>
+        </section>
+      </div>
     </div>
 
     <!-- ================= 弹窗：新建/编辑项目 ================= -->
@@ -1069,6 +1156,80 @@
       </div>
     </Teleport>
 
+    <!-- ================= 弹窗：工作区文件在线预览（点击 AI 回复中的本地文档链接） ================= -->
+    <Teleport to="body">
+      <div
+        v-if="filePreviewModal.open"
+        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+        @click.self="filePreviewModal.open = false"
+      >
+        <div class="fluent-popover rounded-2xl w-full max-w-4xl max-h-[86dvh] flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2">
+                <FileText class="w-4 h-4 text-sky-300 shrink-0" />
+                <h3 class="text-sm sm:text-base font-semibold text-white truncate">
+                  {{ filePreviewModal.label }}
+                </h3>
+              </div>
+              <p class="text-[11px] font-mono text-zinc-400 truncate mt-0.5" :title="filePreviewModal.path">
+                {{ filePreviewModal.path }}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                v-if="filePreviewModal.content"
+                type="button"
+                class="btn-secondary btn-xs"
+                @click="copyText(filePreviewModal.content)"
+              >
+                <Copy class="w-3.5 h-3.5" />
+                <span>{{ t('common.copy') }}</span>
+              </button>
+              <a
+                :href="`/api/v1/files/raw?path=${encodeURIComponent(filePreviewModal.path)}&download=1`"
+                class="btn-secondary btn-xs"
+              >
+                <Download class="w-3.5 h-3.5" />
+                <span>{{ t('common.download') }}</span>
+              </a>
+              <button type="button" class="btn-secondary btn-icon-sm" @click="filePreviewModal.open = false">
+                <X class="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div class="p-5 overflow-y-auto flex-1">
+            <div v-if="filePreviewModal.loading" class="py-12 text-center text-sm text-zinc-400">
+              {{ t('common.loading') }}
+            </div>
+            <div v-else-if="filePreviewModal.error" class="py-12 text-center text-sm text-rose-300">
+              {{ filePreviewModal.error }}
+            </div>
+            <div v-else-if="filePreviewModal.isImage" class="flex justify-center">
+              <img
+                :src="`/api/v1/files/raw?path=${encodeURIComponent(filePreviewModal.path)}`"
+                :alt="filePreviewModal.label"
+                class="max-h-[70dvh] rounded-xl border border-white/12 object-contain"
+              />
+            </div>
+            <div v-else-if="filePreviewModal.isMarkdown" class="text-zinc-100">
+              <AgentRichText
+                :text="filePreviewModal.content"
+                :profiles="profiles"
+                :work-dir="activeTaskDetail?.task.work_dir"
+                @open-file="openWorkspaceFile"
+              />
+            </div>
+            <pre
+              v-else
+              class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"
+            >{{ filePreviewModal.content }}</pre>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
     <!-- ================= 弹窗：图片灯箱预览 ================= -->
     <Teleport to="body">
       <div
@@ -1108,7 +1269,9 @@ import {
   ChevronDown,
   ChevronRight,
   Copy,
+  Download,
   FileDiff,
+  FileText,
   FolderGit2,
   Inbox,
   ListTodo,
@@ -1252,6 +1415,16 @@ const logModalOpen = ref(false)
 const loadingLog = ref(false)
 const entryLogEvents = ref<AgentEvent[]>([])
 const lightboxImage = ref<AgentAttachment | null>(null)
+const filePreviewModal = reactive({
+  open: false,
+  loading: false,
+  path: '',
+  label: '',
+  content: '',
+  isMarkdown: false,
+  isImage: false,
+  error: '',
+})
 
 const commentText = ref('')
 const commentApprovalMode = ref('')
@@ -1848,6 +2021,48 @@ async function openDiffModal(taskId: number) {
   }
 }
 
+async function openWorkspaceFile(payload: { path: string; label: string }) {
+  const lower = payload.path.toLowerCase()
+  const isImage = /\.(png|jpe?g|gif|webp|bmp|svg)$/.test(lower)
+  const isMarkdown = /\.(md|markdown|mdx)$/.test(lower)
+  filePreviewModal.open = true
+  filePreviewModal.path = payload.path
+  filePreviewModal.label = payload.label || payload.path.split('/').pop() || payload.path
+  filePreviewModal.content = ''
+  filePreviewModal.error = ''
+  filePreviewModal.isImage = isImage
+  filePreviewModal.isMarkdown = isMarkdown
+
+  if (isImage) {
+    filePreviewModal.loading = false
+    return
+  }
+
+  filePreviewModal.loading = true
+  try {
+    const resp = await fetch(`/api/v1/files/raw?path=${encodeURIComponent(payload.path)}`, {
+      credentials: 'same-origin',
+    })
+    if (!resp.ok) {
+      let msg = `无法读取文件 (${resp.status})`
+      try {
+        const j = (await resp.json()) as { detail?: string }
+        if (j.detail) msg = j.detail
+      } catch {
+        // ignore
+      }
+      filePreviewModal.error = msg
+      return
+    }
+    const text = await resp.text()
+    filePreviewModal.content = text
+  } catch {
+    filePreviewModal.error = '读取文件内容失败'
+  } finally {
+    filePreviewModal.loading = false
+  }
+}
+
 async function openEntryLogModal(entryId: number) {
   logModalOpen.value = true
   loadingLog.value = true
@@ -2030,7 +2245,7 @@ watch(
 
 function handleTaskPaneScroll() {
   const paneTop = taskPaneRef.value?.scrollTop ?? 0
-  titlePinned.value = paneTop > 8 || window.scrollY > 48
+  titlePinned.value = paneTop > 52 || window.scrollY > 56
 }
 
 function handleWindowScroll() {

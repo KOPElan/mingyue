@@ -745,6 +745,20 @@ html.light .agent-md th,
 html.light .agent-md td {
   border-bottom-color: rgba(15, 23, 42, 0.08);
 }
+
+/* Floating pinned task title bar (mounted outside scroll container so Chromium always composites real backdrop-filter blur) */
+.agent-sticky-bar {
+  background: rgba(16, 18, 28, 0.82);
+  -webkit-backdrop-filter: blur(max(var(--glass-popover-blur), 24px)) saturate(165%);
+  backdrop-filter: blur(max(var(--glass-popover-blur), 24px)) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+html.light .agent-sticky-bar {
+  background: rgba(248, 250, 252, 0.84);
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
 html.light .text-emerald-200,
 html.light .text-emerald-300 {
   color: #059669;

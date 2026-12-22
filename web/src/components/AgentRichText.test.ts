@@ -15,6 +15,7 @@ describe('AgentRichText Markdown & Mention rendering', () => {
           '',
           '- 支持 **Markdown** 和 `inline_code`',
           '- [危险链接](javascript:alert(1)) 与 [安全链接](https://example.com)',
+          '- 查看 [立项方案](./赵云救阿斗-立项方案.md)',
           '',
           '<script>alert("xss")</script>',
           '',
@@ -22,6 +23,7 @@ describe('AgentRichText Markdown & Mention rendering', () => {
           'fmt.Println("hi")',
           '```',
         ].join('\n'),
+        workDir: '/home/elan/projects/adou',
         profiles: [
           {
             id: 1,
@@ -49,5 +51,7 @@ describe('AgentRichText Markdown & Mention rendering', () => {
     expect(html).toContain('https://example.com')
     expect(html).not.toContain('href="javascript:')
     expect(html).not.toContain('<script>')
+    expect(html).toContain('agent-file-link')
+    expect(html).toContain(encodeURIComponent('/home/elan/projects/adou/赵云救阿斗-立项方案.md'))
   })
 })

@@ -76,6 +76,13 @@ type AgentProjectUpdateInput struct {
 	Body store.AgentProjectInput
 }
 
+type AgentProjectArchiveInput struct {
+	ID   int64 `path:"id"`
+	Body struct {
+		Archived bool `json:"archived"`
+	}
+}
+
 type AgentProjectOutput struct {
 	Body store.AgentProject
 }
@@ -421,6 +428,29 @@ func (s *Server) registerAgentRoutes() {
 				return nil, huma.Error404NotFound("项目不存在")
 			}
 			return nil, huma.Error400BadRequest(err.Error())
+		}
+		return &AgentProjectOutput{Body: *proj}, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "setAgentProjectArchived",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/agents/projects/{id}/archive",
+		Summary:     "归档或取消归档 AI Agents 项目",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentProjectArchiveInput) (*AgentProjectOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		proj, err := s.deps.Store.SetAgentProjectArchived(ctx, in.ID, in.Body.Archived)
+		if err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				return nil, huma.Error404NotFound("项目不存在")
+			}
+			return nil, huma.Error500InternalServerError(err.Error())
 		}
 		return &AgentProjectOutput{Body: *proj}, nil
 	})

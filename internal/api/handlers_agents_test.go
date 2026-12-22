@@ -181,7 +181,11 @@ func TestAgentsAPILifecycle(t *testing.T) {
 		t.Fatalf("expected 200 updating draft task, got %d: %s", rec.Code, rec.Body.String())
 	}
 
-	// 6. Close task
+	// 6. Archive & unarchive project + close task
+	rec = doJSON(http.MethodPost, "/api/v1/agents/projects/1/archive", map[string]any{"archived": true})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200 archiving project, got %d: %s", rec.Code, rec.Body.String())
+	}
 	rec = doJSON(http.MethodPost, "/api/v1/agents/tasks/1/status", map[string]any{"status": "closed"})
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 closing task, got %d: %s", rec.Code, rec.Body.String())

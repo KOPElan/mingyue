@@ -211,6 +211,7 @@ CREATE TABLE IF NOT EXISTS agent_projects (
 	work_dir              TEXT NOT NULL UNIQUE,
 	default_agent         TEXT NOT NULL DEFAULT 'codex',
 	default_approval_mode TEXT NOT NULL DEFAULT 'approval',
+	archived              INTEGER NOT NULL DEFAULT 0,
 	created_at            TEXT NOT NULL,
 	updated_at            TEXT NOT NULL
 );
@@ -307,6 +308,9 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 	}
 	if err := s.ensureColumn(ctx, "portal_apps", "store_app_id", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return fmt.Errorf("migrate portal_apps.store_app_id: %w", err)
+	}
+	if err := s.ensureColumn(ctx, "agent_projects", "archived", "INTEGER NOT NULL DEFAULT 0"); err != nil {
+		return fmt.Errorf("migrate agent_projects.archived: %w", err)
 	}
 	if err := s.ensureDockOrderBackfilled(ctx); err != nil {
 		return fmt.Errorf("backfill portal_apps.dock_order: %w", err)

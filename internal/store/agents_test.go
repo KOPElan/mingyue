@@ -207,4 +207,14 @@ func TestAgentProjectsTasksEntriesSessions(t *testing.T) {
 	if err != nil || len(list) != 1 || list[0].Filename != "bug.png" {
 		t.Fatalf("list task attachments failed: %+v err=%v", list, err)
 	}
+
+	// 11. Archive & unarchive project
+	archivedProj, err := st.SetAgentProjectArchived(ctx, proj.ID, true)
+	if err != nil || !archivedProj.Archived {
+		t.Fatalf("archive project failed: %+v err=%v", archivedProj, err)
+	}
+	restoredProj, err := st.SetAgentProjectArchived(ctx, proj.ID, false)
+	if err != nil || restoredProj.Archived {
+		t.Fatalf("unarchive project failed: %+v err=%v", restoredProj, err)
+	}
 }

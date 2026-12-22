@@ -41,6 +41,7 @@ type AgentProject struct {
 	WorkDir             string `json:"work_dir"`
 	DefaultAgent        string `json:"default_agent"`
 	DefaultApprovalMode string `json:"default_approval_mode"`
+	Archived            bool   `json:"archived"`
 	OpenTaskCount       int    `json:"open_task_count"`
 	RunningTaskCount    int    `json:"running_task_count"`
 	CreatedAt           string `json:"created_at"`
@@ -312,14 +313,14 @@ func (s *Store) SaveAgentSettings(ctx context.Context, cfg AgentSettings) (Agent
 // ListAgentProjects returns all projects along with live task counters.
 func (s *Store) ListAgentProjects(ctx context.Context) ([]AgentProject, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT p.id, p.name, p.description, p.work_dir, p.default_agent, p.default_approval_mode,
+		`SELECT p.id, p.name, p.description, p.work_dir, p.default_agent, p.default_approval_mode, p.archived,
 		        COALESCE(SUM(CASE WHEN t.status != 'closed' THEN 1 ELSE 0 END), 0) AS open_cnt,
 		        COALESCE(SUM(CASE WHEN t.status IN ('running', 'waiting_approval') THEN 1 ELSE 0 END), 0) AS running_cnt,
 		        p.created_at, p.updated_at
 		 FROM agent_projects p
 		 LEFT JOIN agent_tasks t ON t.project_id = p.id
 		 GROUP BY p.id
-		 ORDER BY p.id ASC`,
+		 ORDER BY p.archived ASC, p.id ASC`,
 	)
 	if err != nil {
 		return nil, err
@@ -329,12 +330,14 @@ func (s *Store) ListAgentProjects(ctx context.Context) ([]AgentProject, error) {
 	out := make([]AgentProject, 0)
 	for rows.Next() {
 		var p AgentProject
+		var archived int
 		if err := rows.Scan(
-			&p.ID, &p.Name, &p.Description, &p.WorkDir, &p.DefaultAgent, &p.DefaultApprovalMode,
+			&p.ID, &p.Name, &p.Description, &p.WorkDir, &p.DefaultAgent, &p.DefaultApprovalMode, &archived,
 			&p.OpenTaskCount, &p.RunningTaskCount, &p.CreatedAt, &p.UpdatedAt,
 		); err != nil {
 			return nil, err
 		}
+		p.Archived = archived != 0
 		out = append(out, p)
 	}
 	return out, rows.Err()
@@ -343,8 +346,9 @@ func (s *Store) ListAgentProjects(ctx context.Context) ([]AgentProject, error) {
 // GetAgentProject loads a single project by ID.
 func (s *Store) GetAgentProject(ctx context.Context, id int64) (*AgentProject, error) {
 	var p AgentProject
+	var archived int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT p.id, p.name, p.description, p.work_dir, p.default_agent, p.default_approval_mode,
+		`SELECT p.id, p.name, p.description, p.work_dir, p.default_agent, p.default_approval_mode, p.archived,
 		        COALESCE(SUM(CASE WHEN t.status != 'closed' THEN 1 ELSE 0 END), 0) AS open_cnt,
 		        COALESCE(SUM(CASE WHEN t.status IN ('running', 'waiting_approval') THEN 1 ELSE 0 END), 0) AS running_cnt,
 		        p.created_at, p.updated_at
@@ -354,7 +358,7 @@ func (s *Store) GetAgentProject(ctx context.Context, id int64) (*AgentProject, e
 		 GROUP BY p.id`,
 		id,
 	).Scan(
-		&p.ID, &p.Name, &p.Description, &p.WorkDir, &p.DefaultAgent, &p.DefaultApprovalMode,
+		&p.ID, &p.Name, &p.Description, &p.WorkDir, &p.DefaultAgent, &p.DefaultApprovalMode, &archived,
 		&p.OpenTaskCount, &p.RunningTaskCount, &p.CreatedAt, &p.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -363,6 +367,7 @@ func (s *Store) GetAgentProject(ctx context.Context, id int64) (*AgentProject, e
 	if err != nil {
 		return nil, err
 	}
+	p.Archived = archived != 0
 	return &p, nil
 }
 
@@ -408,6 +413,27 @@ func (s *Store) UpdateAgentProject(ctx context.Context, id int64, in AgentProjec
 		if strings.Contains(strings.ToLower(err.Error()), "unique") {
 			return nil, errors.New("该工作目录已绑定到其他项目")
 		}
+		return nil, err
+	}
+	aff, _ := res.RowsAffected()
+	if aff == 0 {
+		return nil, ErrNotFound
+	}
+	return s.GetAgentProject(ctx, id)
+}
+
+// SetAgentProjectArchived toggles whether a project is archived/collapsed in the sidebar.
+func (s *Store) SetAgentProjectArchived(ctx context.Context, id int64, archived bool) (*AgentProject, error) {
+	val := 0
+	if archived {
+		val = 1
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE agent_projects SET archived = ?, updated_at = ? WHERE id = ?`,
+		val, now, id,
+	)
+	if err != nil {
 		return nil, err
 	}
 	aff, _ := res.RowsAffected()

@@ -102,13 +102,12 @@
               <span class="truncate">{{ t('agents.overview') }}</span>
             </span>
             <span
+              v-if="summary.waiting_approval_count > 0 || inboxCount > 0"
               class="min-w-[24px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11px] font-mono font-medium tabular-nums shrink-0"
               :class="
                 summary.waiting_approval_count > 0
                   ? 'bg-amber-500/20 text-amber-400'
-                  : inboxCount > 0
-                    ? 'bg-violet-500/18 text-violet-400'
-                    : 'bg-zinc-500/12 text-zinc-400'
+                  : 'bg-violet-500/18 text-violet-400'
               "
             >
               {{ summary.waiting_approval_count > 0 ? summary.waiting_approval_count : inboxCount }}
@@ -124,11 +123,6 @@
             <span class="inline-flex items-center gap-2.5 min-w-0">
               <ListTodo class="w-4 h-4 text-sky-400 shrink-0" />
               <span class="truncate">{{ t('agents.allTasks') }}</span>
-            </span>
-            <span
-              class="min-w-[24px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11px] font-mono font-medium tabular-nums bg-zinc-500/12 text-zinc-400 shrink-0"
-            >
-              {{ totalActiveCount }}
             </span>
           </button>
         </nav>
@@ -301,43 +295,80 @@
 
       <!-- 右侧主内容区：独立 relative 容器挂载右侧收起后的悬浮操作胶囊 -->
       <div class="flex-1 min-w-0 flex flex-col min-h-0 relative overflow-hidden">
-        <!-- PR 右侧信息栏隐藏后的悬浮液态玻璃操作组（显示项目信息 / 查看改动 / 打开目录） -->
+        <!-- PR 右侧信息栏关闭后的右上角悬浮液态玻璃操作组 -->
         <div
           v-if="activeTaskDetail && prSidebarCollapsed"
           v-liquid-glass
-          class="liquid-glass liquid-pill liquid-glass-popover absolute top-1/2 -translate-y-1/2 right-3.5 z-30 p-1 flex flex-col items-center gap-0.5"
+          class="liquid-glass liquid-pill liquid-glass-popover absolute top-3.5 right-4 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5"
         >
           <button
+            v-if="activeTaskDetail.task.work_dir"
             type="button"
-            class="btn-ghost btn-icon-sm"
+            class="btn-ghost btn-icon-sm shrink-0"
+            :title="t('agents.openProjectDir')"
+            :aria-label="t('agents.openProjectDir')"
+            @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+          >
+            <FolderOpen class="w-4 h-4 text-amber-400" />
+          </button>
+          <button
+            type="button"
+            class="btn-ghost btn-sm shrink-0"
+            :title="t('agents.viewDiff')"
+            @click="openDiffModal(activeTaskDetail.task.id)"
+          >
+            <FileDiff class="w-3.5 h-3.5 text-emerald-400" />
+            <span class="hidden md:inline">{{ t('agents.viewDiff') }}</span>
+          </button>
+          <button
+            v-if="isTaskBusy(activeTaskDetail.task.status)"
+            type="button"
+            class="btn-ghost btn-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
+            :title="t('agents.stopRun')"
+            @click="cancelActiveRun(activeTaskDetail.task.id)"
+          >
+            <Square class="w-3.5 h-3.5 text-rose-400" />
+            <span class="hidden sm:inline">{{ t('agents.stopRun') }}</span>
+          </button>
+          <button
+            v-if="activeTaskDetail.task.status !== 'closed'"
+            type="button"
+            class="btn-ghost btn-sm shrink-0"
+            :title="t('agents.closeTask')"
+            @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
+          >
+            <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" />
+            <span class="hidden sm:inline">{{ t('agents.closeTask') }}</span>
+          </button>
+          <button
+            v-else
+            type="button"
+            class="btn-ghost btn-sm shrink-0"
+            :title="t('agents.reopenTask')"
+            @click="toggleCloseTask(activeTaskDetail.task, 'open')"
+          >
+            <RotateCcw class="w-3.5 h-3.5" />
+            <span class="hidden sm:inline">{{ t('agents.reopenTask') }}</span>
+          </button>
+          <button
+            type="button"
+            class="btn-ghost btn-icon-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
+            :title="t('common.delete')"
+            :aria-label="t('common.delete')"
+            @click="confirmDeleteTask(activeTaskDetail.task)"
+          >
+            <Trash2 class="w-3.5 h-3.5" />
+          </button>
+          <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
+          <button
+            type="button"
+            class="btn-ghost btn-icon-sm shrink-0"
             title="显示项目信息"
             aria-label="显示项目信息"
             @click="prSidebarCollapsed = false"
           >
             <PanelRightOpen class="w-4 h-4 text-sky-400" />
           </button>
-          <div class="w-4 h-px bg-[var(--canvas-border)] shrink-0" />
-          <button
-            type="button"
-            class="btn-ghost btn-icon-sm"
-            :title="t('agents.viewDiff')"
-            :aria-label="t('agents.viewDiff')"
-            @click="openDiffModal(activeTaskDetail.task.id)"
-          >
-            <FileDiff class="w-4 h-4 text-emerald-400" />
-          </button>
-          <template v-if="activeTaskDetail.task.work_dir">
-            <div class="w-4 h-px bg-[var(--canvas-border)] shrink-0" />
-            <button
-              type="button"
-              class="btn-ghost btn-icon-sm"
-              :title="t('agents.openProjectDir')"
-              :aria-label="t('agents.openProjectDir')"
-              @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
-            >
-              <FolderOpen class="w-4 h-4 text-amber-400" />
-            </button>
-          </template>
         </div>
 
         <section
@@ -352,7 +383,10 @@
               class="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--canvas-border)] space-y-3"
             >
               <!-- 面包屑 + 顶部快捷操作 -->
-              <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div
+                class="flex flex-wrap items-center justify-between gap-2.5"
+                :class="prSidebarCollapsed ? 'pr-44 sm:pr-56' : ''"
+              >
                 <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
                   <button
                     type="button"
@@ -382,59 +416,77 @@
                   <span class="font-mono text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
                 </div>
 
-                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <div
+                  v-if="!prSidebarCollapsed"
+                  class="glass-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0"
+                >
                   <button
                     v-if="activeTaskDetail.task.work_dir"
                     type="button"
-                    class="btn-secondary btn-xs"
-                    :title="activeTaskDetail.task.work_dir"
+                    class="btn-ghost btn-icon-sm shrink-0"
+                    :title="t('agents.openProjectDir')"
+                    :aria-label="t('agents.openProjectDir')"
                     @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
                   >
-                    <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
-                    <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
+                    <FolderOpen class="w-4 h-4 text-amber-400" />
                   </button>
                   <button
                     type="button"
-                    class="btn-secondary btn-xs"
+                    class="btn-ghost btn-sm shrink-0"
+                    :title="t('agents.viewDiff')"
                     @click="openDiffModal(activeTaskDetail.task.id)"
                   >
-                    <FileDiff class="w-3.5 h-3.5" />
-                    <span class="hidden sm:inline">{{ t('agents.viewDiff') }}</span>
+                    <FileDiff class="w-3.5 h-3.5 text-emerald-400" />
+                    <span class="hidden md:inline">{{ t('agents.viewDiff') }}</span>
                   </button>
                   <button
                     v-if="isTaskBusy(activeTaskDetail.task.status)"
                     type="button"
-                    class="btn-danger btn-xs"
+                    class="btn-ghost btn-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
+                    :title="t('agents.stopRun')"
                     @click="cancelActiveRun(activeTaskDetail.task.id)"
                   >
-                    <Square class="w-3.5 h-3.5" />
-                    <span>{{ t('agents.stopRun') }}</span>
+                    <Square class="w-3.5 h-3.5 text-rose-400" />
+                    <span class="hidden sm:inline">{{ t('agents.stopRun') }}</span>
                   </button>
                   <button
                     v-if="activeTaskDetail.task.status !== 'closed'"
                     type="button"
-                    class="btn-soft btn-xs"
+                    class="btn-ghost btn-sm shrink-0"
+                    :title="t('agents.closeTask')"
                     @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
                   >
-                    <CheckCircle2 class="w-3.5 h-3.5" />
-                    <span>{{ t('agents.closeTask') }}</span>
+                    <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" />
+                    <span class="hidden sm:inline">{{ t('agents.closeTask') }}</span>
                   </button>
                   <button
                     v-else
                     type="button"
-                    class="btn-secondary btn-xs"
+                    class="btn-ghost btn-sm shrink-0"
+                    :title="t('agents.reopenTask')"
                     @click="toggleCloseTask(activeTaskDetail.task, 'open')"
                   >
                     <RotateCcw class="w-3.5 h-3.5" />
-                    <span>{{ t('agents.reopenTask') }}</span>
+                    <span class="hidden sm:inline">{{ t('agents.reopenTask') }}</span>
                   </button>
                   <button
                     type="button"
-                    class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+                    class="btn-ghost btn-icon-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
                     :title="t('common.delete')"
+                    :aria-label="t('common.delete')"
                     @click="confirmDeleteTask(activeTaskDetail.task)"
                   >
                     <Trash2 class="w-3.5 h-3.5" />
+                  </button>
+                  <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
+                  <button
+                    type="button"
+                    class="btn-ghost btn-icon-sm shrink-0"
+                    title="隐藏项目信息"
+                    aria-label="隐藏项目信息"
+                    @click="prSidebarCollapsed = true"
+                  >
+                    <PanelRightClose class="w-4 h-4 ui-accent-text" />
                   </button>
                 </div>
               </div>
@@ -474,7 +526,7 @@
               class="grid gap-6 px-5 sm:px-6 py-5 items-start"
               :class="
                 prSidebarCollapsed
-                  ? 'grid-cols-1 pr-14 sm:pr-16'
+                  ? 'grid-cols-1'
                   : 'grid-cols-1 xl:grid-cols-[minmax(0,1fr)_248px]'
               "
             >
@@ -1010,7 +1062,7 @@
 
           <!-- ================= MODE B: 概览页面 ================= -->
           <template v-else-if="activeView === 'overview'">
-            <header class="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-3">
+            <header class="px-5 sm:px-6 pt-5 pb-1 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2.5 min-w-0">
                 <button
                   type="button"
@@ -1046,7 +1098,7 @@
               </div>
             </header>
 
-            <div class="px-5 sm:px-6 py-5 space-y-6">
+            <div class="px-5 sm:px-6 pt-4 pb-6 space-y-6">
               <!-- 上半部分：系统统计信息 -->
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <button
@@ -1188,7 +1240,7 @@
                     <!-- 内联待审批操作项 -->
                     <div
                       v-if="(pendingApprovalsByTask[task.id] ?? []).length > 0"
-                      class="space-y-2 pt-2 border-t border-[var(--canvas-border)]"
+                      class="space-y-2 pt-1"
                     >
                       <div
                         v-for="appr in pendingApprovalsByTask[task.id]"
@@ -1287,7 +1339,7 @@
           <!-- ================= MODE C: 项目主页 ================= -->
           <template v-else-if="activeView === 'project' && currentProject">
             <!-- 上半部分：一体化项目概览 Hero -->
-            <header class="px-5 sm:px-6 pt-5 pb-5 border-b border-[var(--canvas-border)] space-y-4">
+            <header class="px-5 sm:px-6 pt-5 pb-2 space-y-4">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex items-start gap-3 min-w-0 flex-1">
                   <button
@@ -1330,20 +1382,12 @@
                   </div>
                 </div>
 
-                <div class="glass-capsule h-[36px] pl-1.5 pr-1 inline-flex items-center gap-0.5 shrink-0">
-                  <button
-                    type="button"
-                    class="btn-ghost btn-sm"
-                    @click="openProjectInFiles(currentProject.work_dir)"
-                  >
-                    <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
-                    <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
-                  </button>
-                  <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+                <div class="glass-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0">
                   <button
                     type="button"
                     class="btn-ghost btn-icon-sm"
                     :title="t('common.edit')"
+                    :aria-label="t('common.edit')"
                     @click="openProjectModal(currentProject)"
                   >
                     <Pencil class="w-3.5 h-3.5" />
@@ -1351,7 +1395,17 @@
                   <button
                     type="button"
                     class="btn-ghost btn-icon-sm"
+                    :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
+                    :aria-label="t('agents.openProjectDir')"
+                    @click="openProjectInFiles(currentProject.work_dir)"
+                  >
+                    <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-ghost btn-icon-sm"
                     :title="currentProject.archived ? t('agents.unarchiveProject') : t('agents.archiveProject')"
+                    :aria-label="currentProject.archived ? t('agents.unarchiveProject') : t('agents.archiveProject')"
                     @click="toggleArchiveProject(currentProject, !currentProject.archived)"
                   >
                     <ArchiveRestore v-if="currentProject.archived" class="w-3.5 h-3.5 text-emerald-400" />
@@ -1409,7 +1463,7 @@
             </header>
 
             <!-- 下半部分：项目任务列表 -->
-            <div class="px-5 sm:px-6 py-4 space-y-3">
+            <div class="px-5 sm:px-6 pt-3 pb-6 space-y-3">
               <div class="flex flex-wrap items-center gap-1.5">
                 <button
                   v-for="tab in statusFilterTabs"
@@ -1469,7 +1523,7 @@
 
           <!-- ================= MODE D: 全部任务列表 ================= -->
           <template v-else>
-            <header class="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--canvas-border)] space-y-3">
+            <header class="px-5 sm:px-6 pt-5 pb-1 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
                   <button
@@ -1513,7 +1567,7 @@
               </div>
             </header>
 
-            <div class="px-5 sm:px-6 py-4">
+            <div class="px-5 sm:px-6 pt-3 pb-6">
               <div v-if="filteredTasks.length === 0" class="app-subpanel rounded-2xl py-12 text-center space-y-3">
                 <Bot class="w-9 h-9 text-zinc-500 mx-auto" />
                 <p class="text-xs text-zinc-400">

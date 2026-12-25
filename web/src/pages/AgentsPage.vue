@@ -294,24 +294,30 @@
       </aside>
 
       <!-- 右侧主内容区：独立 relative 容器挂载右侧收起后的悬浮操作胶囊 -->
-      <div
-        class="flex-1 min-w-0 flex flex-col min-h-0 relative overflow-hidden"
-        :style="{ '--pane-sb-w': `${taskPaneScrollbarWidth}px` }"
-      >
-        <!-- PR 右侧信息栏关闭后的右上角悬浮液态玻璃操作组 -->
+      <div class="flex-1 min-w-0 flex flex-col min-h-0 relative overflow-hidden">
+        <!-- PR 顶部操作胶囊：统一悬浮定位，收起摘要时常驻，展开摘要时随滚动淡出 -->
         <div
-          v-if="activeTaskDetail && prSidebarCollapsed"
+          v-if="activeTaskDetail"
           v-liquid-glass
-          class="liquid-glass liquid-pill liquid-glass-popover absolute top-5 right-[calc(1.25rem+var(--pane-sb-w,0px))] sm:right-[calc(1.5rem+var(--pane-sb-w,0px))] z-30 h-[36px] px-1 inline-flex items-center gap-0.5"
+          class="liquid-glass liquid-pill liquid-glass-popover absolute top-5 right-5 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5 transition-[opacity,transform] duration-150"
+          :class="
+            prSidebarCollapsed || !taskPaneScrolled
+              ? 'opacity-100 translate-y-0 pointer-events-auto'
+              : 'opacity-0 -translate-y-1 pointer-events-none'
+          "
+          :aria-hidden="!prSidebarCollapsed && taskPaneScrolled"
         >
           <button
             type="button"
             class="btn-ghost btn-icon-sm shrink-0"
             title="摘要"
             aria-label="摘要"
-            @click="prSidebarCollapsed = false"
+            @click="prSidebarCollapsed = !prSidebarCollapsed"
           >
-            <ClipboardList class="w-4 h-4 text-sky-400" />
+            <ClipboardList
+              class="w-4 h-4"
+              :class="prSidebarCollapsed ? 'text-sky-400' : 'ui-accent-text'"
+            />
           </button>
           <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
           <button
@@ -386,11 +392,8 @@
             <header
               class="px-5 sm:px-6 pt-5 pb-1 space-y-3"
             >
-              <!-- 面包屑 + 顶部快捷操作 -->
-              <div
-                class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px]"
-                :class="prSidebarCollapsed ? 'pr-44 sm:pr-56' : ''"
-              >
+              <!-- 面包屑（右侧预留统一悬浮操作胶囊空间） -->
+              <div class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px] pr-48 sm:pr-64">
                 <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
                   <button
                     type="button"
@@ -418,80 +421,6 @@
                   </button>
                   <span class="text-zinc-500">/</span>
                   <span class="font-mono text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
-                </div>
-
-                <div
-                  v-if="!prSidebarCollapsed"
-                  class="glass-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0"
-                >
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm shrink-0"
-                    title="摘要"
-                    aria-label="摘要"
-                    @click="prSidebarCollapsed = true"
-                  >
-                    <ClipboardList class="w-4 h-4 ui-accent-text" />
-                  </button>
-                  <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
-                  <button
-                    type="button"
-                    class="btn-ghost btn-sm shrink-0"
-                    :title="t('agents.viewDiff')"
-                    @click="openDiffModal(activeTaskDetail.task.id)"
-                  >
-                    <FileDiff class="w-3.5 h-3.5 text-emerald-400" />
-                    <span class="hidden md:inline">{{ t('agents.viewDiff') }}</span>
-                  </button>
-                  <button
-                    v-if="activeTaskDetail.task.work_dir"
-                    type="button"
-                    class="btn-ghost btn-icon-sm shrink-0"
-                    :title="t('agents.openProjectDir')"
-                    :aria-label="t('agents.openProjectDir')"
-                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
-                  >
-                    <FolderOpen class="w-4 h-4 text-amber-400" />
-                  </button>
-                  <button
-                    v-if="isTaskBusy(activeTaskDetail.task.status)"
-                    type="button"
-                    class="btn-ghost btn-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
-                    :title="t('agents.stopRun')"
-                    @click="cancelActiveRun(activeTaskDetail.task.id)"
-                  >
-                    <Square class="w-3.5 h-3.5 text-rose-400" />
-                    <span class="hidden sm:inline">{{ t('agents.stopRun') }}</span>
-                  </button>
-                  <button
-                    v-if="activeTaskDetail.task.status !== 'closed'"
-                    type="button"
-                    class="btn-ghost btn-sm shrink-0"
-                    :title="t('agents.closeTask')"
-                    @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
-                  >
-                    <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" />
-                    <span class="hidden sm:inline">{{ t('agents.closeTask') }}</span>
-                  </button>
-                  <button
-                    v-else
-                    type="button"
-                    class="btn-ghost btn-sm shrink-0"
-                    :title="t('agents.reopenTask')"
-                    @click="toggleCloseTask(activeTaskDetail.task, 'open')"
-                  >
-                    <RotateCcw class="w-3.5 h-3.5" />
-                    <span class="hidden sm:inline">{{ t('agents.reopenTask') }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
-                    :title="t('common.delete')"
-                    :aria-label="t('common.delete')"
-                    @click="confirmDeleteTask(activeTaskDetail.task)"
-                  >
-                    <Trash2 class="w-3.5 h-3.5" />
-                  </button>
                 </div>
               </div>
 
@@ -2141,6 +2070,7 @@ const mobileSidebarOpen = ref(false)
 const refreshing = ref(false)
 const taskPaneRef = ref<HTMLElement | null>(null)
 const prSidebarCollapsed = ref(false)
+const taskPaneScrolled = ref(false)
 const statusFilter = ref<AgentTaskStatusFilter>(workspace.statusFilter)
 const searchQuery = ref(workspace.searchQuery)
 const pendingApprovalsByTask = reactive<Record<number, ApprovalRequest[]>>({})
@@ -2152,33 +2082,6 @@ const activeTaskDetail = ref<{
   sessions: AgentTaskSession[]
   pending_approvals: ApprovalRequest[]
 } | null>(null)
-
-const taskPaneScrollbarWidth = ref(0)
-
-function syncTaskPaneScrollbarWidth() {
-  const el = taskPaneRef.value
-  if (!el) return
-  taskPaneScrollbarWidth.value = Math.max(0, el.offsetWidth - el.clientWidth)
-}
-
-watch(
-  taskPaneRef,
-  (el, _prev, onCleanup) => {
-    if (!el) return
-    syncTaskPaneScrollbarWidth()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      syncTaskPaneScrollbarWidth()
-    })
-    observer.observe(el)
-    onCleanup(() => observer.disconnect())
-  },
-  { flush: 'post', immediate: true },
-)
-
-watch([() => activeTaskDetail.value?.task.id, prSidebarCollapsed], () => {
-  void nextTick(syncTaskPaneScrollbarWidth)
-})
 
 const liveState = reactive({
   entryId: 0,
@@ -2802,6 +2705,7 @@ async function openTaskDetail(
       if (taskPaneRef.value) {
         taskPaneRef.value.scrollTop = 0
       }
+      taskPaneScrolled.value = false
     }
   }
   const { data, error } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
@@ -2871,6 +2775,7 @@ function closeTaskDetail() {
   if (taskPaneRef.value) {
     taskPaneRef.value.scrollTop = 0
   }
+  taskPaneScrolled.value = false
 }
 
 function connectTaskStream(taskId: number, entryId: number) {
@@ -3485,6 +3390,7 @@ function handleTaskPaneScroll() {
   const pane = taskPaneRef.value
   if (pane) {
     workspace.setScrollTop(pane.scrollTop)
+    taskPaneScrolled.value = pane.scrollTop > 16
   }
 }
 

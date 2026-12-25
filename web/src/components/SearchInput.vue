@@ -31,7 +31,7 @@
     </button>
     <kbd
       v-else-if="shortcut"
-      class="hidden md:inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono text-zinc-300 bg-white/10 border border-white/12 shrink-0 pointer-events-none"
+      class="ui-kbd hidden md:inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-mono shrink-0 pointer-events-none"
     >
       {{ shortcut }}
     </kbd>
@@ -71,7 +71,7 @@
     </button>
     <kbd
       v-else-if="shortcut"
-      class="hidden md:inline-flex items-center justify-center min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-mono text-zinc-400 bg-white/8 border border-white/10 shrink-0 pointer-events-none"
+      class="ui-kbd hidden md:inline-flex items-center justify-center min-w-[18px] h-4 px-1.5 rounded-full text-[10px] font-mono shrink-0 pointer-events-none"
     >
       {{ shortcut }}
     </kbd>

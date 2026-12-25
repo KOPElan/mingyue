@@ -713,7 +713,9 @@ html.light .ui-modal-backdrop {
 
   /* Borderless circular controls inside floating Liquid Glass header pills (zero double-framing) */
   .liquid-pill .btn-secondary,
-  .liquid-pill .btn-ghost {
+  .liquid-pill .btn-ghost,
+  html.light .liquid-pill .btn-secondary,
+  html.light .liquid-pill .btn-ghost {
     background-color: transparent;
     border-color: transparent;
     box-shadow: none;
@@ -729,6 +731,34 @@ html.light .ui-modal-backdrop {
     background-color: rgba(15, 23, 42, 0.08);
     border-color: transparent;
     color: #0f172a;
+  }
+
+  /* Unified shortcut key badge (crisp in both dark & light themes) */
+  .ui-kbd {
+    background-color: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: rgba(244, 244, 245, 0.84);
+  }
+  html.light .ui-kbd {
+    background-color: rgba(15, 23, 42, 0.08);
+    border-color: rgba(15, 23, 42, 0.12);
+    color: #475569;
+  }
+
+  /* Home top-left greeting & host meta (readable in both dark & light themes) */
+  .home-header-sub {
+    color: rgba(244, 244, 245, 0.84);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .home-header-meta {
+    color: rgba(228, 228, 231, 0.72);
+  }
+  html.light .home-header-sub {
+    color: #334155;
+    text-shadow: none;
+  }
+  html.light .home-header-meta {
+    color: #64748b;
   }
 
   /* Unified Search Input Surface (solid calm pill inside content canvas & modals) */

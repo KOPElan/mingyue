@@ -20,9 +20,9 @@
           <h1 class="text-sm font-semibold text-white tracking-wide truncate">
             {{ portal.settings.title }}
           </h1>
-          <p class="text-xs text-zinc-200/80 truncate">
+          <p class="home-header-sub text-xs truncate">
             {{ portal.settings.greeting || t('home.hello', { name: session.user?.display_name ?? 'Admin' }) }}
-            <span v-if="snap?.hostname" class="text-zinc-300/75 hidden sm:inline">
+            <span v-if="snap?.hostname" class="home-header-meta hidden sm:inline">
               · {{ snap.hostname }} ({{ t('home.uptime', { uptime: formatUptime(snap.uptime_sec) }) }})
             </span>
           </p>
@@ -40,7 +40,7 @@
         >
           <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
           <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
-          <kbd class="hidden sm:inline px-1.5 py-0.5 rounded-full bg-white/8 text-[10px] text-zinc-300/90">Ctrl K</kbd>
+          <kbd class="ui-kbd hidden sm:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
         </button>
 
         <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
@@ -63,7 +63,7 @@
             @click="portal.customizeMode = !portal.customizeMode"
           >
             <Check v-if="portal.customizeMode" class="w-3.5 h-3.5" />
-            <SlidersHorizontal v-else class="w-3.5 h-3.5 ui-accent-text" />
+            <SlidersHorizontal v-else class="w-3.5 h-3.5" />
             <span v-if="portal.customizeMode" class="hidden sm:inline">{{ t('home.doneCustomize') }}</span>
           </button>
 

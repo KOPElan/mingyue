@@ -17,7 +17,7 @@
             @keydown.esc="close"
             @keydown.enter="activateFirst"
           />
-          <kbd class="px-2 py-0.5 text-[11px] rounded bg-white/10 text-zinc-400">ESC</kbd>
+          <kbd class="ui-kbd px-2 py-0.5 text-[11px] rounded-full font-mono">ESC</kbd>
         </div>
 
         <div class="max-h-80 overflow-y-auto p-2">

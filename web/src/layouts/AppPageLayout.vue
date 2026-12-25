@@ -1,5 +1,11 @@
 <template>
-  <div class="min-h-screen app-canvas-page">
+  <div class="min-h-screen app-canvas-page relative">
+    <!-- 全屏页面底层毛玻璃背景（与弹窗同款，同级 sibling 避免嵌套 backdrop-filter） -->
+    <div
+      class="app-window-glass-bg fixed inset-0 z-0 pointer-events-none"
+      aria-hidden="true"
+    />
+
     <!-- 顶部柔和渐隐遮罩（位于固定悬浮液态玻璃胶囊下方） -->
     <div
       class="app-window-top-scrim fixed top-0 inset-x-0 h-[72px] z-20 pointer-events-none"
@@ -59,7 +65,7 @@
 
     <!-- 独立全宽纯净实心应用内容区 -->
     <div
-      class="max-w-7xl mx-auto px-3 sm:px-6 pt-[76px] sm:pt-[84px]"
+      class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-[76px] sm:pt-[84px]"
       :class="
         isViewportFlexApp
           ? 'pb-14 md:h-dvh md:overflow-hidden md:flex md:flex-col md:pb-24'

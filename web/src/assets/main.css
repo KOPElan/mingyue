@@ -465,21 +465,21 @@ html.light .app-canvas-shell {
 
 .app-canvas-page {
   background: transparent;
-  --canvas-surface: rgba(16, 19, 28, 0.86);
-  --canvas-surface-hover: rgba(24, 29, 42, 0.9);
-  --canvas-sub: rgba(12, 15, 22, 0.78);
-  --canvas-row-hover: rgba(255, 255, 255, 0.055);
-  --canvas-border: rgba(255, 255, 255, 0.1);
-  --canvas-sticky-bg: rgba(16, 19, 28, 0.96);
+  --canvas-surface: rgba(16, 19, 28, 0.76);
+  --canvas-surface-hover: rgba(255, 255, 255, 0.06);
+  --canvas-sub: rgba(12, 15, 22, 0.62);
+  --canvas-row-hover: rgba(255, 255, 255, 0.05);
+  --canvas-border: rgba(255, 255, 255, 0.085);
+  --canvas-sticky-bg: rgba(16, 19, 28, 0.94);
 }
 
 html.light .app-canvas-page {
-  --canvas-surface: rgba(255, 255, 255, 0.86);
-  --canvas-surface-hover: rgba(255, 255, 255, 0.94);
-  --canvas-sub: rgba(246, 249, 254, 0.78);
-  --canvas-row-hover: rgba(15, 23, 42, 0.045);
-  --canvas-border: rgba(15, 23, 42, 0.09);
-  --canvas-sticky-bg: rgba(248, 250, 254, 0.96);
+  --canvas-surface: rgba(255, 255, 255, 0.8);
+  --canvas-surface-hover: rgba(255, 255, 255, 0.92);
+  --canvas-sub: rgba(248, 250, 253, 0.64);
+  --canvas-row-hover: rgba(15, 23, 42, 0.04);
+  --canvas-border: rgba(15, 23, 42, 0.08);
+  --canvas-sticky-bg: rgba(248, 250, 254, 0.95);
 }
 
 @layer components {

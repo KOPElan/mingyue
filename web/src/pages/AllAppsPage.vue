@@ -1,56 +1,29 @@
 <template>
   <div class="lp-root flex flex-col min-h-[420px] select-none" :class="{ 'is-editing': editMode }">
-    <!-- 顶部操作区：居中 Spotlight 搜索框 + 右侧编辑/新建胶囊按钮 -->
-    <section class="pt-1 pb-4 flex flex-col items-center gap-3.5">
-      <div class="w-full flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 relative">
-        <!-- 居中搜索胶囊 -->
-        <div class="w-full max-w-md flex-1 min-w-[210px]">
-          <SearchInput
-            v-model="searchQuery"
-            variant="surface"
-            size="lg"
-            :placeholder="t('allApps.searchPlaceholder')"
-          >
-            <template #suffix>
-              <button
-                type="button"
-                class="btn-secondary btn-xs shrink-0"
-                :title="sortTitle"
-                @click="cycleSort"
-              >
-                {{ sortShortLabel }}
-              </button>
-            </template>
-          </SearchInput>
-        </div>
-
-        <!-- 编辑 & 新建按钮 -->
-        <div class="flex items-center gap-2 shrink-0 sm:absolute sm:right-0">
+    <!-- 顶部标题栏居中搜索框 -->
+    <AppHeaderPortal position="center">
+      <SearchInput
+        v-model="searchQuery"
+        variant="glass"
+        :placeholder="t('allApps.searchPlaceholder')"
+        :clear-label="t('common.clear')"
+        class="w-full max-w-md min-w-0"
+      >
+        <template #suffix>
           <button
             type="button"
-            :class="[
-              editMode ? 'btn-primary btn-sm' : 'btn-secondary btn-sm',
-              '!px-3.5',
-            ]"
-            @click="toggleEditMode"
+            class="btn-ghost btn-xs shrink-0"
+            :title="sortTitle"
+            @click="cycleSort"
           >
-            <Check v-if="editMode" class="w-3.5 h-3.5" />
-            <Pencil v-else class="w-3.5 h-3.5" />
-            <span>{{ editMode ? t('allApps.doneEdit') : t('allApps.editMode') }}</span>
+            {{ sortShortLabel }}
           </button>
+        </template>
+      </SearchInput>
+    </AppHeaderPortal>
 
-          <button
-            type="button"
-            class="btn-soft btn-sm !rounded-full !px-3.5"
-            @click="openCreateModal"
-          >
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ t('allApps.newApp') }}</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 分类快速筛选胶囊 -->
+    <!-- 顶部操作区：左侧分类筛选胶囊 + 右侧编辑/新建按钮 -->
+    <section class="pt-1 pb-4 flex flex-wrap items-center justify-between gap-2.5">
       <div
         v-if="allCategories.length > 0"
         class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5 px-1"
@@ -72,6 +45,31 @@
           @click="activeCategory = cat"
         >
           {{ localizeCategory(cat) }}
+        </button>
+      </div>
+      <span v-else />
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          :class="[
+            editMode ? 'btn-primary btn-sm' : 'btn-secondary btn-sm',
+            '!px-3.5',
+          ]"
+          @click="toggleEditMode"
+        >
+          <Check v-if="editMode" class="w-3.5 h-3.5" />
+          <Pencil v-else class="w-3.5 h-3.5" />
+          <span>{{ editMode ? t('allApps.doneEdit') : t('allApps.editMode') }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-soft btn-sm !rounded-full !px-3.5"
+          @click="openCreateModal"
+        >
+          <Plus class="w-3.5 h-3.5" />
+          <span>{{ t('allApps.newApp') }}</span>
         </button>
       </div>
     </section>
@@ -208,6 +206,7 @@ import { Check, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n } from '@/i18n'

@@ -40,6 +40,10 @@
     --canvas-bg: #10131b;
     --canvas-surface: #171b25;
     --canvas-surface-hover: #1d2230;
+    --canvas-sub: #141822;
+    --canvas-row-hover: rgba(255, 255, 255, 0.04);
+    --canvas-nav-active-bg: rgba(255, 255, 255, 0.1);
+    --canvas-nav-active-text: #ffffff;
     --canvas-border: rgba(255, 255, 255, 0.08);
     --canvas-shadow: 0 32px 84px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.09);
 
@@ -95,6 +99,10 @@
     --canvas-bg: #f8fafc;
     --canvas-surface: #ffffff;
     --canvas-surface-hover: #f1f5f9;
+    --canvas-sub: #f4f6fa;
+    --canvas-row-hover: rgba(15, 23, 42, 0.035);
+    --canvas-nav-active-bg: rgba(15, 23, 42, 0.075);
+    --canvas-nav-active-text: #0f172a;
     --canvas-border: rgba(15, 23, 42, 0.085);
     --canvas-shadow: 0 26px 70px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.08);
 
@@ -381,6 +389,74 @@
 
 .app-canvas-page {
   background: var(--canvas-bg);
+}
+
+@layer components {
+  /* Soft top gradient fade behind floating Liquid Glass header capsules */
+  .app-header-scrim {
+    background: linear-gradient(
+      to bottom,
+      var(--canvas-bg) 0%,
+      color-mix(in srgb, var(--canvas-bg) 78%, transparent) 52%,
+      transparent 100%
+    );
+  }
+
+  /* Unified internal calm canvas panels & two-pane workspace rails (zero nested blur) */
+  .app-panel {
+    background: var(--canvas-surface);
+    border: 1px solid var(--canvas-border);
+  }
+  .app-subpanel {
+    background: var(--canvas-sub);
+    border: 1px solid var(--canvas-border);
+  }
+  .app-sidebar-rail {
+    background: var(--canvas-sub);
+  }
+  .app-nav-item {
+    color: var(--ctrl-text);
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .app-nav-item:hover {
+    background: var(--canvas-row-hover);
+    color: var(--ctrl-text-hover);
+  }
+  .app-nav-item-active {
+    background: var(--canvas-nav-active-bg);
+    color: var(--canvas-nav-active-text);
+    font-weight: 600;
+  }
+  .app-nav-item-active:hover {
+    background: var(--canvas-nav-active-bg);
+    color: var(--canvas-nav-active-text);
+  }
+
+  /* Spring zoom transition for floating app window modal */
+  .app-win-enter-active {
+    transition: opacity 0.22s ease-out;
+  }
+  .app-win-leave-active {
+    transition: opacity 0.15s ease-in;
+  }
+  .app-win-enter-active .app-window-shell {
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out;
+  }
+  .app-win-leave-active .app-window-shell {
+    transition: transform 0.15s ease-in, opacity 0.14s ease-in;
+  }
+  .app-win-enter-from,
+  .app-win-leave-to {
+    opacity: 0;
+  }
+  .app-win-enter-from .app-window-shell {
+    transform: scale(0.97) translateY(8px);
+    opacity: 0.92;
+  }
+  .app-win-leave-to .app-window-shell {
+    transform: scale(0.985) translateY(4px);
+    opacity: 0.9;
+  }
 }
 
 .app-canvas-shell .fluent-acrylic,

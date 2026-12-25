@@ -29,8 +29,8 @@
     </div>
 
     <!-- 顶部路径导航与工具栏 -->
-    <section class="fluent-acrylic rounded-2xl p-4 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <section class="app-panel rounded-2xl px-3.5 py-2.5 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-2 min-w-0 flex-1">
           <button
             v-if="returnContext"
@@ -46,7 +46,7 @@
             type="button"
             :disabled="!parentPath"
             :title="t('files.parentDir')"
-            class="btn-secondary btn-icon"
+            class="btn-secondary btn-icon-sm shrink-0"
             @click="parentPath && loadDir(parentPath)"
           >
             <ArrowUp class="w-4 h-4" />
@@ -54,17 +54,17 @@
 
           <!-- 可点击面包屑路径栏 -->
           <div
-            class="flex items-center gap-1 overflow-x-auto bg-black/35 border border-white/8 rounded-xl px-3 py-1.5 text-xs font-mono text-zinc-200 flex-1 min-w-[200px]"
+            class="app-subpanel flex items-center gap-1 overflow-x-auto no-scrollbar rounded-full px-3.5 h-8 text-xs font-mono text-zinc-200 flex-1 min-w-[180px]"
           >
             <button
               v-for="(crumb, idx) in breadcrumbs"
               :key="crumb.path"
               type="button"
-              class="inline-flex items-center gap-1 hover:text-sky-300 shrink-0 transition-colors"
+              class="inline-flex items-center gap-1 hover:text-sky-300 shrink-0 transition-colors cursor-pointer"
               @click="loadDir(crumb.path)"
             >
-              <span v-if="idx > 0" class="text-zinc-600">/</span>
-              <span :class="idx === breadcrumbs.length - 1 ? 'text-sky-300 font-semibold' : ''">
+              <span v-if="idx > 0" class="text-zinc-500">/</span>
+              <span :class="idx === breadcrumbs.length - 1 ? 'ui-accent-text font-semibold' : ''">
                 {{ crumb.label }}
               </span>
             </button>
@@ -76,7 +76,7 @@
             <button
               type="button"
               :title="t('files.listView')"
-              class="ui-tab !p-1.5 !rounded-lg"
+              class="ui-tab !p-1.5"
               :class="viewMode === 'list' ? 'ui-tab-active' : ''"
               @click="setViewMode('list')"
             >
@@ -85,7 +85,7 @@
             <button
               type="button"
               :title="t('files.gridView')"
-              class="ui-tab !p-1.5 !rounded-lg"
+              class="ui-tab !p-1.5"
               :class="viewMode === 'grid' ? 'ui-tab-active' : ''"
               @click="setViewMode('grid')"
             >
@@ -230,25 +230,21 @@
       </div>
     </section>
 
-    <!-- 主体：左侧快捷入口/收藏夹 + 右侧宽屏文件列表 -->
-    <div class="grid grid-cols-1 xl:grid-cols-[220px_1fr] gap-4">
-      <!-- 快捷位置与收藏夹（移动端收敛为横向滚动条，桌面端左侧常驻） -->
-      <aside class="fluent-acrylic rounded-2xl p-3 sm:p-3.5 space-y-3 xl:space-y-4 h-fit">
-        <div class="space-y-1.5 xl:space-y-1">
-          <div class="px-1.5 xl:px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+    <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
+    <div class="app-panel rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[224px_1fr] min-h-[480px]">
+      <!-- 快捷位置与收藏夹 -->
+      <aside class="app-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--canvas-border)]">
+        <div class="space-y-1.5 lg:space-y-1">
+          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             {{ t('files.quickRoots') }}
           </div>
-          <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar p-[3px] -m-[3px]">
+          <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
             <button
               v-for="r in quickRoots"
               :key="r.path"
               type="button"
-              class="xl:w-full flex items-center gap-1.5 xl:gap-2 px-2.5 py-1.5 xl:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 transition-colors"
-              :class="
-                currentPath === r.path
-                  ? 'ui-accent-active font-medium'
-                  : 'text-zinc-300 bg-white/4 xl:bg-transparent hover:bg-white/8'
-              "
+              class="app-nav-item lg:w-full flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
+              :class="currentPath === r.path ? 'app-nav-item-active' : ''"
               @click="loadDir(r.path)"
             >
               <Folder class="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -257,26 +253,26 @@
           </div>
         </div>
 
-        <div v-if="bookmarks.length > 0" class="space-y-1.5 xl:space-y-1 pt-2 border-t border-white/8">
-          <div class="px-1.5 xl:px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+        <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--canvas-border)]">
+          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             {{ t('files.bookmarks', { count: bookmarks.length }) }}
           </div>
-          <div class="flex xl:flex-col gap-1.5 xl:gap-1 overflow-x-auto no-scrollbar p-[3px] -m-[3px]">
+          <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
             <div
               v-for="bm in bookmarks"
               :key="bm.id"
-              class="group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 hover:bg-white/8 cursor-pointer"
-              :class="currentPath === bm.path ? 'ui-accent-active' : 'text-zinc-300 bg-white/4 xl:bg-transparent'"
+              class="app-nav-item group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
+              :class="currentPath === bm.path ? 'app-nav-item-active' : ''"
               @click="loadDir(bm.path)"
             >
-              <div class="flex items-center gap-1.5 xl:gap-2 min-w-0">
+              <div class="flex items-center gap-2 min-w-0">
                 <Star class="w-3.5 h-3.5 text-amber-400 shrink-0" />
                 <span class="truncate">{{ bm.name }}</span>
               </div>
               <button
                 type="button"
                 title="移除收藏"
-                class="opacity-70 xl:opacity-0 xl:group-hover:opacity-100 text-zinc-400 hover:text-rose-400 px-1"
+                class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 text-zinc-400 hover:text-rose-400 px-1 rounded-full"
                 @click.stop="removeBookmark(bm.id)"
               >
                 ✕
@@ -284,7 +280,7 @@
             </div>
           </div>
         </div>
-        <div v-else class="hidden xl:block space-y-1 pt-2 border-t border-white/8">
+        <div v-else class="hidden lg:block space-y-1 pt-2 border-t border-[var(--canvas-border)]">
           <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             {{ t('files.bookmarks', { count: 0 }) }}
           </div>
@@ -295,19 +291,20 @@
       </aside>
 
       <!-- 右侧文件列表 -->
-      <section class="fluent-acrylic rounded-2xl overflow-hidden min-h-[460px]">
-        <div v-if="errorMsg" class="p-6 text-sm text-rose-300">{{ errorMsg }}</div>
-        <div v-else-if="loading && entries.length === 0" class="p-8 text-center text-sm text-zinc-400">
-          {{ t('files.readingDir') }}
-        </div>
-        <div v-else-if="filteredEntries.length === 0" class="p-12 text-center space-y-2">
-          <FolderOpen class="w-10 h-10 text-zinc-600 mx-auto" />
-          <p class="text-sm text-zinc-400">{{ t('files.emptyDir') }}</p>
-        </div>
+      <section class="min-w-0 flex flex-col">
+        <div class="flex-1 min-h-[420px]">
+          <div v-if="errorMsg" class="p-6 text-sm text-rose-300">{{ errorMsg }}</div>
+          <div v-else-if="loading && entries.length === 0" class="p-8 text-center text-sm text-zinc-400">
+            {{ t('files.readingDir') }}
+          </div>
+          <div v-else-if="filteredEntries.length === 0" class="p-12 text-center space-y-2">
+            <FolderOpen class="w-10 h-10 text-zinc-600 mx-auto" />
+            <p class="text-sm text-zinc-400">{{ t('files.emptyDir') }}</p>
+          </div>
 
-        <!-- 网格视图 -->
-        <div
-          v-else-if="viewMode === 'grid'"
+          <!-- 网格视图 -->
+          <div
+            v-else-if="viewMode === 'grid'"
           class="p-3.5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-6 gap-3"
         >
           <div
@@ -494,6 +491,14 @@
             </tbody>
           </table>
         </div>
+        </div>
+
+        <footer
+          class="border-t border-[var(--canvas-border)] px-4 py-2 text-[11px] text-zinc-400 flex items-center justify-between gap-3 shrink-0"
+        >
+          <span class="truncate font-mono">{{ currentPath || '/' }}</span>
+          <span class="shrink-0 font-mono">{{ filteredEntries.length }}</span>
+        </footer>
       </section>
     </div>
 

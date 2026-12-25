@@ -1,5 +1,11 @@
 <template>
   <div class="min-h-screen app-canvas-page">
+    <!-- 顶部柔和渐隐遮罩（位于固定悬浮液态玻璃胶囊下方） -->
+    <div
+      class="app-header-scrim fixed top-0 inset-x-0 h-[72px] z-20 pointer-events-none"
+      aria-hidden="true"
+    />
+
     <!-- 固定悬浮液态玻璃胶囊顶栏（内容在顶栏下方滚动穿越） -->
     <header class="fixed top-3 sm:top-4 inset-x-0 z-30 pointer-events-none px-3 sm:px-6 select-none">
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-2.5 sm:gap-4">
@@ -82,7 +88,9 @@ const route = useRoute()
 const router = useRouter()
 
 // 内部自行管理独立分栏滚动区的应用，在桌面端锁定视口高度避免出现整页双滚动条
-const isViewportFlexApp = computed(() => route.path === '/apps/agents')
+const isViewportFlexApp = computed(
+  () => route.path === '/apps/agents' || route.path === '/apps/anydrop',
+)
 
 const appMeta = computed<{ titleKey: MessageKey; subtitleKey: MessageKey; icon: string; accent: string }>(() => {
   const found = CORE_APPS[route.path]

@@ -1,25 +1,24 @@
 <template>
-  <Transition
-    enter-active-class="transition duration-200 ease-out"
-    enter-from-class="opacity-0"
-    enter-to-class="opacity-100"
-    leave-active-class="transition duration-150 ease-in"
-    leave-from-class="opacity-100"
-    leave-to-class="opacity-0"
-  >
+  <Transition name="app-win">
     <div
       v-if="currentApp && !portal.isMobile"
       class="app-modal-backdrop fixed inset-0 z-30 flex items-center justify-center px-3 sm:px-5 pt-4 pb-24 bg-black/40"
       @click.self="onBackdropClick"
     >
       <div
-        class="app-window-shell app-canvas-shell rounded-[24px] relative flex flex-col overflow-hidden transition-all duration-200"
+        class="app-window-shell app-canvas-shell rounded-[24px] relative flex flex-col overflow-hidden transition-[width,height] duration-200"
         :class="
           maximized
             ? 'w-[98vw] max-w-none h-[calc(100vh-112px)]'
             : 'w-[94vw] max-w-6xl h-[80vh] min-h-[540px]'
         "
       >
+        <!-- 顶部柔和渐隐遮罩（位于悬浮液态玻璃胶囊下方，避免滚动文字硬切） -->
+        <div
+          class="app-header-scrim pointer-events-none absolute top-0 inset-x-0 h-[66px] z-20"
+          aria-hidden="true"
+        />
+
         <!-- 悬浮液态玻璃胶囊顶栏（内容在顶栏下方滚动穿越） -->
         <header
           class="absolute top-3 left-3.5 right-3.5 sm:left-4 sm:right-4 z-30 flex items-center justify-between gap-2.5 pointer-events-none select-none"
@@ -77,7 +76,7 @@
 
         <!-- 应用主体纯净实心画布（向上延伸至悬浮顶栏下方） -->
         <div
-          class="flex-1 min-h-0 px-4 sm:px-6 pt-[72px]"
+          class="flex-1 min-h-0 px-4 sm:px-5 pt-[68px]"
           :class="isFlexApp ? 'overflow-hidden flex flex-col pb-4' : 'overflow-y-auto pb-5'"
         >
           <Suspense>

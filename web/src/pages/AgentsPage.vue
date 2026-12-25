@@ -68,14 +68,14 @@
 
     <!-- 已解锁主工作台（桌面端仅右侧任务区独立滚动，左侧边栏固定不动） -->
     <div v-else class="flex flex-col md:flex-row gap-4 md:flex-1 md:min-h-0 md:overflow-hidden">
-      <!-- 左侧导航栏：固定高度不随任务区滚动 -->
-      <aside class="w-full md:w-60 lg:w-64 xl:w-72 shrink-0 md:h-full md:overflow-y-auto no-scrollbar space-y-3">
+      <!-- 左侧一体化导航栏：固定高度不随任务区滚动 -->
+      <aside class="app-panel rounded-2xl p-3 w-full md:w-60 lg:w-64 xl:w-72 shrink-0 md:h-full md:overflow-y-auto no-scrollbar flex flex-col gap-3">
         <!-- 导航与收件箱 -->
-        <section class="fluent-acrylic rounded-2xl p-3 space-y-1.5">
+        <section class="space-y-1">
           <button
             type="button"
-            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer"
-            :class="activeView === 'inbox' ? 'bg-violet-500/20 text-white ring-1 ring-violet-400/30' : 'text-zinc-300 hover:bg-white/8'"
+            class="app-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm cursor-pointer"
+            :class="activeView === 'inbox' ? 'app-nav-item-active' : ''"
             @click="selectScope('inbox', 0)"
           >
             <span class="inline-flex items-center gap-2 font-medium">
@@ -93,8 +93,8 @@
 
           <button
             type="button"
-            class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm transition-colors cursor-pointer"
-            :class="activeView === 'all' ? 'bg-white/12 text-white ring-1 ring-white/15' : 'text-zinc-300 hover:bg-white/8'"
+            class="app-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm cursor-pointer"
+            :class="activeView === 'all' ? 'app-nav-item-active' : ''"
             @click="selectScope('all', 0)"
           >
             <span class="inline-flex items-center gap-2 font-medium">
@@ -106,7 +106,7 @@
         </section>
 
         <!-- 项目工作区 -->
-        <section class="fluent-acrylic rounded-2xl p-3 space-y-2">
+        <section class="pt-3 border-t border-[var(--canvas-border)] space-y-2">
           <div class="flex items-center justify-between px-1">
             <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
               {{ t('agents.projects') }}
@@ -121,7 +121,7 @@
             </button>
           </div>
 
-          <div v-if="projects.length === 0" class="rounded-xl bg-black/25 border border-white/6 p-3 text-xs text-zinc-400 leading-relaxed">
+          <div v-if="projects.length === 0" class="app-subpanel rounded-xl p-3 text-xs text-zinc-400 leading-relaxed">
             {{ t('agents.emptyProjects') }}
           </div>
 
@@ -129,8 +129,8 @@
             <div
               v-for="proj in activeProjects"
               :key="proj.id"
-              class="group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-sm transition-colors cursor-pointer"
-              :class="activeView === 'project' && selectedProjectId === proj.id ? 'bg-white/14 text-white ring-1 ring-white/15' : 'text-zinc-300 hover:bg-white/8'"
+              class="app-nav-item group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-sm cursor-pointer"
+              :class="activeView === 'project' && selectedProjectId === proj.id ? 'app-nav-item-active' : ''"
               @click="selectScope('project', proj.id)"
             >
               <div class="min-w-0 flex-1">
@@ -152,7 +152,7 @@
                 <span class="text-[11px] font-mono text-zinc-400 px-1">{{ proj.open_task_count }}</span>
                 <button
                   type="button"
-                  class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-amber-300 transition-all"
+                  class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 hover:!text-amber-300 transition-opacity"
                   :title="t('agents.archiveProject')"
                   @click.stop="toggleArchiveProject(proj, true)"
                 >
@@ -160,7 +160,7 @@
                 </button>
                 <button
                   type="button"
-                  class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white transition-all"
+                  class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 transition-opacity"
                   :title="t('common.edit')"
                   @click.stop="openProjectModal(proj)"
                 >
@@ -168,7 +168,7 @@
                 </button>
                 <button
                   type="button"
-                  class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 transition-all"
+                  class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 hover:!bg-rose-500/20 hover:!text-rose-300 transition-opacity"
                   :title="t('common.delete')"
                   @click.stop="confirmDeleteProject(proj)"
                 >
@@ -178,10 +178,10 @@
             </div>
 
             <!-- 已归档项目折叠区 -->
-            <div v-if="archivedProjects.length > 0" class="pt-2 mt-2 border-t border-white/8 space-y-1">
+            <div v-if="archivedProjects.length > 0" class="pt-2 mt-2 border-t border-[var(--canvas-border)] space-y-1">
               <button
                 type="button"
-                class="w-full flex items-center justify-between px-2 py-1.5 rounded-lg text-[11px] text-zinc-400 hover:text-zinc-200 hover:bg-white/6 transition-colors cursor-pointer"
+                class="app-nav-item w-full flex items-center justify-between px-2 py-1.5 rounded-xl text-[11px] cursor-pointer"
                 @click="showArchivedProjects = !showArchivedProjects"
               >
                 <span class="inline-flex items-center gap-1.5">
@@ -198,8 +198,8 @@
                 <div
                   v-for="proj in archivedProjects"
                   :key="proj.id"
-                  class="group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-sm transition-colors cursor-pointer opacity-75 hover:opacity-100"
-                  :class="activeView === 'project' && selectedProjectId === proj.id ? 'bg-white/14 text-white ring-1 ring-white/15' : 'text-zinc-400 hover:bg-white/8'"
+                  class="app-nav-item group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-sm cursor-pointer opacity-75 hover:opacity-100"
+                  :class="activeView === 'project' && selectedProjectId === proj.id ? 'app-nav-item-active' : ''"
                   @click="selectScope('project', proj.id)"
                 >
                   <div class="min-w-0 flex-1">
@@ -215,7 +215,7 @@
                   <div class="flex items-center gap-0.5 shrink-0">
                     <button
                       type="button"
-                      class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-emerald-300 transition-all"
+                      class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 hover:!text-emerald-300 transition-opacity"
                       :title="t('agents.unarchiveProject')"
                       @click.stop="toggleArchiveProject(proj, false)"
                     >
@@ -223,7 +223,7 @@
                     </button>
                     <button
                       type="button"
-                      class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white transition-all"
+                      class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 transition-opacity"
                       :title="t('common.edit')"
                       @click.stop="openProjectModal(proj)"
                     >
@@ -231,7 +231,7 @@
                     </button>
                     <button
                       type="button"
-                      class="opacity-0 group-hover:opacity-100 p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 transition-all"
+                      class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 hover:!bg-rose-500/20 hover:!text-rose-300 transition-opacity"
                       :title="t('common.delete')"
                       @click.stop="confirmDeleteProject(proj)"
                     >
@@ -245,12 +245,13 @@
         </section>
       </aside>
 
-      <!-- 右侧主内容区：外层 relative flex 容器用于挂载悬浮毛玻璃吸顶标题栏（脱离滚动容器以确保 Chromium backdrop-filter 真实模糊） -->
+      <!-- 右侧主内容区：外层 relative flex 容器用于挂载悬浮液态玻璃吸顶标题栏 -->
       <div class="flex-1 min-w-0 md:h-full md:min-h-0 relative flex flex-col">
-        <!-- 滚动吸顶悬浮标题栏（位于滚动容器之外，完整享受系统级 backdrop-filter 毛玻璃模糊） -->
+        <!-- 滚动吸顶悬浮液态玻璃标题栏（位于滚动容器之外） -->
         <div
           v-if="activeTaskDetail && titlePinned"
-          class="agent-sticky-bar fixed top-2 inset-x-3 md:absolute md:top-0 md:inset-x-0 z-30 rounded-2xl px-4 py-3"
+          v-liquid-glass
+          class="liquid-glass liquid-glass-popover fixed top-2 inset-x-3 md:absolute md:top-0 md:inset-x-0 z-30 rounded-2xl px-4 py-3"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 min-w-0 flex-1">

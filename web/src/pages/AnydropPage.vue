@@ -1,10 +1,10 @@
 <template>
   <div
-    class="flex gap-4 relative min-h-0"
+    class="flex relative min-h-0 flex-1 overflow-hidden"
     :class="
       inAppModal
-        ? 'flex-1 h-full overflow-hidden'
-        : 'h-[calc(100dvh-106px)] sm:h-[calc(100dvh-155px)] min-h-[480px]'
+        ? 'h-full'
+        : 'h-[calc(100dvh-96px)] md:h-full'
     "
     @dragover.prevent="dragActive = true"
     @dragleave.self="dragActive = false"
@@ -32,9 +32,11 @@
       </div>
     </div>
 
-    <!-- 模块 1：左侧独立主题列表卡片（贯穿顶底全高） -->
+    <!-- 一体化多栏工作台：左侧主题轨道 + 中间对话主栏 + 右侧检索抽屉 -->
+    <div class="app-panel rounded-2xl overflow-hidden flex flex-1 h-full min-h-0 min-w-0 relative">
+    <!-- 左侧主题列表轨道 -->
     <aside
-      class="fluent-acrylic rounded-2xl w-56 lg:w-60 shrink-0 flex flex-col overflow-hidden"
+      class="app-sidebar-rail w-56 lg:w-60 shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)]"
       :class="
         mobileSidebarOpen
           ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl'
@@ -42,14 +44,14 @@
       "
     >
       <!-- 侧边栏头 + 新建主题 -->
-      <div class="px-3.5 py-3 flex items-center justify-between border-b border-white/8 shrink-0">
+      <div class="px-3.5 py-3 flex items-center justify-between border-b border-[var(--canvas-border)] shrink-0">
         <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
           {{ t('anydrop.topics', { count: activeTopics.length }) }}
         </span>
         <button
           type="button"
           :title="t('anydrop.createTopicTitle')"
-          class="btn-soft btn-sm"
+          class="btn-soft btn-xs"
           @click="openCreateTopicModal"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -64,12 +66,8 @@
             v-for="tp in activeTopics"
             :key="tp.id"
             type="button"
-            class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors"
-            :class="
-              tp.id === activeTopicId
-                ? 'ui-accent-active'
-                : 'text-zinc-300 hover:bg-white/8'
-            "
+            class="app-nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left cursor-pointer"
+            :class="tp.id === activeTopicId ? 'app-nav-item-active' : ''"
             @click="selectTopic(tp.id)"
           >
             <div
@@ -103,10 +101,10 @@
         </div>
 
         <!-- 已归档主题折叠分组 -->
-        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-white/8">
+        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--canvas-border)]">
           <button
             type="button"
-            class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs text-zinc-400 hover:text-zinc-200 hover:bg-white/6 transition-colors"
+            class="app-nav-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs cursor-pointer"
             @click="showArchived = !showArchived"
           >
             <span class="inline-flex items-center gap-2">
@@ -124,12 +122,8 @@
               v-for="tp in archivedTopics"
               :key="tp.id"
               type="button"
-              class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-colors"
-              :class="
-                tp.id === activeTopicId
-                  ? 'ui-accent-active'
-                  : 'text-zinc-400 hover:bg-white/8 hover:text-zinc-200'
-              "
+              class="app-nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs cursor-pointer"
+              :class="tp.id === activeTopicId ? 'app-nav-item-active' : ''"
               @click="selectTopic(tp.id)"
             >
               <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
@@ -141,16 +135,16 @@
       </div>
 
       <!-- 底部存储路径提示 -->
-      <div class="px-3.5 py-2.5 border-t border-white/8 text-[11px] text-zinc-400 flex items-center gap-2 shrink-0">
+      <div class="px-3.5 py-2.5 border-t border-[var(--canvas-border)] text-[11px] text-zinc-400 flex items-center gap-2 shrink-0">
         <FolderOpen class="w-3.5 h-3.5 text-zinc-400 shrink-0" />
         <span class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
       </div>
     </aside>
 
-    <!-- 中间主列：顶部主题标题栏卡片 + 下方聊天记录卡片（严格等宽对齐） -->
-    <div class="flex-1 min-w-0 flex flex-col gap-4">
-      <!-- 模块 2：顶部当前主题标题与工具栏卡片 -->
-      <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-3 shrink-0 relative z-20">
+    <!-- 中间主列：整合顶栏 + 聊天时间流 + 输入栏 -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-0">
+      <!-- 顶部当前主题标题与工具栏 -->
+      <section class="px-4 py-3 border-b border-[var(--canvas-border)] space-y-2.5 shrink-0 relative z-20">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5 min-w-0">
             <button
@@ -232,7 +226,8 @@
             <!-- 主题下拉菜单 -->
             <div
               v-if="topicMenuOpen && activeTopic"
-              class="absolute right-0 top-10 z-30 w-48 fluent-popover rounded-xl p-1.5 text-xs space-y-0.5"
+              v-liquid-glass
+              class="absolute right-0 top-10 z-30 w-48 liquid-glass liquid-glass-popover rounded-2xl p-1.5 text-xs space-y-0.5"
             >
               <button
                 type="button"
@@ -296,8 +291,8 @@
         </div>
       </section>
 
-      <!-- 模块 3：下方独立聊天记录与输入栏卡片 -->
-      <section class="fluent-acrylic rounded-2xl flex-1 flex flex-col min-w-0 relative overflow-hidden">
+      <!-- 聊天记录与输入栏 -->
+      <section class="flex-1 flex flex-col min-w-0 min-h-0 relative overflow-hidden">
         <!-- 中间可滚动聊天时间流 -->
         <div
           ref="chatScrollRef"
@@ -497,7 +492,7 @@
       </div>
 
       <!-- 底部输入栏 -->
-      <footer class="px-4 py-3 border-t border-white/8 shrink-0">
+      <footer class="px-4 py-3 border-t border-[var(--canvas-border)] shrink-0">
         <div v-if="uploading" class="mb-2 px-1 space-y-1">
           <div class="flex justify-between text-xs text-sky-300">
             <span>正在流式上传附件到「{{ activeTopic?.name }}」({{ uploadPercent }}%)...</span>
@@ -510,12 +505,12 @@
           </div>
         </div>
 
-        <div class="rounded-2xl bg-white/6 border border-white/10 px-3 py-2 flex items-end gap-2">
-          <div class="flex items-center gap-1 pb-0.5 shrink-0">
+        <div class="app-subpanel rounded-full px-2.5 py-1.5 flex items-end gap-2">
+          <div class="flex items-center gap-0.5 pb-0.5 shrink-0">
             <button
               type="button"
               title="发送图片或视频"
-              class="p-2 rounded-xl hover:bg-white/10 text-zinc-300 hover:text-sky-300 transition-colors"
+              class="btn-ghost btn-icon-sm hover:!text-sky-300"
               @click="mediaInputRef?.click()"
             >
               <ImageIcon class="w-4 h-4" />
@@ -532,7 +527,7 @@
             <button
               type="button"
               title="发送任意文件附件"
-              class="p-2 rounded-xl hover:bg-white/10 text-zinc-300 hover:text-sky-300 transition-colors"
+              class="btn-ghost btn-icon-sm hover:!text-sky-300"
               @click="fileInputRef?.click()"
             >
               <Paperclip class="w-4 h-4" />
@@ -570,12 +565,12 @@
       </section>
     </div>
 
-    <!-- 模块 4：右侧独立检索与媒体卡片（与左侧主题栏对称，贯穿顶底全高） -->
+    <!-- 右侧检索与媒体轨道 -->
     <aside
       v-if="searchDrawerOpen"
-      class="fluent-acrylic rounded-2xl shrink-0 flex flex-col overflow-hidden absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none"
+      class="app-sidebar-rail shrink-0 flex flex-col overflow-hidden absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none border-l border-[var(--canvas-border)]"
     >
-      <div class="p-4 border-b border-white/8 flex items-center justify-between gap-2">
+      <div class="p-4 border-b border-[var(--canvas-border)] flex items-center justify-between gap-2">
         <div>
           <div class="text-sm font-semibold text-white">{{ t('anydrop.drawerTitle') }}</div>
           <div class="text-[11px] text-zinc-400">
@@ -721,6 +716,7 @@
         </button>
       </div>
     </aside>
+    </div>
 
     <!-- 新建 / 编辑主题弹窗 -->
     <Teleport to="body">

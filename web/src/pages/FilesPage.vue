@@ -28,14 +28,15 @@
       </div>
     </div>
 
-    <!-- 顶部路径导航与工具栏 -->
-    <section class="app-panel rounded-2xl px-3.5 py-2.5 space-y-2.5">
+    <!-- 顶部悬浮液态水晶胶囊导航与工具栏 -->
+    <div class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <div class="flex items-center gap-2 min-w-0 flex-1">
+        <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
+        <div class="glass-capsule h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
           <button
             v-if="returnContext"
             type="button"
-            class="btn-soft btn-sm shrink-0"
+            class="btn-soft btn-xs shrink-0"
             @click="handleReturnToSource"
           >
             <ArrowLeft class="w-3.5 h-3.5" />
@@ -46,21 +47,23 @@
             type="button"
             :disabled="!parentPath"
             :title="t('files.parentDir')"
-            class="btn-secondary btn-icon-sm shrink-0"
+            class="btn-ghost btn-icon-sm shrink-0"
             @click="parentPath && loadDir(parentPath)"
           >
             <ArrowUp class="w-4 h-4" />
           </button>
 
+          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
           <!-- 可点击面包屑路径栏 -->
           <div
-            class="app-subpanel flex items-center gap-1 overflow-x-auto no-scrollbar rounded-full px-3.5 h-8 text-xs font-mono text-zinc-200 flex-1 min-w-[180px]"
+            class="flex items-center gap-1 overflow-x-auto no-scrollbar px-2 text-xs font-mono text-zinc-200 flex-1 min-w-0"
           >
             <button
               v-for="(crumb, idx) in breadcrumbs"
               :key="crumb.path"
               type="button"
-              class="inline-flex items-center gap-1 hover:text-sky-300 shrink-0 transition-colors cursor-pointer"
+              class="inline-flex items-center gap-1 hover:text-sky-400 shrink-0 transition-colors cursor-pointer"
               @click="loadDir(crumb.path)"
             >
               <span v-if="idx > 0" class="text-zinc-500">/</span>
@@ -69,15 +72,29 @@
               </span>
             </button>
           </div>
+
+          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+          <button
+            type="button"
+            :title="t('files.bookmark')"
+            :aria-label="t('files.bookmark')"
+            class="btn-ghost btn-icon-sm shrink-0 hover:!text-amber-400"
+            @click="bookmarkCurrentDir"
+          >
+            <Star class="w-3.5 h-3.5 text-amber-400" />
+          </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <div class="ui-segmented !p-0.5" role="group">
+        <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="glass-capsule h-[40px] p-1 inline-flex items-center gap-0.5 shrink-0" role="group">
             <button
               type="button"
               :title="t('files.listView')"
-              class="ui-tab !p-1.5"
-              :class="viewMode === 'list' ? 'ui-tab-active' : ''"
+              :aria-label="t('files.listView')"
+              class="liquid-pill-tab !h-[32px] !px-2.5"
+              :class="viewMode === 'list' ? 'liquid-pill-tab-active' : ''"
               @click="setViewMode('list')"
             >
               <List class="w-3.5 h-3.5" />
@@ -85,36 +102,44 @@
             <button
               type="button"
               :title="t('files.gridView')"
-              class="ui-tab !p-1.5"
-              :class="viewMode === 'grid' ? 'ui-tab-active' : ''"
+              :aria-label="t('files.gridView')"
+              class="liquid-pill-tab !h-[32px] !px-2.5"
+              :class="viewMode === 'grid' ? 'liquid-pill-tab-active' : ''"
               @click="setViewMode('grid')"
             >
               <LayoutGrid class="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <button
-            type="button"
-            :title="t('files.bookmark')"
-            class="btn-secondary"
-            @click="bookmarkCurrentDir"
-          >
-            <Star class="w-3.5 h-3.5 text-amber-400" />
-            <span class="hidden sm:inline">{{ t('files.bookmark') }}</span>
-          </button>
+          <div class="glass-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              class="btn-ghost btn-sm"
+              @click="promptMkdir"
+            >
+              <FolderPlus class="w-3.5 h-3.5 text-sky-400" />
+              <span>{{ t('files.newFolder') }}</span>
+            </button>
+
+            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+            <button
+              type="button"
+              class="btn-ghost btn-sm"
+              @click="webdavModalOpen = true"
+            >
+              <Cloud class="w-3.5 h-3.5" :class="webdav.enabled ? 'text-emerald-400' : ''" />
+              <span>WebDAV</span>
+              <span
+                v-if="webdav.enabled"
+                class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]"
+              />
+            </button>
+          </div>
 
           <button
             type="button"
-            class="btn-secondary"
-            @click="promptMkdir"
-          >
-            <FolderPlus class="w-3.5 h-3.5 text-blue-400" />
-            <span>{{ t('files.newFolder') }}</span>
-          </button>
-
-          <button
-            type="button"
-            class="btn-primary"
+            class="btn-primary h-[40px] px-4 shrink-0"
             @click="fileInputRef?.click()"
           >
             <Upload class="w-3.5 h-3.5" />
@@ -127,22 +152,13 @@
             class="hidden"
             @change="handleInputFiles"
           />
-
-          <button
-            type="button"
-            :class="webdav.enabled ? 'btn-soft' : 'btn-secondary'"
-            @click="webdavModalOpen = true"
-          >
-            <Cloud class="w-3.5 h-3.5" :class="webdav.enabled ? 'text-emerald-400' : ''" />
-            <span>WebDAV {{ webdav.enabled ? t('files.webdavOn') : '' }}</span>
-          </button>
         </div>
       </div>
 
       <!-- 多选批量操作悬浮条（选中 >= 1 项时动态展开） -->
       <div
         v-if="selectedCount > 0"
-        class="rounded-xl bg-blue-500/10 border border-blue-400/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        class="glass-capsule !rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
       >
         <div class="flex items-center gap-2.5 text-xs">
           <span class="keep-light-text px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-semibold">
@@ -216,7 +232,7 @@
       </div>
 
       <!-- 上传实时进度条 -->
-      <div v-if="uploading" class="space-y-1.5 pt-1">
+      <div v-if="uploading" class="app-panel rounded-2xl px-4 py-2.5 space-y-1.5">
         <div class="flex items-center justify-between text-xs text-sky-300">
           <span>{{ t('files.uploadingProgress', { percent: uploadPercent }) }}</span>
           <span>{{ t('files.uploadingNote') }}</span>
@@ -228,7 +244,7 @@
           />
         </div>
       </div>
-    </section>
+    </div>
 
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
     <div class="app-panel rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[224px_1fr] min-h-[480px]">

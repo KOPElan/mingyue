@@ -97,8 +97,8 @@
       </div>
     </section>
 
-    <!-- 顶部模块化导航栏 -->
-    <section class="app-panel rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
+    <!-- 顶部悬浮液态水晶导航栏 -->
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <div class="ui-segmented overflow-x-auto max-w-full">
         <button
           type="button"
@@ -128,7 +128,7 @@
           <span>{{ t('ops.tabNetwork') }}</span>
         </button>
       </div>
-    </section>
+    </div>
 
     <!-- ====================================================================== -->
     <!-- TAB 1: 进程管理 -->

@@ -10,23 +10,24 @@
       />
     </AppHeaderPortal>
 
-    <!-- 顶部总览与操作栏 -->
-    <section class="app-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="px-3 py-1.5 rounded-full bg-teal-500/15 text-teal-300 ring-1 ring-teal-400/30 font-medium inline-flex items-center gap-1.5">
-          <Clock class="w-3.5 h-3.5" />
-          <span>{{ t('ops.cronZeroPrivBadge', { user: cronOSUser || 'mingyue' }) }}</span>
+    <!-- 顶部悬浮液态水晶状态与操作栏 -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="glass-capsule h-[38px] px-3.5 inline-flex items-center gap-2 text-xs">
+        <Clock class="w-3.5 h-3.5 text-teal-400 shrink-0" />
+        <span class="text-zinc-200 font-medium truncate">
+          {{ t('ops.cronZeroPrivBadge', { user: cronOSUser || 'mingyue' }) }}
         </span>
-        <span class="px-3 py-1.5 rounded-full bg-white/8 text-zinc-200 font-medium tabular-nums">
+        <div class="h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
+        <span class="text-zinc-300 font-mono font-medium tabular-nums">
           {{ filteredCronTasks.length }}
         </span>
       </div>
 
-      <button type="button" class="btn-primary btn-sm shrink-0" @click="openCronModal()">
+      <button type="button" class="btn-primary h-[38px] px-4 shrink-0" @click="openCronModal()">
         <Plus class="w-3.5 h-3.5" />
         <span>{{ t('ops.cronNew') }}</span>
       </button>
-    </section>
+    </div>
 
     <!-- 任务列表卡片 -->
     <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">

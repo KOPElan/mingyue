@@ -54,28 +54,29 @@
 
     <!-- 容器与镜像管理主工作区 -->
     <template v-else-if="enabled">
-      <section
+      <div
         v-if="running || activeTab === 'compose'"
-        class="app-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+        class="flex flex-wrap items-center justify-between gap-2.5"
       >
-        <span
+        <div
           v-if="running"
-          class="px-3 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30"
+          class="glass-capsule h-[36px] px-3.5 inline-flex items-center gap-2 text-xs text-zinc-200 font-medium"
         >
-          Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}
-        </span>
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.65)] shrink-0" />
+          <span>Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}</span>
+        </div>
         <span v-else />
 
         <button
           v-if="activeTab === 'compose'"
           type="button"
-          class="btn-primary btn-sm"
+          class="btn-primary h-[36px] px-4 shrink-0"
           @click="openComposeModal()"
         >
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('docker.newCompose') }}</span>
         </button>
-      </section>
+      </div>
 
       <!-- 容器列表 -->
       <section v-if="activeTab === 'containers'" class="space-y-3">

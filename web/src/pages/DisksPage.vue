@@ -1,39 +1,39 @@
 <template>
   <div class="space-y-4">
-    <!-- 顶部总览与操作栏 -->
-    <section class="app-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="px-3 py-1.5 rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/25 text-emerald-300 inline-flex items-center gap-1.5 font-medium">
+    <!-- 顶部悬浮液态水晶状态与操作栏 -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="glass-capsule h-[38px] px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
+        <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
           <HardDrive class="w-3.5 h-3.5" />
           <span>{{ t('disks.devicesCount', { count: devices.length }) }}</span>
         </span>
-        <span class="px-3 py-1.5 rounded-full bg-white/8 text-zinc-200 inline-flex items-center gap-1.5 font-medium">
-          <span>{{ t('disks.mountsCount', { count: mounts.length }) }}</span>
+        <div class="h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
+        <span class="text-zinc-200 font-medium">
+          {{ t('disks.mountsCount', { count: mounts.length }) }}
         </span>
+        <div class="h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
         <span
-          class="px-3 py-1.5 rounded-full text-[11px] font-medium"
-          :class="
-            diskFeatureEnabled
-              ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-              : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-          "
+          class="inline-flex items-center gap-1.5 font-medium"
+          :class="diskFeatureEnabled ? 'text-emerald-400' : 'text-amber-400'"
         >
-          {{ diskFeatureEnabled ? t('disks.unlocked') : t('disks.readOnlyMode') }}
+          <span
+            class="w-1.5 h-1.5 rounded-full"
+            :class="diskFeatureEnabled ? 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]' : 'bg-amber-400'"
+          />
+          <span>{{ diskFeatureEnabled ? t('disks.unlocked') : t('disks.readOnlyMode') }}</span>
         </span>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button
-          v-if="diskFeatureEnabled"
-          type="button"
-          class="btn-primary btn-sm"
-          @click="openMountModal()"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('disks.newMount') }}</span>
-        </button>
-      </div>
-    </section>
+      <button
+        v-if="diskFeatureEnabled"
+        type="button"
+        class="btn-primary h-[38px] px-4 shrink-0"
+        @click="openMountModal()"
+      >
+        <Plus class="w-3.5 h-3.5" />
+        <span>{{ t('disks.newMount') }}</span>
+      </button>
+    </div>
 
     <!-- 若 disk 特权未解锁，保留只读查看的同时提示如何解锁挂载/SMART/休眠 -->
     <section v-if="!diskFeatureEnabled && diskFeature" class="max-w-3xl">

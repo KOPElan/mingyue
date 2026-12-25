@@ -90,25 +90,18 @@ function createSvgEl<K extends keyof SVGElementTagNameMap>(
   return el
 }
 
-function buildDisplacementDataUrl(w: number, h: number, radius: number): string {
+export function computeDisplacementMapPixels(
+  w: number,
+  h: number,
+  radius: number,
+): { cw: number; ch: number; data: Uint8ClampedArray } {
   const scaleDown = Math.min(1, MAX_MAP_DIM / Math.max(w, h, 1))
   const cw = Math.max(24, Math.round(w * scaleDown))
   const ch = Math.max(24, Math.round(h * scaleDown))
   const r = Math.max(4, Math.min(radius * scaleDown, cw * 0.5, ch * 0.5))
-  const bezel = Math.max(10, Math.min(r * 0.92, Math.min(cw, ch) * 0.44, 30 * scaleDown + 12))
+  const bezel = Math.min(r * 0.92, Math.min(cw, ch) * 0.42, 26 * scaleDown)
 
-  const key = `${cw}x${ch}r${Math.round(r)}b${Math.round(bezel)}`
-  const hit = mapCache.get(key)
-  if (hit) return hit
-
-  const canvas = document.createElement('canvas')
-  canvas.width = cw
-  canvas.height = ch
-  const ctx = canvas.getContext('2d')
-  if (!ctx) return ''
-
-  const img = ctx.createImageData(cw, ch)
-  const data = img.data
+  const data = new Uint8ClampedArray(cw * ch * 4)
   const cx = cw * 0.5
   const cy = ch * 0.5
   const innerX = cw * 0.5 - r
@@ -131,7 +124,7 @@ function buildDisplacementDataUrl(w: number, h: number, radius: number): string 
       const dIn = Math.max(0, -sd)
 
       const idx = (y * cw + x) * 4
-      if (dIn < bezel) {
+      if (bezel > 0 && dIn < bezel) {
         let nx = 0
         let ny = 0
         if (qx > 0 || qy > 0) {
@@ -143,10 +136,11 @@ function buildDisplacementDataUrl(w: number, h: number, radius: number): string 
         } else {
           ny = signY
         }
+        // Inward convex lens normals (-nx, -ny) keep every displaced sample strictly inside [0..pw, 0..ph].
         const t = Math.min(1, dIn / bezel)
-        const mag = Math.pow(1 - t, 2.2)
-        data[idx] = Math.max(0, Math.min(255, Math.round(128 + nx * mag * 127)))
-        data[idx + 1] = Math.max(0, Math.min(255, Math.round(128 + ny * mag * 127)))
+        const mag = Math.pow(1 - t, 2.0)
+        data[idx] = Math.max(0, Math.min(255, Math.round(128 - nx * mag * 127)))
+        data[idx + 1] = Math.max(0, Math.min(255, Math.round(128 - ny * mag * 127)))
       } else {
         data[idx] = 128
         data[idx + 1] = 128
@@ -156,6 +150,26 @@ function buildDisplacementDataUrl(w: number, h: number, radius: number): string 
     }
   }
 
+  return { cw, ch, data }
+}
+
+function buildDisplacementDataUrl(w: number, h: number, radius: number): string {
+  const pw = Math.max(24, Math.ceil(w))
+  const ph = Math.max(24, Math.ceil(h))
+  const pr = Math.max(4, Math.min(Math.round(radius), Math.floor(Math.min(pw, ph) / 2)))
+  const key = `${pw}x${ph}r${pr}`
+  const hit = mapCache.get(key)
+  if (hit) return hit
+
+  const { cw, ch, data } = computeDisplacementMapPixels(pw, ph, pr)
+  const canvas = document.createElement('canvas')
+  canvas.width = cw
+  canvas.height = ch
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return ''
+
+  const img = ctx.createImageData(cw, ch)
+  img.data.set(data)
   ctx.putImageData(img, 0, 0)
   const url = canvas.toDataURL('image/png')
   if (mapCache.size >= MAX_MAP_CACHE) {
@@ -166,57 +180,42 @@ function buildDisplacementDataUrl(w: number, h: number, radius: number): string 
   return url
 }
 
-function getOrBuildFilter(w: number, h: number, radius: number): string | null {
-  if (!defsRoot) return null
-  const bw = Math.max(24, Math.round(w / 4) * 4)
-  const bh = Math.max(24, Math.round(h / 4) * 4)
-  const br = Math.max(4, Math.round(radius / 2) * 2)
-  const id = `lg-f-${bw}x${bh}-r${br}`
-  const sig = `${params.blur.toFixed(1)}:${params.refraction}:${params.chroma}`
-
-  let filter = defsRoot.querySelector(`#${id}`) as SVGFilterElement | null
-  if (filter && filter.dataset.sig === sig) {
-    return id
-  }
-
-  const dataUrl = buildDisplacementDataUrl(bw, bh, br)
-  if (!dataUrl) return null
-
-  if (!filter) {
-    filter = createSvgEl('filter', {
-      id,
-      x: '0',
-      y: '0',
-      width: '1',
-      height: '1',
-      filterUnits: 'objectBoundingBox',
-      'color-interpolation-filters': 'sRGB',
-    })
-    defsRoot.appendChild(filter)
-  }
-  filter.dataset.sig = sig
+export function populateLiquidFilter(
+  filter: SVGFilterElement,
+  pw: number,
+  ph: number,
+  dataUrl: string,
+  p: Pick<LiquidGlassParams, 'blur' | 'refraction' | 'chroma'>,
+) {
   filter.textContent = ''
 
-  const blurStd = (params.blur * 0.55).toFixed(2)
-  const baseScale = params.refraction
-  const caFactor = (params.chroma / 100) * 0.28
+  const blurStd = (p.blur * 0.55).toFixed(2)
+  const baseScale = Math.min(p.refraction, Math.min(pw, ph) * 0.35)
+  const caFactor = (p.chroma / 100) * 0.28
 
-  filter.appendChild(
-    createSvgEl('feGaussianBlur', {
-      in: 'SourceGraphic',
-      stdDeviation: blurStd,
-      edgeMode: 'duplicate',
-      result: 'blurred',
-    }),
-  )
+  let dispInput = 'SourceGraphic'
+  if (p.blur > 0.05) {
+    filter.appendChild(
+      createSvgEl('feGaussianBlur', {
+        in: 'SourceGraphic',
+        stdDeviation: blurStd,
+        edgeMode: 'duplicate',
+        result: 'blurred',
+      }),
+    )
+    dispInput = 'blurred'
+  }
 
+  // Always use explicit numeric CSS pixel dimensions here (NEVER "100%"):
+  // inside filterUnits="objectBoundingBox" with default primitiveUnits="userSpaceOnUse",
+  // Chromium resolves "%" against the 0x0 hidden <svg> viewport, producing an empty dispMap!
   filter.appendChild(
     createSvgEl('feImage', {
       href: dataUrl,
       x: '0',
       y: '0',
-      width: '100%',
-      height: '100%',
+      width: pw,
+      height: ph,
       preserveAspectRatio: 'none',
       result: 'dispMap',
     }),
@@ -229,7 +228,7 @@ function getOrBuildFilter(w: number, h: number, radius: number): string | null {
 
     filter.appendChild(
       createSvgEl('feDisplacementMap', {
-        in: 'blurred',
+        in: dispInput,
         in2: 'dispMap',
         scale: sR,
         xChannelSelector: 'R',
@@ -248,7 +247,7 @@ function getOrBuildFilter(w: number, h: number, radius: number): string | null {
 
     filter.appendChild(
       createSvgEl('feDisplacementMap', {
-        in: 'blurred',
+        in: dispInput,
         in2: 'dispMap',
         scale: sG,
         xChannelSelector: 'R',
@@ -267,7 +266,7 @@ function getOrBuildFilter(w: number, h: number, radius: number): string | null {
 
     filter.appendChild(
       createSvgEl('feDisplacementMap', {
-        in: 'blurred',
+        in: dispInput,
         in2: 'dispMap',
         scale: sB,
         xChannelSelector: 'R',
@@ -302,7 +301,7 @@ function getOrBuildFilter(w: number, h: number, radius: number): string | null {
   } else {
     filter.appendChild(
       createSvgEl('feDisplacementMap', {
-        in: 'blurred',
+        in: dispInput,
         in2: 'dispMap',
         scale: baseScale.toFixed(2),
         xChannelSelector: 'R',
@@ -310,7 +309,38 @@ function getOrBuildFilter(w: number, h: number, radius: number): string | null {
       }),
     )
   }
+}
 
+function getOrBuildFilter(w: number, h: number, radius: number): string | null {
+  if (!defsRoot) return null
+  const pw = Math.max(24, Math.ceil(w))
+  const ph = Math.max(24, Math.ceil(h))
+  const pr = Math.max(4, Math.min(Math.round(radius), Math.floor(Math.min(pw, ph) / 2)))
+  const id = `lg-f-${pw}x${ph}-r${pr}`
+  const sig = `${params.blur.toFixed(1)}:${params.refraction}:${params.chroma}`
+
+  let filter = defsRoot.querySelector(`#${id}`) as SVGFilterElement | null
+  if (filter && filter.dataset.sig === sig) {
+    return id
+  }
+
+  const dataUrl = buildDisplacementDataUrl(pw, ph, pr)
+  if (!dataUrl) return null
+
+  if (!filter) {
+    filter = createSvgEl('filter', {
+      id,
+      x: '0',
+      y: '0',
+      width: '1',
+      height: '1',
+      filterUnits: 'objectBoundingBox',
+      'color-interpolation-filters': 'sRGB',
+    })
+    defsRoot.appendChild(filter)
+  }
+  filter.dataset.sig = sig
+  populateLiquidFilter(filter, pw, ph, dataUrl, params)
   return id
 }
 

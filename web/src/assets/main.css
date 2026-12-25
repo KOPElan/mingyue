@@ -785,12 +785,25 @@ html.light .ui-modal-backdrop {
     background-color: rgba(15, 23, 42, 0.42);
   }
 
-  /* Demo-matched Liquid Glass Dock icon gloss, spring lift, and utility tile surface */
+  /* Demo-matched Liquid Glass Dock icon gloss, pure transform spring lift, and utility tile surface */
   .dock-icon-gloss {
     box-shadow: 0 6px 14px rgba(0, 0, 0, 0.24), inset 0 1px 0.5px rgba(255, 255, 255, 0.42);
   }
+  .dock-item-btn {
+    position: relative;
+    padding: 0;
+  }
   .dock-tile-motion {
+    will-change: transform;
     transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+  }
+  @media (hover: hover) {
+    .dock-item-btn:hover:not(.is-dragging) .dock-tile-motion {
+      transform: translateY(-6px) scale(1.08);
+    }
+  }
+  .dock-item-btn:active:not(.is-dragging) .dock-tile-motion {
+    transform: translateY(-2px) scale(0.95);
   }
   .dock-util-tile {
     background: linear-gradient(145deg, #475569 0%, #1e293b 100%);

@@ -68,14 +68,14 @@
       ref="dockNavRef"
       v-liquid-glass
       aria-label="明月快捷 Dock"
-      class="liquid-glass rounded-[26px] px-3 sm:px-3.5 pt-2.5 pb-2 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
+      class="liquid-glass rounded-[26px] px-3 sm:px-3.5 py-2.5 flex items-center gap-2 sm:gap-2.5 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
       :class="draggingId !== null && dragOutside ? 'ring-1 ring-rose-400/45' : ''"
     >
       <!-- 门户桌面主页按钮 -->
       <button
         type="button"
         :aria-label="t('dock.home')"
-        class="group relative flex items-center justify-center px-0.5 pt-0.5 pb-2.5 rounded-xl bg-transparent shrink-0"
+        class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.home'))"
         @focus="scheduleTooltip($event, t('dock.home'))"
         @mouseleave="hideTooltip"
@@ -84,16 +84,13 @@
       >
         <span
           class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
-          :class="[
-            route.path === '/' && !portal.activeModalAppPath ? 'dock-util-tile-active' : 'dock-util-tile',
-            portal.isMobile ? '' : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95',
-          ]"
+          :class="route.path === '/' && !portal.activeModalAppPath ? 'dock-util-tile-active' : 'dock-util-tile'"
         >
           <Home class="w-5 h-5" />
         </span>
         <span
           v-if="route.path === '/' && !portal.activeModalAppPath"
-          class="dock-active-dot absolute bottom-0 left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
+          class="dock-active-dot absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
@@ -101,7 +98,7 @@
       <button
         type="button"
         :aria-label="t('dock.allApps')"
-        class="group relative flex items-center justify-center px-0.5 pt-0.5 pb-2.5 rounded-xl bg-transparent shrink-0"
+        class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.allApps'))"
         @focus="scheduleTooltip($event, t('dock.allApps'))"
         @mouseleave="hideTooltip"
@@ -110,20 +107,17 @@
       >
         <span
           class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
-          :class="[
-            isAllAppsActive ? 'dock-util-tile-active' : 'dock-util-tile',
-            portal.isMobile ? '' : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95',
-          ]"
+          :class="isAllAppsActive ? 'dock-util-tile-active' : 'dock-util-tile'"
         >
           <LayoutGrid class="w-5 h-5" />
         </span>
         <span
           v-if="isAllAppsActive"
-          class="dock-active-dot absolute bottom-0 left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
+          class="dock-active-dot absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
-      <div class="h-7 w-px bg-white/22 mx-0.5 mb-2 shrink-0" />
+      <div class="h-7 w-px bg-white/22 mx-0.5 shrink-0" />
 
       <!-- 固定的 Dock 应用项（定制模式下可拖动排序 · 拖出或点角标移除） -->
       <button
@@ -132,13 +126,13 @@
         type="button"
         :draggable="portal.customizeMode && !portal.isMobile"
         :aria-label="localizeAppTitle(item)"
-        class="group relative flex items-center justify-center px-0.5 pt-0.5 pb-2.5 rounded-xl bg-transparent select-none shrink-0"
+        class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent select-none shrink-0"
         :class="[
           portal.customizeMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
           draggingId === item.id
             ? dragOutside
-              ? 'opacity-30 scale-75'
-              : 'opacity-40 scale-90'
+              ? 'is-dragging opacity-30 scale-75'
+              : 'is-dragging opacity-40 scale-90'
             : '',
         ]"
         @mouseenter="scheduleTooltip($event, localizeAppTitle(item))"
@@ -154,9 +148,6 @@
         <span
           class="block rounded-[22.5%] dock-tile-motion pointer-events-none"
           :class="[
-            draggingId === item.id || portal.isMobile
-              ? ''
-              : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95',
             dragOverId === item.id && draggingId !== item.id && !dragOutside
               ? 'ring-2 ring-blue-400/80 scale-105'
               : '',
@@ -167,7 +158,7 @@
         </span>
         <span
           v-if="!portal.customizeMode && item.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
-          class="keep-light-text absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-md pointer-events-none"
+          class="keep-light-text absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-md pointer-events-none"
         >
           {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
         </span>
@@ -177,16 +168,16 @@
           role="button"
           tabindex="0"
           :title="t('common.delete')"
-          class="keep-light-text absolute top-0 right-0 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110"
+          class="keep-light-text absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110"
           @mousedown.stop
           @click.stop="removeFromDock(item)"
         >
           <X class="w-2.5 h-2.5" />
         </span>
-        <!-- 活跃应用底部主题色光点指示（位于图标下方，留足间距绝不重叠） -->
+        <!-- 活跃应用底部指示点 -->
         <span
           v-if="isItemActive(item) && draggingId !== item.id"
-          class="dock-active-dot absolute bottom-0 left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
+          class="dock-active-dot absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
@@ -195,7 +186,7 @@
         <button
           type="button"
           :aria-label="t('dock.moreApps')"
-          class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent text-zinc-300 hover:text-white shrink-0"
+          class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent shrink-0"
           @mouseenter="scheduleTooltip($event, t('dock.moreApps'))"
           @focus="scheduleTooltip($event, t('dock.moreApps'))"
           @mouseleave="hideTooltip"
@@ -204,21 +195,18 @@
         >
           <span
             class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
-            :class="[
-              overflowMenuOpen || hasActiveOverflow ? 'dock-util-tile-active' : 'dock-util-tile',
-              portal.isMobile ? '' : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95',
-            ]"
+            :class="overflowMenuOpen || hasActiveOverflow ? 'dock-util-tile-active' : 'dock-util-tile'"
           >
             <MoreHorizontal class="w-5 h-5" />
           </span>
           <span
-            class="keep-light-text absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-sky-500/90 text-[10px] font-semibold text-white flex items-center justify-center shadow pointer-events-none"
+            class="keep-light-text absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-sky-500/90 text-[10px] font-semibold text-white flex items-center justify-center shadow pointer-events-none"
           >
             {{ overflowDockApps.length }}
           </span>
           <span
             v-if="hasActiveOverflow"
-            class="dock-active-dot absolute bottom-0 left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
+            class="dock-active-dot absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
           />
         </button>
 
@@ -274,11 +262,11 @@
         </Teleport>
       </div>
 
-      <div class="h-7 w-px bg-white/22 mx-0.5 mb-2 shrink-0" />
+      <div class="h-7 w-px bg-white/22 mx-0.5 shrink-0" />
       <button
         type="button"
         :aria-label="t('dock.search')"
-        class="group relative flex items-center justify-center px-0.5 pt-0.5 pb-2.5 rounded-xl bg-transparent shrink-0"
+        class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.search'))"
         @focus="scheduleTooltip($event, t('dock.search'))"
         @mouseleave="hideTooltip"
@@ -287,7 +275,6 @@
       >
         <span
           class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-util-tile dock-icon-gloss dock-tile-motion pointer-events-none"
-          :class="portal.isMobile ? '' : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95'"
         >
           <Search class="w-5 h-5" />
         </span>
@@ -295,7 +282,7 @@
 
       <!-- 实时连接指示灯 -->
       <div
-        class="flex items-center gap-1.5 pl-2 pr-1 mb-2 text-[11px] text-zinc-400 select-none shrink-0"
+        class="flex items-center gap-1.5 pl-1.5 pr-1 text-[11px] text-zinc-400 select-none shrink-0"
         :title="telemetry.sseConnected ? t('dock.sseConnected') : t('dock.sseReconnecting')"
       >
         <span

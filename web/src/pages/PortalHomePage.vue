@@ -58,13 +58,13 @@
             :class="
               portal.customizeMode
                 ? 'btn-primary !h-7 !px-2.5 !text-xs'
-                : 'btn-secondary !h-7 !px-2 sm:!px-2.5 !text-xs'
+                : 'btn-secondary btn-icon-sm !w-7 !h-7'
             "
             @click="portal.customizeMode = !portal.customizeMode"
           >
             <Check v-if="portal.customizeMode" class="w-3.5 h-3.5" />
             <SlidersHorizontal v-else class="w-3.5 h-3.5 ui-accent-text" />
-            <span class="hidden sm:inline">{{ portal.customizeMode ? t('home.doneCustomize') : t('home.customize') }}</span>
+            <span v-if="portal.customizeMode" class="hidden sm:inline">{{ t('home.doneCustomize') }}</span>
           </button>
 
           <button
@@ -129,21 +129,21 @@
     <!-- 中心大时钟与日期 -->
     <section class="text-center py-1 sm:py-2 select-none">
       <div
-        class="hero-clock-text text-5xl sm:text-7xl font-light tracking-tight bg-gradient-to-b from-white via-zinc-100 to-zinc-400 bg-clip-text text-transparent"
+        class="hero-clock-text home-hero-clock text-5xl sm:text-7xl font-normal tracking-tight bg-gradient-to-b from-white via-zinc-100 to-zinc-300 bg-clip-text text-transparent"
       >
         {{ timeString }}
       </div>
-      <p class="text-xs sm:text-sm text-zinc-400 mt-1.5 sm:mt-2 tracking-wide flex items-center justify-center flex-wrap gap-x-2 gap-y-0.5">
+      <p class="home-hero-meta text-xs sm:text-sm mt-1.5 sm:mt-2 tracking-wide flex items-center justify-center flex-wrap gap-x-2 gap-y-0.5">
         <span>{{ dateString }}</span>
         <span
           v-if="portal.settings.weather_enabled && inlineWeather?.available"
-          class="inline-flex items-center gap-1 text-zinc-300"
+          class="inline-flex items-center gap-1"
         >
-          <span class="text-zinc-500">·</span>
-          <span v-if="inlineWeather.city" class="text-zinc-300">{{ inlineWeather.city }}</span>
+          <span class="opacity-65">·</span>
+          <span v-if="inlineWeather.city">{{ inlineWeather.city }}</span>
           <component :is="inlineWeatherMeta.icon" class="w-3.5 h-3.5" :class="inlineWeatherMeta.colorClass" />
           <span>{{ Math.round(inlineWeather.temp_c) }}°C</span>
-          <span class="text-zinc-400">{{ t(inlineWeatherMeta.labelKey) }}</span>
+          <span class="opacity-90">{{ t(inlineWeatherMeta.labelKey) }}</span>
         </span>
       </p>
     </section>
@@ -168,7 +168,7 @@
           :key="w.id"
           v-liquid-glass
           :draggable="portal.customizeMode && !portal.isMobile"
-          class="liquid-glass rounded-[22px] relative overflow-hidden transition-all duration-150"
+          class="liquid-glass home-widget-card rounded-[22px] relative overflow-hidden transition-all duration-150"
           :class="[
             w.span === 2 ? 'col-span-2 p-5' : 'col-span-1 p-4',
             portal.customizeMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/12' : '',
@@ -200,8 +200,9 @@
     <!-- 自建应用与工作台快捷面板 -->
     <section class="space-y-3.5 sm:space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <!-- 单条液态玻璃分类胶囊轨 -->
+        <!-- 单条液态玻璃分类胶囊轨（仅当存在 2 个及以上分类时展示） -->
         <div
+          v-if="portal.categories.length > 1"
           v-liquid-glass
           class="liquid-glass liquid-pill p-1 inline-flex items-center gap-0.5 overflow-x-auto no-scrollbar max-w-full"
         >
@@ -236,7 +237,7 @@
         <!-- 紧凑双按钮胶囊：添加 + 全部应用 -->
         <div
           v-liquid-glass
-          class="liquid-glass liquid-pill h-9 px-1 inline-flex items-center gap-0.5 shrink-0"
+          class="liquid-glass liquid-pill h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
         >
           <button
             type="button"
@@ -259,12 +260,12 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-6 pt-1">
+      <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-4 sm:gap-x-5 sm:gap-y-5 pt-1">
         <div
           v-for="app in visibleApps"
           :key="app.id"
           :draggable="portal.customizeMode && !portal.isMobile"
-          class="home-app-tile group relative py-2.5 px-2 rounded-2xl flex flex-col items-center text-center gap-2 select-none transition-colors duration-150"
+          class="home-app-tile group relative py-2 px-2 rounded-2xl flex flex-col items-center text-center gap-1.5 select-none transition-colors duration-150"
           :class="[
             portal.customizeMode
               ? 'is-customizing cursor-grab active:cursor-grabbing border border-dashed border-white/22 bg-white/[0.06]'
@@ -291,7 +292,7 @@
             <AppIcon
               :icon="app.icon"
               :accent="app.accent"
-              size="lg"
+              size="home"
               class="dock-icon-gloss home-app-icon-motion"
             />
             <span
@@ -558,7 +559,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   Check,
   GripVertical,
@@ -596,6 +597,15 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
 const activeCategory = ref('ALL')
+
+watch(
+  () => portal.categories.length,
+  (len) => {
+    if (len <= 1 && activeCategory.value !== 'ALL') {
+      activeCategory.value = 'ALL'
+    }
+  },
+)
 const modalOpen = ref(false)
 const editingApp = ref<PortalApp | null>(null)
 const widgetModalOpen = ref(false)

@@ -57,7 +57,7 @@ const props = withDefaults(
   defineProps<{
     icon?: string
     accent?: string
-    size?: 'sm' | 'dock' | 'md' | 'lg' | 'xl'
+    size?: 'sm' | 'dock' | 'md' | 'lg' | 'home' | 'xl'
   }>(),
   {
     icon: 'globe',
@@ -151,6 +151,8 @@ const sizeClass = computed(() => {
       return 'w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss'
     case 'lg':
       return 'w-14 h-14 rounded-[22.5%]'
+    case 'home':
+      return 'w-14 h-14 sm:w-[62px] sm:h-[62px] rounded-[22.5%]'
     case 'xl':
       return 'w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-[22.5%]'
     default:
@@ -166,6 +168,8 @@ const iconSizeClass = computed(() => {
       return 'w-5 h-5'
     case 'lg':
       return 'w-7 h-7'
+    case 'home':
+      return 'w-7 h-7 sm:w-[30px] sm:h-[30px]'
     case 'xl':
       return 'w-7 h-7 sm:w-8 sm:h-8'
     default:
@@ -181,6 +185,8 @@ const imgSizeClass = computed(() => {
       return 'w-7 h-7'
     case 'lg':
       return 'w-9 h-9'
+    case 'home':
+      return 'w-9 h-9 sm:w-10 sm:h-10'
     case 'xl':
       return 'w-10 h-10 sm:w-11 sm:h-11'
     default:

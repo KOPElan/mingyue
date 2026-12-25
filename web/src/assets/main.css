@@ -334,6 +334,40 @@
   html.light .home-app-label {
     text-shadow: none;
   }
+
+  /* Crisp widget typography & hero clock contrast over varied wallpapers */
+  .home-widget-card {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  }
+  .home-widget-card .text-zinc-400 {
+    color: rgba(244, 244, 245, 0.76);
+  }
+  .home-widget-card .text-zinc-300 {
+    color: rgba(255, 255, 255, 0.9);
+  }
+  html.light .home-widget-card {
+    text-shadow: none;
+  }
+  html.light .home-widget-card .text-zinc-400 {
+    color: #475569;
+  }
+  html.light .home-widget-card .text-zinc-300 {
+    color: #334155;
+  }
+  .home-hero-clock {
+    filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.28));
+  }
+  html.light .home-hero-clock {
+    filter: none;
+  }
+  .home-hero-meta {
+    color: rgba(255, 255, 255, 0.85);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  }
+  html.light .home-hero-meta {
+    color: #475569;
+    text-shadow: none;
+  }
 }
 
 /* ── Solid Calm App Canvas (Zero Nested Blur, High Readability) ── */

@@ -28,9 +28,20 @@
       </div>
     </div>
 
-    <!-- 顶部悬浮液态水晶胶囊导航与工具栏 -->
+    <!-- 顶部悬浮液态水晶胶囊导航与工具栏（多选时原地等高替换为批量操作条，避免列表抖动） -->
     <div class="space-y-2.5 shrink-0">
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
+      <input
+        ref="fileInputRef"
+        type="file"
+        multiple
+        class="hidden"
+        @change="handleInputFiles"
+      />
+
+      <div
+        v-if="selectedCount === 0"
+        class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5"
+      >
         <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
         <div class="glass-capsule h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
           <button
@@ -145,88 +156,93 @@
             <Upload class="w-3.5 h-3.5" />
             <span>{{ t('files.streamUpload') }}</span>
           </button>
-          <input
-            ref="fileInputRef"
-            type="file"
-            multiple
-            class="hidden"
-            @change="handleInputFiles"
-          />
         </div>
       </div>
 
-      <!-- 多选批量操作悬浮条（选中 >= 1 项时动态展开） -->
+      <!-- 多选批量操作等高替换条（原地替换顶部工具栏，零位移） -->
       <div
-        v-if="selectedCount > 0"
-        class="glass-capsule !rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3"
+        v-else
+        class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5"
       >
-        <div class="flex items-center gap-2.5 text-xs">
-          <span class="keep-light-text px-2.5 py-0.5 rounded-full bg-blue-600 text-white font-semibold">
+        <div class="glass-capsule h-[40px] pl-1.5 pr-3.5 flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            class="btn-ghost btn-icon-sm shrink-0"
+            :title="t('files.clearSelect')"
+            :aria-label="t('files.clearSelect')"
+            @click="clearSelection"
+          >
+            <X class="w-4 h-4" />
+          </button>
+          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
             {{ t('files.selectedCount', { count: selectedCount }) }}
           </span>
-          <span v-if="selectedFileBytes > 0" class="text-zinc-300">
-            {{ t('files.selectedSize', { size: formatBytes(selectedFileBytes) }) }}
+          <span v-if="selectedFileBytes > 0" class="text-xs font-mono text-zinc-300 shrink-0">
+            {{ formatBytes(selectedFileBytes) }}
           </span>
-          <span class="text-zinc-500 hidden md:inline">{{ t('files.shiftHint') }}</span>
+          <span class="hidden xl:inline text-[11px] text-zinc-500 truncate">
+            {{ t('files.shiftHint') }}
+          </span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar max-w-full">
+          <div class="glass-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              :disabled="batchBusy"
+              class="btn-ghost btn-sm"
+              @click="openArchiveModal"
+            >
+              <PackagePlus class="w-3.5 h-3.5 text-amber-400" />
+              <span>{{ t('files.batchArchive') }}</span>
+            </button>
+
+            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+            <button
+              type="button"
+              :disabled="batchBusy"
+              class="btn-ghost btn-sm"
+              @click="openBatchDestModal('move')"
+            >
+              <FolderInput class="w-3.5 h-3.5 text-sky-400" />
+              <span>{{ t('files.batchMove') }}</span>
+            </button>
+
+            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+            <button
+              type="button"
+              :disabled="batchBusy"
+              class="btn-ghost btn-sm"
+              @click="openBatchDestModal('copy')"
+            >
+              <Copy class="w-3.5 h-3.5 text-emerald-400" />
+              <span>{{ t('files.batchCopy') }}</span>
+            </button>
+
+            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+            <button
+              type="button"
+              :disabled="batchBusy"
+              class="btn-ghost btn-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+              @click="runBatchDelete"
+            >
+              <Trash2 class="w-3.5 h-3.5 text-rose-400" />
+              <span>{{ t('files.batchDelete') }}</span>
+            </button>
+          </div>
+
           <button
             type="button"
             :disabled="batchBusy"
-            class="btn-primary btn-sm"
+            class="btn-primary h-[40px] px-4 shrink-0"
             @click="triggerBatchZipDownload"
           >
             <FileArchive class="w-3.5 h-3.5" />
             <span>{{ t('files.batchZip') }}</span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="batchBusy"
-            class="btn-secondary btn-sm"
-            @click="openArchiveModal"
-          >
-            <PackagePlus class="w-3.5 h-3.5 text-amber-400" />
-            <span>{{ t('files.batchArchive') }}</span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="batchBusy"
-            class="btn-secondary btn-sm"
-            @click="openBatchDestModal('move')"
-          >
-            <FolderInput class="w-3.5 h-3.5 text-blue-400" />
-            <span>{{ t('files.batchMove') }}</span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="batchBusy"
-            class="btn-secondary btn-sm"
-            @click="openBatchDestModal('copy')"
-          >
-            <Copy class="w-3.5 h-3.5 text-emerald-400" />
-            <span>{{ t('files.batchCopy') }}</span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="batchBusy"
-            class="btn-danger btn-sm"
-            @click="runBatchDelete"
-          >
-            <Trash2 class="w-3.5 h-3.5" />
-            <span>{{ t('files.batchDelete') }}</span>
-          </button>
-
-          <button
-            type="button"
-            class="btn-ghost btn-sm"
-            @click="clearSelection"
-          >
-            {{ t('files.clearSelect') }}
           </button>
         </div>
       </div>

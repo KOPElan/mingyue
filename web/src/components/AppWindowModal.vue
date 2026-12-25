@@ -13,9 +13,15 @@
             : 'w-[94vw] max-w-6xl h-[80vh] min-h-[540px]'
         "
       >
+        <!-- 窗口底层毛玻璃背景（与悬浮顶栏同级 sibling，避免嵌套 backdrop-filter） -->
+        <div
+          class="app-window-glass-bg pointer-events-none absolute inset-0 rounded-[inherit] z-0"
+          aria-hidden="true"
+        />
+
         <!-- 顶部柔和渐隐遮罩（位于悬浮液态玻璃胶囊下方，避免滚动文字硬切） -->
         <div
-          class="app-header-scrim pointer-events-none absolute top-0 inset-x-0 h-[66px] z-20"
+          class="app-window-top-scrim pointer-events-none absolute top-0 inset-x-0 h-[66px] z-20"
           aria-hidden="true"
         />
 
@@ -76,7 +82,7 @@
 
         <!-- 应用主体纯净实心画布（向上延伸至悬浮顶栏下方） -->
         <div
-          class="flex-1 min-h-0 px-4 sm:px-5 pt-[68px]"
+          class="relative z-10 flex-1 min-h-0 px-4 sm:px-5 pt-[68px]"
           :class="isFlexApp ? 'overflow-hidden flex flex-col pb-4' : 'overflow-y-auto pb-5'"
         >
           <Suspense>

@@ -7,6 +7,7 @@
     --glass-card-blur: 24px;
     --glass-dock-blur: 24px;
     --glass-popover-blur: 24px;
+    --glass-window-blur: 24px;
     --glass-dark-panel: 0.45;
     --glass-dark-card-top: 0.414;
     --glass-dark-card-bottom: 0.324;
@@ -425,13 +426,18 @@
   }
 }
 
-/* ── Solid Calm App Canvas (Zero Nested Blur, High Readability) ── */
+/* ── Floating App Window Frame (Transparent shell; sibling .app-window-glass-bg provides frosted blur without breaking header Liquid Glass!) ── */
 .app-canvas-shell {
-  background: var(--canvas-bg);
-  border: 1px solid var(--canvas-border);
-  box-shadow: var(--canvas-shadow);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 32px 84px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 255, 255, 0.14);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
+}
+
+html.light .app-canvas-shell {
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 28px 72px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.08);
 }
 
 .app-canvas-page {
@@ -439,6 +445,36 @@
 }
 
 @layer components {
+  /* Sibling frosted glass backdrop layer inside floating app window modal (never nests backdrop-filter on header pills) */
+  .app-window-glass-bg {
+    background: rgba(16, 19, 28, 0.56);
+    -webkit-backdrop-filter: blur(var(--glass-window-blur, 24px)) saturate(165%);
+    backdrop-filter: blur(var(--glass-window-blur, 24px)) saturate(165%);
+  }
+  html.light .app-window-glass-bg {
+    background: rgba(244, 247, 252, 0.62);
+    -webkit-backdrop-filter: blur(var(--glass-window-blur, 24px)) saturate(175%);
+    backdrop-filter: blur(var(--glass-window-blur, 24px)) saturate(175%);
+  }
+
+  /* Soft translucent top fade behind floating Liquid Glass header capsules on frosted app windows */
+  .app-window-top-scrim {
+    background: linear-gradient(
+      to bottom,
+      rgba(12, 15, 24, 0.34) 0%,
+      rgba(12, 15, 24, 0.12) 55%,
+      transparent 100%
+    );
+  }
+  html.light .app-window-top-scrim {
+    background: linear-gradient(
+      to bottom,
+      rgba(248, 250, 252, 0.42) 0%,
+      rgba(248, 250, 252, 0.14) 55%,
+      transparent 100%
+    );
+  }
+
   /* Soft top gradient fade behind floating Liquid Glass header capsules */
   .app-header-scrim {
     background: linear-gradient(

@@ -72,7 +72,7 @@ const route = useRoute()
 const router = useRouter()
 
 // 内部自行管理独立分栏滚动区的应用，在桌面端锁定视口高度避免出现整页双滚动条
-const isViewportFlexApp = computed(() => route.path === '/apps/agents' || route.path === '/apps/files')
+const isViewportFlexApp = computed(() => route.path === '/apps/agents')
 
 const appMeta = computed<{ titleKey: MessageKey; subtitleKey: MessageKey; icon: string; accent: string }>(() => {
   const found = CORE_APPS[route.path]

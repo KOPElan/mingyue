@@ -68,8 +68,8 @@
       class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-[76px] sm:pt-[84px]"
       :class="
         isViewportFlexApp
-          ? 'pb-14 md:h-dvh md:overflow-hidden md:flex md:flex-col md:pb-24'
-          : 'pb-20 sm:pb-28'
+          ? 'pb-4 md:h-dvh md:overflow-hidden md:flex md:flex-col md:pb-5'
+          : 'pb-6 sm:pb-8'
       "
     >
       <main :class="isViewportFlexApp ? 'md:flex-1 md:min-h-0 md:flex md:flex-col' : ''">

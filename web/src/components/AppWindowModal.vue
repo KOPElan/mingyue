@@ -2,14 +2,15 @@
   <Transition name="app-win">
     <div
       v-if="currentApp && !portal.isMobile"
-      class="app-modal-backdrop fixed inset-0 z-30 flex items-center justify-center px-3 sm:px-5 pt-4 pb-24 bg-black/40"
+      class="app-modal-backdrop fixed inset-0 z-30 flex items-center justify-center px-3 sm:px-5 pt-4 bg-black/40"
+      :class="maximized ? 'pb-3.5' : 'pb-24'"
       @click.self="onBackdropClick"
     >
       <div
         class="app-window-shell app-canvas-shell rounded-[24px] relative flex flex-col overflow-hidden transition-[width,height] duration-200"
         :class="
           maximized
-            ? 'w-[98vw] max-w-none h-[calc(100vh-112px)]'
+            ? 'w-[98vw] max-w-none h-[calc(100vh-28px)]'
             : 'w-[94vw] max-w-6xl h-[80vh] min-h-[540px]'
         "
       >

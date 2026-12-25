@@ -294,12 +294,15 @@
       </aside>
 
       <!-- 右侧主内容区：独立 relative 容器挂载右侧收起后的悬浮操作胶囊 -->
-      <div class="flex-1 min-w-0 flex flex-col min-h-0 relative overflow-hidden">
+      <div
+        class="flex-1 min-w-0 flex flex-col min-h-0 relative overflow-hidden"
+        :style="{ '--pane-sb-w': `${taskPaneScrollbarWidth}px` }"
+      >
         <!-- PR 右侧信息栏关闭后的右上角悬浮液态玻璃操作组 -->
         <div
           v-if="activeTaskDetail && prSidebarCollapsed"
           v-liquid-glass
-          class="liquid-glass liquid-pill liquid-glass-popover absolute top-5 right-5 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5"
+          class="liquid-glass liquid-pill liquid-glass-popover absolute top-5 right-[calc(1.25rem+var(--pane-sb-w,0px))] sm:right-[calc(1.5rem+var(--pane-sb-w,0px))] z-30 h-[36px] px-1 inline-flex items-center gap-0.5"
         >
           <button
             type="button"
@@ -374,6 +377,7 @@
         <section
           ref="taskPaneRef"
           class="flex-1 min-h-0 overflow-y-auto min-w-0"
+          style="scrollbar-gutter: stable"
           @scroll="handleTaskPaneScroll"
         >
           <!-- ================= MODE A: 任务详情（GitHub PR 风格） ================= -->
@@ -2148,6 +2152,33 @@ const activeTaskDetail = ref<{
   sessions: AgentTaskSession[]
   pending_approvals: ApprovalRequest[]
 } | null>(null)
+
+const taskPaneScrollbarWidth = ref(0)
+
+function syncTaskPaneScrollbarWidth() {
+  const el = taskPaneRef.value
+  if (!el) return
+  taskPaneScrollbarWidth.value = Math.max(0, el.offsetWidth - el.clientWidth)
+}
+
+watch(
+  taskPaneRef,
+  (el, _prev, onCleanup) => {
+    if (!el) return
+    syncTaskPaneScrollbarWidth()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      syncTaskPaneScrollbarWidth()
+    })
+    observer.observe(el)
+    onCleanup(() => observer.disconnect())
+  },
+  { flush: 'post', immediate: true },
+)
+
+watch([() => activeTaskDetail.value?.task.id, prSidebarCollapsed], () => {
+  void nextTick(syncTaskPaneScrollbarWidth)
+})
 
 const liveState = reactive({
   entryId: 0,

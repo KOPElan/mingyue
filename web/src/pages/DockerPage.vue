@@ -1,26 +1,40 @@
 <template>
-  <div class="space-y-5">
-    <!-- 顶部概览 -->
-    <section class="fluent-acrylic rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-      <div class="space-y-1">
-        <h2 class="text-xl font-semibold text-white flex items-center gap-2">
-          <Box class="w-5 h-5 text-cyan-400" />
-          <span>{{ t('docker.title') }}</span>
-        </h2>
-        <p class="text-xs text-zinc-400">
-          {{ t('docker.subtitle') }}
-        </p>
-      </div>
-
-      <div class="flex items-center gap-2.5">
-        <span
-          v-if="enabled && running"
-          class="px-3 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30"
+  <div class="space-y-4">
+    <!-- 顶部悬浮液态玻璃分段标签栏 -->
+    <AppHeaderPortal
+      v-if="enabled && helperReachable && running && !errorMessage"
+      position="center"
+    >
+      <div
+        v-liquid-glass
+        class="liquid-glass liquid-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
+      >
+        <button
+          type="button"
+          class="liquid-pill-tab"
+          :class="activeTab === 'containers' ? 'liquid-pill-tab-active' : ''"
+          @click="activeTab = 'containers'"
         >
-          Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}
-        </span>
+          {{ t('docker.tabContainers', { count: containers.length }) }}
+        </button>
+        <button
+          type="button"
+          class="liquid-pill-tab"
+          :class="activeTab === 'compose' ? 'liquid-pill-tab-active' : ''"
+          @click="switchToCompose"
+        >
+          {{ t('docker.tabCompose', { count: composeStacks.length }) }}
+        </button>
+        <button
+          type="button"
+          class="liquid-pill-tab"
+          :class="activeTab === 'images' ? 'liquid-pill-tab-active' : ''"
+          @click="activeTab = 'images'"
+        >
+          {{ t('docker.tabImages', { count: images.length }) }}
+        </button>
       </div>
-    </section>
+    </AppHeaderPortal>
 
     <!-- 特权未启用引导卡 (CLI 解锁后通过 SSE 自动切换为管理视图！) -->
     <section v-if="!enabled && dockerFeature" class="max-w-2xl">
@@ -30,7 +44,7 @@
     <!-- 已启用但 Docker 服务异常提示 -->
     <section
       v-else-if="enabled && (!helperReachable || !running || errorMessage)"
-      class="fluent-acrylic rounded-2xl p-6 space-y-2 border border-amber-400/30"
+      class="app-panel rounded-2xl p-6 space-y-2 border border-amber-400/30"
     >
       <div class="text-sm font-semibold text-amber-200">{{ t('docker.unavailableTitle') }}</div>
       <p class="text-xs text-zinc-300">
@@ -40,33 +54,17 @@
 
     <!-- 容器与镜像管理主工作区 -->
     <template v-else-if="enabled">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="ui-segmented">
-          <button
-            type="button"
-            class="ui-tab"
-            :class="activeTab === 'containers' ? 'ui-tab-active' : ''"
-            @click="activeTab = 'containers'"
-          >
-            {{ t('docker.tabContainers', { count: containers.length }) }}
-          </button>
-          <button
-            type="button"
-            class="ui-tab"
-            :class="activeTab === 'compose' ? 'ui-tab-active' : ''"
-            @click="switchToCompose"
-          >
-            {{ t('docker.tabCompose', { count: composeStacks.length }) }}
-          </button>
-          <button
-            type="button"
-            class="ui-tab"
-            :class="activeTab === 'images' ? 'ui-tab-active' : ''"
-            @click="activeTab = 'images'"
-          >
-            {{ t('docker.tabImages', { count: images.length }) }}
-          </button>
-        </div>
+      <section
+        v-if="running || activeTab === 'compose'"
+        class="app-panel rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
+      >
+        <span
+          v-if="running"
+          class="px-3 py-1 rounded-full text-xs bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30"
+        >
+          Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}
+        </span>
+        <span v-else />
 
         <button
           v-if="activeTab === 'compose'"
@@ -77,18 +75,18 @@
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('docker.newCompose') }}</span>
         </button>
-      </div>
+      </section>
 
       <!-- 容器列表 -->
       <section v-if="activeTab === 'containers'" class="space-y-3">
-        <div v-if="containers.length === 0" class="fluent-card rounded-2xl p-10 text-center text-sm text-zinc-400">
+        <div v-if="containers.length === 0" class="app-panel rounded-2xl p-10 text-center text-sm text-zinc-400">
           {{ t('docker.emptyContainers') }}
         </div>
 
         <div
           v-for="c in containers"
           :key="c.id"
-          class="fluent-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
+          class="app-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
         >
           <div class="space-y-1 min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -204,7 +202,7 @@
 
       <!-- Compose 栈列表 -->
       <section v-else-if="activeTab === 'compose'" class="space-y-3">
-        <div v-if="composeStacks.length === 0" class="fluent-card rounded-2xl p-10 text-center space-y-3">
+        <div v-if="composeStacks.length === 0" class="app-panel rounded-2xl p-10 text-center space-y-3">
           <p class="text-sm text-zinc-400">{{ t('docker.emptyCompose') }}</p>
           <button type="button" class="btn-primary btn-sm" @click="openComposeModal()">
             <Plus class="w-3.5 h-3.5" />
@@ -215,7 +213,7 @@
         <div
           v-for="st in composeStacks"
           :key="st.name"
-          class="fluent-card rounded-2xl overflow-hidden"
+          class="app-panel rounded-2xl overflow-hidden"
         >
           <div class="p-4 flex flex-wrap items-center justify-between gap-4">
             <button
@@ -322,7 +320,7 @@
           <!-- 展开的已部署容器列表 -->
           <div
             v-if="expandedStacks.has(st.name)"
-            class="border-t border-white/8 bg-black/20 px-4 py-3 space-y-2"
+            class="border-t border-[var(--canvas-border)] bg-[var(--canvas-sub)] px-4 py-3 space-y-2"
           >
             <div v-if="stackContainers(st.name).length === 0" class="text-xs text-zinc-500 py-2 text-center">
               {{ t('docker.composeNoContainers') }}
@@ -330,7 +328,7 @@
             <div
               v-for="c in stackContainers(st.name)"
               :key="c.id"
-              class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/6 px-3 py-2 text-xs transition-colors"
+              class="app-panel flex flex-wrap items-center justify-between gap-3 rounded-xl hover:bg-[var(--canvas-row-hover)] px-3 py-2 text-xs transition-colors"
             >
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <span
@@ -406,9 +404,9 @@
       </section>
 
       <!-- 镜像列表 -->
-      <section v-else class="fluent-acrylic rounded-2xl overflow-hidden">
+      <section v-else class="app-panel rounded-2xl overflow-hidden">
         <!-- 镜像拉取与清理工具栏 -->
-        <div class="p-3.5 sm:p-4 border-b border-white/8 flex flex-wrap items-center justify-between gap-2.5">
+        <div class="p-3.5 sm:p-4 border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2.5">
           <form class="flex items-center gap-2 flex-1 min-w-[220px] max-w-md" @submit.prevent="pullImage">
             <input
               v-model="pullImageRef"
@@ -433,7 +431,7 @@
         </div>
         <div v-else class="overflow-x-auto">
           <table class="w-full text-left text-xs">
-            <thead class="text-zinc-400 bg-black/25 border-b border-white/8">
+            <thead class="text-zinc-400 bg-[var(--canvas-sub)] border-b border-[var(--canvas-border)]">
               <tr>
                 <th class="py-3 pl-4 pr-3 font-medium">{{ t('docker.colRepo') }}</th>
                 <th class="py-3 px-3 font-medium">{{ t('docker.colTag') }}</th>
@@ -443,8 +441,8 @@
                 <th class="py-3 pl-3 pr-4 font-medium text-right">{{ t('files.colActions') }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/6">
-              <tr v-for="img in images" :key="img.id + img.tag" class="hover:bg-white/5">
+            <tbody class="divide-y divide-[var(--canvas-border)]">
+              <tr v-for="img in images" :key="img.id + img.tag" class="hover:bg-[var(--canvas-row-hover)]">
                 <td class="py-2.5 pl-4 pr-3 font-medium text-white">{{ img.repository }}</td>
                 <td class="py-2.5 px-3 font-mono text-cyan-300">{{ img.tag }}</td>
                 <td class="py-2.5 px-3 font-mono text-zinc-400">{{ img.id }}</td>
@@ -573,7 +571,6 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
-  Box,
   ChevronDown,
   ChevronRight,
   Download,
@@ -597,6 +594,7 @@ import {
   type PortalAppInput,
 } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'

@@ -432,6 +432,99 @@
     color: var(--canvas-nav-active-text);
   }
 
+  /* Backgroundless titlebar icon accents (dark & html.light readable) */
+  .app-bare-sky {
+    color: #38bdf8;
+  }
+  html.light .app-bare-sky {
+    color: #0284c7;
+  }
+  .app-bare-indigo {
+    color: #818cf8;
+  }
+  html.light .app-bare-indigo {
+    color: #4f46e5;
+  }
+  .app-bare-cyan {
+    color: #22d3ee;
+  }
+  html.light .app-bare-cyan {
+    color: #0891b2;
+  }
+  .app-bare-teal {
+    color: #2dd4bf;
+  }
+  html.light .app-bare-teal {
+    color: #0d9488;
+  }
+  .app-bare-violet {
+    color: #a78bfa;
+  }
+  html.light .app-bare-violet {
+    color: #7c3aed;
+  }
+  .app-bare-emerald {
+    color: #34d399;
+  }
+  html.light .app-bare-emerald {
+    color: #059669;
+  }
+  .app-bare-amber {
+    color: #fbbf24;
+  }
+  html.light .app-bare-amber {
+    color: #d97706;
+  }
+  .app-bare-rose {
+    color: #fb7185;
+  }
+  html.light .app-bare-rose {
+    color: #e11d48;
+  }
+  .app-bare-slate,
+  .app-bare-obsidian {
+    color: #d4d4d8;
+  }
+  html.light .app-bare-slate,
+  html.light .app-bare-obsidian {
+    color: #334155;
+  }
+
+  /* Floating Liquid Glass segmented tab switcher items */
+  .liquid-pill-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    height: 34px;
+    padding: 0 0.875rem;
+    border-radius: 9999px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ctrl-text);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .liquid-pill-tab:hover:not(.liquid-pill-tab-active) {
+    color: var(--ctrl-text-hover);
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+  html.light .liquid-pill-tab:hover:not(.liquid-pill-tab-active) {
+    background-color: rgba(15, 23, 42, 0.06);
+  }
+  .liquid-pill-tab-active {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.28), 0 1px 4px rgba(0, 0, 0, 0.14);
+  }
+  html.light .liquid-pill-tab-active {
+    background-color: rgba(255, 255, 255, 0.88);
+    color: #0f172a;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1), inset 0 1px 0.5px rgba(255, 255, 255, 0.95);
+  }
+
   /* Spring zoom transition for floating app window modal */
   .app-win-enter-active {
     transition: opacity 0.22s ease-out;

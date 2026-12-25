@@ -25,10 +25,10 @@
         >
           <div
             v-liquid-glass
-            class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-2.5 px-2.5 min-w-0 shrink-0"
+            class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-2 px-3.5 min-w-0 shrink-0"
           >
-            <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" size="sm" />
-            <div class="min-w-0 pr-1.5">
+            <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" bare />
+            <div class="min-w-0">
               <h2 class="text-sm font-semibold text-white truncate">{{ t(currentApp.titleKey) }}</h2>
             </div>
           </div>

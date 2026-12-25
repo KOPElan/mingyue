@@ -1,12 +1,15 @@
 <template>
-  <div class="space-y-5">
-    <!-- 顶部协议切换与操作栏 -->
-    <section class="fluent-acrylic rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="ui-segmented w-full sm:w-auto grid grid-cols-2 sm:inline-flex">
+  <div class="space-y-4">
+    <!-- 顶部悬浮液态玻璃协议切换栏 -->
+    <AppHeaderPortal position="center">
+      <div
+        v-liquid-glass
+        class="liquid-glass liquid-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
+      >
         <button
           type="button"
-          class="ui-tab"
-          :class="activeTab === 'samba' ? 'ui-tab-active' : ''"
+          class="liquid-pill-tab"
+          :class="activeTab === 'samba' ? 'liquid-pill-tab-active' : ''"
           @click="switchTab('samba')"
         >
           <Share2 class="w-3.5 h-3.5 text-sky-400" />
@@ -15,37 +18,15 @@
 
         <button
           type="button"
-          class="ui-tab"
-          :class="activeTab === 'nfs' ? 'ui-tab-active' : ''"
+          class="liquid-pill-tab"
+          :class="activeTab === 'nfs' ? 'liquid-pill-tab-active' : ''"
           @click="switchTab('nfs')"
         >
           <Network class="w-3.5 h-3.5 text-violet-400" />
           <span>{{ t('shares.tabNfs', { count: nfsExports.length }) }}</span>
         </button>
       </div>
-
-      <div class="flex items-center gap-2">
-        <button
-          v-if="activeTab === 'samba' && sambaEnabled"
-          type="button"
-          class="btn-primary"
-          @click="openSambaModal(null)"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('shares.newSamba') }}</span>
-        </button>
-
-        <button
-          v-if="activeTab === 'nfs' && nfsEnabled"
-          type="button"
-          class="btn-primary"
-          @click="openNFSModal(null)"
-        >
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('shares.newNfs') }}</span>
-        </button>
-      </div>
-    </section>
+    </AppHeaderPortal>
 
     <!-- ═══════════ TAB 1: Samba 共享 ═══════════ -->
     <template v-if="activeTab === 'samba'">
@@ -54,26 +35,36 @@
       </section>
 
       <template v-else>
-        <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-5">
+        <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 sm:gap-5">
           <!-- Samba 共享列表 -->
-          <section class="fluent-acrylic rounded-2xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+          <section class="app-panel rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <h3 class="text-base font-semibold text-white">{{ t('shares.sambaTitle') }}</h3>
                 <p class="text-xs text-zinc-400 mt-0.5">
                   <code class="text-sky-300">/etc/samba/smb.conf.d/mingyue.conf</code> · <code class="text-sky-300">testparm</code>
                 </p>
               </div>
-              <span
-                class="px-2.5 py-1 rounded-full text-xs font-medium"
-                :class="
-                  sambaActive
-                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-                "
-              >
-                smbd {{ sambaActive ? t('shares.running') : t('shares.stopped') }}
-              </span>
+              <div class="flex items-center gap-2">
+                <span
+                  class="px-2.5 py-1 rounded-full text-xs font-medium"
+                  :class="
+                    sambaActive
+                      ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                      : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                  "
+                >
+                  smbd {{ sambaActive ? t('shares.running') : t('shares.stopped') }}
+                </span>
+                <button
+                  type="button"
+                  class="btn-primary btn-sm"
+                  @click="openSambaModal(null)"
+                >
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>{{ t('shares.newSamba') }}</span>
+                </button>
+              </div>
             </div>
 
             <div v-if="sambaError" class="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200">
@@ -88,7 +79,7 @@
               <div
                 v-for="sh in sambaShares"
                 :key="sh.name"
-                class="rounded-2xl bg-black/28 border border-white/8 p-4 space-y-3"
+                class="app-subpanel rounded-2xl p-4 space-y-3"
               >
                 <div class="flex items-start justify-between gap-3">
                   <div class="space-y-1 min-w-0">
@@ -171,7 +162,7 @@
           </section>
 
           <!-- Samba 独立访问账号面板 -->
-          <aside class="fluent-acrylic rounded-2xl p-5 space-y-4 h-fit">
+          <aside class="app-panel rounded-2xl p-5 space-y-4 h-fit">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('shares.sambaUsersTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">
@@ -203,13 +194,13 @@
               </button>
             </form>
 
-            <div class="space-y-1.5 pt-2 border-t border-white/10">
+            <div class="space-y-1.5 pt-2 border-t border-[var(--canvas-border)]">
               <div class="text-[11px] text-zinc-500">{{ t('shares.existingUsers', { count: sambaUsers.length }) }}</div>
               <div v-if="sambaUsers.length === 0" class="text-xs text-zinc-500 py-2">{{ t('shares.noSmbUsers') }}</div>
               <div
                 v-for="u in sambaUsers"
                 :key="u.username"
-                class="flex items-center justify-between px-3 py-2 rounded-xl bg-black/25 border border-white/6 text-xs"
+                class="app-subpanel flex items-center justify-between px-3 py-2 rounded-xl text-xs"
               >
                 <span class="font-mono text-zinc-100">{{ u.username }}</span>
                 <button
@@ -233,24 +224,34 @@
         <FeatureGateCard :feature="nfsFeature" @probed="loadNFS" />
       </section>
 
-      <section v-else class="fluent-acrylic rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
+      <section v-else class="app-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <h3 class="text-base font-semibold text-white">{{ t('shares.nfsTitle') }}</h3>
             <p class="text-xs text-zinc-400 mt-0.5">
               <code class="text-violet-300">/etc/exports.d/mingyue.exports</code> · <code class="text-violet-300">exportfs -ra</code>
             </p>
           </div>
-          <span
-            class="px-2.5 py-1 rounded-full text-xs font-medium"
-            :class="
-              nfsActive
-                ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-            "
-          >
-            nfs-server {{ nfsActive ? t('shares.running') : t('shares.stopped') }}
-          </span>
+          <div class="flex items-center gap-2">
+            <span
+              class="px-2.5 py-1 rounded-full text-xs font-medium"
+              :class="
+                nfsActive
+                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+              "
+            >
+              nfs-server {{ nfsActive ? t('shares.running') : t('shares.stopped') }}
+            </span>
+            <button
+              type="button"
+              class="btn-primary btn-sm"
+              @click="openNFSModal(null)"
+            >
+              <Plus class="w-3.5 h-3.5" />
+              <span>{{ t('shares.newNfs') }}</span>
+            </button>
+          </div>
         </div>
 
         <div v-if="nfsError" class="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200">
@@ -265,7 +266,7 @@
           <div
             v-for="ex in nfsExports"
             :key="ex.name"
-            class="rounded-2xl bg-black/28 border border-white/8 p-4 space-y-2.5"
+            class="app-subpanel rounded-2xl p-4 space-y-2.5"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="space-y-1 min-w-0">
@@ -474,6 +475,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import {

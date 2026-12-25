@@ -1,5 +1,22 @@
 <template>
+  <template v-if="bare">
+    <img
+      v-if="showLibraryImg"
+      :src="librarySrc"
+      :alt="icon"
+      class="w-5 h-5 object-contain shrink-0 select-none pointer-events-none"
+      loading="lazy"
+      decoding="async"
+      @error="imgFailed = true"
+    />
+    <component
+      v-else
+      :is="resolvedIcon"
+      :class="['w-[18px] h-[18px] shrink-0', bareAccentClass]"
+    />
+  </template>
   <div
+    v-else
     :class="[
       'app-icon-tile flex items-center justify-center rounded-[22.5%] ring-1 ring-white/15 transition-transform duration-200 overflow-hidden',
       sizeClass,
@@ -58,11 +75,13 @@ const props = withDefaults(
     icon?: string
     accent?: string
     size?: 'sm' | 'dock' | 'md' | 'lg' | 'home' | 'xl'
+    bare?: boolean
   }>(),
   {
     icon: 'globe',
     accent: 'sky',
     size: 'md',
+    bare: false,
   },
 )
 
@@ -139,8 +158,22 @@ const libAccentMap: Record<string, string> = {
   obsidian: 'app-icon-lib-obsidian',
 }
 
+const bareAccentMap: Record<string, string> = {
+  sky: 'app-bare-sky',
+  indigo: 'app-bare-indigo',
+  cyan: 'app-bare-cyan',
+  teal: 'app-bare-teal',
+  violet: 'app-bare-violet',
+  emerald: 'app-bare-emerald',
+  amber: 'app-bare-amber',
+  rose: 'app-bare-rose',
+  obsidian: 'app-bare-obsidian',
+  slate: 'app-bare-slate',
+}
+
 const resolvedIcon = computed(() => iconMap[props.icon] ?? Globe)
 const accentGradient = computed(() => gradientMap[props.accent] ?? gradientMap.sky)
+const bareAccentClass = computed(() => bareAccentMap[props.accent] ?? 'app-bare-sky')
 const libAccentClass = computed(() => libAccentMap[props.accent] ?? '')
 
 const sizeClass = computed(() => {

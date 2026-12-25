@@ -30,7 +30,7 @@
     <!-- 来源切换 + 分类筛选模块 -->
     <section
       v-if="enabledSources.length > 0 || orderedCategories.length > 0"
-      class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-2.5"
+      class="app-panel rounded-2xl p-3.5 sm:p-4 space-y-2.5"
     >
       <div class="flex flex-col gap-2.5">
         <div
@@ -68,7 +68,7 @@
           v-if="orderedCategories.length > 0"
           ref="categoryBarRef"
           class="relative flex items-center gap-1.5 py-0.5 min-w-0"
-          :class="enabledSources.length > 0 ? 'border-t border-white/6 pt-2.5' : ''"
+          :class="enabledSources.length > 0 ? 'border-t border-[var(--canvas-border)] pt-2.5' : ''"
         >
           <span ref="categoryLabelRef" class="text-[11px] text-zinc-400 shrink-0 mr-1 whitespace-nowrap">
             {{ t('store.categoryLabel') }}
@@ -171,7 +171,7 @@
     </section>
 
     <!-- 应用网格 -->
-    <section v-if="apps.length === 0" class="fluent-acrylic rounded-2xl p-12 text-center space-y-3">
+    <section v-if="apps.length === 0" class="app-panel rounded-2xl p-12 text-center space-y-3">
       <ShoppingBag class="w-10 h-10 text-zinc-500 mx-auto" />
       <p class="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
         {{ hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint') }}
@@ -186,7 +186,7 @@
       <div
         v-for="item in apps"
         :key="item.id"
-        class="fluent-card rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-sky-400/35 transition-colors cursor-pointer"
+        class="app-panel rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-sky-400/35 transition-colors cursor-pointer"
         @click="openDetail(item)"
       >
         <div class="flex items-start gap-3.5 min-w-0">
@@ -213,7 +213,7 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/6">
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--canvas-border)]">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 truncate">{{ categoryLabel(item.category) }}</span>
             <span

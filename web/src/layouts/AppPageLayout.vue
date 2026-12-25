@@ -11,7 +11,7 @@
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-2.5 sm:gap-4">
         <div
           v-liquid-glass
-          class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-2 px-2 min-w-0 shrink-0"
+          class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-2 pl-1.5 pr-3.5 min-w-0 shrink-0"
         >
           <button
             type="button"
@@ -25,8 +25,8 @@
 
           <div class="h-4 w-px bg-white/12 shrink-0" />
 
-          <div class="flex items-center gap-2 min-w-0 pr-1.5">
-            <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" size="sm" />
+          <div class="flex items-center gap-2 min-w-0">
+            <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" bare />
             <div class="min-w-0">
               <h1 class="text-sm font-semibold text-white truncate">{{ t(appMeta.titleKey) }}</h1>
             </div>

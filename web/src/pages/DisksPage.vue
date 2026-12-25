@@ -1,15 +1,15 @@
 <template>
-  <div class="space-y-5">
+  <div class="space-y-4">
     <!-- 顶部总览与操作栏 -->
-    <section class="fluent-acrylic rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap items-center gap-2.5 text-xs">
-        <div class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/25 text-emerald-200 inline-flex items-center gap-2 font-medium">
-          <HardDrive class="w-4 h-4 text-emerald-300" />
+    <section class="app-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="px-3 py-1.5 rounded-full bg-emerald-500/15 ring-1 ring-emerald-400/25 text-emerald-300 inline-flex items-center gap-1.5 font-medium">
+          <HardDrive class="w-3.5 h-3.5" />
           <span>{{ t('disks.devicesCount', { count: devices.length }) }}</span>
-        </div>
-        <div class="px-3.5 py-2 rounded-xl bg-white/6 border border-white/10 text-zinc-200 inline-flex items-center gap-2">
+        </span>
+        <span class="px-3 py-1.5 rounded-full bg-white/8 text-zinc-200 inline-flex items-center gap-1.5 font-medium">
           <span>{{ t('disks.mountsCount', { count: mounts.length }) }}</span>
-        </div>
+        </span>
         <span
           class="px-3 py-1.5 rounded-full text-[11px] font-medium"
           :class="
@@ -26,7 +26,7 @@
         <button
           v-if="diskFeatureEnabled"
           type="button"
-          class="btn-primary"
+          class="btn-primary btn-sm"
           @click="openMountModal()"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -41,7 +41,7 @@
     </section>
 
     <!-- 物理磁盘与分区树 -->
-    <section class="fluent-acrylic rounded-2xl p-5 space-y-4">
+    <section class="app-panel rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-semibold text-white">{{ t('disks.topologyTitle') }}</h3>
@@ -60,7 +60,7 @@
         <div
           v-for="dev in devices"
           :key="dev.path"
-          class="rounded-2xl bg-black/28 border border-white/8 p-4 space-y-3"
+          class="app-subpanel rounded-2xl p-4 space-y-3"
         >
           <!-- 整盘信息头 -->
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -123,7 +123,7 @@
           <!-- 子分区表格 -->
           <div v-if="(dev.children ?? []).length > 0" class="overflow-x-auto pt-1">
             <table class="w-full text-left text-xs">
-              <thead class="text-zinc-500 border-b border-white/8">
+              <thead class="text-zinc-500 border-b border-[var(--canvas-border)]">
                 <tr>
                   <th class="py-2 pr-3 font-medium">{{ t('disks.colPartition') }}</th>
                   <th class="py-2 px-3 font-medium">{{ t('disks.colFs') }}</th>
@@ -132,8 +132,8 @@
                   <th class="py-2 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-white/6 text-zinc-200">
-                <tr v-for="part in dev.children ?? []" :key="part.path" class="hover:bg-white/4">
+              <tbody class="divide-y divide-[var(--canvas-border)] text-zinc-200">
+                <tr v-for="part in dev.children ?? []" :key="part.path" class="hover:bg-[var(--canvas-row-hover)]">
                   <td class="py-2.5 pr-3 font-mono text-zinc-100">
                     {{ part.path }}
                     <span v-if="part.label" class="text-[10px] text-zinc-400 ml-1">({{ part.label }})</span>
@@ -182,7 +182,7 @@
     </section>
 
     <!-- 当前活跃挂载点（含本地/CIFS/NFS） -->
-    <section class="fluent-acrylic rounded-2xl p-5 space-y-4">
+    <section class="app-panel rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-semibold text-white">{{ t('disks.activeMountsTitle') }}</h3>
         <span class="text-xs text-zinc-400">{{ t('disks.mountsBadge', { count: mounts.length }) }}</span>
@@ -190,7 +190,7 @@
 
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs">
-          <thead class="text-zinc-400 border-b border-white/10">
+          <thead class="text-zinc-400 border-b border-[var(--canvas-border)]">
             <tr>
               <th class="py-2.5 pr-3 font-medium">{{ t('disks.colType') }}</th>
               <th class="py-2.5 px-3 font-medium">{{ t('disks.colSource') }}</th>
@@ -200,8 +200,8 @@
               <th class="py-2.5 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-white/6 text-zinc-200">
-            <tr v-for="m in mounts" :key="m.mount_point" class="hover:bg-white/4">
+          <tbody class="divide-y divide-[var(--canvas-border)] text-zinc-200">
+            <tr v-for="m in mounts" :key="m.mount_point" class="hover:bg-[var(--canvas-row-hover)]">
               <td class="py-2.5 pr-3">
                 <span
                   class="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase"

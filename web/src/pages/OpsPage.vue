@@ -1,9 +1,19 @@
 <template>
-  <div class="space-y-4 sm:space-y-5">
+  <div class="space-y-4">
+    <!-- 顶部标题栏居中搜索框 -->
+    <AppHeaderPortal position="center">
+      <SearchInput
+        v-model="searchQuery"
+        variant="glass"
+        :placeholder="searchPlaceholder"
+        class="w-full max-w-md min-w-0"
+      />
+    </AppHeaderPortal>
+
     <!-- 全局 60 秒网络防失联回滚倒计时警示横幅 -->
     <section
       v-if="rollback.active"
-      class="rounded-2xl border border-amber-400/40 bg-amber-500/15 backdrop-blur-md px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 shadow-lg"
+      class="rounded-2xl border border-amber-400/40 bg-amber-500/15 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3"
     >
       <div class="flex items-start gap-3 min-w-0">
         <AlertTriangle class="w-5 h-5 text-amber-300 shrink-0 mt-0.5 animate-pulse" />
@@ -45,7 +55,7 @@
     <!-- 顶部实时资源趋势折线图 -->
     <section
       v-if="telemetry.history.length > 1"
-      class="fluent-acrylic rounded-2xl p-4 space-y-3"
+      class="app-panel rounded-2xl p-4 space-y-3"
     >
       <div class="flex items-center justify-between text-xs">
         <span class="font-semibold text-white">{{ t('trends.title') }}</span>
@@ -54,21 +64,21 @@
         </span>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div class="rounded-xl bg-black/25 border border-white/8 p-3 space-y-1.5">
+        <div class="app-subpanel rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.cpu') }}</span>
             <span class="font-mono text-sky-300">{{ (telemetry.snapshot?.cpu_percent ?? 0).toFixed(1) }}%</span>
           </div>
           <SparklineChart :values="cpuSeries" :max="100" color="#38bdf8" :height="52" show-grid />
         </div>
-        <div class="rounded-xl bg-black/25 border border-white/8 p-3 space-y-1.5">
+        <div class="app-subpanel rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.mem') }}</span>
             <span class="font-mono text-violet-300">{{ (telemetry.snapshot?.mem_percent ?? 0).toFixed(1) }}%</span>
           </div>
           <SparklineChart :values="memSeries" :max="100" color="#a78bfa" :height="52" show-grid />
         </div>
-        <div class="rounded-xl bg-black/25 border border-white/8 p-3 space-y-1.5">
+        <div class="app-subpanel rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.net') }}</span>
             <span class="font-mono text-emerald-300">
@@ -87,8 +97,8 @@
       </div>
     </section>
 
-    <!-- 顶部模块化导航与操作栏 -->
-    <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+    <!-- 顶部模块化导航栏 -->
+    <section class="app-panel rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center justify-between gap-2">
       <div class="ui-segmented overflow-x-auto max-w-full">
         <button
           type="button"
@@ -118,23 +128,13 @@
           <span>{{ t('ops.tabNetwork') }}</span>
         </button>
       </div>
-
-      <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-[200px]">
-        <div class="flex-1 sm:w-64">
-          <SearchInput
-            v-model="searchQuery"
-            size="sm"
-            :placeholder="searchPlaceholder"
-          />
-        </div>
-      </div>
     </section>
 
     <!-- ====================================================================== -->
     <!-- TAB 1: 进程管理 -->
     <!-- ====================================================================== -->
     <template v-if="activeTab === 'processes'">
-      <section class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-4">
+      <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2 text-xs">
             <span class="px-3 py-1 rounded-full bg-white/8 text-zinc-200 font-medium">
@@ -203,7 +203,7 @@
         <div v-else class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr class="border-b border-white/10 text-zinc-400">
+              <tr class="border-b border-[var(--canvas-border)] text-zinc-400">
                 <th class="py-2.5 pr-3 font-medium">{{ t('ops.colPid') }}</th>
                 <th class="py-2.5 px-3 font-medium">{{ t('ops.colProcess') }}</th>
                 <th class="py-2.5 px-3 font-medium hidden sm:table-cell">{{ t('ops.colUser') }}</th>
@@ -213,11 +213,11 @@
                 <th class="py-2.5 pl-3 font-medium text-right">{{ t('ops.colActions') }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/6">
+            <tbody class="divide-y divide-[var(--canvas-border)]">
               <tr
                 v-for="proc in filteredProcesses"
                 :key="proc.pid"
-                class="hover:bg-white/4 transition-colors"
+                class="hover:bg-[var(--canvas-row-hover)] transition-colors"
               >
                 <td class="py-2.5 pr-3 font-mono text-zinc-300 whitespace-nowrap">{{ proc.pid }}</td>
                 <td class="py-2.5 px-3 max-w-[260px] sm:max-w-md">
@@ -280,13 +280,13 @@
     <!-- TAB 2: Systemd 服务与日志 -->
     <!-- ====================================================================== -->
     <template v-else-if="activeTab === 'services'">
-      <section v-if="!servicesSupported && !loading" class="fluent-acrylic rounded-2xl p-8 text-center space-y-2">
+      <section v-if="!servicesSupported && !loading" class="app-panel rounded-2xl p-8 text-center space-y-2">
         <Server class="w-9 h-9 text-zinc-400 mx-auto" />
         <h3 class="text-base font-semibold text-white">{{ t('ops.servicesUnsupportedTitle') }}</h3>
         <p class="text-xs text-zinc-400 max-w-md mx-auto">{{ t('ops.servicesUnsupportedDesc') }}</p>
       </section>
 
-      <section v-else class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-4">
+      <section v-else class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2">
             <button
@@ -358,7 +358,7 @@
           <div
             v-for="svc in filteredServices"
             :key="svc.unit"
-            class="rounded-xl bg-black/25 border border-white/8 p-3.5 flex flex-wrap items-center justify-between gap-3 hover:border-white/15 transition-colors"
+            class="app-subpanel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 hover:border-white/15 transition-colors"
           >
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex flex-wrap items-center gap-2">
@@ -446,7 +446,7 @@
     <!-- ====================================================================== -->
     <template v-else-if="activeTab === 'network'">
       <!-- 网卡区块 -->
-      <section class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-4">
+      <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <h3 class="text-sm sm:text-base font-semibold text-white">
             {{ t('ops.ifacesTitle', { count: filteredInterfaces.length }) }}
@@ -482,7 +482,7 @@
           <div
             v-for="ifa in filteredInterfaces"
             :key="ifa.name"
-            class="rounded-2xl bg-black/25 border border-white/8 p-4 space-y-3"
+            class="app-subpanel rounded-2xl p-4 space-y-3"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -558,7 +558,7 @@
               </span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-white/6">
+            <div class="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-[var(--canvas-border)]">
               <div class="text-zinc-400">
                 {{ t('ops.ifaceRx') }}:
                 <span class="text-emerald-300 font-mono ml-1">{{ formatBytes(ifa.bytes_recv) }}</span>
@@ -573,7 +573,7 @@
       </section>
 
       <!-- 监听端口区块 -->
-      <section class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-4">
+      <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <h3 class="text-sm sm:text-base font-semibold text-white">
           {{ t('ops.portsTitle', { count: filteredPorts.length }) }}
         </h3>
@@ -585,7 +585,7 @@
         <div v-else class="overflow-x-auto">
           <table class="w-full text-left text-xs border-collapse">
             <thead>
-              <tr class="border-b border-white/10 text-zinc-400">
+              <tr class="border-b border-[var(--canvas-border)] text-zinc-400">
                 <th class="py-2 pr-3 font-medium">{{ t('ops.colProto') }}</th>
                 <th class="py-2 px-3 font-medium">{{ t('ops.colBindAddr') }}</th>
                 <th class="py-2 px-3 font-medium">{{ t('ops.colPort') }}</th>
@@ -593,11 +593,11 @@
                 <th class="py-2 pl-3 font-medium">{{ t('ops.colProcPid') }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-white/6">
+            <tbody class="divide-y divide-[var(--canvas-border)]">
               <tr
                 v-for="(pt, idx) in filteredPorts"
                 :key="`${pt.protocol}-${pt.local_addr}-${pt.port}-${pt.pid}-${idx}`"
-                class="hover:bg-white/4"
+                class="hover:bg-[var(--canvas-row-hover)]"
               >
                 <td class="py-2 pr-3">
                   <span
@@ -713,6 +713,7 @@ import {
   type ProcessInfo,
   type SystemdServiceInfo,
 } from '@/api/client'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import SparklineChart from '@/components/SparklineChart.vue'

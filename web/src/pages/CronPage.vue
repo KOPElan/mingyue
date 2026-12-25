@@ -1,35 +1,35 @@
 <template>
-  <div class="space-y-4 sm:space-y-5">
+  <div class="space-y-4">
+    <!-- 顶部标题栏居中搜索框 -->
+    <AppHeaderPortal position="center">
+      <SearchInput
+        v-model="searchQuery"
+        variant="glass"
+        :placeholder="t('ops.searchCron')"
+        class="w-full max-w-md min-w-0"
+      />
+    </AppHeaderPortal>
+
     <!-- 顶部总览与操作栏 -->
-    <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+    <section class="app-panel rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <span class="px-3 py-1.5 rounded-full bg-teal-500/15 text-teal-300 ring-1 ring-teal-400/30 font-medium inline-flex items-center gap-1.5">
           <Clock class="w-3.5 h-3.5" />
           <span>{{ t('ops.cronZeroPrivBadge', { user: cronOSUser || 'mingyue' }) }}</span>
         </span>
-        <span class="px-3 py-1.5 rounded-full bg-white/8 text-zinc-200 font-medium">
+        <span class="px-3 py-1.5 rounded-full bg-white/8 text-zinc-200 font-medium tabular-nums">
           {{ filteredCronTasks.length }}
         </span>
       </div>
 
-      <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-[200px]">
-        <div class="flex-1 sm:w-64">
-          <SearchInput
-            v-model="searchQuery"
-            size="sm"
-            :placeholder="t('ops.searchCron')"
-          />
-        </div>
-
-        <button type="button" class="btn-primary btn-sm shrink-0" @click="openCronModal()">
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('ops.cronNew') }}</span>
-        </button>
-      </div>
+      <button type="button" class="btn-primary btn-sm shrink-0" @click="openCronModal()">
+        <Plus class="w-3.5 h-3.5" />
+        <span>{{ t('ops.cronNew') }}</span>
+      </button>
     </section>
 
     <!-- 任务列表卡片 -->
-    <section class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-4">
+    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div v-if="filteredCronTasks.length === 0" class="py-12 text-center space-y-3">
         <Clock class="w-10 h-10 text-zinc-500 mx-auto" />
         <p class="text-sm text-zinc-400">{{ t('ops.cronEmpty') }}</p>
@@ -43,7 +43,7 @@
         <div
           v-for="task in filteredCronTasks"
           :key="task.id"
-          class="rounded-2xl bg-black/25 border border-white/8 p-4 space-y-3 hover:border-white/15 transition-colors"
+          class="app-subpanel rounded-2xl p-4 space-y-3 hover:border-white/15 transition-colors"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1 space-y-1.5">
@@ -66,7 +66,7 @@
                 </span>
               </div>
 
-              <div class="text-xs font-mono text-zinc-300 truncate bg-black/30 rounded-lg px-2.5 py-1.5 border border-white/6">
+              <div class="text-xs font-mono text-zinc-300 truncate bg-[var(--canvas-surface)] rounded-lg px-2.5 py-1.5 border border-[var(--canvas-border)]">
                 <template v-if="task.kind === 'webhook'">
                   {{ task.webhook_method }} {{ task.webhook_url }}
                 </template>
@@ -356,6 +356,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'

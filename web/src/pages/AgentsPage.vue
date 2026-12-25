@@ -302,15 +302,15 @@
           class="liquid-glass liquid-pill liquid-glass-popover absolute top-3.5 right-4 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5"
         >
           <button
-            v-if="activeTaskDetail.task.work_dir"
             type="button"
             class="btn-ghost btn-icon-sm shrink-0"
-            :title="t('agents.openProjectDir')"
-            :aria-label="t('agents.openProjectDir')"
-            @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+            title="显示项目信息"
+            aria-label="显示项目信息"
+            @click="prSidebarCollapsed = false"
           >
-            <FolderOpen class="w-4 h-4 text-amber-400" />
+            <PanelRightOpen class="w-4 h-4 text-sky-400" />
           </button>
+          <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
           <button
             type="button"
             class="btn-ghost btn-sm shrink-0"
@@ -319,6 +319,16 @@
           >
             <FileDiff class="w-3.5 h-3.5 text-emerald-400" />
             <span class="hidden md:inline">{{ t('agents.viewDiff') }}</span>
+          </button>
+          <button
+            v-if="activeTaskDetail.task.work_dir"
+            type="button"
+            class="btn-ghost btn-icon-sm shrink-0"
+            :title="t('agents.openProjectDir')"
+            :aria-label="t('agents.openProjectDir')"
+            @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+          >
+            <FolderOpen class="w-4 h-4 text-amber-400" />
           </button>
           <button
             v-if="isTaskBusy(activeTaskDetail.task.status)"
@@ -359,16 +369,6 @@
           >
             <Trash2 class="w-3.5 h-3.5" />
           </button>
-          <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
-          <button
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0"
-            title="显示项目信息"
-            aria-label="显示项目信息"
-            @click="prSidebarCollapsed = false"
-          >
-            <PanelRightOpen class="w-4 h-4 text-sky-400" />
-          </button>
         </div>
 
         <section
@@ -380,7 +380,7 @@
           <template v-if="activeTaskDetail">
             <!-- PR Hero Header -->
             <header
-              class="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--canvas-border)] space-y-3"
+              class="px-5 sm:px-6 pt-5 pb-1 space-y-3"
             >
               <!-- 面包屑 + 顶部快捷操作 -->
               <div
@@ -421,15 +421,15 @@
                   class="glass-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0"
                 >
                   <button
-                    v-if="activeTaskDetail.task.work_dir"
                     type="button"
                     class="btn-ghost btn-icon-sm shrink-0"
-                    :title="t('agents.openProjectDir')"
-                    :aria-label="t('agents.openProjectDir')"
-                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                    title="隐藏项目信息"
+                    aria-label="隐藏项目信息"
+                    @click="prSidebarCollapsed = true"
                   >
-                    <FolderOpen class="w-4 h-4 text-amber-400" />
+                    <PanelRightClose class="w-4 h-4 ui-accent-text" />
                   </button>
+                  <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
                   <button
                     type="button"
                     class="btn-ghost btn-sm shrink-0"
@@ -438,6 +438,16 @@
                   >
                     <FileDiff class="w-3.5 h-3.5 text-emerald-400" />
                     <span class="hidden md:inline">{{ t('agents.viewDiff') }}</span>
+                  </button>
+                  <button
+                    v-if="activeTaskDetail.task.work_dir"
+                    type="button"
+                    class="btn-ghost btn-icon-sm shrink-0"
+                    :title="t('agents.openProjectDir')"
+                    :aria-label="t('agents.openProjectDir')"
+                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                  >
+                    <FolderOpen class="w-4 h-4 text-amber-400" />
                   </button>
                   <button
                     v-if="isTaskBusy(activeTaskDetail.task.status)"
@@ -478,16 +488,6 @@
                   >
                     <Trash2 class="w-3.5 h-3.5" />
                   </button>
-                  <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm shrink-0"
-                    title="隐藏项目信息"
-                    aria-label="隐藏项目信息"
-                    @click="prSidebarCollapsed = true"
-                  >
-                    <PanelRightClose class="w-4 h-4 ui-accent-text" />
-                  </button>
                 </div>
               </div>
 
@@ -523,7 +523,7 @@
 
             <!-- PR 双栏主体：左侧时间线 + 右侧粘性属性栏（支持收起） -->
             <div
-              class="grid gap-6 px-5 sm:px-6 py-5 items-start"
+              class="grid gap-6 px-5 sm:px-6 pt-3 pb-6 items-start"
               :class="
                 prSidebarCollapsed
                   ? 'grid-cols-1'
@@ -539,13 +539,18 @@
 
                 <!-- #1 原始需求 -->
                 <div class="relative">
-                  <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-400 items-center justify-center z-10">
-                    <User class="w-4 h-4" />
+                  <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-[var(--canvas-bg)] z-10">
+                    <div class="w-full h-full rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-400 flex items-center justify-center">
+                      <User class="w-4 h-4" />
+                    </div>
                   </div>
                   <article class="app-subpanel rounded-2xl overflow-hidden">
                     <div class="px-4 py-2.5 bg-[var(--canvas-surface)] border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div class="flex items-center gap-2 min-w-0">
-                        <span class="font-semibold text-white">#1 · 原始需求</span>
+                        <span class="font-semibold text-white">#1 · {{ currentUserNickname }}</span>
+                        <span class="px-1.5 py-0.5 rounded bg-zinc-500/12 text-[10px] text-zinc-400 shrink-0">
+                          原始需求
+                        </span>
                         <span class="text-zinc-400">{{ formatTime(activeTaskDetail.task.created_at) }}</span>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
@@ -658,19 +663,21 @@
                   :key="entry.id"
                   class="relative"
                 >
-                  <div
-                    class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full border items-center justify-center z-10"
-                    :class="
-                      entry.run_status === 'waiting_approval'
-                        ? 'bg-amber-500/15 border-amber-400/40 text-amber-400'
-                        : entry.kind === 'agent_reply'
-                          ? 'bg-violet-500/15 border-violet-400/35 text-violet-400'
-                          : 'bg-sky-500/15 border-sky-400/30 text-sky-400'
-                    "
-                  >
-                    <ShieldAlert v-if="entry.run_status === 'waiting_approval'" class="w-4 h-4" />
-                    <Bot v-else-if="entry.kind === 'agent_reply'" class="w-4 h-4" />
-                    <MessageSquare v-else class="w-3.5 h-3.5" />
+                  <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-[var(--canvas-bg)] z-10">
+                    <div
+                      class="w-full h-full rounded-full border flex items-center justify-center"
+                      :class="
+                        entry.run_status === 'waiting_approval'
+                          ? 'bg-amber-500/15 border-amber-400/40 text-amber-400'
+                          : entry.kind === 'agent_reply'
+                            ? 'bg-violet-500/15 border-violet-400/35 text-violet-400'
+                            : 'bg-sky-500/15 border-sky-400/30 text-sky-400'
+                      "
+                    >
+                      <ShieldAlert v-if="entry.run_status === 'waiting_approval'" class="w-4 h-4" />
+                      <Bot v-else-if="entry.kind === 'agent_reply'" class="w-4 h-4" />
+                      <MessageSquare v-else class="w-3.5 h-3.5" />
+                    </div>
                   </div>
 
                   <article
@@ -687,7 +694,7 @@
                           {{
                             entry.kind === 'agent_reply'
                               ? profileDisplayName(entry.author, parseSummary(entry).profile_name)
-                              : '评论'
+                              : userCommentAuthorLabel(entry.author)
                           }}
                         </span>
                         <span
@@ -906,8 +913,10 @@
 
                 <!-- 底部评论 / 验收派发框 -->
                 <div class="relative">
-                  <div class="hidden sm:flex absolute -left-10 top-2 w-8 h-8 rounded-full bg-zinc-500/12 border border-[var(--canvas-border)] text-zinc-400 items-center justify-center z-10">
-                    <MessageSquare class="w-3.5 h-3.5" />
+                  <div class="hidden sm:flex absolute -left-10 top-2 w-8 h-8 rounded-full bg-[var(--canvas-bg)] z-10">
+                    <div class="w-full h-full rounded-full bg-zinc-500/12 border border-[var(--canvas-border)] text-zinc-400 flex items-center justify-center">
+                      <MessageSquare class="w-3.5 h-3.5" />
+                    </div>
                   </div>
                   <section class="app-subpanel rounded-2xl p-4 space-y-3">
                     <AgentMentionEditor
@@ -2066,6 +2075,7 @@ import {
   type AgentWorkspaceView,
 } from '@/stores/agentsWorkspace'
 import { usePortalStore } from '@/stores/portal'
+import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
@@ -2097,6 +2107,7 @@ const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const portal = usePortalStore()
+const session = useSessionStore()
 const workspace = useAgentsWorkspaceStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -2429,6 +2440,18 @@ function jumpToAllWithFilter(filter: AgentTaskStatusFilter) {
 function openProjectFromTask(projectId: number) {
   if (!projectId) return
   selectScope('project', projectId)
+}
+
+const currentUserNickname = computed(
+  () => session.user?.display_name?.trim() || session.user?.username?.trim() || '我',
+)
+
+function userCommentAuthorLabel(author?: string) {
+  const trimmed = (author || '').trim()
+  if (trimmed && trimmed !== 'user' && trimmed !== 'owner' && trimmed !== 'admin') {
+    return trimmed
+  }
+  return currentUserNickname.value
 }
 
 function profileDisplayName(slug: string, fallbackName?: string) {

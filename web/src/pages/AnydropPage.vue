@@ -1,6 +1,6 @@
 <template>
   <div
-    class="flex relative min-h-0 flex-1 overflow-hidden"
+    class="relative flex flex-col gap-3.5 min-h-0 flex-1 overflow-hidden"
     :class="
       inAppModal
         ? 'h-full'
@@ -10,10 +10,23 @@
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDrop"
   >
+    <!-- 顶部标题栏居中搜索框 -->
+    <AppHeaderPortal position="center">
+      <SearchInput
+        ref="searchInputRef"
+        v-model="drawerQuery"
+        variant="glass"
+        :placeholder="t('anydrop.searchPlaceholder')"
+        :clear-label="t('common.clear')"
+        class="w-full max-w-md min-w-0"
+        @focus="onHeaderSearchFocus"
+      />
+    </AppHeaderPortal>
+
     <!-- 移动端抽屉遮罩（点击空白关闭左侧主题栏或右侧检索抽屉） -->
     <div
       v-if="mobileSidebarOpen || searchDrawerOpen"
-      class="md:hidden fixed inset-0 z-20 bg-black/35 backdrop-blur-[2px]"
+      class="md:hidden fixed inset-0 z-20 bg-black/35"
       aria-hidden="true"
       @click="mobileSidebarOpen = false; searchDrawerOpen = false"
     />
@@ -32,8 +45,158 @@
       </div>
     </div>
 
+    <!-- 顶部悬浮液态水晶胶囊工具栏（多选时原地等高替换为单条批量操作栏，零位移） -->
+    <div
+      v-if="!selectMode"
+      class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 shrink-0"
+    >
+      <!-- 左侧胶囊：移动菜单 + 当前主题信息 + 更多菜单 -->
+      <div class="glass-capsule h-[40px] px-1.5 flex items-center gap-1.5 flex-1 min-w-[200px]">
+        <button
+          type="button"
+          class="md:hidden btn-ghost btn-icon-sm shrink-0"
+          :aria-label="t('anydrop.topics', { count: activeTopics.length })"
+          @click="mobileSidebarOpen = !mobileSidebarOpen"
+        >
+          <Menu class="w-4 h-4" />
+        </button>
+
+        <div class="md:hidden h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+        <component
+          :is="topicIconComponent(activeTopic?.icon || 'message-square')"
+          class="w-4 h-4 ui-accent-text shrink-0 ml-1 md:ml-2"
+        />
+
+        <h2 class="text-[13px] font-semibold text-white truncate">
+          {{ localizeTopicName(activeTopic?.name) }}
+        </h2>
+
+        <span class="text-[11px] font-mono text-zinc-400 shrink-0">
+          {{ t('anydrop.msgCount', { count: messages.length }) }}
+        </span>
+
+        <span
+          v-if="activeTopic?.archived"
+          class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 shrink-0"
+        >
+          {{ t('anydrop.archivedTag') }}
+        </span>
+
+        <template v-if="activeTopic?.description">
+          <div class="hidden xl:block h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
+          <span class="hidden xl:inline text-[11px] text-zinc-400 truncate">
+            {{ localizeTopicDesc(activeTopic.description) }}
+          </span>
+        </template>
+
+        <div class="flex-1 min-w-0" />
+
+        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+        <button
+          ref="topicMenuBtnRef"
+          type="button"
+          class="btn-ghost btn-icon-sm shrink-0"
+          :title="t('anydrop.renameTopic')"
+          :aria-label="t('anydrop.renameTopic')"
+          @click="toggleTopicMenu"
+        >
+          <MoreVertical class="w-4 h-4" />
+        </button>
+      </div>
+
+      <!-- 右侧操作胶囊 -->
+      <div class="glass-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
+        <button
+          type="button"
+          class="btn-ghost btn-sm"
+          @click="toggleSelectMode"
+        >
+          <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
+          <span>{{ t('anydrop.select') }}</span>
+        </button>
+
+        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+        <button
+          type="button"
+          :title="t('anydrop.mobileConnect')"
+          class="btn-ghost btn-sm"
+          @click="openQrModal"
+        >
+          <QrCode class="w-3.5 h-3.5 text-violet-400" />
+          <span class="hidden lg:inline">{{ t('anydrop.mobileConnect') }}</span>
+        </button>
+
+        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+        <button
+          type="button"
+          :title="t('anydrop.searchMedia')"
+          class="btn-ghost btn-sm"
+          @click="toggleSearchDrawer"
+        >
+          <SlidersHorizontal
+            class="w-3.5 h-3.5"
+            :class="searchDrawerOpen || hasActiveDrawerFilter ? 'ui-accent-text' : ''"
+          />
+          <span class="hidden sm:inline">{{ t('anydrop.searchMedia') }}</span>
+          <span
+            v-if="searchDrawerOpen || hasActiveDrawerFilter"
+            class="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
+          />
+        </button>
+      </div>
+    </div>
+
+    <!-- 多选批量操作等高单条胶囊栏（原地替换顶部工具栏，零位移） -->
+    <div
+      v-else
+      class="glass-capsule h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full shrink-0"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <button
+          type="button"
+          class="btn-ghost btn-icon-sm shrink-0"
+          :title="t('common.cancel')"
+          :aria-label="t('common.cancel')"
+          @click="toggleSelectMode"
+        >
+          <X class="w-4 h-4" />
+        </button>
+        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
+          {{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}
+        </span>
+      </div>
+
+      <div class="flex items-center gap-0.5 shrink-0">
+        <button
+          type="button"
+          class="btn-ghost btn-sm"
+          @click="toggleSelectAllMessages"
+        >
+          <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
+          <span>{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
+        </button>
+
+        <div class="h-4 w-px bg-[var(--canvas-border)] mx-1 shrink-0" />
+
+        <button
+          type="button"
+          :disabled="selectedIds.size === 0"
+          class="btn-danger-solid h-[32px] px-3.5 shrink-0"
+          @click="batchDeleteSelected"
+        >
+          <Trash2 class="w-3.5 h-3.5" />
+          <span>{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
+        </button>
+      </div>
+    </div>
+
     <!-- 一体化多栏工作台：左侧主题轨道 + 中间对话主栏 + 右侧检索抽屉 -->
-    <div class="app-panel rounded-2xl overflow-hidden flex flex-1 h-full min-h-0 min-w-0 relative">
+    <div class="app-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative">
     <!-- 左侧主题列表轨道 -->
     <aside
       class="app-sidebar-rail w-56 lg:w-60 shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)]"
@@ -44,18 +207,18 @@
       "
     >
       <!-- 侧边栏头 + 新建主题 -->
-      <div class="px-3.5 py-3 flex items-center justify-between border-b border-[var(--canvas-border)] shrink-0">
-        <span class="text-[11px] font-medium uppercase tracking-wider text-zinc-400">
+      <div class="px-3.5 py-2.5 flex items-center justify-between border-b border-[var(--canvas-border)] shrink-0">
+        <span class="text-[11px] font-medium text-zinc-400">
           {{ t('anydrop.topics', { count: activeTopics.length }) }}
         </span>
         <button
           type="button"
           :title="t('anydrop.createTopicTitle')"
-          class="btn-soft btn-xs"
+          :aria-label="t('anydrop.createTopicTitle')"
+          class="btn-ghost btn-icon-xs"
           @click="openCreateTopicModal"
         >
           <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('common.create') }}</span>
         </button>
       </div>
 
@@ -71,20 +234,20 @@
             @click="selectTopic(tp.id)"
           >
             <div
-              class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0"
+              class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
               :class="
                 tp.id === activeTopicId
-                  ? 'bg-white/12 ui-accent-text'
-                  : 'bg-white/6 text-zinc-400'
+                  ? 'bg-sky-500/15 ui-accent-text'
+                  : 'bg-zinc-500/10 text-zinc-400'
               "
             >
-              <component :is="topicIconComponent(tp.icon)" class="w-4 h-4" />
+              <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5" />
             </div>
 
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1.5">
                 <span
-                  class="text-xs sm:text-sm truncate"
+                  class="text-[13px] truncate"
                   :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
                 >
                   {{ localizeTopicName(tp.name) }}
@@ -135,162 +298,14 @@
       </div>
 
       <!-- 底部存储路径提示 -->
-      <div class="px-3.5 py-2.5 border-t border-[var(--canvas-border)] text-[11px] text-zinc-400 flex items-center gap-2 shrink-0">
-        <FolderOpen class="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+      <div class="px-3.5 py-2 border-t border-[var(--canvas-border)] text-[11px] text-zinc-500 flex items-center gap-2 shrink-0">
+        <FolderOpen class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
         <span class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
       </div>
     </aside>
 
-    <!-- 中间主列：整合顶栏 + 聊天时间流 + 输入栏 -->
+    <!-- 中间主列：聊天时间流 + 输入栏 -->
     <div class="flex-1 min-w-0 flex flex-col min-h-0">
-      <!-- 顶部当前主题标题与工具栏 -->
-      <section class="px-4 py-3 border-b border-[var(--canvas-border)] space-y-2.5 shrink-0 relative z-20">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              class="md:hidden btn-secondary btn-icon-sm shrink-0"
-              @click="mobileSidebarOpen = !mobileSidebarOpen"
-            >
-              <Menu class="w-4 h-4" />
-            </button>
-
-            <div
-              class="w-8 h-8 rounded-xl ui-accent-active flex items-center justify-center shrink-0"
-            >
-              <component :is="topicIconComponent(activeTopic?.icon || 'message-square')" class="w-4 h-4" />
-            </div>
-
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <h2 class="text-sm font-semibold text-white truncate">
-                  {{ localizeTopicName(activeTopic?.name) }}
-                </h2>
-                <span class="text-[11px] px-2 py-0.5 rounded-full bg-white/6 text-zinc-400 shrink-0">
-                  {{ t('anydrop.msgCount', { count: messages.length }) }}
-                </span>
-                <span
-                  v-if="activeTopic?.archived"
-                  class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 shrink-0"
-                >
-                  {{ t('anydrop.archivedTag') }}
-                </span>
-              </div>
-              <div v-if="activeTopic?.description" class="text-[11px] text-zinc-400 truncate mt-0.5">
-                {{ localizeTopicDesc(activeTopic.description) }}
-              </div>
-            </div>
-          </div>
-
-          <!-- 右侧操作按钮组 -->
-          <div class="flex items-center gap-2 shrink-0 relative">
-            <button
-              type="button"
-              class="btn-sm"
-              :class="selectMode ? 'btn-primary' : 'btn-secondary'"
-              @click="toggleSelectMode"
-            >
-              <CheckSquare class="w-3.5 h-3.5" />
-              <span>{{ selectMode ? t('anydrop.doneSelect', { count: selectedIds.size }) : t('anydrop.select') }}</span>
-            </button>
-
-            <button
-              type="button"
-              :title="t('anydrop.mobileConnect')"
-              class="btn-secondary btn-sm"
-              @click="openQrModal"
-            >
-              <QrCode class="w-3.5 h-3.5" />
-              <span class="hidden lg:inline">{{ t('anydrop.mobileConnect') }}</span>
-            </button>
-
-            <button
-              type="button"
-              :title="t('anydrop.searchMedia')"
-              class="btn-sm"
-              :class="searchDrawerOpen ? 'btn-soft' : 'btn-secondary'"
-              @click="toggleSearchDrawer"
-            >
-              <Search class="w-3.5 h-3.5" />
-              <span class="hidden sm:inline">{{ t('anydrop.searchMedia') }}</span>
-            </button>
-
-            <button
-              type="button"
-              class="btn-secondary btn-icon-sm"
-              @click="topicMenuOpen = !topicMenuOpen"
-            >
-              <MoreVertical class="w-4 h-4" />
-            </button>
-
-            <!-- 主题下拉菜单 -->
-            <div
-              v-if="topicMenuOpen && activeTopic"
-              v-liquid-glass
-              class="absolute right-0 top-10 z-30 w-48 liquid-glass liquid-glass-popover rounded-2xl p-1.5 text-xs space-y-0.5"
-            >
-              <button
-                type="button"
-                class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-white/10 text-left"
-                @click="openEditTopicModal"
-              >
-                <Pencil class="w-3.5 h-3.5 text-sky-300" />
-                <span>{{ t('anydrop.renameTopic') }}</span>
-              </button>
-              <button
-                v-if="!activeTopic.is_default"
-                type="button"
-                class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-white/10 text-left"
-                @click="toggleArchiveTopic"
-              >
-                <Archive class="w-3.5 h-3.5 text-amber-300" />
-                <span>{{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}</span>
-              </button>
-              <div class="my-1 border-t border-white/10" />
-              <button
-                type="button"
-                :disabled="activeTopic.is_default"
-                class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors"
-                :class="
-                  activeTopic.is_default
-                    ? 'text-zinc-500 cursor-not-allowed'
-                    : 'text-rose-300 hover:bg-rose-500/20'
-                "
-                @click="openDeleteTopicConfirm"
-              >
-                <Trash2 class="w-3.5 h-3.5" />
-                <span>{{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 多选批量操作悬浮条 -->
-        <div
-          v-if="selectMode"
-          class="rounded-xl bg-blue-500/10 border border-blue-400/25 px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"
-        >
-          <div class="ui-accent-text font-medium">{{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}</div>
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              class="btn-secondary btn-sm"
-              @click="toggleSelectAllMessages"
-            >
-              {{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}
-            </button>
-            <button
-              type="button"
-              :disabled="selectedIds.size === 0"
-              class="btn-danger btn-sm"
-              @click="batchDeleteSelected"
-            >
-              {{ t('anydrop.batchDelete', { count: selectedIds.size }) }}
-            </button>
-          </div>
-        </div>
-      </section>
-
       <!-- 聊天记录与输入栏 -->
       <section class="flex-1 flex flex-col min-w-0 min-h-0 relative overflow-hidden">
         <!-- 中间可滚动聊天时间流 -->
@@ -308,7 +323,7 @@
           class="h-full flex flex-col items-center justify-center text-center space-y-3 py-12"
         >
           <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center">
-            <MessageSquare class="w-7 h-7 text-sky-300" />
+            <MessageSquare class="w-7 h-7 text-sky-400" />
           </div>
           <div class="space-y-1">
             <p class="text-sm font-medium text-zinc-200">
@@ -337,19 +352,21 @@
           />
 
           <div class="max-w-xl w-full space-y-1.5">
-            <!-- 聊天气泡主体（与全站统一的 Fluent 卡片风格） -->
+            <!-- 聊天气泡主体（子画布层次，兼顾明暗双主题对比度） -->
             <div
-              class="fluent-card rounded-2xl overflow-hidden transition-all duration-300"
+              class="app-subpanel rounded-2xl overflow-hidden transition-all duration-200"
               :class="[
                 highlightedId === msg.id
-                  ? 'ring-2 ring-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.3)] scale-[1.01]'
-                  : msg.pinned
-                    ? 'ring-1 ring-amber-400/45'
-                    : '',
+                  ? 'ring-2 ring-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.28)] scale-[1.01]'
+                  : selectMode && selectedIds.has(msg.id)
+                    ? 'ring-1 ring-[var(--accent-top)]'
+                    : msg.pinned
+                      ? 'ring-1 ring-amber-400/45'
+                      : '',
                 msg.kind === 'image' || msg.kind === 'video' ? 'p-2.5' : 'px-4 py-3',
               ]"
             >
-              <!-- 图片气泡（呼应参考图：顶部大图 + 底部文件名/大小/下载按钮条） -->
+              <!-- 图片气泡（顶部大图 + 底部文件名/大小/下载按钮条） -->
               <template v-if="msg.kind === 'image'">
                 <img
                   :src="`/api/v1/anydrop/messages/${msg.id}/raw`"
@@ -359,18 +376,18 @@
                 />
                 <div class="flex items-center justify-between gap-3 pt-2.5 px-1.5">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-white/12 flex items-center justify-center shrink-0">
-                      <ImageIcon class="w-4 h-4 text-sky-200" />
+                    <div class="w-8 h-8 rounded-lg bg-sky-500/12 flex items-center justify-center shrink-0">
+                      <ImageIcon class="w-4 h-4 text-sky-400" />
                     </div>
                     <div class="min-w-0">
-                      <div class="text-xs font-medium text-white truncate">{{ msg.file_name }}</div>
-                      <div class="text-[11px] text-sky-200/75">{{ formatBytes(msg.file_size) }}</div>
+                      <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
+                      <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
                     </div>
                   </div>
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载原图"
-                    class="btn-secondary btn-icon-sm shrink-0 keep-light-text !bg-white/15 hover:!bg-white/25 !border-white/20 !text-white"
+                    class="btn-ghost btn-icon-sm shrink-0"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -386,18 +403,18 @@
                 />
                 <div class="flex items-center justify-between gap-3 pt-2.5 px-1.5">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-white/12 flex items-center justify-center shrink-0">
-                      <Film class="w-4 h-4 text-sky-200" />
+                    <div class="w-8 h-8 rounded-lg bg-violet-500/12 flex items-center justify-center shrink-0">
+                      <Film class="w-4 h-4 text-violet-400" />
                     </div>
                     <div class="min-w-0">
-                      <div class="text-xs font-medium text-white truncate">{{ msg.file_name }}</div>
-                      <div class="text-[11px] text-sky-200/75">{{ formatBytes(msg.file_size) }}</div>
+                      <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
+                      <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
                     </div>
                   </div>
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载视频"
-                    class="btn-secondary btn-icon-sm shrink-0 keep-light-text !bg-white/15 hover:!bg-white/25 !border-white/20 !text-white"
+                    class="btn-ghost btn-icon-sm shrink-0"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -412,30 +429,30 @@
                 rel="noopener noreferrer"
                 class="block space-y-1.5 group/link"
               >
-                <div class="flex items-center gap-2 text-sm font-semibold text-white group-hover/link:text-sky-200">
-                  <ExternalLink class="w-4 h-4 text-sky-300 shrink-0" />
+                <div class="flex items-center gap-2 text-[13.5px] font-semibold text-white group-hover/link:ui-accent-text transition-colors">
+                  <ExternalLink class="w-4 h-4 text-sky-400 shrink-0" />
                   <span class="truncate">{{ msg.link_title || msg.content }}</span>
                 </div>
-                <p v-if="msg.link_desc" class="text-xs text-sky-100/80 line-clamp-2 leading-relaxed">
+                <p v-if="msg.link_desc" class="text-xs text-zinc-300 line-clamp-2 leading-relaxed">
                   {{ msg.link_desc }}
                 </p>
-                <div class="text-[11px] font-mono text-sky-200/70 truncate">{{ msg.content }}</div>
+                <div class="text-[11px] font-mono text-zinc-400 truncate">{{ msg.content }}</div>
               </a>
 
               <!-- 通用文件附件气泡 -->
               <div v-else-if="msg.kind === 'file'" class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl bg-white/12 flex items-center justify-center shrink-0">
-                    <FileText class="w-5 h-5 text-sky-200" />
+                  <div class="w-10 h-10 rounded-xl bg-sky-500/12 flex items-center justify-center shrink-0">
+                    <FileText class="w-5 h-5 text-sky-400" />
                   </div>
                   <div class="min-w-0">
-                    <div class="text-sm font-medium text-white truncate">{{ msg.file_name }}</div>
-                    <div class="text-xs text-sky-200/75">{{ formatBytes(msg.file_size) }}</div>
+                    <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
+                    <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
                   </div>
                 </div>
                 <a
                   :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                  class="p-2 rounded-xl bg-white/12 hover:bg-white/22 text-white shrink-0"
+                  class="btn-secondary btn-icon-sm shrink-0"
                   title="下载文件"
                 >
                   <Download class="w-4 h-4" />
@@ -445,7 +462,7 @@
               <!-- 纯文本聊天气泡 -->
               <pre
                 v-else
-                class="text-sm text-white/95 whitespace-pre-wrap break-words font-sans leading-relaxed"
+                class="text-[13.5px] text-zinc-100 whitespace-pre-wrap break-words font-sans leading-relaxed"
               >{{ msg.content }}</pre>
             </div>
 
@@ -455,7 +472,7 @@
                 <span class="w-1.5 h-1.5 rounded-full bg-sky-400/70" />
                 <span>{{ formatFullTime(msg.created_at) }}</span>
                 <span v-if="msg.device_label">· {{ msg.device_label }}</span>
-                <span v-if="msg.pinned" class="text-amber-300 font-medium">· ★ {{ t('anydrop.pinned') }}</span>
+                <span v-if="msg.pinned" class="text-amber-400 font-medium">· ★ {{ t('anydrop.pinned') }}</span>
               </div>
 
               <div class="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
@@ -494,10 +511,10 @@
       <!-- 底部输入栏 -->
       <footer class="px-4 py-3 border-t border-[var(--canvas-border)] shrink-0">
         <div v-if="uploading" class="mb-2 px-1 space-y-1">
-          <div class="flex justify-between text-xs text-sky-300">
+          <div class="flex justify-between text-xs ui-accent-text">
             <span>正在流式上传附件到「{{ activeTopic?.name }}」({{ uploadPercent }}%)...</span>
           </div>
-          <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+          <div class="h-1.5 w-full rounded-full bg-zinc-500/15 overflow-hidden">
             <div
               class="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-500 transition-all"
               :style="{ width: `${uploadPercent}%` }"
@@ -505,12 +522,12 @@
           </div>
         </div>
 
-        <div class="app-subpanel rounded-full px-2.5 py-1.5 flex items-end gap-2">
+        <div class="glass-capsule rounded-[22px] px-2 py-1.5 flex items-end gap-1.5">
           <div class="flex items-center gap-0.5 pb-0.5 shrink-0">
             <button
               type="button"
               title="发送图片或视频"
-              class="btn-ghost btn-icon-sm hover:!text-sky-300"
+              class="btn-ghost btn-icon-sm hover:!text-sky-400"
               @click="mediaInputRef?.click()"
             >
               <ImageIcon class="w-4 h-4" />
@@ -527,7 +544,7 @@
             <button
               type="button"
               title="发送任意文件附件"
-              class="btn-ghost btn-icon-sm hover:!text-sky-300"
+              class="btn-ghost btn-icon-sm hover:!text-sky-400"
               @click="fileInputRef?.click()"
             >
               <Paperclip class="w-4 h-4" />
@@ -545,7 +562,7 @@
             v-model="draftText"
             rows="1"
             :placeholder="t('anydrop.composerPlaceholder')"
-            class="flex-1 bg-transparent text-sm text-white placeholder-zinc-500 py-2 px-1 focus:outline-none resize-none max-h-32 leading-relaxed"
+            class="flex-1 bg-transparent text-[13.5px] text-white placeholder-zinc-400 py-1.5 px-1 focus:outline-none resize-none max-h-32 leading-relaxed"
             @keydown.ctrl.enter.prevent="sendText"
             @keydown.meta.enter.prevent="sendText"
             @paste="handlePaste"
@@ -555,7 +572,7 @@
             type="button"
             :disabled="sending || !draftText.trim()"
             title="发送 (Ctrl + Enter)"
-            class="btn-primary !p-0 w-9 h-9 shrink-0"
+            class="btn-primary !p-0 w-8 h-8 shrink-0"
             @click="sendText"
           >
             <ArrowUp class="w-4 h-4 stroke-[2.5]" />
@@ -571,15 +588,20 @@
       class="app-sidebar-rail shrink-0 flex flex-col overflow-hidden absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none border-l border-[var(--canvas-border)]"
     >
       <div class="p-4 border-b border-[var(--canvas-border)] flex items-center justify-between gap-2">
-        <div>
-          <div class="text-sm font-semibold text-white">{{ t('anydrop.drawerTitle') }}</div>
-          <div class="text-[11px] text-zinc-400">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <div class="text-sm font-semibold text-white truncate">{{ t('anydrop.drawerTitle') }}</div>
+            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-sky-500/12 text-sky-400 shrink-0">
+              {{ drawerResults.length }}
+            </span>
+          </div>
+          <div class="text-[11px] text-zinc-400 truncate mt-0.5">
             {{ t('anydrop.drawerSub', { topic: localizeTopicName(activeTopic?.name) }) }}
           </div>
         </div>
         <button
           type="button"
-          class="btn-ghost btn-icon-sm"
+          class="btn-ghost btn-icon-sm shrink-0"
           :aria-label="t('common.close')"
           @click="searchDrawerOpen = false"
         >
@@ -587,15 +609,8 @@
         </button>
       </div>
 
-      <!-- 搜索框 + 分类选项卡 -->
-      <div class="p-3.5 border-b border-white/8 space-y-3">
-        <SearchInput
-          ref="searchInputRef"
-          v-model="drawerQuery"
-          size="md"
-          :placeholder="t('anydrop.searchPlaceholder')"
-        />
-
+      <!-- 分类选项卡与日期筛选（关键词输入已提升至顶部居中搜索框） -->
+      <div class="p-3.5 border-b border-[var(--canvas-border)] space-y-3">
         <div class="flex flex-wrap gap-1.5">
           <button
             v-for="tab in filterTabs"
@@ -610,7 +625,7 @@
         </div>
 
         <!-- 按日期检索 -->
-        <div class="space-y-2 pt-2 border-t border-white/8">
+        <div class="space-y-2 pt-2 border-t border-[var(--canvas-border)]">
           <div class="flex items-center justify-between text-[11px] text-zinc-400">
             <span class="inline-flex items-center gap-1">
               <Calendar class="w-3 h-3 ui-accent-text" />
@@ -643,7 +658,7 @@
             <input
               v-model="drawerDate"
               type="date"
-              class="ui-input flex-1 !py-1.5"
+              class="ui-input ui-input-sm flex-1"
               @change="onExactDatePicked"
             />
             <button
@@ -673,7 +688,7 @@
             v-for="item in drawerResults"
             :key="item.id"
             type="button"
-            class="group relative rounded-xl overflow-hidden border border-white/10 hover:border-sky-400/60 bg-black/40 aspect-square text-left"
+            class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] hover:border-sky-400/60 bg-black/40 aspect-square text-left"
             @click="jumpToMessage(item.id)"
           >
             <img
@@ -682,7 +697,7 @@
               class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
             />
             <div
-              class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2"
+              class="keep-light-text absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2"
             >
               <div class="text-[10px] text-white truncate">{{ item.file_name }}</div>
               <div class="text-[9px] text-zinc-300">{{ formatShortTime(item.created_at) }}</div>
@@ -696,11 +711,11 @@
           v-for="item in drawerResults"
           :key="item.id"
           type="button"
-          class="w-full rounded-xl bg-white/5 hover:bg-sky-500/15 border border-white/8 hover:border-sky-400/35 p-3 text-left transition-all space-y-1.5"
+          class="app-subpanel w-full rounded-xl hover:border-sky-400/45 p-2.5 text-left transition-all space-y-1.5 cursor-pointer"
           @click="jumpToMessage(item.id)"
         >
           <div class="flex items-center justify-between gap-2 text-[10px]">
-            <span class="px-1.5 py-0.5 rounded bg-white/10 text-sky-300 font-medium">
+            <span class="px-1.5 py-0.5 rounded bg-sky-500/12 text-sky-400 font-medium">
               {{ kindLabel(item.kind) }}
             </span>
             <span class="text-zinc-500">{{ formatFullTime(item.created_at) }}</span>
@@ -718,6 +733,53 @@
       </div>
     </aside>
     </div>
+
+    <!-- 主题操作下拉菜单（Teleport 至 body，避免被裁剪与嵌套 backdrop-filter） -->
+    <Teleport to="body">
+      <div
+        v-if="topicMenuOpen"
+        class="fixed inset-0 z-40"
+        @click="topicMenuOpen = false"
+      />
+      <div
+        v-if="topicMenuOpen && activeTopic"
+        class="fluent-popover fixed z-50 w-48 rounded-2xl p-1.5 text-xs space-y-0.5"
+        :style="{ top: `${topicMenuPos.top}px`, right: `${topicMenuPos.right}px` }"
+      >
+        <button
+          type="button"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--canvas-row-hover)] text-left transition-colors cursor-pointer"
+          @click="openEditTopicModal"
+        >
+          <Pencil class="w-3.5 h-3.5 text-sky-400" />
+          <span>{{ t('anydrop.renameTopic') }}</span>
+        </button>
+        <button
+          v-if="!activeTopic.is_default"
+          type="button"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--canvas-row-hover)] text-left transition-colors cursor-pointer"
+          @click="toggleArchiveTopic"
+        >
+          <Archive class="w-3.5 h-3.5 text-amber-400" />
+          <span>{{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}</span>
+        </button>
+        <div class="my-1 border-t border-[var(--canvas-border)]" />
+        <button
+          type="button"
+          :disabled="activeTopic.is_default"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors"
+          :class="
+            activeTopic.is_default
+              ? 'text-zinc-500 cursor-not-allowed'
+              : 'text-rose-400 hover:bg-rose-500/15 cursor-pointer'
+          "
+          @click="openDeleteTopicConfirm"
+        >
+          <Trash2 class="w-3.5 h-3.5" />
+          <span>{{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}</span>
+        </button>
+      </div>
+    </Teleport>
 
     <!-- 新建 / 编辑主题弹窗 -->
     <Teleport to="body">
@@ -769,7 +831,7 @@
                 :class="
                   topicForm.icon === opt.value
                     ? 'ui-accent-active'
-                    : 'bg-white/5 border-white/8 text-zinc-400 hover:bg-white/10'
+                    : 'app-subpanel text-zinc-400 hover:text-white'
                 "
                 @click="topicForm.icon = opt.value"
               >
@@ -847,7 +909,7 @@
     <Teleport to="body">
       <div
         v-if="lightboxUrl"
-        class="fixed inset-0 z-50 bg-black/88 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out"
+        class="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4 cursor-zoom-out"
         @click="lightboxUrl = ''"
       >
         <img :src="lightboxUrl" class="max-h-[92vh] max-w-[94vw] rounded-2xl shadow-2xl" />
@@ -915,14 +977,14 @@
               <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
               <button
                 type="button"
-                class="text-[11px] text-sky-300 hover:underline"
+                class="text-[11px] text-sky-400 hover:underline"
                 @click="goCreatePat"
               >
                 {{ t('anydrop.goCreatePat') }}
               </button>
             </div>
             <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('anydrop.shortcutDesc') }}</p>
-            <div class="relative rounded-lg bg-[#090c14] border border-white/10 p-2.5">
+            <div class="keep-light-text relative rounded-lg bg-[#090c14] border border-white/10 p-2.5">
               <pre class="text-[11px] font-mono text-sky-300 whitespace-pre-wrap break-all pr-8">{{ shortcutCurlSnippet }}</pre>
               <button
                 type="button"
@@ -966,7 +1028,7 @@ import {
   Pin,
   Plus,
   QrCode,
-  Search,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   Upload,
@@ -980,7 +1042,9 @@ import {
   type AnydropTopic,
 } from '@/api/client'
 import { useRoute, useRouter } from 'vue-router'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import { useAppHeader } from '@/composables/useAppHeader'
 import { localizeTopicDesc, localizeTopicName, useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -1001,6 +1065,21 @@ const storageDir = ref('')
 const showArchived = ref(false)
 const mobileSidebarOpen = ref(false)
 const topicMenuOpen = ref(false)
+const topicMenuBtnRef = ref<HTMLElement | null>(null)
+const topicMenuPos = reactive({ top: 0, right: 16 })
+
+function toggleTopicMenu() {
+  if (topicMenuOpen.value) {
+    topicMenuOpen.value = false
+    return
+  }
+  const rect = topicMenuBtnRef.value?.getBoundingClientRect()
+  if (rect) {
+    topicMenuPos.top = rect.bottom + 8
+    topicMenuPos.right = Math.max(12, window.innerWidth - rect.right)
+  }
+  topicMenuOpen.value = true
+}
 
 const messages = ref<AnydropMessage[]>([])
 const loadingMessages = ref(false)
@@ -1303,6 +1382,27 @@ async function toggleSearchDrawer() {
   }
 }
 
+function onHeaderSearchFocus() {
+  if (drawerQuery.value.trim() && !searchDrawerOpen.value) {
+    searchDrawerOpen.value = true
+  }
+}
+
+const hasActiveDrawerFilter = computed(() =>
+  Boolean(
+    drawerQuery.value.trim() ||
+      drawerFilter.value !== 'all' ||
+      drawerDatePreset.value !== 'all' ||
+      drawerDate.value,
+  ),
+)
+
+watch(drawerQuery, (val) => {
+  if (val.trim() && !searchDrawerOpen.value) {
+    searchDrawerOpen.value = true
+  }
+})
+
 async function sendText() {
   const text = draftText.value.trim()
   if (!text) return
@@ -1598,6 +1698,13 @@ function goCreatePat() {
   qrModalOpen.value = false
   void router.push('/system/account')
 }
+
+useAppHeader({
+  refresh: {
+    handler: () => Promise.all([loadTopics(), loadTopicMessages(false)]),
+    loading: loadingMessages,
+  },
+})
 
 onMounted(async () => {
   telemetry.anydropOpen = true

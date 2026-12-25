@@ -200,20 +200,15 @@
     <!-- 自建应用与工作台快捷面板 -->
     <section class="space-y-3.5 sm:space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <!-- 单条液态玻璃分类胶囊轨（仅当存在 2 个及以上分类时展示） -->
+        <!-- 轻量独立分类标签（仅当存在 2 个及以上分类时展示） -->
         <div
           v-if="portal.categories.length > 1"
-          v-liquid-glass
-          class="liquid-glass liquid-pill p-1 inline-flex items-center gap-0.5 overflow-x-auto no-scrollbar max-w-full"
+          class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 max-w-full"
         >
           <button
             type="button"
-            class="h-7 px-3.5 rounded-full text-xs font-medium shrink-0 transition-colors cursor-pointer"
-            :class="
-              activeCategory === 'ALL'
-                ? 'ui-pill-active'
-                : 'text-zinc-200/85 hover:text-white hover:bg-white/10'
-            "
+            class="ui-pill h-8"
+            :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
             @click="activeCategory = 'ALL'"
           >
             {{ t('home.allApps') }}
@@ -222,12 +217,8 @@
             v-for="cat in portal.categories"
             :key="cat"
             type="button"
-            class="h-7 px-3 rounded-full text-xs font-medium shrink-0 transition-colors cursor-pointer"
-            :class="
-              activeCategory === cat
-                ? 'ui-pill-active'
-                : 'text-zinc-200/85 hover:text-white hover:bg-white/10'
-            "
+            class="ui-pill h-8"
+            :class="activeCategory === cat ? 'ui-pill-active' : ''"
             @click="activeCategory = cat"
           >
             {{ localizeCategory(cat) }}

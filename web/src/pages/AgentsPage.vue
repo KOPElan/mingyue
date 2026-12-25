@@ -314,7 +314,7 @@
             aria-label="摘要"
             @click="prSidebarCollapsed = !prSidebarCollapsed"
           >
-            <ClipboardList
+            <LayoutList
               class="w-4 h-4"
               :class="prSidebarCollapsed ? 'text-sky-400' : 'ui-accent-text'"
             />
@@ -322,12 +322,12 @@
           <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
           <button
             type="button"
-            class="btn-ghost btn-sm shrink-0"
+            class="btn-ghost btn-icon-sm shrink-0"
             :title="t('agents.viewDiff')"
+            :aria-label="t('agents.viewDiff')"
             @click="openDiffModal(activeTaskDetail.task.id)"
           >
-            <FileDiff class="w-3.5 h-3.5 text-emerald-400" />
-            <span class="hidden md:inline">{{ t('agents.viewDiff') }}</span>
+            <FileDiff class="w-4 h-4 text-emerald-400" />
           </button>
           <button
             v-if="activeTaskDetail.task.work_dir"
@@ -342,32 +342,32 @@
           <button
             v-if="isTaskBusy(activeTaskDetail.task.status)"
             type="button"
-            class="btn-ghost btn-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
+            class="btn-ghost btn-icon-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
             :title="t('agents.stopRun')"
+            :aria-label="t('agents.stopRun')"
             @click="cancelActiveRun(activeTaskDetail.task.id)"
           >
-            <Square class="w-3.5 h-3.5 text-rose-400" />
-            <span class="hidden sm:inline">{{ t('agents.stopRun') }}</span>
+            <Square class="w-4 h-4 text-rose-400" />
           </button>
           <button
             v-if="activeTaskDetail.task.status !== 'closed'"
             type="button"
-            class="btn-ghost btn-sm shrink-0"
+            class="btn-ghost btn-icon-sm shrink-0"
             :title="t('agents.closeTask')"
+            :aria-label="t('agents.closeTask')"
             @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
           >
-            <CheckCircle2 class="w-3.5 h-3.5 text-emerald-400" />
-            <span class="hidden sm:inline">{{ t('agents.closeTask') }}</span>
+            <CheckCircle2 class="w-4 h-4 text-emerald-400" />
           </button>
           <button
             v-else
             type="button"
-            class="btn-ghost btn-sm shrink-0"
+            class="btn-ghost btn-icon-sm shrink-0"
             :title="t('agents.reopenTask')"
+            :aria-label="t('agents.reopenTask')"
             @click="toggleCloseTask(activeTaskDetail.task, 'open')"
           >
-            <RotateCcw class="w-3.5 h-3.5" />
-            <span class="hidden sm:inline">{{ t('agents.reopenTask') }}</span>
+            <RotateCcw class="w-4 h-4" />
           </button>
           <button
             type="button"
@@ -376,7 +376,7 @@
             :aria-label="t('common.delete')"
             @click="confirmDeleteTask(activeTaskDetail.task)"
           >
-            <Trash2 class="w-3.5 h-3.5" />
+            <Trash2 class="w-4 h-4" />
           </button>
         </div>
 
@@ -393,7 +393,7 @@
               class="px-5 sm:px-6 pt-5 pb-1 space-y-3"
             >
               <!-- 面包屑（右侧预留统一悬浮操作胶囊空间） -->
-              <div class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px] pr-48 sm:pr-64">
+              <div class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px] pr-48 sm:pr-56">
                 <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
                   <button
                     type="button"
@@ -1966,7 +1966,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  ClipboardList,
   Copy,
   Download,
   FileDiff,
@@ -1975,6 +1974,7 @@ import {
   FolderOpen,
   GitPullRequest,
   LayoutDashboard,
+  LayoutList,
   ListTodo,
   Loader2,
   Menu,

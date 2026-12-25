@@ -22,7 +22,8 @@
       >
         <!-- 毛玻璃应用窗口标题栏 -->
         <header
-          class="flex items-center justify-between gap-3 px-4 py-3 bg-black/35 border-b border-white/10 shrink-0 select-none"
+          class="flex items-center justify-between gap-3 px-4 shrink-0 select-none"
+          :class="isStudioApp ? 'studio-window-header py-2.5' : 'py-3 bg-black/35 border-b border-white/10'"
         >
           <div class="flex items-center gap-2.5 min-w-0 shrink-0">
             <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" size="sm" />
@@ -71,8 +72,14 @@
 
         <!-- 应用主体内容区 -->
         <div
-          class="flex-1 min-h-0 p-4 sm:p-5"
-          :class="isFlexApp ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'"
+          class="flex-1 min-h-0"
+          :class="
+            isStudioApp
+              ? 'p-0 overflow-hidden flex flex-col'
+              : isFlexApp
+                ? 'p-4 sm:p-5 overflow-hidden flex flex-col'
+                : 'p-4 sm:p-5 overflow-y-auto'
+          "
         >
           <Suspense>
             <component :is="currentApp.component" :key="currentApp.path" />
@@ -129,12 +136,17 @@ watch(
   },
 )
 
-// Anydrop、Terminal 与 Agents 自身内部管理完整滚动区，因此在 Modal 内采用全高 flex 贴合铺满
+// Calm Studio 应用（一体化磨砂侧栏 + 实心画布贴边铺满）
+const isStudioApp = computed(
+  () => currentApp.value?.path === '/apps/files' || currentApp.value?.path === '/apps/agents',
+)
+
+// Anydrop、Terminal 与 Studio 应用自身内部管理完整滚动区，因此在 Modal 内采用全高 flex 贴合铺满
 const isFlexApp = computed(
   () =>
+    isStudioApp.value ||
     currentApp.value?.path === '/apps/anydrop' ||
-    currentApp.value?.path === '/apps/terminal' ||
-    currentApp.value?.path === '/apps/agents',
+    currentApp.value?.path === '/apps/terminal',
 )
 
 function closeWindow() {

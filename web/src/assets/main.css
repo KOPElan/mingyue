@@ -50,6 +50,18 @@
     --seg-active-border: rgba(255, 255, 255, 0.12);
     --seg-active-text: #ffffff;
     --seg-active-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+
+    /* ── Calm Studio App Shell Tokens (Dark) ── */
+    --studio-sidebar-bg: rgba(22, 25, 34, 0.72);
+    --studio-sidebar-modal-bg: rgba(20, 23, 32, 0.42);
+    --studio-canvas-bg: #13151b;
+    --studio-sub-bg: #181b23;
+    --studio-card-bg: #1a1e27;
+    --studio-border: rgba(255, 255, 255, 0.08);
+    --studio-border-strong: rgba(255, 255, 255, 0.13);
+    --studio-row-hover: rgba(255, 255, 255, 0.045);
+    --studio-nav-active-bg: rgba(255, 255, 255, 0.10);
+    --studio-nav-active-text: #ffffff;
   }
 
   html.light {
@@ -85,6 +97,18 @@
     --seg-active-border: rgba(15, 23, 42, 0.06);
     --seg-active-text: #0f172a;
     --seg-active-shadow: 0 1px 4px rgba(15, 23, 42, 0.09);
+
+    /* ── Calm Studio App Shell Tokens (Light) ── */
+    --studio-sidebar-bg: rgba(244, 246, 251, 0.74);
+    --studio-sidebar-modal-bg: rgba(244, 247, 252, 0.45);
+    --studio-canvas-bg: #ffffff;
+    --studio-sub-bg: #f6f8fb;
+    --studio-card-bg: #f8fafd;
+    --studio-border: rgba(15, 23, 42, 0.08);
+    --studio-border-strong: rgba(15, 23, 42, 0.14);
+    --studio-row-hover: rgba(15, 23, 42, 0.035);
+    --studio-nav-active-bg: rgba(15, 23, 42, 0.08);
+    --studio-nav-active-text: #0f172a;
   }
 
   body {
@@ -746,18 +770,88 @@ html.light .agent-md td {
   border-bottom-color: rgba(15, 23, 42, 0.08);
 }
 
-/* Floating pinned task title bar (mounted outside scroll container so Chromium always composites real backdrop-filter blur) */
+/* ── Calm Studio Unified App Shell (Scheme A: Frosted Sidebar + Solid Content Canvas) ── */
+.studio-shell {
+  border: 1px solid var(--studio-border);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.34);
+}
+html.light .studio-shell {
+  box-shadow: 0 18px 46px rgba(15, 23, 42, 0.11);
+}
+.studio-shell-flush {
+  border: 0;
+  box-shadow: none;
+}
+html.light .studio-shell-flush {
+  box-shadow: none;
+}
+
+.studio-sidebar {
+  background: var(--studio-sidebar-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-color: var(--studio-border);
+}
+/* Prevent nested backdrop-filter inside floating modal windows (Chromium compositor rule) */
+.app-window-shell .studio-sidebar {
+  background: var(--studio-sidebar-modal-bg);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.studio-canvas {
+  background: var(--studio-canvas-bg);
+}
+.studio-toolbar {
+  background: var(--studio-canvas-bg);
+  border-bottom: 1px solid var(--studio-border);
+}
+.studio-window-header {
+  background: var(--studio-canvas-bg);
+  border-bottom: 1px solid var(--studio-border);
+}
+.studio-subsurface {
+  background: var(--studio-sub-bg);
+  border: 1px solid var(--studio-border);
+}
+.studio-card {
+  background: var(--studio-card-bg);
+  border: 1px solid var(--studio-border);
+}
+.studio-divider {
+  border-color: var(--studio-border);
+}
+.studio-table-head {
+  background: var(--studio-sub-bg);
+  border-bottom: 1px solid var(--studio-border);
+}
+
+.studio-nav-item {
+  color: var(--ctrl-text);
+  border-radius: 8px;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+.studio-nav-item:hover {
+  background: var(--studio-row-hover);
+  color: var(--ctrl-text-hover);
+}
+.studio-nav-item-active,
+.studio-nav-item-active:hover {
+  background: var(--studio-nav-active-bg);
+  color: var(--studio-nav-active-text);
+  font-weight: 600;
+}
+
+/* Floating pinned task title bar inside Calm Studio solid canvas */
 .agent-sticky-bar {
-  background: rgba(16, 18, 28, 0.82);
-  -webkit-backdrop-filter: blur(max(var(--glass-popover-blur), 24px)) saturate(165%);
-  backdrop-filter: blur(max(var(--glass-popover-blur), 24px)) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  background: var(--studio-canvas-bg);
+  border: 1px solid var(--studio-border-strong);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
 }
 html.light .agent-sticky-bar {
-  background: rgba(248, 250, 252, 0.84);
-  border-color: rgba(15, 23, 42, 0.12);
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+  background: var(--studio-canvas-bg);
+  border-color: var(--studio-border-strong);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
 }
 html.light .text-emerald-200,
 html.light .text-emerald-300 {

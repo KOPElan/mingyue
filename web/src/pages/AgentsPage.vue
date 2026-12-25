@@ -304,11 +304,11 @@
           <button
             type="button"
             class="btn-ghost btn-icon-sm shrink-0"
-            title="显示项目信息"
-            aria-label="显示项目信息"
+            title="摘要"
+            aria-label="摘要"
             @click="prSidebarCollapsed = false"
           >
-            <Info class="w-4 h-4 text-sky-400" />
+            <ClipboardList class="w-4 h-4 text-sky-400" />
           </button>
           <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
           <button
@@ -423,11 +423,11 @@
                   <button
                     type="button"
                     class="btn-ghost btn-icon-sm shrink-0"
-                    title="隐藏项目信息"
-                    aria-label="隐藏项目信息"
+                    title="摘要"
+                    aria-label="摘要"
                     @click="prSidebarCollapsed = true"
                   >
-                    <Info class="w-4 h-4 ui-accent-text" />
+                    <ClipboardList class="w-4 h-4 ui-accent-text" />
                   </button>
                   <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
                   <button
@@ -980,8 +980,8 @@
                     <button
                       type="button"
                       class="btn-ghost btn-icon-xs"
-                      title="隐藏项目信息"
-                      aria-label="隐藏项目信息"
+                      title="隐藏摘要"
+                      aria-label="隐藏摘要"
                       @click="prSidebarCollapsed = true"
                     >
                       <PanelRightClose class="w-3.5 h-3.5" />
@@ -2033,6 +2033,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  ClipboardList,
   Copy,
   Download,
   FileDiff,
@@ -2040,7 +2041,6 @@ import {
   FolderGit2,
   FolderOpen,
   GitPullRequest,
-  Info,
   LayoutDashboard,
   ListTodo,
   Loader2,

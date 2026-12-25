@@ -55,20 +55,56 @@
     <!-- 容器与镜像管理主工作区 -->
     <template v-else-if="enabled">
       <div
-        v-if="running || activeTab === 'compose'"
-        class="flex flex-wrap items-center justify-between gap-2.5"
+        v-if="running || activeTab === 'compose' || activeTab === 'images'"
+        :class="
+          activeTab === 'images'
+            ? 'flex flex-wrap items-center justify-between gap-2.5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center'
+            : 'flex flex-wrap items-center justify-between gap-2.5'
+        "
       >
         <div
           v-if="running"
-          class="glass-capsule h-[36px] px-3.5 inline-flex items-center gap-2 text-xs text-zinc-200 font-medium"
+          class="glass-capsule h-[36px] px-3.5 inline-flex items-center gap-2 text-xs text-zinc-200 font-medium lg:justify-self-start"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.65)] shrink-0" />
           <span>Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}</span>
         </div>
-        <span v-else />
+        <span v-else class="lg:justify-self-start" />
+
+        <form
+          v-if="activeTab === 'images'"
+          class="glass-capsule h-[36px] pl-3.5 pr-1 flex items-center gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center focus-within:ring-2 focus-within:ring-[var(--accent-ring)]"
+          @submit.prevent="pullImage"
+        >
+          <input
+            v-model="pullImageRef"
+            type="text"
+            :placeholder="t('docker.pullPlaceholder')"
+            class="flex-1 min-w-0 bg-transparent text-xs font-mono text-white placeholder-zinc-400 focus:outline-none"
+          />
+          <button
+            type="submit"
+            :disabled="pullingImage || !pullImageRef.trim()"
+            class="btn-primary h-[28px] px-3 text-xs shrink-0"
+          >
+            <Download class="w-3.5 h-3.5" />
+            <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
+          </button>
+        </form>
 
         <button
-          v-if="activeTab === 'compose'"
+          v-if="activeTab === 'images'"
+          type="button"
+          :disabled="pruningImages"
+          class="btn-secondary h-[36px] px-3.5 shrink-0 lg:justify-self-end"
+          @click="pruneImages"
+        >
+          <Trash2 class="w-3.5 h-3.5 text-amber-400" />
+          <span>{{ pruningImages ? t('docker.pruning') : t('docker.pruneBtn') }}</span>
+        </button>
+
+        <button
+          v-else-if="activeTab === 'compose'"
           type="button"
           class="btn-primary h-[36px] px-4 shrink-0"
           @click="openComposeModal()"
@@ -406,27 +442,6 @@
 
       <!-- 镜像列表 -->
       <section v-else class="app-panel rounded-2xl overflow-hidden">
-        <!-- 镜像拉取与清理工具栏 -->
-        <div class="p-3.5 sm:p-4 border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2.5">
-          <form class="flex items-center gap-2 flex-1 min-w-[220px] max-w-md" @submit.prevent="pullImage">
-            <input
-              v-model="pullImageRef"
-              type="text"
-              :placeholder="t('docker.pullPlaceholder')"
-              class="ui-input ui-input-sm font-mono flex-1"
-            />
-            <button type="submit" :disabled="pullingImage || !pullImageRef.trim()" class="btn-primary btn-sm shrink-0">
-              <Download class="w-3.5 h-3.5" />
-              <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
-            </button>
-          </form>
-
-          <button type="button" :disabled="pruningImages" class="btn-secondary btn-sm shrink-0" @click="pruneImages">
-            <Trash2 class="w-3.5 h-3.5 text-amber-400" />
-            <span>{{ pruningImages ? t('docker.pruning') : t('docker.pruneBtn') }}</span>
-          </button>
-        </div>
-
         <div v-if="images.length === 0" class="p-10 text-center text-sm text-zinc-400">
           {{ t('docker.emptyImages') }}
         </div>

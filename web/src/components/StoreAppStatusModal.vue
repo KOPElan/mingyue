@@ -16,10 +16,12 @@
               </p>
             </div>
           </div>
-          <button type="button" class="btn-ghost btn-icon-sm" @click="close">✕</button>
+          <button type="button" class="btn-ghost btn-icon-sm" aria-label="关闭" @click="close">
+            <X class="w-4 h-4" />
+          </button>
         </div>
 
-        <div class="rounded-xl bg-black/25 border border-white/8 p-3 text-xs text-zinc-300 space-y-1">
+        <div class="app-subpanel rounded-xl p-3 text-xs text-zinc-300 space-y-1">
           <div v-if="pending.app.compose_stack" class="font-mono text-zinc-200">
             Compose 栈：{{ pending.app.compose_stack }}
           </div>
@@ -32,7 +34,7 @@
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-white/10">
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
           <button type="button" class="btn-ghost btn-sm" @click="openRawUrl">仍要打开</button>
           <button type="button" class="btn-secondary btn-sm" @click="goDocker">前往 Docker</button>
 
@@ -62,6 +64,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'

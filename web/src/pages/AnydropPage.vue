@@ -21,9 +21,9 @@
     <!-- 全区拖拽上传高亮层 -->
     <div
       v-if="dragActive"
-      class="absolute inset-0 z-40 rounded-2xl bg-sky-500/15 backdrop-blur-md flex items-center justify-center pointer-events-none"
+      class="absolute inset-0 z-40 rounded-2xl bg-sky-500/15 flex items-center justify-center pointer-events-none"
     >
-      <div class="fluent-acrylic rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+      <div class="app-panel rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-9 h-9 text-sky-400 mx-auto" />
         <p class="text-base font-semibold text-white">
           {{ t('anydrop.dropTitle', { topic: localizeTopicName(activeTopic?.name) }) }}
@@ -332,7 +332,7 @@
             v-if="selectMode"
             type="checkbox"
             :checked="selectedIds.has(msg.id)"
-            class="mt-3 rounded accent-sky-400 w-4 h-4 shrink-0 cursor-pointer"
+            class="ui-checkbox mt-3"
             @change="toggleMessageSelect(msg.id)"
           />
 
@@ -463,7 +463,7 @@
                   v-if="msg.content"
                   type="button"
                   title="复制文字"
-                  class="p-1 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white"
+                  class="btn-ghost btn-icon-xs"
                   @click="copyText(msg.content)"
                 >
                   <Copy class="w-3.5 h-3.5" />
@@ -471,8 +471,8 @@
                 <button
                   type="button"
                   :title="msg.pinned ? '取消置顶' : '置顶收藏'"
-                  class="p-1 rounded-lg hover:bg-white/10"
-                  :class="msg.pinned ? 'text-amber-400' : 'text-zinc-400 hover:text-white'"
+                  class="btn-ghost btn-icon-xs"
+                  :class="msg.pinned ? '!text-amber-400' : ''"
                   @click="togglePin(msg)"
                 >
                   <Pin class="w-3.5 h-3.5" />
@@ -480,7 +480,7 @@
                 <button
                   type="button"
                   title="删除"
-                  class="p-1 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
+                  class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
                   @click="deleteSingleMessage(msg)"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
@@ -580,9 +580,10 @@
         <button
           type="button"
           class="btn-ghost btn-icon-sm"
+          :aria-label="t('common.close')"
           @click="searchDrawerOpen = false"
         >
-          ✕
+          <X class="w-4 h-4" />
         </button>
       </div>
 
@@ -726,15 +727,15 @@
         @click.self="topicModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
+          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="saveTopic"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
               {{ editingTopic ? t('anydrop.editTopicTitle') : t('anydrop.createTopicTitle') }}
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="topicModalOpen = false">
-              ✕
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="topicModalOpen = false">
+              <X class="w-4 h-4" />
             </button>
           </div>
 
@@ -778,7 +779,7 @@
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
             <button
               type="button"
               class="btn-ghost"
@@ -805,7 +806,7 @@
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="deleteTopicModal.open = false"
       >
-        <div class="fluent-acrylic w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
+        <div class="fluent-popover w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
               <AlertTriangle class="w-5 h-5 text-rose-300" />
@@ -820,7 +821,7 @@
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
             <button
               type="button"
               :disabled="deleteTopicModal.busy"
@@ -860,10 +861,12 @@
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="qrModalOpen = false"
       >
-        <div class="fluent-acrylic w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('anydrop.qrModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="qrModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="qrModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <p class="text-xs text-zinc-300">
@@ -907,7 +910,7 @@
           </div>
 
           <!-- iOS 快捷指令 / 脚本投递示例 -->
-          <div class="rounded-xl bg-black/30 border border-white/8 p-3.5 space-y-2">
+          <div class="app-subpanel rounded-xl p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
               <button
@@ -967,6 +970,7 @@ import {
   Sparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-vue-next'
 import {
   apiClient,

@@ -1,8 +1,8 @@
 <template>
   <div
     ref="wrapperRef"
-    class="relative rounded-xl bg-black/30 border transition-colors"
-    :class="dragging ? 'border-violet-400/70 bg-violet-500/10' : 'border-white/12 focus-within:border-sky-400/50'"
+    class="relative rounded-xl app-subpanel transition-colors"
+    :class="dragging ? '!border-violet-400/70 !bg-violet-500/10' : 'focus-within:!border-sky-400/50'"
     @dragover.prevent="dragging = true"
     @dragleave.prevent="onDragLeave"
     @drop.prevent="onDrop"
@@ -106,7 +106,7 @@
     </div>
 
     <!-- 底部轻工具栏 -->
-    <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border-t border-white/8 bg-black/20 rounded-b-xl">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border-t border-[var(--canvas-border)] rounded-b-xl">
       <div class="flex items-center gap-1.5">
         <input
           ref="fileInputRef"
@@ -117,20 +117,20 @@
         />
         <button
           type="button"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-zinc-300 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+          class="btn-ghost btn-xs"
           :disabled="disabled || uploading"
           @click="fileInputRef?.click()"
         >
-          <Paperclip class="w-3.5 h-3.5 text-sky-300" />
+          <Paperclip class="w-3.5 h-3.5 text-sky-400" />
           <span>图片 / 附件</span>
         </button>
         <button
           type="button"
-          class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-violet-200 hover:text-white hover:bg-violet-500/20 transition-colors cursor-pointer"
+          class="btn-ghost btn-xs !text-violet-300 hover:!bg-violet-500/15"
           :disabled="disabled || enabledProfiles.length === 0"
           @mousedown.prevent="triggerAtInsert"
         >
-          <AtSign class="w-3.5 h-3.5 text-violet-300" />
+          <AtSign class="w-3.5 h-3.5 text-violet-400" />
           <span>提及 Agent</span>
         </button>
       </div>

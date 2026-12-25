@@ -113,11 +113,11 @@
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="flex items-center gap-1 shrink-0">
                     <template v-if="sh.managed || sambaManageExternal">
                       <button
                         type="button"
-                        class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white"
+                        class="btn-ghost btn-icon-sm"
                         :title="sh.managed ? '编辑' : '接管至 MingYue 并编辑'"
                         @click="openSambaModal(sh)"
                       >
@@ -125,14 +125,14 @@
                       </button>
                       <button
                         type="button"
-                        class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
+                        class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
                         :title="sh.managed ? '删除' : '从外部配置中移除'"
                         @click="removeSambaShare(sh)"
                       >
                         <Trash2 class="w-3.5 h-3.5" />
                       </button>
                     </template>
-                    <span v-else class="text-[11px] text-zinc-500 px-2 py-1 rounded-lg bg-white/4">
+                    <span v-else class="text-[11px] text-zinc-500 px-2.5 py-1 rounded-full bg-white/5">
                       只读
                     </span>
                   </div>
@@ -142,7 +142,7 @@
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
                   <button
                     type="button"
-                    class="px-2.5 py-1 rounded-lg bg-white/6 hover:bg-white/12 text-sky-300 font-mono inline-flex items-center gap-1.5"
+                    class="btn-secondary btn-xs font-mono !text-sky-400"
                     @click="copyText(`\\\\${hostIP}\\${sh.name}`)"
                   >
                     <Copy class="w-3 h-3" />
@@ -150,7 +150,7 @@
                   </button>
                   <button
                     type="button"
-                    class="px-2.5 py-1 rounded-lg bg-white/6 hover:bg-white/12 text-zinc-300 font-mono inline-flex items-center gap-1.5"
+                    class="btn-secondary btn-xs font-mono"
                     @click="copyText(`smb://${hostIP}/${sh.name}`)"
                   >
                     <Copy class="w-3 h-3" />
@@ -291,11 +291,11 @@
                 </div>
               </div>
 
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center gap-1 shrink-0">
                 <template v-if="ex.managed || nfsManageExternal">
                   <button
                     type="button"
-                    class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white"
+                    class="btn-ghost btn-icon-sm"
                     :title="ex.managed ? '编辑' : '接管至 MingYue 并编辑'"
                     @click="openNFSModal(ex)"
                   >
@@ -303,14 +303,14 @@
                   </button>
                   <button
                     type="button"
-                    class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
+                    class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
                     :title="ex.managed ? '删除' : '从外部配置中移除'"
                     @click="removeNFSExport(ex)"
                   >
                     <Trash2 class="w-3.5 h-3.5" />
                   </button>
                 </template>
-                <span v-else class="text-[11px] text-zinc-500 px-2 py-1 rounded-lg bg-white/4">
+                <span v-else class="text-[11px] text-zinc-500 px-2.5 py-1 rounded-full bg-white/5">
                   只读
                 </span>
               </div>
@@ -318,7 +318,7 @@
 
             <button
               type="button"
-              class="px-2.5 py-1 rounded-lg bg-white/6 hover:bg-white/12 text-violet-300 font-mono text-[11px] inline-flex items-center gap-1.5"
+              class="btn-secondary btn-xs font-mono !text-violet-400"
               @click="copyText(`sudo mount -t nfs ${hostIP}:${ex.path} /mnt/${ex.name}`)"
             >
               <Copy class="w-3 h-3" />
@@ -337,12 +337,14 @@
         @click.self="sambaModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+          class="fluent-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitSambaShare"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ sambaEditing ? '编辑 Samba 共享' : '新建 Samba 共享' }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="sambaModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="sambaModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <div>
@@ -373,23 +375,23 @@
           </div>
           <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.enabled" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="sambaForm.enabled" type="checkbox" class="ui-checkbox" />
               <span>启用</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.browseable" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="sambaForm.browseable" type="checkbox" class="ui-checkbox" />
               <span>局域网可见</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.read_only" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="sambaForm.read_only" type="checkbox" class="ui-checkbox" />
               <span>仅只读</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.guest_ok" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="sambaForm.guest_ok" type="checkbox" class="ui-checkbox" />
               <span>允许访客</span>
             </label>
           </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
             <button type="button" class="btn-ghost" @click="sambaModalOpen = false">
               {{ t('common.cancel') }}
             </button>
@@ -409,12 +411,14 @@
         @click.self="nfsModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+          class="fluent-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitNFSExport"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ nfsEditing ? '编辑 NFS 导出' : '新建 NFS 导出' }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="nfsModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="nfsModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <div>
@@ -446,19 +450,19 @@
           </div>
           <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.enabled" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="nfsForm.enabled" type="checkbox" class="ui-checkbox" />
               <span>启用</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.read_only" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="nfsForm.read_only" type="checkbox" class="ui-checkbox" />
               <span>仅只读 (ro)</span>
             </label>
             <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.root_squash" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="nfsForm.root_squash" type="checkbox" class="ui-checkbox" />
               <span>启用 root_squash</span>
             </label>
           </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
             <button type="button" class="btn-ghost" @click="nfsModalOpen = false">
               {{ t('common.cancel') }}
             </button>
@@ -474,7 +478,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
+import { Copy, Network, Pencil, Plus, Share2, Trash2, X } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'

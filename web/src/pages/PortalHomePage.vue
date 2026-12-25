@@ -374,7 +374,9 @@
               <h3 class="text-base font-semibold text-white">{{ t('home.widgetModalTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.widgetModalSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="widgetModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="widgetModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <!-- 2 格标准卡片预览 -->
@@ -452,7 +454,9 @@
                 <h3 class="text-base font-semibold text-white">{{ t('home.appManagerTitle') }}</h3>
                 <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.appManagerSub') }}</p>
               </div>
-              <button type="button" class="btn-ghost btn-icon-sm" @click="appManagerOpen = false">✕</button>
+              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="appManagerOpen = false">
+                <X class="w-4 h-4" />
+              </button>
             </div>
 
             <div class="flex items-center gap-2.5">

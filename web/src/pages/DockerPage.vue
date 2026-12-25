@@ -471,8 +471,8 @@
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="logContainer = null"
       >
-        <div class="fluent-acrylic w-full max-w-4xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+        <div class="fluent-popover w-full max-w-4xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
             <div class="text-sm font-semibold text-white">
               {{ t('docker.logsTitle') }} · <code class="text-sky-300">{{ logContainer.name }}</code>
             </div>
@@ -484,8 +484,8 @@
               >
                 {{ t('docker.refreshLogs') }}
               </button>
-              <button type="button" class="btn-ghost btn-icon-sm" @click="logContainer = null">
-                ✕
+              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="logContainer = null">
+                <X class="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -504,14 +504,16 @@
         @click.self="composeModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-3xl max-h-[90dvh] flex flex-col rounded-2xl overflow-hidden"
+          class="fluent-popover w-full max-w-3xl max-h-[90dvh] flex flex-col rounded-2xl overflow-hidden"
           @submit.prevent="submitCompose(true)"
         >
-          <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between">
+          <div class="px-5 py-3.5 border-b border-[var(--canvas-border)] flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
               {{ editingCompose ? t('docker.editCompose') : t('docker.newCompose') }}
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="composeModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="composeModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <div class="p-5 space-y-4 overflow-y-auto flex-1">
@@ -538,12 +540,12 @@
             </div>
 
             <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
-              <input v-model="composeForm.pull" type="checkbox" class="rounded accent-sky-500" />
+              <input v-model="composeForm.pull" type="checkbox" class="ui-checkbox" />
               <span>{{ t('docker.composePullLatest') }}</span>
             </label>
           </div>
 
-          <div class="px-5 py-3.5 border-t border-white/10 flex flex-wrap items-center justify-end gap-2">
+          <div class="px-5 py-3.5 border-t border-[var(--canvas-border)] flex flex-wrap items-center justify-end gap-2">
             <button type="button" class="btn-secondary btn-sm" @click="composeModalOpen = false">
               {{ t('common.cancel') }}
             </button>
@@ -582,6 +584,7 @@ import {
   Square,
   Terminal,
   Trash2,
+  X,
 } from 'lucide-vue-next'
 import {
   apiClient,

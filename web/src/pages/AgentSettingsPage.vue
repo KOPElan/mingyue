@@ -283,7 +283,7 @@
             </div>
 
             <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
-              <input v-model="profileForm.enabled" type="checkbox" class="rounded" />
+              <input v-model="profileForm.enabled" type="checkbox" class="ui-checkbox" />
               <span>启用该 Agent（停用后不会出现在 @ 下拉列表中）</span>
             </label>
 

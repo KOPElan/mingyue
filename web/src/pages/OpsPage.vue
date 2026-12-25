@@ -635,8 +635,8 @@
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
         @click.self="logsModalOpen = false"
       >
-        <div class="fluent-acrylic w-full max-w-4xl max-h-[88dvh] flex flex-col rounded-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+        <div class="fluent-popover w-full max-w-4xl max-h-[88dvh] flex flex-col rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <h3 class="text-sm sm:text-base font-semibold text-white truncate">
                 {{ t('ops.logsTitle', { unit: logsUnit }) }}
@@ -667,8 +667,8 @@
               <button type="button" class="btn-secondary btn-icon-sm" @click="fetchServiceLogs">
                 <RefreshCw class="w-3.5 h-3.5" :class="logsLoading ? 'animate-spin' : ''" />
               </button>
-              <button type="button" class="btn-ghost btn-icon-sm" @click="logsModalOpen = false">
-                ✕
+              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="logsModalOpen = false">
+                <X class="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -703,6 +703,7 @@ import {
   Server,
   Shield,
   Square,
+  X,
 } from 'lucide-vue-next'
 import {
   apiClient,

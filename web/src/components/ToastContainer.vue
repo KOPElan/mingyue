@@ -11,7 +11,7 @@
       <div
         v-for="t in toast.items"
         :key="t.id"
-        class="pointer-events-auto fluent-acrylic rounded-xl px-4 py-3 flex items-center gap-3 text-sm"
+        class="pointer-events-auto fluent-popover rounded-xl px-4 py-3 flex items-center gap-3 text-sm"
         :class="{
           'border-emerald-400/35': t.type === 'success',
           'border-rose-400/40': t.type === 'error',
@@ -24,10 +24,11 @@
         <span class="flex-1 text-zinc-100 leading-snug">{{ t.message }}</span>
         <button
           type="button"
-          class="text-zinc-400 hover:text-zinc-100 text-xs"
+          class="btn-ghost btn-icon-xs shrink-0"
+          aria-label="关闭通知"
           @click="toast.remove(t.id)"
         >
-          ✕
+          <X class="w-3.5 h-3.5" />
         </button>
       </div>
     </TransitionGroup>
@@ -35,7 +36,7 @@
 </template>
 
 <script setup lang="ts">
-import { AlertCircle, CheckCircle2, Info } from 'lucide-vue-next'
+import { AlertCircle, CheckCircle2, Info, X } from 'lucide-vue-next'
 import { useToastStore } from '@/stores/toast'
 
 const toast = useToastStore()

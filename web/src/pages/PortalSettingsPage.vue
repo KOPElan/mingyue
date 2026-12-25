@@ -32,7 +32,7 @@
       </div>
 
       <label class="inline-flex items-center gap-2.5 text-sm text-zinc-300 cursor-pointer pt-1">
-        <input v-model="portalForm.clock_24h" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+        <input v-model="portalForm.clock_24h" type="checkbox" class="ui-checkbox" />
         <span>{{ t('portalSet.clock24h') }}</span>
       </label>
 

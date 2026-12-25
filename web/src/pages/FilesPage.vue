@@ -19,9 +19,9 @@
     <!-- 拖拽上传高亮遮罩 -->
     <div
       v-if="dragActive"
-      class="fixed inset-0 z-50 bg-sky-950/60 backdrop-blur-md flex items-center justify-center pointer-events-none"
+      class="fixed inset-0 z-50 bg-sky-950/60 flex items-center justify-center pointer-events-none"
     >
-      <div class="fluent-acrylic rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+      <div class="app-panel rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-10 h-10 text-sky-300 mx-auto" />
         <p class="text-lg font-semibold text-white">{{ t('files.dropTitle') }}</p>
         <p class="text-xs text-zinc-300 font-mono">{{ currentPath }}</p>
@@ -272,10 +272,10 @@
               <button
                 type="button"
                 title="移除收藏"
-                class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 text-zinc-400 hover:text-rose-400 px-1 rounded-full"
+                class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 btn-ghost btn-icon-xs hover:!text-rose-400"
                 @click.stop="removeBookmark(bm.id)"
               >
-                ✕
+                <X class="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -323,7 +323,7 @@
               type="checkbox"
               :checked="selectedPaths.has(item.path)"
               :aria-label="`选择 ${item.name}`"
-              class="absolute top-2 left-2 rounded accent-sky-400 w-4 h-4 cursor-pointer z-10"
+              class="ui-checkbox absolute top-2 left-2 z-10"
               :class="selectedPaths.has(item.path) ? '' : 'opacity-0 group-hover:opacity-100'"
               @click.stop="toggleRowSelection(item, idx, $event)"
             />
@@ -332,14 +332,14 @@
                 v-if="!item.is_dir"
                 :href="rawUrl(item.path, true)"
                 title="下载原文件"
-                class="p-1 rounded-lg bg-black/60 hover:bg-black/80 text-zinc-300 hover:text-sky-300"
+                class="p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-zinc-200 hover:text-sky-300 transition-colors"
               >
                 <Download class="w-3 h-3" />
               </a>
               <button
                 type="button"
                 title="重命名 / 移动"
-                class="p-1 rounded-lg bg-black/60 hover:bg-black/80 text-zinc-300 hover:text-white"
+                class="p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-zinc-200 hover:text-white transition-colors"
                 @click="promptRename(item)"
               >
                 <Pencil class="w-3 h-3" />
@@ -347,14 +347,14 @@
               <button
                 type="button"
                 title="删除"
-                class="p-1 rounded-lg bg-black/60 hover:bg-rose-500/60 text-zinc-300 hover:text-rose-200"
+                class="p-1.5 rounded-full bg-black/60 hover:bg-rose-500/75 text-zinc-200 hover:text-white transition-colors"
                 @click="removeEntry(item)"
               >
                 <Trash2 class="w-3 h-3" />
               </button>
             </div>
 
-            <div class="w-full aspect-square rounded-lg bg-black/25 flex items-center justify-center overflow-hidden">
+            <div class="w-full aspect-square rounded-lg bg-[var(--canvas-sub)] flex items-center justify-center overflow-hidden">
               <img
                 v-if="!item.is_dir && item.category === 'image'"
                 :src="thumbUrl(item.path)"
@@ -382,7 +382,7 @@
         <!-- 列表视图 -->
         <div v-else class="overflow-x-auto">
           <table class="w-full text-left text-xs">
-            <thead class="text-zinc-400 bg-black/25 border-b border-white/8">
+            <thead class="text-zinc-400 bg-[var(--canvas-sub)] border-b border-[var(--canvas-border)]">
               <tr>
                 <th class="py-3 pl-4 pr-2 w-10">
                   <input
@@ -390,7 +390,7 @@
                     :checked="allVisibleSelected"
                     :indeterminate="someVisibleSelected && !allVisibleSelected"
                     aria-label="全选当前目录"
-                    class="rounded accent-sky-400 w-4 h-4 cursor-pointer align-middle"
+                    class="ui-checkbox align-middle"
                     @change="toggleSelectAll"
                   />
                 </th>
@@ -418,7 +418,7 @@
                     type="checkbox"
                     :checked="selectedPaths.has(item.path)"
                     :aria-label="`选择 ${item.name}`"
-                    class="rounded accent-sky-400 w-4 h-4 cursor-pointer align-middle"
+                    class="ui-checkbox align-middle"
                     @click="toggleRowSelection(item, idx, $event)"
                   />
                 </td>
@@ -451,12 +451,12 @@
                   {{ formatTime(item.mod_time) }}
                 </td>
                 <td class="py-2.5 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>
-                  <div class="inline-flex items-center gap-1">
+                  <div class="inline-flex items-center gap-0.5">
                     <button
                       v-if="!item.is_dir && isExtractableArchive(item.name)"
                       type="button"
                       :title="t('files.extract')"
-                      class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-amber-300"
+                      class="btn-ghost btn-icon-xs hover:!text-amber-300"
                       @click="extractArchiveFile(item)"
                     >
                       <ArchiveRestore class="w-3.5 h-3.5" />
@@ -465,14 +465,14 @@
                       v-if="!item.is_dir"
                       :href="rawUrl(item.path, true)"
                       title="下载原文件"
-                      class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-sky-300"
+                      class="btn-ghost btn-icon-xs hover:!text-sky-300"
                     >
                       <Download class="w-3.5 h-3.5" />
                     </a>
                     <button
                       type="button"
                       title="重命名 / 移动"
-                      class="p-1.5 rounded-lg hover:bg-white/12 text-zinc-400 hover:text-white"
+                      class="btn-ghost btn-icon-xs"
                       @click="promptRename(item)"
                     >
                       <Pencil class="w-3.5 h-3.5" />
@@ -480,7 +480,7 @@
                     <button
                       type="button"
                       title="删除"
-                      class="p-1.5 rounded-lg hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300"
+                      class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
                       @click="removeEntry(item)"
                     >
                       <Trash2 class="w-3.5 h-3.5" />
@@ -520,7 +520,7 @@
         @click.self="batchModalMode = null"
       >
         <form
-          class="fluent-acrylic w-full max-w-lg rounded-2xl p-6 space-y-4"
+          class="fluent-popover w-full max-w-lg rounded-2xl p-6 space-y-4"
           @submit.prevent="confirmBatchTransfer"
         >
           <div class="flex items-center justify-between">
@@ -528,8 +528,8 @@
               {{ batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle') }}
               <span class="text-xs font-normal ui-accent-text ml-1">({{ selectedCount }})</span>
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="batchModalMode = null">
-              ✕
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="batchModalMode = null">
+              <X class="w-4 h-4" />
             </button>
           </div>
 
@@ -588,9 +588,9 @@
         @click.self="previewEntry = null"
       >
         <div
-          class="fluent-acrylic w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden"
+          class="fluent-popover w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden"
         >
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
             <div class="min-w-0">
               <div class="text-sm font-semibold text-white truncate">{{ previewEntry.name }}</div>
               <div class="text-[11px] font-mono text-zinc-400 truncate">
@@ -616,9 +616,10 @@
               <button
                 type="button"
                 class="btn-ghost btn-icon-sm"
+                :aria-label="t('common.close')"
                 @click="previewEntry = null"
               >
-                ✕
+                <X class="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -677,7 +678,7 @@
         @click.self="webdavModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
+          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="saveWebDAV"
         >
           <div class="flex items-center justify-between">
@@ -685,8 +686,8 @@
               <Cloud class="w-4 h-4 ui-accent-text" />
               <span>{{ t('files.webdavTitle') }}</span>
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="webdavModalOpen = false">
-              ✕
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="webdavModalOpen = false">
+              <X class="w-4 h-4" />
             </button>
           </div>
 
@@ -695,7 +696,7 @@
           </p>
 
           <label class="flex items-center gap-2.5 text-sm text-zinc-200 cursor-pointer">
-            <input v-model="webdavForm.enabled" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+            <input v-model="webdavForm.enabled" type="checkbox" class="ui-checkbox" />
             <span>{{ t('files.webdavEnable') }} (<code class="text-sky-300">/dav/</code>)</span>
           </label>
 
@@ -710,7 +711,7 @@
 
           <div
             v-if="webdavForm.enabled"
-            class="rounded-xl bg-black/35 border border-white/8 p-3 text-xs space-y-1"
+            class="app-subpanel rounded-xl p-3 text-xs space-y-1"
           >
             <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
             <div class="flex items-center justify-between gap-2">
@@ -753,12 +754,14 @@
         @click.self="archiveModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-md rounded-2xl p-6 space-y-4"
+          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="confirmCreateArchive"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('files.archiveModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="archiveModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="archiveModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <div>
@@ -834,6 +837,7 @@ import {
   Star,
   Trash2,
   Upload,
+  X,
 } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'

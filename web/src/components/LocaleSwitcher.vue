@@ -4,7 +4,7 @@
       type="button"
       :title="t('common.language')"
       :aria-label="t('common.language')"
-      class="fluent-card rounded-xl px-2.5 py-2 text-xs text-zinc-300 hover:text-white inline-flex items-center gap-1.5 transition-colors"
+      class="btn-secondary btn-sm inline-flex items-center gap-1.5"
       @click="open = !open"
     >
       <Languages class="w-4 h-4" />

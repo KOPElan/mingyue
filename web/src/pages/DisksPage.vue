@@ -249,12 +249,14 @@
         @click.self="mountModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+          class="fluent-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitMount"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('disks.mountModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="mountModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="mountModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <div class="ui-segmented w-full grid grid-cols-3">
@@ -327,20 +329,20 @@
 
           <div class="space-y-2 pt-1 text-xs text-zinc-300">
             <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.persistent" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="mountForm.persistent" type="checkbox" class="ui-checkbox" />
               <span>开机自动挂载（安全写入 <code>/etc/fstab</code> MingYue 隔离托管块）</span>
             </label>
             <label v-if="currentOSUser" class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.alignOwner" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="mountForm.alignOwner" type="checkbox" class="ui-checkbox" />
               <span>自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</span>
             </label>
             <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.read_only" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+              <input v-model="mountForm.read_only" type="checkbox" class="ui-checkbox" />
               <span>以只读模式 (ro) 挂载</span>
             </label>
           </div>
 
-          <div class="flex justify-end gap-2 pt-3 border-t border-white/10">
+          <div class="flex justify-end gap-2 pt-3 border-t border-[var(--canvas-border)]">
             <button type="button" class="btn-ghost" @click="mountModalOpen = false">
               {{ t('common.cancel') }}
             </button>
@@ -363,10 +365,12 @@
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="smartModalOpen = false"
       >
-        <div class="fluent-acrylic w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+        <div class="fluent-popover w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
             <h3 class="text-sm font-semibold text-white">SMART 健康检测 · {{ smartDevice }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="smartModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="smartModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <div class="flex-1 overflow-auto p-5 space-y-4">
@@ -376,21 +380,21 @@
             </div>
             <template v-else-if="smartData">
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div class="rounded-xl bg-black/30 p-3 border border-white/6">
+                <div class="app-subpanel rounded-xl p-3">
                   <div class="text-zinc-400">总体健康</div>
                   <div class="text-base font-semibold mt-1" :class="smartData.health_ok ? 'text-emerald-400' : 'text-rose-400'">
                     {{ smartData.health_ok ? '✔ 健康' : '⚠ 异常警告' }}
                   </div>
                 </div>
-                <div class="rounded-xl bg-black/30 p-3 border border-white/6">
+                <div class="app-subpanel rounded-xl p-3">
                   <div class="text-zinc-400">当前温度</div>
                   <div class="text-base font-semibold text-white mt-1">{{ smartData.temperature_c || '-' }} ℃</div>
                 </div>
-                <div class="rounded-xl bg-black/30 p-3 border border-white/6">
+                <div class="app-subpanel rounded-xl p-3">
                   <div class="text-zinc-400">累计通电</div>
                   <div class="text-base font-semibold text-white mt-1">{{ smartData.power_on_hours }} 小时</div>
                 </div>
-                <div class="rounded-xl bg-black/30 p-3 border border-white/6">
+                <div class="app-subpanel rounded-xl p-3">
                   <div class="text-zinc-400">通电次数</div>
                   <div class="text-base font-semibold text-white mt-1">{{ smartData.power_cycles }} 次</div>
                 </div>
@@ -429,13 +433,15 @@
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
         @click.self="powerModalOpen = false"
       >
-        <div class="fluent-acrylic w-full max-w-sm rounded-2xl p-6 space-y-4">
+        <div class="fluent-popover w-full max-w-sm rounded-2xl p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">磁盘电源管理 · {{ powerDevice }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="powerModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="powerModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
-          <div class="rounded-xl bg-black/30 border border-white/8 p-4 text-center space-y-1">
+          <div class="app-subpanel rounded-xl p-4 text-center space-y-1">
             <div class="text-xs text-zinc-400">当前硬盘电源状态</div>
             <div class="text-lg font-semibold text-sky-300 font-mono">{{ powerMode || '读取中...' }}</div>
           </div>
@@ -464,7 +470,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
+import { Activity, HardDrive, Moon, Plus, X } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import {

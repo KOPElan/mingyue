@@ -279,7 +279,7 @@
                           type="checkbox"
                           :value="arch"
                           v-model="appForm.architectures"
-                          class="rounded accent-sky-400 w-3.5 h-3.5"
+                          class="ui-checkbox w-3.5 h-3.5"
                         />
                         <span class="font-mono">{{ arch }}</span>
                       </label>
@@ -486,8 +486,8 @@
                       <input v-model="field.default" placeholder="/srv/media" class="ui-input ui-input-sm font-mono" />
                     </div>
                     <div class="sm:col-span-2 flex items-center justify-end gap-2">
-                      <label class="inline-flex items-center gap-1 text-[11px] text-zinc-300 cursor-pointer">
-                        <input v-model="field.required" type="checkbox" class="rounded accent-sky-400 w-3.5 h-3.5" />
+                      <label class="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
+                        <input v-model="field.required" type="checkbox" class="ui-checkbox w-3.5 h-3.5" />
                         <span>必填</span>
                       </label>
                       <button
@@ -542,7 +542,9 @@
               <h3 class="text-base font-semibold text-white">{{ t('storeSettings.publishTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.publishSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="publishModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="publishModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <form class="space-y-3" @submit.prevent="publishToGit">

@@ -148,14 +148,16 @@
         @click.self="cronModalOpen = false"
       >
         <form
-          class="fluent-acrylic w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+          class="fluent-popover w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitCronTask"
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
               {{ editingCronId ? t('ops.cronEdit') : t('ops.cronNew') }}
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="cronModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="cronModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <div>
@@ -298,8 +300,8 @@
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
         @click.self="historyModalOpen = false"
       >
-        <div class="fluent-acrylic w-full max-w-3xl max-h-[86dvh] flex flex-col rounded-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+        <div class="fluent-popover w-full max-w-3xl max-h-[86dvh] flex flex-col rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[var(--canvas-border)] flex items-center justify-between gap-2">
             <h3 class="text-sm sm:text-base font-semibold text-white truncate">
               {{ t('ops.cronHistoryTitle', { name: historyTask?.name || '' }) }}
             </h3>
@@ -311,8 +313,8 @@
               >
                 <RefreshCw class="w-3.5 h-3.5" :class="historyLoading ? 'animate-spin' : ''" />
               </button>
-              <button type="button" class="btn-ghost btn-icon-sm" @click="historyModalOpen = false">
-                ✕
+              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="historyModalOpen = false">
+                <X class="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -325,7 +327,7 @@
             <div
               v-for="run in cronRuns"
               :key="run.id"
-              class="rounded-xl bg-black/30 border border-white/8 p-3.5 space-y-2"
+              class="app-subpanel rounded-xl p-3.5 space-y-2"
             >
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-2">
@@ -355,7 +357,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'

@@ -13,8 +13,8 @@
           <h3 class="text-lg font-semibold text-white">
             {{ editingApp ? t('appForm.editTitle') : t('appForm.createTitle') }}
           </h3>
-          <button type="button" class="btn-ghost btn-icon-sm" @click="$emit('close')">
-            ✕
+          <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="$emit('close')">
+            <X class="w-4 h-4" />
           </button>
         </div>
 
@@ -88,12 +88,12 @@
 
         <div class="flex items-center justify-between pt-1">
           <label class="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
-            <input v-model="form.is_dock" type="checkbox" class="rounded accent-blue-500 w-4 h-4" />
+            <input v-model="form.is_dock" type="checkbox" class="ui-checkbox" />
             <span>{{ t('appForm.pinDock') }}</span>
           </label>
         </div>
 
-        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-white/10">
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--canvas-border)]">
           <button type="button" class="btn-ghost" @click="$emit('close')">
             {{ t('common.cancel') }}
           </button>
@@ -108,6 +108,7 @@
 
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue'
+import { X } from 'lucide-vue-next'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
 import { useI18n } from '@/i18n'

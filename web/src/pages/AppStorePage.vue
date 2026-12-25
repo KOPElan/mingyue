@@ -454,11 +454,11 @@
 
               <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
                 <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input v-model="installForm.add_to_home" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+                  <input v-model="installForm.add_to_home" type="checkbox" class="ui-checkbox" />
                   <span>{{ t('store.detailAddHome') }}</span>
                 </label>
                 <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input v-model="installForm.add_to_dock" type="checkbox" class="rounded accent-sky-400 w-4 h-4" />
+                  <input v-model="installForm.add_to_dock" type="checkbox" class="ui-checkbox" />
                   <span>{{ t('store.detailAddDock') }}</span>
                 </label>
               </div>

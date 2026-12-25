@@ -184,7 +184,9 @@
               <h3 class="text-base font-semibold text-white">{{ t('store.addSourceTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.addSourceSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="addSourceModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="addSourceModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <form class="space-y-3" @submit.prevent="addCustomSource">
@@ -228,7 +230,9 @@
               <h3 class="text-base font-semibold text-white">{{ t('storeSettings.createLocalTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.createLocalSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="createLocalModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="createLocalModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <form class="space-y-3" @submit.prevent="createLocalStore">
@@ -287,7 +291,9 @@
               <h3 class="text-base font-semibold text-white">{{ t('storeSettings.importTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.importSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="importModalOpen = false">✕</button>
+            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="importModalOpen = false">
+              <X class="w-4 h-4" />
+            </button>
           </div>
 
           <div class="flex items-center gap-2">
@@ -389,7 +395,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-vue-next'
+import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import PathInput from '@/components/PathInput.vue'

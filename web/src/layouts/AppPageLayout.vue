@@ -13,8 +13,8 @@
     />
 
     <!-- 固定悬浮液态玻璃胶囊顶栏（内容在顶栏下方滚动穿越） -->
-    <header class="fixed top-3 sm:top-4 inset-x-0 z-30 pointer-events-none px-3 sm:px-6 select-none">
-      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2.5 sm:gap-4">
+    <header class="fixed top-3 sm:top-4 inset-x-0 z-30 pointer-events-none select-none">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-2.5 sm:gap-4">
         <div
           v-liquid-glass
           class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-2 pl-1.5 pr-3.5 min-w-0 shrink-0"

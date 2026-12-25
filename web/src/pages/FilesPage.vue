@@ -159,12 +159,12 @@
         </div>
       </div>
 
-      <!-- 多选批量操作等高替换条（原地替换顶部工具栏，零位移） -->
+      <!-- 多选批量操作等高单条胶囊栏（原地替换顶部工具栏，零位移） -->
       <div
         v-else
-        class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5"
+        class="glass-capsule h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
       >
-        <div class="glass-capsule h-[40px] pl-1.5 pr-3.5 flex items-center gap-2 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
           <button
             type="button"
             class="btn-ghost btn-icon-sm shrink-0"
@@ -186,59 +186,53 @@
           </span>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar max-w-full">
-          <div class="glass-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              :disabled="batchBusy"
-              class="btn-ghost btn-sm"
-              @click="openArchiveModal"
-            >
-              <PackagePlus class="w-3.5 h-3.5 text-amber-400" />
-              <span>{{ t('files.batchArchive') }}</span>
-            </button>
-
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-
-            <button
-              type="button"
-              :disabled="batchBusy"
-              class="btn-ghost btn-sm"
-              @click="openBatchDestModal('move')"
-            >
-              <FolderInput class="w-3.5 h-3.5 text-sky-400" />
-              <span>{{ t('files.batchMove') }}</span>
-            </button>
-
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-
-            <button
-              type="button"
-              :disabled="batchBusy"
-              class="btn-ghost btn-sm"
-              @click="openBatchDestModal('copy')"
-            >
-              <Copy class="w-3.5 h-3.5 text-emerald-400" />
-              <span>{{ t('files.batchCopy') }}</span>
-            </button>
-
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-
-            <button
-              type="button"
-              :disabled="batchBusy"
-              class="btn-ghost btn-sm hover:!bg-rose-500/18 hover:!text-rose-400"
-              @click="runBatchDelete"
-            >
-              <Trash2 class="w-3.5 h-3.5 text-rose-400" />
-              <span>{{ t('files.batchDelete') }}</span>
-            </button>
-          </div>
+        <div class="flex items-center gap-0.5 shrink-0 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            :disabled="batchBusy"
+            class="btn-ghost btn-sm"
+            @click="openArchiveModal"
+          >
+            <PackagePlus class="w-3.5 h-3.5 text-amber-400" />
+            <span>{{ t('files.batchArchive') }}</span>
+          </button>
 
           <button
             type="button"
             :disabled="batchBusy"
-            class="btn-primary h-[40px] px-4 shrink-0"
+            class="btn-ghost btn-sm"
+            @click="openBatchDestModal('move')"
+          >
+            <FolderInput class="w-3.5 h-3.5 text-sky-400" />
+            <span>{{ t('files.batchMove') }}</span>
+          </button>
+
+          <button
+            type="button"
+            :disabled="batchBusy"
+            class="btn-ghost btn-sm"
+            @click="openBatchDestModal('copy')"
+          >
+            <Copy class="w-3.5 h-3.5 text-emerald-400" />
+            <span>{{ t('files.batchCopy') }}</span>
+          </button>
+
+          <button
+            type="button"
+            :disabled="batchBusy"
+            class="btn-ghost btn-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+            @click="runBatchDelete"
+          >
+            <Trash2 class="w-3.5 h-3.5 text-rose-400" />
+            <span>{{ t('files.batchDelete') }}</span>
+          </button>
+
+          <div class="h-4 w-px bg-[var(--canvas-border)] mx-1 shrink-0" />
+
+          <button
+            type="button"
+            :disabled="batchBusy"
+            class="btn-primary h-[32px] px-3.5 shrink-0"
             @click="triggerBatchZipDownload"
           >
             <FileArchive class="w-3.5 h-3.5" />

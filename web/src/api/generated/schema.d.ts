@@ -732,6 +732,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/device-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 移动端设备账号密码登录（签发绑定设备名的 PAT） */
+        post: operations["deviceLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -760,6 +777,57 @@ export interface paths {
         put?: never;
         /** 退出登录并销毁服务端会话 */
         post: operations["logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/media-ticket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 签发短效只读媒体流票据（供播放器与图片视图通过 ?ticket= 访问） */
+        post: operations["createMediaTicket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/pair-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 生成 120 秒一次性扫码配对码与配对 URI（仅限浏览器会话） */
+        post: operations["createPairCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/pair-exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 使用一次性配对码换取绑定设备名的个人访问令牌 (PAT) */
+        post: operations["exchangePairCode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -847,6 +915,23 @@ export interface paths {
         post?: never;
         /** 立即吊销指定个人访问令牌 */
         delete: operations["deleteAPIToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/webview-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 签发 30 秒一次性 WebView 免登跳转码 */
+        post: operations["createWebViewSession"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3256,6 +3341,40 @@ export interface components {
             webhook_url?: string;
             work_dir?: string;
         };
+        DeviceAuthOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DeviceAuthOutputBody.json
+             */
+            readonly $schema?: string;
+            portal_title: string;
+            raw_token: string;
+            server_id: string;
+            token: components["schemas"]["APIToken"];
+            user: components["schemas"]["User"];
+        };
+        DeviceLoginInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DeviceLoginInputBody.json
+             */
+            readonly $schema?: string;
+            device_name: string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            expire_days: number;
+            password: string;
+            /**
+             * @default full
+             * @enum {string}
+             */
+            scope: "full" | "readonly" | "anydrop";
+            username: string;
+        };
         DiskMountParams: {
             /**
              * Format: uri
@@ -3698,6 +3817,8 @@ export interface components {
             readonly $schema?: string;
             arch: string;
             os: string;
+            portal_title?: string;
+            server_id?: string;
             status: string;
             version: string;
         };
@@ -3892,6 +4013,29 @@ export interface components {
              */
             readonly $schema?: string;
             ok: boolean;
+        };
+        MediaTicketInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MediaTicketInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @default 300
+             */
+            ttl_seconds: number;
+        };
+        MediaTicketOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MediaTicketOutputBody.json
+             */
+            readonly $schema?: string;
+            expires_at: string;
+            ticket: string;
         };
         MetricPoint: {
             /** Format: double */
@@ -4166,6 +4310,49 @@ export interface components {
             ops_feature_enabled: boolean;
             services: components["schemas"]["SystemdServiceInfo"][] | null;
             supported: boolean;
+        };
+        PairCodeCreateInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PairCodeCreateInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @default 0
+             */
+            expire_days: number;
+            /**
+             * @default full
+             * @enum {string}
+             */
+            scope: "full" | "readonly" | "anydrop";
+        };
+        PairCodeOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PairCodeOutputBody.json
+             */
+            readonly $schema?: string;
+            code: string;
+            expires_at: string;
+            lan_ips: string[] | null;
+            pair_uri: string;
+            portal_title: string;
+            server_id: string;
+            urls: string[] | null;
+        };
+        PairExchangeInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PairExchangeInputBody.json
+             */
+            readonly $schema?: string;
+            code: string;
+            device_name: string;
         };
         PortalApp: {
             /**
@@ -4781,6 +4968,27 @@ export interface components {
             readonly $schema?: string;
             enabled: boolean;
             root_dir: string;
+        };
+        WebViewSessionInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WebViewSessionInputBody.json
+             */
+            readonly $schema?: string;
+            /** @default / */
+            next: string;
+        };
+        WebViewSessionOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WebViewSessionOutputBody.json
+             */
+            readonly $schema?: string;
+            code: string;
+            enter_url: string;
+            expires_at: string;
         };
     };
     responses: never;
@@ -6624,6 +6832,39 @@ export interface operations {
             };
         };
     };
+    deviceLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceLoginInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceAuthOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     login: {
         parameters: {
             query?: never;
@@ -6680,6 +6921,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LogoutOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createMediaTicket: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MediaTicketInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MediaTicketOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createPairCode: {
+        parameters: {
+            query?: never;
+            header?: {
+                Host?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairCodeCreateInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairCodeOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    exchangePairCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairExchangeInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeviceAuthOutputBody"];
                 };
             };
             /** @description Error */
@@ -6869,6 +7211,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SimpleOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    createWebViewSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebViewSessionInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebViewSessionOutputBody"];
                 };
             };
             /** @description Error */

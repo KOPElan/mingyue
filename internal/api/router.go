@@ -61,12 +61,13 @@ type Dependencies struct {
 
 // Server wraps the HTTP router, Huma OpenAPI instance, and background SSE poller.
 type Server struct {
-	Router  chi.Router
-	HumaAPI huma.API
-	deps    Dependencies
+	Router       chi.Router
+	HumaAPI      huma.API
+	deps         Dependencies
 	iconLib      *iconLibraryState
 	weatherCache *weatherCache
 	appStore     *appStoreRuntime
+	mobileAuth   *mobileAuthState
 }
 
 // NewServer wires all routes, authentication/CSRF middleware, SSE stream, WebDAV, and embedded SPA assets.
@@ -108,11 +109,13 @@ func NewServer(deps Dependencies) (*Server, error) {
 		}
 	}
 
+	mobileAuth := newMobileAuthState()
+
 	r := chi.NewRouter()
 	r.Use(securityHeadersMiddleware)
 	r.Use(csrfProtectionMiddleware)
 	r.Use(loginRateLimitMiddleware(ratelimit.NewLogin()))
-	r.Use(sessionContextMiddleware(deps.Store))
+	r.Use(sessionContextMiddleware(deps.Store, mobileAuth))
 
 	// Mount built-in zero-dependency WebDAV at /dav (uses Basic Auth, exempt from browser CSRF/Cookie).
 	davHandler := files.NewWebDAVServer(deps.Store)
@@ -127,14 +130,16 @@ func NewServer(deps Dependencies) (*Server, error) {
 	humaAPI := humachi.New(r, humaCfg)
 
 	s := &Server{
-		Router:  r,
-		HumaAPI: humaAPI,
-		deps:    deps,
+		Router:     r,
+		HumaAPI:    humaAPI,
+		deps:       deps,
+		mobileAuth: mobileAuth,
 	}
 
 	s.registerHealthRoutes()
 	s.registerAuthRoutes()
 	s.registerTokenRoutes()
+	s.registerMobileAuthRoutes()
 	s.registerPortalRoutes()
 	s.registerSystemRoutes()
 	s.registerNotificationRoutes()
@@ -167,6 +172,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Delete("/api/v1/appstore/local/{storeId}/apps/{slug}/screenshots/{filename}", s.handleLocalAppScreenshotDelete)
 	r.Get("/api/v1/appstore/local/{storeId}/export", s.handleLocalStoreExport)
 	r.Get("/api/v1/system/backup/export", s.handleBackupExport)
+	r.Get("/api/v1/auth/webview-enter", s.handleWebViewEnter)
 	r.Get("/api/v1/terminal/ws", s.handleTerminalWS)
 	r.Get("/api/v1/agents/tasks/{id}/stream", s.handleAgentTaskStream)
 	r.Post("/api/v1/agents/attachments", s.handleAgentAttachmentUpload)
@@ -266,7 +272,7 @@ func requireAuth(ctx context.Context) (*store.User, error) {
 	return u, nil
 }
 
-func sessionContextMiddleware(st *store.Store) func(http.Handler) http.Handler {
+func sessionContextMiddleware(st *store.Store, ma *mobileAuthState) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if st != nil {
@@ -288,6 +294,23 @@ func sessionContextMiddleware(st *store.Store) func(http.Handler) http.Handler {
 							}
 							ctx := context.WithValue(r.Context(), userContextKey, u)
 							ctx = context.WithValue(ctx, tokenScopeContextKey, scope)
+							r = r.WithContext(ctx)
+							authed = true
+						}
+					}
+				}
+				if !authed && ma != nil && (r.Method == http.MethodGet || r.Method == http.MethodHead) && isMediaTicketPath(r.URL.Path) {
+					ticket := strings.TrimSpace(r.URL.Query().Get("ticket"))
+					if ticket != "" {
+						if u, scope, ok := ma.validateMediaTicket(ticket); ok && u != nil {
+							if scope != "" && !patScopeAllows(scope, r.Method, r.URL.Path) {
+								http.Error(w, `{"title":"Forbidden","status":403,"detail":"当前媒体票据权限范围不允许访问该资源"}`, http.StatusForbidden)
+								return
+							}
+							ctx := context.WithValue(r.Context(), userContextKey, u)
+							if scope != "" {
+								ctx = context.WithValue(ctx, tokenScopeContextKey, scope)
+							}
 							r = r.WithContext(ctx)
 						}
 					}
@@ -366,11 +389,11 @@ func (s *statusRecorder) WriteHeader(code int) {
 	s.ResponseWriter.WriteHeader(code)
 }
 
-// loginRateLimitMiddleware locks an IP out of POST /api/v1/auth/login after repeated failures.
+// loginRateLimitMiddleware locks an IP out of auth login/exchange endpoints after repeated failures.
 func loginRateLimitMiddleware(l *ratelimit.Limiter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method != http.MethodPost || r.URL.Path != "/api/v1/auth/login" {
+			if r.Method != http.MethodPost || (r.URL.Path != "/api/v1/auth/login" && r.URL.Path != "/api/v1/auth/device-login" && r.URL.Path != "/api/v1/auth/pair-exchange") {
 				next.ServeHTTP(w, r)
 				return
 			}

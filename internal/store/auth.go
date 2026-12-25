@@ -408,3 +408,47 @@ func hashSessionToken(rawToken string) string {
 	sum := sha256.Sum256([]byte(rawToken))
 	return hex.EncodeToString(sum[:])
 }
+
+// GetUserByID fetches a user record by primary key ID.
+func (s *Store) GetUserByID(ctx context.Context, userID int64) (*User, error) {
+	var u User
+	var createdStr, updatedStr string
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, username, display_name, created_at, updated_at FROM users WHERE id = ?`,
+		userID,
+	).Scan(&u.ID, &u.Username, &u.DisplayName, &createdStr, &updatedStr)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	u.CreatedAt, _ = time.Parse(time.RFC3339, createdStr)
+	u.UpdatedAt, _ = time.Parse(time.RFC3339, updatedStr)
+	return &u, nil
+}
+
+// EnsureServerID returns a persistent UUIDv4 server identifier stored in settings.
+func (s *Store) EnsureServerID(ctx context.Context) (string, error) {
+	id, ok, err := s.GetSetting(ctx, "server.id")
+	if err != nil {
+		return "", err
+	}
+	if ok && strings.TrimSpace(id) != "" {
+		return strings.TrimSpace(id), nil
+	}
+
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", fmt.Errorf("generate server id: %w", err)
+	}
+	b[6] = (b[6] & 0x0f) | 0x40 // version 4
+	b[8] = (b[8] & 0x3f) | 0x80 // RFC 4122 variant
+	generated := fmt.Sprintf("%08x-%04x-%04x-%04x-%012x",
+		b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+
+	if err := s.SetSetting(ctx, "server.id", generated); err != nil {
+		return "", err
+	}
+	return generated, nil
+}

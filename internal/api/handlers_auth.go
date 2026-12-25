@@ -16,10 +16,12 @@ import (
 
 type HealthOutput struct {
 	Body struct {
-		Status  string `json:"status"`
-		Version string `json:"version"`
-		OS      string `json:"os"`
-		Arch    string `json:"arch"`
+		Status      string `json:"status"`
+		Version     string `json:"version"`
+		OS          string `json:"os"`
+		Arch        string `json:"arch"`
+		ServerID    string `json:"server_id,omitempty"`
+		PortalTitle string `json:"portal_title,omitempty"`
 	}
 }
 
@@ -30,12 +32,15 @@ func (s *Server) registerHealthRoutes() {
 		Path:        "/api/v1/health",
 		Summary:     "服务健康与版本检查",
 		Tags:        []string{"System"},
-	}, func(_ context.Context, _ *struct{}) (*HealthOutput, error) {
+	}, func(ctx context.Context, _ *struct{}) (*HealthOutput, error) {
 		out := &HealthOutput{}
 		out.Body.Status = "ok"
 		out.Body.Version = config.Version
 		out.Body.OS = runtime.GOOS
 		out.Body.Arch = runtime.GOARCH
+		serverID, portalTitle := s.serverIdentity(ctx)
+		out.Body.ServerID = serverID
+		out.Body.PortalTitle = portalTitle
 		return out, nil
 	})
 }

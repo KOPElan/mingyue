@@ -2922,6 +2922,92 @@
         ],
         "type": "object"
       },
+      "DeviceAuthOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DeviceAuthOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "portal_title": {
+            "type": "string"
+          },
+          "raw_token": {
+            "type": "string"
+          },
+          "server_id": {
+            "type": "string"
+          },
+          "token": {
+            "$ref": "#/components/schemas/APIToken"
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          }
+        },
+        "required": [
+          "user",
+          "token",
+          "raw_token",
+          "server_id",
+          "portal_title"
+        ],
+        "type": "object"
+      },
+      "DeviceLoginInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DeviceLoginInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "device_name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "expire_days": {
+            "default": 0,
+            "format": "int64",
+            "maximum": 3650,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "password": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "scope": {
+            "default": "full",
+            "enum": [
+              "full",
+              "readonly",
+              "anydrop"
+            ],
+            "type": "string"
+          },
+          "username": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "password",
+          "device_name"
+        ],
+        "type": "object"
+      },
       "DiskMountParams": {
         "additionalProperties": false,
         "properties": {
@@ -4208,6 +4294,12 @@
           "os": {
             "type": "string"
           },
+          "portal_title": {
+            "type": "string"
+          },
+          "server_id": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
           },
@@ -4794,6 +4886,53 @@
         },
         "required": [
           "ok"
+        ],
+        "type": "object"
+      },
+      "MediaTicketInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/MediaTicketInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ttl_seconds": {
+            "default": 300,
+            "format": "int64",
+            "maximum": 600,
+            "minimum": 60,
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "MediaTicketOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/MediaTicketOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "ticket",
+          "expires_at"
         ],
         "type": "object"
       },
@@ -5599,6 +5738,123 @@
           "ops_feature_enabled",
           "helper_reachable",
           "services"
+        ],
+        "type": "object"
+      },
+      "PairCodeCreateInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PairCodeCreateInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "expire_days": {
+            "default": 0,
+            "format": "int64",
+            "maximum": 3650,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "scope": {
+            "default": "full",
+            "enum": [
+              "full",
+              "readonly",
+              "anydrop"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "PairCodeOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PairCodeOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          },
+          "lan_ips": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "pair_uri": {
+            "type": "string"
+          },
+          "portal_title": {
+            "type": "string"
+          },
+          "server_id": {
+            "type": "string"
+          },
+          "urls": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "expires_at",
+          "server_id",
+          "portal_title",
+          "lan_ips",
+          "urls",
+          "pair_uri"
+        ],
+        "type": "object"
+      },
+      "PairExchangeInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PairExchangeInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
+          },
+          "device_name": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "device_name"
         ],
         "type": "object"
       },
@@ -7399,6 +7655,55 @@
         "required": [
           "enabled",
           "root_dir"
+        ],
+        "type": "object"
+      },
+      "WebViewSessionInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WebViewSessionInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "next": {
+            "default": "/",
+            "maxLength": 256,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "WebViewSessionOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WebViewSessionOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "enter_url": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "enter_url",
+          "expires_at"
         ],
         "type": "object"
       }
@@ -9954,6 +10259,47 @@
         ]
       }
     },
+    "/api/v1/auth/device-login": {
+      "post": {
+        "operationId": "deviceLogin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceLoginInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAuthOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "移动端设备账号密码登录（签发绑定设备名的 PAT）",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login",
@@ -10060,6 +10406,138 @@
           }
         },
         "summary": "退出登录并销毁服务端会话",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/media-ticket": {
+      "post": {
+        "operationId": "createMediaTicket",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaTicketInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaTicketOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "签发短效只读媒体流票据（供播放器与图片视图通过 ?ticket= 访问）",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/pair-codes": {
+      "post": {
+        "operationId": "createPairCode",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Host",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairCodeCreateInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairCodeOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "生成 120 秒一次性扫码配对码与配对 URI（仅限浏览器会话）",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/pair-exchange": {
+      "post": {
+        "operationId": "exchangePairCode",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairExchangeInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeviceAuthOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "使用一次性配对码换取绑定设备名的个人访问令牌 (PAT)",
         "tags": [
           "Auth"
         ]
@@ -10292,6 +10770,47 @@
           }
         },
         "summary": "立即吊销指定个人访问令牌",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/webview-session": {
+      "post": {
+        "operationId": "createWebViewSession",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebViewSessionInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebViewSessionOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "签发 30 秒一次性 WebView 免登跳转码",
         "tags": [
           "Auth"
         ]

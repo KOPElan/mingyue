@@ -299,7 +299,7 @@
         <div
           v-if="activeTaskDetail && prSidebarCollapsed"
           v-liquid-glass
-          class="liquid-glass liquid-pill liquid-glass-popover absolute top-3.5 right-4 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5"
+          class="liquid-glass liquid-pill liquid-glass-popover absolute top-5 right-5 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5"
         >
           <button
             type="button"
@@ -308,7 +308,7 @@
             aria-label="显示项目信息"
             @click="prSidebarCollapsed = false"
           >
-            <PanelRightOpen class="w-4 h-4 text-sky-400" />
+            <Info class="w-4 h-4 text-sky-400" />
           </button>
           <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
           <button
@@ -384,7 +384,7 @@
             >
               <!-- 面包屑 + 顶部快捷操作 -->
               <div
-                class="flex flex-wrap items-center justify-between gap-2.5"
+                class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px]"
                 :class="prSidebarCollapsed ? 'pr-44 sm:pr-56' : ''"
               >
                 <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
@@ -427,7 +427,7 @@
                     aria-label="隐藏项目信息"
                     @click="prSidebarCollapsed = true"
                   >
-                    <PanelRightClose class="w-4 h-4 ui-accent-text" />
+                    <Info class="w-4 h-4 ui-accent-text" />
                   </button>
                   <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
                   <button
@@ -547,7 +547,7 @@
                   <article class="app-subpanel rounded-2xl overflow-hidden">
                     <div class="px-4 py-2.5 bg-[var(--canvas-surface)] border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div class="flex items-center gap-2 min-w-0">
-                        <span class="font-semibold text-white">#1 · {{ currentUserNickname }}</span>
+                        <span class="font-semibold text-white">#1 · @{{ currentUserNickname }}</span>
                         <span class="px-1.5 py-0.5 rounded bg-zinc-500/12 text-[10px] text-zinc-400 shrink-0">
                           原始需求
                         </span>
@@ -2040,13 +2040,13 @@ import {
   FolderGit2,
   FolderOpen,
   GitPullRequest,
+  Info,
   LayoutDashboard,
   ListTodo,
   Loader2,
   Menu,
   MessageSquare,
   PanelRightClose,
-  PanelRightOpen,
   Paperclip,
   Pencil,
   Plus,
@@ -2448,10 +2448,11 @@ const currentUserNickname = computed(
 
 function userCommentAuthorLabel(author?: string) {
   const trimmed = (author || '').trim()
-  if (trimmed && trimmed !== 'user' && trimmed !== 'owner' && trimmed !== 'admin') {
-    return trimmed
-  }
-  return currentUserNickname.value
+  const name =
+    trimmed && trimmed !== 'user' && trimmed !== 'owner' && trimmed !== 'admin'
+      ? trimmed
+      : currentUserNickname.value
+  return name.startsWith('@') ? name : `@${name}`
 }
 
 function profileDisplayName(slug: string, fallbackName?: string) {

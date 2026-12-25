@@ -101,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, provide, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, provide, watch } from 'vue'
 import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import AppHeaderActions from '@/components/AppHeaderActions.vue'
@@ -116,7 +116,12 @@ const { t } = useI18n()
 const portal = usePortalStore()
 const route = useRoute()
 const router = useRouter()
-const maximized = ref(false)
+const maximized = computed({
+  get: () => portal.modalMaximized,
+  set: (val: boolean) => {
+    portal.modalMaximized = val
+  },
+})
 
 const currentApp = computed(() => getCoreApp(portal.activeModalAppPath))
 

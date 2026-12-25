@@ -9,7 +9,7 @@
 
   <!-- 桌面端自动隐藏模式：底部边缘悬停唤醒热区 + 极简指示条 -->
   <div
-    v-if="!portal.isMobile && portal.effectiveDockAutoHide && !isDockVisible"
+    v-if="!portal.isMobile && shouldAutoHideDock && !isDockVisible"
     class="fixed bottom-0 inset-x-0 h-5 z-40 flex items-end justify-center pb-1.5"
     @mouseenter="revealDock"
   >
@@ -435,10 +435,28 @@ watch(overflowDockApps, (list) => {
 const dockRevealed = ref(false)
 let hideDockTimer: ReturnType<typeof setTimeout> | null = null
 
+// 全屏应用页与最大化弹窗模式下自动启用 Dock 隐藏，仍可悬停底部边缘随时唤出
+const isFullscreenApp = computed(
+  () =>
+    route.path.startsWith('/apps/') ||
+    (!!portal.activeModalAppPath && portal.modalMaximized),
+)
+const shouldAutoHideDock = computed(
+  () => portal.effectiveDockAutoHide || isFullscreenApp.value,
+)
+
 const isDockVisible = computed(() => {
   if (portal.customizeMode) return true
-  if (!portal.effectiveDockAutoHide) return true
+  if (!shouldAutoHideDock.value) return true
   return dockRevealed.value || draggingId.value !== null
+})
+
+watch(shouldAutoHideDock, (autoHide) => {
+  if (autoHide) collapseDockNow()
+})
+
+watch(isFullscreenApp, (fs) => {
+  if (fs) collapseDockNow()
 })
 
 const isAllAppsActive = computed(
@@ -475,7 +493,7 @@ function revealDock() {
 
 function scheduleHideDock() {
   cancelHideDock()
-  if (!portal.effectiveDockAutoHide || draggingId.value !== null) return
+  if (!shouldAutoHideDock.value || draggingId.value !== null || overflowMenuOpen.value) return
   hideDockTimer = setTimeout(() => {
     dockRevealed.value = false
     hideTooltip()

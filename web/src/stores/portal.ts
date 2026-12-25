@@ -95,6 +95,7 @@ export const usePortalStore = defineStore('portal', () => {
   const paletteOpen = ref(false)
   const customizeMode = ref(false)
   const activeModalAppPath = ref<string | null>(null)
+  const modalMaximized = ref(false)
   const filesLaunchTarget = ref<FilesLaunchTarget | null>(null)
   const filesReturnContext = ref<FilesReturnContext | null>(null)
   const lastOpenedFilesDir = ref<string>('')
@@ -437,6 +438,7 @@ export const usePortalStore = defineStore('portal', () => {
 
   function closeModalApp(options?: { preserveFilesReturn?: boolean }) {
     activeModalAppPath.value = null
+    modalMaximized.value = false
     if (!options?.preserveFilesReturn) {
       filesReturnContext.value = null
     }
@@ -587,6 +589,7 @@ export const usePortalStore = defineStore('portal', () => {
     paletteOpen,
     customizeMode,
     activeModalAppPath,
+    modalMaximized,
     filesLaunchTarget,
     filesReturnContext,
     lastOpenedFilesDir,

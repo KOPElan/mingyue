@@ -159,7 +159,7 @@
         <code class="text-xs font-mono text-sky-300 truncate">{{ resetCmd }}</code>
         <button
           type="button"
-          class="px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 text-xs text-zinc-200 inline-flex items-center gap-1 shrink-0"
+          class="btn-secondary btn-xs shrink-0 keep-light-text"
           @click="copyResetCmd"
         >
           <Copy class="w-3.5 h-3.5" />

@@ -78,22 +78,12 @@
           {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
         </h2>
         <div class="flex items-center gap-2 w-full sm:w-auto">
-          <div class="relative flex-1 sm:w-64">
-            <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
+          <div class="flex-1 sm:w-64">
+            <SearchInput
               v-model="appSearchQuery"
-              type="text"
+              size="sm"
               placeholder="搜索名称、Slug 或分类..."
-              class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs w-full"
             />
-            <button
-              v-if="appSearchQuery"
-              type="button"
-              class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
-              @click="appSearchQuery = ''"
-            >
-              <X class="w-3 h-3" />
-            </button>
           </div>
           <button type="button" class="btn-primary btn-sm shrink-0" @click="openNewLocalApp">
             <Plus class="w-3.5 h-3.5" />
@@ -340,12 +330,12 @@
                     />
                     <div class="relative space-y-2">
                       <div class="flex flex-wrap items-center gap-2">
-                        <div class="relative flex-1 min-w-[180px]">
-                          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                          <input
+                        <div class="flex-1 min-w-[180px]">
+                          <SearchInput
                             v-model="dashboardIconQuery"
+                            size="sm"
+                            input-class="font-mono"
                             placeholder="搜索 homarr-labs/dashboard-icons 图标..."
-                            class="ui-input ui-input-sm !pl-8 font-mono w-full"
                             @focus="openDashboardIconPicker"
                             @input="debouncedSearchDashboardIcons"
                           />
@@ -634,7 +624,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Search, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
+import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
+import SearchInput from '@/components/SearchInput.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import { useI18n } from '@/i18n'

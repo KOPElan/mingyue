@@ -26,10 +26,10 @@
         >
           <div
             v-liquid-glass
-            class="liquid-glass liquid-pill pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 min-w-0 shrink-0"
+            class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-2.5 px-2.5 min-w-0 shrink-0"
           >
             <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" size="sm" />
-            <div class="min-w-0">
+            <div class="min-w-0 pr-1.5">
               <h2 class="text-sm font-semibold text-white truncate">{{ t(currentApp.titleKey) }}</h2>
             </div>
           </div>
@@ -41,12 +41,12 @@
 
           <div
             v-liquid-glass
-            class="liquid-glass liquid-pill pointer-events-auto flex items-center gap-1 px-2 py-1.5 shrink-0"
+            class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-1 px-1.5 shrink-0"
           >
             <AppHeaderActions target="modal" />
             <button
               type="button"
-              class="btn-secondary btn-icon-sm !rounded-full"
+              class="btn-secondary btn-icon-sm"
               :title="t('window.fullscreenTitle')"
               :aria-label="t('window.fullscreenTitle')"
               @click="openFullscreenPage"
@@ -56,7 +56,7 @@
 
             <button
               type="button"
-              class="btn-secondary btn-icon-sm !rounded-full"
+              class="btn-secondary btn-icon-sm"
               :title="maximized ? t('window.restore') : t('window.maximize')"
               @click="maximized = !maximized"
             >
@@ -66,7 +66,7 @@
 
             <button
               type="button"
-              class="btn-secondary btn-icon-sm !rounded-full hover:!bg-rose-500/20 hover:!border-rose-400/35 hover:!text-rose-400"
+              class="btn-secondary btn-icon-sm hover:!bg-rose-500/20 hover:!text-rose-400"
               :title="t('window.close')"
               @click="closeWindow"
             >

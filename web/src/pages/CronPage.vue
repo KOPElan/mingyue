@@ -13,13 +13,11 @@
       </div>
 
       <div class="flex items-center gap-2 flex-1 sm:flex-initial justify-end min-w-[200px]">
-        <div class="relative flex-1 sm:w-64">
-          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
+        <div class="flex-1 sm:w-64">
+          <SearchInput
             v-model="searchQuery"
-            type="text"
+            size="sm"
             :placeholder="t('ops.searchCron')"
-            class="ui-input ui-input-sm !pl-8"
           />
         </div>
 
@@ -357,8 +355,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Clock, History, Pencil, Play, Plus, RefreshCw, Search, Trash2 } from 'lucide-vue-next'
+import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import { apiClient, extractApiError, type CronRun, type CronTask } from '@/api/client'
 import { useI18n } from '@/i18n'

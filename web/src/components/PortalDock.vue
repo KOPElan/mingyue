@@ -68,14 +68,14 @@
       ref="dockNavRef"
       v-liquid-glass
       aria-label="明月快捷 Dock"
-      class="liquid-glass rounded-[24px] px-2.5 sm:px-3 pt-2 pb-1.5 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
+      class="liquid-glass rounded-[26px] px-3 sm:px-3.5 pt-2.5 pb-2 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
       :class="draggingId !== null && dragOutside ? 'ring-1 ring-rose-400/45' : ''"
     >
-      <!-- 门户桌面主页按钮（与所有应用图标统一外框 px-1 pt-1 pb-3，水平严格对齐、底部光点留足间距） -->
+      <!-- 门户桌面主页按钮 -->
       <button
         type="button"
         :aria-label="t('dock.home')"
-        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent shrink-0"
+        class="group relative flex items-center justify-center px-0.5 pt-0.5 pb-2.5 rounded-xl bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.home'))"
         @focus="scheduleTooltip($event, t('dock.home'))"
         @mouseleave="hideTooltip"
@@ -83,14 +83,17 @@
         @click="goHome"
       >
         <span
-          class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/12 pointer-events-none"
-          :class="route.path === '/' && !portal.activeModalAppPath ? 'ui-accent-active' : 'bg-white/6'"
+          class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
+          :class="[
+            route.path === '/' && !portal.activeModalAppPath ? 'dock-util-tile-active' : 'dock-util-tile',
+            portal.isMobile ? '' : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95',
+          ]"
         >
-          <Home class="w-4 h-4 ui-accent-text" />
+          <Home class="w-5 h-5" />
         </span>
         <span
           v-if="route.path === '/' && !portal.activeModalAppPath"
-          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ui-accent-dot pointer-events-none"
+          class="dock-active-dot absolute bottom-0 left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
@@ -98,7 +101,7 @@
       <button
         type="button"
         :aria-label="t('dock.allApps')"
-        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent shrink-0"
+        class="group relative flex items-center justify-center px-0.5 pt-0.5 pb-2.5 rounded-xl bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.allApps'))"
         @focus="scheduleTooltip($event, t('dock.allApps'))"
         @mouseleave="hideTooltip"
@@ -106,18 +109,21 @@
         @click="openAllApps"
       >
         <span
-          class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/12 pointer-events-none"
-          :class="isAllAppsActive ? 'ui-accent-active' : 'bg-white/6'"
+          class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
+          :class="[
+            isAllAppsActive ? 'dock-util-tile-active' : 'dock-util-tile',
+            portal.isMobile ? '' : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95',
+          ]"
         >
-          <LayoutGrid class="w-4 h-4 ui-accent-text" />
+          <LayoutGrid class="w-5 h-5" />
         </span>
         <span
           v-if="isAllAppsActive"
-          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ui-accent-dot pointer-events-none"
+          class="dock-active-dot absolute bottom-0 left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
-      <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
+      <div class="h-7 w-px bg-white/22 mx-0.5 mb-2 shrink-0" />
 
       <!-- 固定的 Dock 应用项（定制模式下可拖动排序 · 拖出或点角标移除） -->
       <button
@@ -126,7 +132,7 @@
         type="button"
         :draggable="portal.customizeMode && !portal.isMobile"
         :aria-label="localizeAppTitle(item)"
-        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent select-none shrink-0"
+        class="group relative flex items-center justify-center px-0.5 pt-0.5 pb-2.5 rounded-xl bg-transparent select-none shrink-0"
         :class="[
           portal.customizeMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
           draggingId === item.id
@@ -146,16 +152,18 @@
         @dragend="onDockDragEnd"
       >
         <span
-          class="block rounded-xl transition-transform duration-150 ease-out pointer-events-none"
+          class="block rounded-[22.5%] dock-tile-motion pointer-events-none"
           :class="[
-            draggingId === item.id || portal.isMobile ? '' : 'group-hover:-translate-y-1.5',
+            draggingId === item.id || portal.isMobile
+              ? ''
+              : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95',
             dragOverId === item.id && draggingId !== item.id && !dragOutside
               ? 'ring-2 ring-blue-400/80 scale-105'
               : '',
             draggingId === item.id && dragOutside ? 'ring-2 ring-rose-400/75' : '',
           ]"
         >
-          <AppIcon :icon="item.icon" :accent="item.accent" size="sm" />
+          <AppIcon :icon="item.icon" :accent="item.accent" size="dock" />
         </span>
         <span
           v-if="!portal.customizeMode && item.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
@@ -178,7 +186,7 @@
         <!-- 活跃应用底部主题色光点指示（位于图标下方，留足间距绝不重叠） -->
         <span
           v-if="isItemActive(item) && draggingId !== item.id"
-          class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ui-accent-dot pointer-events-none"
+          class="dock-active-dot absolute bottom-0 left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
@@ -195,10 +203,13 @@
           @click="toggleOverflowMenu"
         >
           <span
-            class="flex items-center justify-center w-9 h-9 rounded-[22.5%] transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/14 pointer-events-none"
-            :class="overflowMenuOpen || hasActiveOverflow ? 'ui-accent-active' : 'bg-white/8'"
+            class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
+            :class="[
+              overflowMenuOpen || hasActiveOverflow ? 'dock-util-tile-active' : 'dock-util-tile',
+              portal.isMobile ? '' : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95',
+            ]"
           >
-            <MoreHorizontal class="w-4 h-4" />
+            <MoreHorizontal class="w-5 h-5" />
           </span>
           <span
             class="keep-light-text absolute top-0 right-0 min-w-[16px] h-4 px-1 rounded-full bg-sky-500/90 text-[10px] font-semibold text-white flex items-center justify-center shadow pointer-events-none"
@@ -207,7 +218,7 @@
           </span>
           <span
             v-if="hasActiveOverflow"
-            class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full ui-accent-dot pointer-events-none"
+            class="dock-active-dot absolute bottom-0 left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
           />
         </button>
 
@@ -263,19 +274,22 @@
         </Teleport>
       </div>
 
-      <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
+      <div class="h-7 w-px bg-white/22 mx-0.5 mb-2 shrink-0" />
       <button
         type="button"
         :aria-label="t('dock.search')"
-        class="group relative flex items-center justify-center px-1 pt-1 pb-3 rounded-xl bg-transparent text-zinc-300 hover:text-white shrink-0"
+        class="group relative flex items-center justify-center px-0.5 pt-0.5 pb-2.5 rounded-xl bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.search'))"
         @focus="scheduleTooltip($event, t('dock.search'))"
         @mouseleave="hideTooltip"
         @blur="hideTooltip"
         @click="openPalette"
       >
-        <span class="flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-150 ease-out group-hover:-translate-y-1.5 group-hover:bg-white/12 pointer-events-none">
-          <Search class="w-4 h-4" />
+        <span
+          class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-util-tile dock-icon-gloss dock-tile-motion pointer-events-none"
+          :class="portal.isMobile ? '' : 'group-hover:-translate-y-1.5 group-hover:scale-[1.08] group-active:-translate-y-0.5 group-active:scale-95'"
+        >
+          <Search class="w-5 h-5" />
         </span>
       </button>
 
@@ -308,12 +322,10 @@
           :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
         >
           <div
-            class="relative px-3 py-1.5 rounded-xl bg-[#0d1018]/92 backdrop-blur-xl border border-white/15 shadow-xl shadow-black/50 text-xs font-medium text-white whitespace-nowrap"
+            v-liquid-glass
+            class="liquid-glass liquid-glass-popover rounded-full px-3 py-1 text-xs font-medium text-white whitespace-nowrap"
           >
             {{ tooltip.label }}
-            <span
-              class="absolute left-1/2 -bottom-1 -translate-x-1/2 w-2 h-2 rotate-45 bg-[#0d1018]/92 border-r border-b border-white/15"
-            />
           </div>
         </div>
       </Transition>
@@ -396,8 +408,8 @@ onMounted(() => {
 const maxDockSlots = computed(() => {
   const isNarrow = viewportWidth.value < 640
   const maxWidth = Math.max(240, viewportWidth.value - 16)
-  const fixedChrome = isNarrow ? 216 : 292
-  const slotWidth = isNarrow ? 46 : 52
+  const fixedChrome = isNarrow ? 228 : 316
+  const slotWidth = isNarrow ? 48 : 56
   return Math.max(1, Math.floor((maxWidth - fixedChrome) / slotWidth))
 })
 

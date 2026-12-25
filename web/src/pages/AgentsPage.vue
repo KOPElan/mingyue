@@ -8,25 +8,15 @@
   >
     <!-- 顶部标题栏居中搜索框 + 右侧 AI Agent 设置按钮 -->
     <AppHeaderPortal position="center">
-      <div v-if="featureEnabled" class="relative w-full max-w-md min-w-0">
-        <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          v-model="searchQuery"
-          type="text"
-          :placeholder="t('agents.searchTasks')"
-          class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs w-full"
-          @keydown.enter="onHeaderSearchEnter"
-        />
-        <button
-          v-if="searchQuery"
-          type="button"
-          class="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded-full text-zinc-400 hover:text-white transition-colors cursor-pointer"
-          :aria-label="t('common.clear')"
-          @click="searchQuery = ''"
-        >
-          <X class="w-3.5 h-3.5" />
-        </button>
-      </div>
+      <SearchInput
+        v-if="featureEnabled"
+        v-model="searchQuery"
+        variant="glass"
+        :placeholder="t('agents.searchTasks')"
+        :clear-label="t('common.clear')"
+        class="w-full max-w-md min-w-0"
+        @keydown.enter="onHeaderSearchEnter"
+      />
     </AppHeaderPortal>
 
     <AppHeaderPortal>
@@ -1396,7 +1386,6 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
-  Search,
   Send,
   Settings2,
   ShieldAlert,
@@ -1411,6 +1400,7 @@ import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { useI18n } from '@/i18n'
 import { useAgentsWorkspaceStore } from '@/stores/agentsWorkspace'
 import { usePortalStore } from '@/stores/portal'

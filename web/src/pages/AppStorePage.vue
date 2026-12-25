@@ -2,33 +2,17 @@
   <div class="space-y-4">
     <!-- 顶部标题栏居中搜索框 + 右侧商店管理按钮 -->
     <AppHeaderPortal position="center">
-      <div class="relative w-full max-w-md min-w-0">
-        <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
-          ref="searchInputRef"
-          v-model="searchQuery"
-          type="text"
-          :placeholder="t('store.searchPlaceholder')"
-          class="ui-input ui-input-sm !h-8 !pl-8 !pr-7 !rounded-full !text-xs w-full"
-          @input="debouncedLoadApps"
-        />
-        <button
-          v-if="searchQuery"
-          type="button"
-          class="absolute right-1.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-          :title="t('store.clearSearch')"
-          :aria-label="t('store.clearSearch')"
-          @click="clearSearch"
-        >
-          <X class="w-3 h-3" />
-        </button>
-        <kbd
-          v-else
-          class="hidden md:inline-flex items-center justify-center absolute right-2 top-1/2 -translate-y-1/2 min-w-[18px] h-4 px-1 rounded text-[10px] font-mono text-zinc-400 bg-white/8 border border-white/10 pointer-events-none"
-        >
-          /
-        </kbd>
-      </div>
+      <SearchInput
+        ref="searchInputRef"
+        v-model="searchQuery"
+        variant="glass"
+        shortcut="/"
+        :placeholder="t('store.searchPlaceholder')"
+        :clear-label="t('store.clearSearch')"
+        class="w-full max-w-md min-w-0"
+        @input="debouncedLoadApps"
+        @clear="clearSearch"
+      />
     </AppHeaderPortal>
 
     <AppHeaderPortal>
@@ -590,10 +574,11 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Search, Settings2, ShoppingBag, X } from 'lucide-vue-next'
+import { ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Settings2, ShoppingBag, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
@@ -699,7 +684,7 @@ const searchQuery = ref('')
 const activeCategory = ref('ALL')
 const sourceFilter = ref('')
 const brokenIcons = ref<Set<string>>(new Set())
-const searchInputRef = ref<HTMLInputElement | null>(null)
+const searchInputRef = ref<InstanceType<typeof SearchInput> | null>(null)
 
 const detailOpen = ref(false)
 const detailStep = ref<'info' | 'install'>('info')
@@ -1068,7 +1053,7 @@ function handleGlobalKeydown(e: KeyboardEvent) {
   if (e.key === '/' && !isTyping && !e.metaKey && !e.ctrlKey && !e.altKey) {
     e.preventDefault()
     searchInputRef.value?.focus()
-  } else if (e.key === 'Escape' && document.activeElement === searchInputRef.value && searchQuery.value) {
+  } else if (e.key === 'Escape' && document.activeElement === searchInputRef.value?.inputEl && searchQuery.value) {
     clearSearch()
   }
 }

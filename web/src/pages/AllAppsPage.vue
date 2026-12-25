@@ -4,22 +4,24 @@
     <section class="pt-1 pb-4 flex flex-col items-center gap-3.5">
       <div class="w-full flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 relative">
         <!-- 居中搜索胶囊 -->
-        <div class="relative w-full max-w-md flex-1 min-w-[210px]">
-          <Search class="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
+        <div class="w-full max-w-md flex-1 min-w-[210px]">
+          <SearchInput
             v-model="searchQuery"
-            type="text"
+            variant="surface"
+            size="lg"
             :placeholder="t('allApps.searchPlaceholder')"
-            class="ui-input !h-10 !pl-11 !pr-20 !rounded-full !text-sm"
-          />
-          <button
-            type="button"
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 px-2.5 py-1 rounded-full text-[11px] font-medium bg-white/8 hover:bg-white/15 border border-white/10 text-zinc-300 transition-colors cursor-pointer"
-            :title="sortTitle"
-            @click="cycleSort"
           >
-            {{ sortShortLabel }}
-          </button>
+            <template #suffix>
+              <button
+                type="button"
+                class="btn-secondary btn-xs shrink-0"
+                :title="sortTitle"
+                @click="cycleSort"
+              >
+                {{ sortShortLabel }}
+              </button>
+            </template>
+          </SearchInput>
         </div>
 
         <!-- 编辑 & 新建按钮 -->
@@ -28,7 +30,7 @@
             type="button"
             :class="[
               editMode ? 'btn-primary btn-sm' : 'btn-secondary btn-sm',
-              '!rounded-full !px-3.5',
+              '!px-3.5',
             ]"
             @click="toggleEditMode"
           >
@@ -202,11 +204,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next'
+import { Check, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'

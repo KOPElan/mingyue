@@ -438,13 +438,11 @@
             </div>
 
             <div class="flex items-center gap-2.5">
-              <div class="relative flex-1">
-                <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
+              <div class="flex-1 min-w-0">
+                <SearchInput
                   v-model="appManagerQuery"
-                  type="text"
+                  size="sm"
                   :placeholder="t('allApps.searchPlaceholder')"
-                  class="ui-input ui-input-sm !pl-8"
                 />
               </div>
               <button type="button" class="btn-soft btn-sm shrink-0" @click="openCreateFromManager">
@@ -555,6 +553,7 @@ import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import PortalWidgetCard from '@/components/PortalWidgetCard.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'

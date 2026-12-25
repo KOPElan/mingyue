@@ -55,8 +55,13 @@
 
         <div class="space-y-2 pt-1">
           <div class="flex items-center gap-2">
-            <input v-model="weatherQuery" type="text" :placeholder="t('weather.searchPlaceholder')"
-              class="ui-input ui-input-sm flex-1" @keydown.enter.prevent="searchWeatherCity" />
+            <SearchInput
+              v-model="weatherQuery"
+              size="sm"
+              :placeholder="t('weather.searchPlaceholder')"
+              class="flex-1"
+              @keydown.enter.prevent="searchWeatherCity"
+            />
             <button type="button" :disabled="searchingWeather" class="btn-secondary btn-sm shrink-0"
               @click="searchWeatherCity">
               {{ searchingWeather ? t('common.loading') : t('weather.searchBtn') }}
@@ -381,6 +386,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { LOCALE_OPTIONS, normalizeLocale, useI18n, type Locale, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'

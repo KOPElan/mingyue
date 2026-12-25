@@ -5,27 +5,18 @@
       <AppIcon :icon="modelValue" :accent="accent" :size="compact ? 'sm' : 'md'" class="shrink-0" />
 
       <!-- 可搜索自动补全输入框 -->
-      <div class="relative flex-1 min-w-0">
-        <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-        <input
+      <div class="flex-1 min-w-0">
+        <SearchInput
           v-model="query"
-          type="text"
+          :size="compact ? 'sm' : 'md'"
           :placeholder="t('icons.pickerPlaceholder')"
-          class="ui-input !pl-8 !pr-8 w-full font-mono text-xs"
-          :class="compact ? 'ui-input-sm' : 'ui-input-md'"
+          :clear-label="t('common.cancel')"
+          input-class="font-mono"
           @focus="openDropdown"
           @input="onInput"
+          @clear="clearQuery"
           @keydown.escape="dropdownOpen = false"
         />
-        <button
-          v-if="query"
-          type="button"
-          class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-zinc-400 hover:text-white transition-colors"
-          :title="t('common.cancel')"
-          @click="clearQuery"
-        >
-          <X class="w-3.5 h-3.5" />
-        </button>
       </div>
     </div>
 
@@ -104,9 +95,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { Search, X } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { useI18n } from '@/i18n'
 import { BUILTIN_ICONS, isLibraryIcon, libraryIconSlug, libraryIconURL } from '@/utils/icons'
 

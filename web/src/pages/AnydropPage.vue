@@ -375,7 +375,7 @@
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载原图"
-                    class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white shrink-0"
+                    class="btn-secondary btn-icon-sm shrink-0 keep-light-text !bg-white/15 hover:!bg-white/25 !border-white/20 !text-white"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -402,7 +402,7 @@
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载视频"
-                    class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white shrink-0"
+                    class="btn-secondary btn-icon-sm shrink-0 keep-light-text !bg-white/15 hover:!bg-white/25 !border-white/20 !text-white"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -584,7 +584,7 @@
         </div>
         <button
           type="button"
-          class="p-1.5 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white"
+          class="btn-ghost btn-icon-sm"
           @click="searchDrawerOpen = false"
         >
           ✕
@@ -593,16 +593,12 @@
 
       <!-- 搜索框 + 分类选项卡 -->
       <div class="p-3.5 border-b border-white/8 space-y-3">
-        <div class="relative">
-          <Search class="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            ref="searchInputRef"
-            v-model="drawerQuery"
-            type="text"
-            :placeholder="t('anydrop.searchPlaceholder')"
-            class="ui-input !pl-9"
-          />
-        </div>
+        <SearchInput
+          ref="searchInputRef"
+          v-model="drawerQuery"
+          size="md"
+          :placeholder="t('anydrop.searchPlaceholder')"
+        />
 
         <div class="flex flex-wrap gap-1.5">
           <button
@@ -984,6 +980,7 @@ import {
   type AnydropTopic,
 } from '@/api/client'
 import { useRoute, useRouter } from 'vue-router'
+import SearchInput from '@/components/SearchInput.vue'
 import { localizeTopicDesc, localizeTopicName, useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -1028,7 +1025,7 @@ const selectedIds = ref<Set<number>>(new Set())
 
 // 右侧主题检索与归类抽屉
 const searchDrawerOpen = ref(false)
-const searchInputRef = ref<HTMLInputElement | null>(null)
+const searchInputRef = ref<InstanceType<typeof SearchInput> | null>(null)
 const drawerQuery = ref('')
 const drawerFilter = ref<'all' | 'pinned' | 'text' | 'link' | 'image' | 'video' | 'file'>('all')
 const drawerDatePreset = ref<'all' | 'today' | '7d' | '30d'>('all')

@@ -50,7 +50,7 @@
                 <code class="text-xs font-mono text-sky-300 truncate">{{ status.enable_command }}</code>
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-md bg-white/8 hover:bg-white/15 text-[11px] text-zinc-200 inline-flex items-center gap-1 shrink-0"
+                  class="btn-secondary btn-xs shrink-0 keep-light-text"
                   @click="copyCmd(status.enable_command)"
                 >
                   <Copy class="w-3 h-3" />
@@ -71,7 +71,7 @@
                 <code class="text-xs font-mono text-amber-200 truncate">{{ status.enable_sudo_command }}</code>
                 <button
                   type="button"
-                  class="px-2.5 py-1 rounded-md bg-white/8 hover:bg-white/15 text-[11px] text-zinc-200 inline-flex items-center gap-1 shrink-0"
+                  class="btn-secondary btn-xs shrink-0 keep-light-text"
                   @click="copyCmd(status.enable_sudo_command)"
                 >
                   <Copy class="w-3 h-3" />

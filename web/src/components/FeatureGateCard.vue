@@ -71,7 +71,7 @@
         </code>
         <button
           type="button"
-          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/8 hover:bg-white/15 text-xs text-zinc-200 shrink-0 transition-colors"
+          class="btn-secondary btn-xs shrink-0 keep-light-text"
           @click="copyCommand"
         >
           <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />

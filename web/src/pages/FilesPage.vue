@@ -5,6 +5,17 @@
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDropFiles"
   >
+    <!-- 顶部标题栏居中搜索框 -->
+    <AppHeaderPortal position="center">
+      <SearchInput
+        v-model="searchQuery"
+        variant="glass"
+        :placeholder="t('files.filterPlaceholder')"
+        :clear-label="t('common.clear')"
+        class="w-full max-w-md min-w-0"
+      />
+    </AppHeaderPortal>
+
     <!-- 拖拽上传高亮遮罩 -->
     <div
       v-if="dragActive"
@@ -61,14 +72,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <input
-            v-model="searchQuery"
-            type="text"
-            :placeholder="t('files.filterPlaceholder')"
-            class="ui-input !w-full sm:!w-44"
-          />
-
-          <div class="ui-segmented !p-0.5 !rounded-xl" role="group">
+          <div class="ui-segmented !p-0.5" role="group">
             <button
               type="button"
               :title="t('files.listView')"
@@ -826,7 +830,9 @@ import {
   Trash2,
   Upload,
 } from 'lucide-vue-next'
+import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
+import SearchInput from '@/components/SearchInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,

@@ -5,11 +5,11 @@
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-2.5 sm:gap-4">
         <div
           v-liquid-glass
-          class="liquid-glass liquid-pill pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 min-w-0 shrink-0"
+          class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-2 px-2 min-w-0 shrink-0"
         >
           <button
             type="button"
-            class="btn-secondary btn-icon-sm !rounded-full shrink-0"
+            class="btn-secondary btn-icon-sm shrink-0"
             :title="t('layout.portalHome')"
             :aria-label="t('layout.portalHome')"
             @click="router.push('/')"
@@ -19,7 +19,7 @@
 
           <div class="h-4 w-px bg-white/12 shrink-0" />
 
-          <div class="flex items-center gap-2 min-w-0 pr-1">
+          <div class="flex items-center gap-2 min-w-0 pr-1.5">
             <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" size="sm" />
             <div class="min-w-0">
               <h1 class="text-sm font-semibold text-white truncate">{{ t(appMeta.titleKey) }}</h1>
@@ -34,7 +34,7 @@
 
         <div
           v-liquid-glass
-          class="liquid-glass liquid-pill pointer-events-auto flex items-center gap-1.5 px-2 py-1.5 shrink-0"
+          class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-1 px-1.5 shrink-0"
         >
           <AppHeaderActions target="page" />
           <NotificationBell />
@@ -42,7 +42,7 @@
             type="button"
             :title="t('layout.systemSettings')"
             :aria-label="t('layout.systemSettings')"
-            class="btn-secondary btn-icon-sm !rounded-full"
+            class="btn-secondary btn-icon-sm"
             @click="router.push('/system/features')"
           >
             <Settings class="w-4 h-4" />

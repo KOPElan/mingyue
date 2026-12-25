@@ -11,8 +11,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
+
+	"gopkg.in/yaml.v3"
 )
 
 // BuildTarballURL converts a GitHub repo URL + branch into its codeload tar.gz endpoint.
@@ -224,67 +227,169 @@ func commitCatalog(cacheDir string, items []AppSummary, cleanup func()) error {
 	return nil
 }
 
-// RenderCompose substitutes common store placeholders and optional port override into a compose YAML.
+// RenderCompose keeps the CasaOS entry point on the same substitution path.
 func RenderCompose(raw, appID, origPort, hostPort, dataRoot string) string {
-	out := raw
+	return RenderComposeVars(raw, appID, origPort, hostPort, dataRoot, nil, nil)
+}
+
+type composeValue struct {
+	text string
+	set  bool
+}
+
+// RenderComposeVars renders values once, before Docker Compose reads the YAML.
+func RenderComposeVars(raw, appID, origPort, hostPort, dataRoot string, fields []ConfigField, vars map[string]string) string {
+	values := make(map[string]composeValue, len(fields)+len(vars)+6)
+	for k, v := range vars {
+		values[k] = composeValue{strings.TrimSpace(v), true}
+	}
+	for _, f := range fields {
+		key := strings.TrimSpace(f.Key)
+		v, set := vars[key]
+		v = strings.TrimSpace(v)
+		if v == "" {
+			v = strings.TrimSpace(f.Default)
+		}
+		values[key] = composeValue{v, set || v != ""}
+	}
 	cleanID := sanitizeStackName(appID)
+	values["AppID"] = composeValue{cleanID, true}
+	values["APP_ID"] = values["AppID"]
+	values["PUID"] = composeValue{"1000", true}
+	values["PGID"] = values["PUID"]
+	values["TZ"] = composeValue{"Asia/Shanghai", true}
+	values["UMASK"] = composeValue{"022", true}
 	cleanRoot := strings.TrimRight(strings.TrimSpace(dataRoot), "/")
 	if cleanRoot == "" {
 		cleanRoot = "/srv/mingyue/apps"
 	}
 
-	out = strings.ReplaceAll(out, "/DATA/AppData/$AppID", cleanRoot+"/"+cleanID)
-	out = strings.ReplaceAll(out, "/DATA/AppData/${AppID}", cleanRoot+"/"+cleanID)
-	out = strings.ReplaceAll(out, "$AppID", cleanID)
-	out = strings.ReplaceAll(out, "${AppID}", cleanID)
-	out = strings.ReplaceAll(out, "$PUID", "1000")
-	out = strings.ReplaceAll(out, "${PUID}", "1000")
-	out = strings.ReplaceAll(out, "$PGID", "1000")
-	out = strings.ReplaceAll(out, "${PGID}", "1000")
-	out = strings.ReplaceAll(out, "$TZ", "Asia/Shanghai")
-	out = strings.ReplaceAll(out, "${TZ}", "Asia/Shanghai")
-	out = strings.ReplaceAll(out, "$UMASK", "022")
-	out = strings.ReplaceAll(out, "${UMASK}", "022")
-	out = strings.ReplaceAll(out, "$APP_ID", cleanID)
-	out = strings.ReplaceAll(out, "${APP_ID}", cleanID)
-
+	out := raw
 	if origPort != "" && hostPort != "" && origPort != hostPort {
 		out = strings.Replace(out, fmt.Sprintf(`published: "%s"`, origPort), fmt.Sprintf(`published: "%s"`, hostPort), 1)
 		out = strings.Replace(out, fmt.Sprintf(`published: %s`, origPort), fmt.Sprintf(`published: "%s"`, hostPort), 1)
 		out = strings.Replace(out, fmt.Sprintf(`"%s:%s"`, origPort, origPort), fmt.Sprintf(`"%s:%s"`, hostPort, origPort), 1)
 	}
-	return out
+	return renderComposeYAML(out, values, cleanRoot+"/"+cleanID)
 }
 
-// RenderComposeVars substitutes built-in placeholders, port override, and user-configured field variables.
-func RenderComposeVars(raw, appID, origPort, hostPort, dataRoot string, fields []ConfigField, vars map[string]string) string {
-	out := RenderCompose(raw, appID, origPort, hostPort, dataRoot)
-	resolved := make(map[string]string, len(fields)+len(vars))
-	for _, f := range fields {
-		key := strings.TrimSpace(f.Key)
-		if key == "" {
+// Walk values only. Keep comments, keys, aliases and scalar boundaries intact.
+// Preserve the original bytes when no substitutions were made.
+func renderComposeYAML(raw string, values map[string]composeValue, appDir string) string {
+	if !strings.Contains(raw, "$") {
+		return raw
+	}
+	var buf strings.Builder
+	enc := yaml.NewEncoder(&buf)
+	enc.SetIndent(2)
+	dec := yaml.NewDecoder(strings.NewReader(raw))
+	changed := false
+	var visit func(*yaml.Node)
+	visit = func(n *yaml.Node) {
+		if n.Kind == yaml.ScalarNode && strings.Contains(n.Value, "$") {
+			if v := expandCompose(n.Value, values, appDir); v != n.Value {
+				n.Value = v
+				changed = true
+			}
+		}
+		for i, child := range n.Content {
+			if n.Kind != yaml.MappingNode || i%2 == 1 {
+				visit(child)
+			}
+		}
+	}
+	for {
+		var doc yaml.Node
+		err := dec.Decode(&doc)
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			return raw
+		}
+		visit(&doc)
+		if enc.Encode(&doc) != nil {
+			return raw
+		}
+	}
+	if enc.Close() != nil || !changed {
+		return raw
+	}
+	return buf.String()
+}
+
+const composeName = `[A-Za-z_][A-Za-z0-9_]*`
+
+var composeToken = regexp.MustCompile(`\$\$|/DATA/AppData/\$(?:AppID\b|\{AppID\})|` +
+	`\$` + composeName + `|\$\{` + composeName + `(?:\}|:?[?+-])|[{}]`)
+
+// Only scan the original template. Nested operands are slices of the output
+// buffer. Unknown names and unsatisfied required expressions belong to Compose.
+func expandCompose(s string, values map[string]composeValue, appDir string) string {
+	type operand struct {
+		start, offset int
+		key, op       string
+	}
+	var stack []operand
+	var out []byte
+	last := 0
+	for _, loc := range composeToken.FindAllStringIndex(s, -1) {
+		start, end := loc[0], loc[1]
+		out = append(out, s[last:start]...)
+		last = end
+		token := s[start:end]
+		var key, op string
+		offset := len(out)
+		switch {
+		case token == "{" && len(stack) > 0:
+			// A literal brace pair (e.g. $${X} inside a default) must
+			// not terminate its enclosing operator.
+			stack = append(stack, operand{start, offset, "", ""})
+			out = append(out, '{')
 			continue
-		}
-		val := strings.TrimSpace(vars[key])
-		if val == "" {
-			val = strings.TrimSpace(f.Default)
-		}
-		resolved[key] = val
-	}
-	for k, v := range vars {
-		key := strings.TrimSpace(k)
-		if key == "" {
+		case token == "$$" || token == "{" || token == "}" && len(stack) == 0:
+			out = append(out, token...)
 			continue
+		case token[0] == '/':
+			out = append(out, strings.ReplaceAll(appDir, "$", "$$")...)
+			continue
+		case token == "}":
+			top := stack[len(stack)-1]
+			stack = stack[:len(stack)-1]
+			if top.key == "" {
+				out = append(out, '}')
+				continue
+			}
+			start, offset, key, op = top.start, top.offset, top.key, top.op
+		case token[1] == '{':
+			if token[len(token)-1] != '}' {
+				i := strings.IndexAny(token, ":?+-")
+				stack = append(stack, operand{start, offset, token[2:i], token[i:]})
+				continue
+			}
+			key = token[2 : len(token)-1]
+		default:
+			key = token[1:]
 		}
-		if _, exists := resolved[key]; !exists {
-			resolved[key] = strings.TrimSpace(v)
+		v, known := values[key]
+		present := v.set && (!strings.HasPrefix(op, ":") || v.text != "")
+		switch {
+		case !known || strings.HasSuffix(op, "?") && !present:
+			out = append(out[:offset], s[start:end]...)
+		case strings.HasSuffix(op, "-") && !present:
+			// Keep the expanded default operand.
+		case strings.HasSuffix(op, "+"):
+			if !present {
+				out = out[:offset]
+			}
+		default:
+			out = append(out[:offset], strings.ReplaceAll(v.text, "$", "$$")...)
 		}
 	}
-	for key, val := range resolved {
-		out = strings.ReplaceAll(out, "${"+key+"}", val)
-		out = strings.ReplaceAll(out, "$"+key, val)
+	if len(stack) > 0 {
+		return string(out[:stack[0].offset]) + s[stack[0].start:]
 	}
-	return out
+	return string(out) + s[last:]
 }
 
 // LoadCachedCatalog reads a previously synced catalog.json from disk.

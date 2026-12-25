@@ -22,11 +22,13 @@
       </SearchInput>
     </AppHeaderPortal>
 
-    <!-- 顶部操作区：左侧分类筛选胶囊 + 右侧编辑/新建按钮 -->
-    <section class="pt-1 pb-4 flex flex-wrap items-center justify-between gap-2.5">
+    <!-- 顶部操作区：居中分类筛选胶囊 + 右侧合并编辑/新建按钮组 -->
+    <section class="pt-1 pb-4 flex flex-wrap items-center justify-center gap-2.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+      <div class="hidden sm:block" />
+
       <div
         v-if="allCategories.length > 0"
-        class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5 px-1"
+        class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5 px-1 sm:justify-self-center"
       >
         <button
           type="button"
@@ -47,15 +49,12 @@
           {{ localizeCategory(cat) }}
         </button>
       </div>
-      <span v-else />
+      <span v-else class="hidden sm:block" />
 
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="glass-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0 sm:justify-self-end">
         <button
           type="button"
-          :class="[
-            editMode ? 'btn-primary btn-sm' : 'btn-secondary btn-sm',
-            '!px-3.5',
-          ]"
+          :class="editMode ? 'btn-primary !h-[28px] !px-3' : 'btn-ghost btn-sm'"
           @click="toggleEditMode"
         >
           <Check v-if="editMode" class="w-3.5 h-3.5" />
@@ -63,9 +62,11 @@
           <span>{{ editMode ? t('allApps.doneEdit') : t('allApps.editMode') }}</span>
         </button>
 
+        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
         <button
           type="button"
-          class="btn-soft btn-sm !rounded-full !px-3.5"
+          class="btn-ghost btn-sm"
           @click="openCreateModal"
         >
           <Plus class="w-3.5 h-3.5" />

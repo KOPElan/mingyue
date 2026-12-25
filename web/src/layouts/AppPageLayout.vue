@@ -2,7 +2,7 @@
   <div class="min-h-screen app-canvas-page">
     <!-- 顶部柔和渐隐遮罩（位于固定悬浮液态玻璃胶囊下方） -->
     <div
-      class="app-header-scrim fixed top-0 inset-x-0 h-[72px] z-20 pointer-events-none"
+      class="app-window-top-scrim fixed top-0 inset-x-0 h-[72px] z-20 pointer-events-none"
       aria-hidden="true"
     />
 

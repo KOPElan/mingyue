@@ -1,6 +1,6 @@
 <template>
   <div
-    class="space-y-4 relative"
+    class="relative flex flex-col gap-3.5 md:flex-1 md:min-h-0"
     @dragover.prevent="dragActive = true"
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDropFiles"
@@ -29,7 +29,7 @@
     </div>
 
     <!-- 顶部悬浮液态水晶胶囊导航与工具栏 -->
-    <div class="space-y-3">
+    <div class="space-y-2.5 shrink-0">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
         <div class="glass-capsule h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
@@ -247,9 +247,9 @@
     </div>
 
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
-    <div class="app-panel rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[224px_1fr] min-h-[480px]">
+    <div class="app-panel rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[224px_1fr] flex-1 min-h-[420px] md:min-h-0">
       <!-- 快捷位置与收藏夹 -->
-      <aside class="app-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--canvas-border)]">
+      <aside class="app-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--canvas-border)] lg:overflow-y-auto lg:min-h-0">
         <div class="space-y-1.5 lg:space-y-1">
           <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             {{ t('files.quickRoots') }}
@@ -307,8 +307,8 @@
       </aside>
 
       <!-- 右侧文件列表 -->
-      <section class="min-w-0 flex flex-col">
-        <div class="flex-1 min-h-[420px]">
+      <section class="min-w-0 min-h-0 flex flex-col overflow-hidden">
+        <div class="flex-1 min-h-0 overflow-auto">
           <div v-if="errorMsg" class="p-6 text-sm text-rose-300">{{ errorMsg }}</div>
           <div v-else-if="loading && entries.length === 0" class="p-8 text-center text-sm text-zinc-400">
             {{ t('files.readingDir') }}
@@ -396,39 +396,38 @@
         </div>
 
         <!-- 列表视图 -->
-        <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="text-zinc-400 bg-[var(--canvas-sub)] border-b border-[var(--canvas-border)]">
-              <tr>
-                <th class="py-3 pl-4 pr-2 w-10">
-                  <input
-                    type="checkbox"
-                    :checked="allVisibleSelected"
-                    :indeterminate="someVisibleSelected && !allVisibleSelected"
-                    aria-label="全选当前目录"
-                    class="ui-checkbox align-middle"
-                    @change="toggleSelectAll"
-                  />
-                </th>
-                <th class="py-3 px-2 font-medium">{{ t('files.colName') }}</th>
-                <th class="py-3 px-3 font-medium w-28">{{ t('files.colSize') }}</th>
-                <th class="py-3 px-3 font-medium w-28 hidden md:table-cell">{{ t('files.colPerms') }}</th>
-                <th class="py-3 px-3 font-medium w-44 hidden sm:table-cell">{{ t('files.colModTime') }}</th>
-                <th class="py-3 pl-3 pr-4 font-medium text-right w-40">{{ t('files.colActions') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-white/6">
-              <tr
-                v-for="(item, idx) in filteredEntries"
-                :key="item.path"
-                class="group transition-colors cursor-pointer"
-                :class="
-                  selectedPaths.has(item.path)
-                    ? 'bg-sky-400/12 hover:bg-sky-400/18'
-                    : 'hover:bg-white/6'
-                "
-                @click="openEntry(item)"
-              >
+        <table v-else class="w-full text-left text-xs">
+          <thead class="sticky top-0 z-10 text-zinc-400 bg-[var(--canvas-sub)] border-b border-[var(--canvas-border)]">
+            <tr>
+              <th class="py-3 pl-4 pr-2 w-10">
+                <input
+                  type="checkbox"
+                  :checked="allVisibleSelected"
+                  :indeterminate="someVisibleSelected && !allVisibleSelected"
+                  aria-label="全选当前目录"
+                  class="ui-checkbox align-middle"
+                  @change="toggleSelectAll"
+                />
+              </th>
+              <th class="py-3 px-2 font-medium">{{ t('files.colName') }}</th>
+              <th class="py-3 px-3 font-medium w-28">{{ t('files.colSize') }}</th>
+              <th class="py-3 px-3 font-medium w-28 hidden md:table-cell">{{ t('files.colPerms') }}</th>
+              <th class="py-3 px-3 font-medium w-44 hidden sm:table-cell">{{ t('files.colModTime') }}</th>
+              <th class="py-3 pl-3 pr-4 font-medium text-right w-40">{{ t('files.colActions') }}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--canvas-border)]">
+            <tr
+              v-for="(item, idx) in filteredEntries"
+              :key="item.path"
+              class="group transition-colors cursor-pointer"
+              :class="
+                selectedPaths.has(item.path)
+                  ? 'bg-sky-400/12 hover:bg-sky-400/18'
+                  : 'hover:bg-[var(--canvas-row-hover)]'
+              "
+              @click="openEntry(item)"
+            >
                 <td class="py-2.5 pl-4 pr-2" @click.stop>
                   <input
                     type="checkbox"
@@ -506,7 +505,6 @@
               </tr>
             </tbody>
           </table>
-        </div>
         </div>
 
         <footer

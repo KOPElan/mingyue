@@ -987,6 +987,51 @@
         ],
         "type": "object"
       },
+      "AgentTaskDispatchInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentTaskDispatchInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "agent_id": {
+            "type": "string"
+          },
+          "approval_mode": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent_id"
+        ],
+        "type": "object"
+      },
+      "AgentTaskDispatchOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentTaskDispatchOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "agent_entry": {
+            "$ref": "#/components/schemas/AgentTaskEntry"
+          }
+        },
+        "required": [
+          "agent_entry"
+        ],
+        "type": "object"
+      },
       "AgentTaskEntry": {
         "additionalProperties": false,
         "properties": {
@@ -8306,6 +8351,58 @@
           }
         },
         "summary": "只读查看任务工作目录的 Git 状态与改动 Diff（用于验收审阅）",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
+    "/api/v1/agents/tasks/{id}/dispatch": {
+      "post": {
+        "operationId": "dispatchAgentTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTaskDispatchInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTaskDispatchOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "将最新一条未指派 Agent 的回复（或草稿首楼）指派给指定 Agent 执行",
         "tags": [
           "Agents"
         ]

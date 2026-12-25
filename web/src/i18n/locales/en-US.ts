@@ -1149,6 +1149,8 @@ const enUS: Record<MessageKey, string> = {
   'agents.openInFiles': 'Edit in Files',
   'agents.returnToTask': 'Back to Task #{seq}',
   'agents.returnToAgents': 'Back to AI Agents',
+  'agents.assignAgent': 'Assign Agent',
+  'agents.assignAgentTitle': 'Choose an agent to dispatch',
   'agents.diffNotGit': 'This project directory is not a Git repository.',
   'agents.diffClean': 'Working tree is clean with no uncommitted changes.',
   'agents.projectName': 'Project Name',

@@ -454,3 +454,92 @@ func TestDraftTaskDoesNotDispatchAndCustomProfileWithImageWorks(t *testing.T) {
 	}
 	t.Fatalf("timed out waiting for custom profile run")
 }
+
+func TestDispatchTaskLatestOnly(t *testing.T) {
+	tmp := t.TempDir()
+	workDir := filepath.Join(tmp, "repo")
+	if err := os.MkdirAll(workDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	st, err := store.Open(filepath.Join(tmp, "mingyue.db"))
+	if err != nil {
+		t.Fatalf("open store: %v", err)
+	}
+	defer st.Close()
+
+	hub := events.NewHub()
+	notifier := notify.NewService(st, hub)
+	mgr := NewManager(st, hub, notifier, tmp)
+	defer mgr.Shutdown()
+
+	codex := NewCodexAdapter()
+	codex.cmdFactory = mockCodexFactory(false)
+	mgr.RegisterAdapter(codex)
+
+	ctx := context.Background()
+	proj, err := st.CreateAgentProject(ctx, store.AgentProjectInput{
+		Name:                "DispatchDemo",
+		WorkDir:             workDir,
+		DefaultAgent:        "codex",
+		DefaultApprovalMode: store.AgentApprovalModeUnattended,
+	})
+	if err != nil {
+		t.Fatalf("create project: %v", err)
+	}
+
+	// 1. Draft task (no replies yet): DispatchTask should dispatch from Floor #1.
+	draft, entry, err := mgr.CreateTask(ctx, store.AgentTaskInput{
+		ProjectID: proj.ID,
+		Title:     "Draft waiting for assignment",
+		Body:      "Initial requirement without mention",
+	}, "", nil)
+	if err != nil || entry != nil {
+		t.Fatalf("expected clean draft task, err=%v entry=%+v", err, entry)
+	}
+
+	firstReply, err := mgr.DispatchTask(ctx, draft.ID, "codex", "")
+	if err != nil || firstReply == nil {
+		t.Fatalf("expected draft dispatch to succeed: err=%v entry=%+v", err, firstReply)
+	}
+
+	waitDone := func(entryID int64) {
+		t.Helper()
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			e, _ := st.GetAgentTaskEntry(ctx, entryID)
+			if e != nil && e.RunStatus == store.AgentRunStatusCompleted {
+				return
+			}
+			time.Sleep(25 * time.Millisecond)
+		}
+		t.Fatalf("timed out waiting for entry %d to complete", entryID)
+	}
+	waitDone(firstReply.ID)
+
+	// 2. Latest entry is now agent_reply: DispatchTask MUST be rejected.
+	if _, err := mgr.DispatchTask(ctx, draft.ID, "codex", ""); err == nil {
+		t.Fatalf("expected DispatchTask to fail when latest entry is agent_reply")
+	}
+
+	// 3. Add a plain user comment without @mention, then DispatchTask should succeed without creating an extra user_comment.
+	userEntry, agentEntry, err := mgr.AddComment(ctx, draft.ID, "补充一个验收标准，先记下来", "", "", nil)
+	if err != nil || userEntry == nil || agentEntry != nil {
+		t.Fatalf("expected plain user comment without dispatch: err=%v user=%+v agent=%+v", err, userEntry, agentEntry)
+	}
+
+	secondReply, err := mgr.DispatchTask(ctx, draft.ID, "codex", "")
+	if err != nil || secondReply == nil {
+		t.Fatalf("expected DispatchTask on latest user_comment to succeed: err=%v entry=%+v", err, secondReply)
+	}
+	waitDone(secondReply.ID)
+
+	entries, err := st.ListAgentTaskEntries(ctx, draft.ID)
+	if err != nil {
+		t.Fatalf("list entries: %v", err)
+	}
+	// Expect exactly 3 entries: agent_reply #1, user_comment, agent_reply #2
+	if len(entries) != 3 {
+		t.Fatalf("expected 3 entries, got %d", len(entries))
+	}
+}

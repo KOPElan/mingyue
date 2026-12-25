@@ -1149,6 +1149,8 @@ const zhTW: Record<MessageKey, string> = {
   'agents.openInFiles': '在檔案管理中編輯',
   'agents.returnToTask': '返回任務 #{seq}',
   'agents.returnToAgents': '返回 AI Agents',
+  'agents.assignAgent': '指派 Agent',
+  'agents.assignAgentTitle': '選擇要指派處理的 Agent',
   'agents.diffNotGit': '目前專案目錄不是 Git 倉庫，無 Diff 資訊。',
   'agents.diffClean': '工作區目前沒有未提交的變更。',
   'agents.projectName': '專案名稱',

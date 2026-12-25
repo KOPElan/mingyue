@@ -34,36 +34,40 @@
       />
     </div>
 
-    <!-- 浮层：输入 @ 时弹出的 Agent 选择菜单 -->
-    <div
-      v-if="menuOpen && filteredProfiles.length > 0"
-      class="fluent-popover absolute left-3 bottom-full mb-1.5 w-72 max-w-[calc(100%-1.5rem)] max-h-60 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-50"
-    >
-      <div class="px-2.5 py-1 text-[10px] uppercase tracking-wider text-zinc-500 border-b border-white/6">
-        选择要触发的 Agent（↑↓ 选择，Enter 确认）
-      </div>
-      <button
-        v-for="(prof, idx) in filteredProfiles"
-        :key="prof.slug"
-        :data-mention-idx="idx"
-        type="button"
-        class="w-full px-2.5 py-2 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
-        :class="idx === activeIndex ? 'bg-violet-500/25 text-white' : 'text-zinc-300 hover:bg-white/10'"
-        @mouseenter="activeIndex = idx"
-        @mousedown.prevent="selectProfile(prof)"
+    <!-- 浮层：输入 @ 时弹出的 Agent 选择菜单（Teleport 至 body 避免嵌套 backdrop-filter 导致毛玻璃失效） -->
+    <Teleport to="body">
+      <div
+        v-if="menuOpen && filteredProfiles.length > 0"
+        ref="menuRef"
+        :style="menuStyle"
+        class="fluent-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-60 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
       >
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5">
-            <Bot class="w-3.5 h-3.5 text-violet-300 shrink-0" />
-            <span class="text-xs font-semibold truncate">{{ prof.name }}</span>
-            <span class="text-[10px] font-mono text-zinc-400">@{{ prof.slug }}</span>
-          </div>
-          <div class="text-[10px] text-zinc-400 truncate pl-5 mt-0.5">
-            {{ prof.cli_type }} · {{ prof.model || '默认模型' }} · {{ prof.reasoning_effort || '默认强度' }}
-          </div>
+        <div class="px-2.5 py-1 text-[10px] uppercase tracking-wider text-zinc-400 border-b border-white/8">
+          选择要触发的 Agent（↑↓ 选择，Enter 确认）
         </div>
-      </button>
-    </div>
+        <button
+          v-for="(prof, idx) in filteredProfiles"
+          :key="prof.slug"
+          :data-mention-idx="idx"
+          type="button"
+          class="w-full px-2.5 py-2 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
+          :class="idx === activeIndex ? 'bg-violet-500/25 text-white' : 'text-zinc-300 hover:bg-white/10'"
+          @mouseenter="activeIndex = idx"
+          @mousedown.prevent="selectProfile(prof)"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <Bot class="w-3.5 h-3.5 text-violet-300 shrink-0" />
+              <span class="text-xs font-semibold truncate">{{ prof.name }}</span>
+              <span class="text-[10px] font-mono text-zinc-400">@{{ prof.slug }}</span>
+            </div>
+            <div class="text-[10px] text-zinc-400 truncate pl-5 mt-0.5">
+              {{ prof.cli_type }} · {{ prof.model || '默认模型' }} · {{ prof.reasoning_effort || '默认强度' }}
+            </div>
+          </div>
+        </button>
+      </div>
+    </Teleport>
 
     <!-- 待发送附件/图片预览条 -->
     <div
@@ -138,7 +142,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { AtSign, Bot, Loader2, Paperclip, X } from 'lucide-vue-next'
 import type { components } from '@/api/generated/schema'
 
@@ -172,7 +176,9 @@ const emit = defineEmits<{
 
 const wrapperRef = ref<HTMLElement | null>(null)
 const editorRef = ref<HTMLElement | null>(null)
+const menuRef = ref<HTMLElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const menuStyle = ref<Record<string, string>>({})
 
 const isComposing = ref(false)
 const dragging = ref(false)
@@ -343,8 +349,29 @@ function onKeyup(e: KeyboardEvent) {
   updateMentionQuery()
 }
 
+function updateMenuPosition() {
+  const el = wrapperRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const menuWidth = Math.min(288, Math.max(200, window.innerWidth - 24))
+  const left = Math.max(12, Math.min(rect.left + 12, window.innerWidth - menuWidth - 12))
+  const spaceAbove = rect.top
+  const spaceBelow = window.innerHeight - rect.bottom
+  if (spaceAbove >= 160 || spaceAbove >= spaceBelow) {
+    menuStyle.value = {
+      left: `${Math.round(left)}px`,
+      bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`,
+    }
+  } else {
+    menuStyle.value = {
+      left: `${Math.round(left)}px`,
+      top: `${Math.round(rect.bottom + 6)}px`,
+    }
+  }
+}
+
 function scrollActiveOptionIntoView() {
-  const el = wrapperRef.value?.querySelector(`[data-mention-idx="${activeIndex.value}"]`)
+  const el = menuRef.value?.querySelector(`[data-mention-idx="${activeIndex.value}"]`)
   if (el instanceof HTMLElement) {
     el.scrollIntoView({ block: 'nearest' })
   }
@@ -517,7 +544,23 @@ watch(
   },
 )
 
+watch(menuOpen, (open) => {
+  if (open) {
+    updateMenuPosition()
+    window.addEventListener('resize', updateMenuPosition, { passive: true })
+    window.addEventListener('scroll', updateMenuPosition, { passive: true, capture: true })
+  } else {
+    window.removeEventListener('resize', updateMenuPosition)
+    window.removeEventListener('scroll', updateMenuPosition, true)
+  }
+})
+
 onMounted(() => {
   renderValueToDOM(props.modelValue)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', updateMenuPosition)
+  window.removeEventListener('scroll', updateMenuPosition, true)
 })
 </script>

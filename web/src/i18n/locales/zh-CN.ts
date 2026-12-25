@@ -1147,6 +1147,8 @@ const zhCN = {
   'agents.openInFiles': '在文件管理中编辑',
   'agents.returnToTask': '返回任务 #{seq}',
   'agents.returnToAgents': '返回 AI Agents',
+  'agents.assignAgent': '指派 Agent',
+  'agents.assignAgentTitle': '选择要指派处理的 Agent',
   'agents.diffNotGit': '当前项目目录不是 Git 仓库，无 Diff 信息。',
   'agents.diffClean': '工作区当前没有未提交的改动。',
   'agents.projectName': '项目名称',

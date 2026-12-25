@@ -173,6 +173,20 @@ type AgentTaskCommentOutput struct {
 	}
 }
 
+type AgentTaskDispatchInput struct {
+	ID   int64 `path:"id"`
+	Body struct {
+		AgentID      string `json:"agent_id"`
+		ApprovalMode string `json:"approval_mode,omitempty"`
+	}
+}
+
+type AgentTaskDispatchOutput struct {
+	Body struct {
+		AgentEntry store.AgentTaskEntry `json:"agent_entry"`
+	}
+}
+
 type AgentApprovalSubmitInput struct {
 	ID         int64  `path:"id"`
 	ApprovalID string `path:"approvalId"`
@@ -718,6 +732,31 @@ func (s *Server) registerAgentRoutes() {
 		if derr != nil {
 			out.Body.DispatchError = derr.Error()
 		}
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "dispatchAgentTask",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/agents/tasks/{id}/dispatch",
+		Summary:     "将最新一条未指派 Agent 的回复（或草稿首楼）指派给指定 Agent 执行",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentTaskDispatchInput) (*AgentTaskDispatchOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		agentEntry, err := s.deps.AgentManager.DispatchTask(ctx, in.ID, in.Body.AgentID, in.Body.ApprovalMode)
+		if err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				return nil, huma.Error404NotFound("任务不存在")
+			}
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		out := &AgentTaskDispatchOutput{}
+		out.Body.AgentEntry = *agentEntry
 		return out, nil
 	})
 

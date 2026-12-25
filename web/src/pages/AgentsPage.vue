@@ -464,6 +464,17 @@
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <button
+                  v-if="canAssignFloor1"
+                  type="button"
+                  class="btn-soft btn-xs"
+                  :disabled="dispatchingLatest"
+                  @click.stop="toggleAssignMenu($event)"
+                >
+                  <Bot class="w-3 h-3" />
+                  <span>{{ t('agents.assignAgent') }}</span>
+                  <ChevronDown class="w-3 h-3 opacity-80" />
+                </button>
+                <button
                   v-if="!editingTaskBody"
                   type="button"
                   class="btn-secondary btn-xs"
@@ -606,6 +617,17 @@
                 </div>
 
                 <div class="flex items-center gap-2 text-zinc-500">
+                  <button
+                    v-if="canAssignEntry(entry, idx)"
+                    type="button"
+                    class="btn-soft btn-xs"
+                    :disabled="dispatchingLatest"
+                    @click.stop="toggleAssignMenu($event)"
+                  >
+                    <Bot class="w-3 h-3" />
+                    <span>{{ t('agents.assignAgent') }}</span>
+                    <ChevronDown class="w-3 h-3 opacity-80" />
+                  </button>
                   <button
                     v-if="entry.kind === 'agent_reply' && entry.content && !isEntryRunning(entry)"
                     type="button"
@@ -1206,6 +1228,39 @@
       </div>
     </Teleport>
 
+    <!-- ================= 浮层：为最新未指派回复选择 Agent（Teleport 至 body 确保真实毛玻璃 blur） ================= -->
+    <Teleport to="body">
+      <div
+        v-if="assignMenuOpen && enabledProfiles.length > 0"
+        ref="assignMenuRef"
+        :style="assignMenuStyle"
+        class="fluent-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-64 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
+      >
+        <div class="px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-zinc-400 border-b border-white/8">
+          {{ t('agents.assignAgentTitle') }}
+        </div>
+        <button
+          v-for="prof in enabledProfiles"
+          :key="prof.slug"
+          type="button"
+          class="w-full px-2.5 py-2 text-left flex items-start justify-between gap-2 text-zinc-200 hover:bg-violet-500/20 hover:text-white transition-colors cursor-pointer"
+          :disabled="dispatchingLatest"
+          @click="dispatchLatestToAgent(prof.slug)"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <Bot class="w-3.5 h-3.5 text-violet-300 shrink-0" />
+              <span class="text-xs font-semibold truncate">{{ prof.name }}</span>
+              <span class="text-[10px] font-mono text-zinc-400">@{{ prof.slug }}</span>
+            </div>
+            <div class="text-[10px] text-zinc-400 truncate pl-5 mt-0.5">
+              {{ prof.cli_type }} · {{ prof.model || '默认模型' }} · {{ prof.reasoning_effort || '默认强度' }}
+            </div>
+          </div>
+        </button>
+      </div>
+    </Teleport>
+
     <!-- ================= 弹窗：工作区文件在线预览（点击 AI 回复中的本地文档链接） ================= -->
     <Teleport to="body">
       <div
@@ -1497,10 +1552,89 @@ const commentAttachments = ref<AgentAttachment[]>([])
 const uploadingCommentAtts = ref(false)
 const submittingComment = ref(false)
 const submittingApprovalId = ref('')
+const dispatchingLatest = ref(false)
+const assignMenuOpen = ref(false)
+const assignMenuRef = ref<HTMLElement | null>(null)
+const assignMenuStyle = ref<Record<string, string>>({})
+let assignAnchorEl: HTMLElement | null = null
 
 const enabledProfiles = computed(() => profiles.value.filter((p) => p.enabled))
 const activeProjects = computed(() => projects.value.filter((p) => !p.archived))
 const archivedProjects = computed(() => projects.value.filter((p) => p.archived))
+
+const canAssignFloor1 = computed(() => {
+  const detail = activeTaskDetail.value
+  if (!detail) return false
+  return (
+    detail.entries.length === 0 &&
+    detail.task.status !== 'closed' &&
+    !isTaskBusy(detail.task.status) &&
+    enabledProfiles.value.length > 0
+  )
+})
+
+function canAssignEntry(entry: AgentTaskEntry, idx: number): boolean {
+  const detail = activeTaskDetail.value
+  if (!detail) return false
+  return (
+    idx === detail.entries.length - 1 &&
+    entry.kind === 'user_comment' &&
+    detail.task.status !== 'closed' &&
+    !isTaskBusy(detail.task.status) &&
+    enabledProfiles.value.length > 0
+  )
+}
+
+function closeAssignMenu() {
+  assignMenuOpen.value = false
+  assignAnchorEl = null
+}
+
+function toggleAssignMenu(ev: MouseEvent) {
+  if (assignMenuOpen.value) {
+    closeAssignMenu()
+    return
+  }
+  const btn = ev.currentTarget as HTMLElement | null
+  assignAnchorEl = btn
+  if (btn) {
+    const rect = btn.getBoundingClientRect()
+    const menuWidth = Math.min(288, Math.max(220, window.innerWidth - 24))
+    const left = Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12))
+    const spaceBelow = window.innerHeight - rect.bottom
+    if (spaceBelow >= 200 || spaceBelow >= rect.top) {
+      assignMenuStyle.value = {
+        left: `${Math.round(left)}px`,
+        top: `${Math.round(rect.bottom + 6)}px`,
+      }
+    } else {
+      assignMenuStyle.value = {
+        left: `${Math.round(left)}px`,
+        bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`,
+      }
+    }
+  }
+  assignMenuOpen.value = true
+}
+
+function handleDocumentPointerDown(ev: MouseEvent) {
+  if (!assignMenuOpen.value) return
+  const target = ev.target as Node | null
+  if (
+    target &&
+    ((assignMenuRef.value && assignMenuRef.value.contains(target)) ||
+      (assignAnchorEl && assignAnchorEl.contains(target)))
+  ) {
+    return
+  }
+  closeAssignMenu()
+}
+
+function handleDocumentKeydown(ev: KeyboardEvent) {
+  if (ev.key === 'Escape' && assignMenuOpen.value) {
+    assignMenuOpen.value = false
+  }
+}
 
 const commentDetectedMention = computed(() => {
   const m = commentText.value.match(structuredMentionRe)
@@ -1668,7 +1802,7 @@ async function loadAll(restoreWorkspace = false) {
     }
     await loadTasks()
     if (restoreWorkspace && workspace.activeTaskId > 0) {
-      await openTaskDetail(workspace.activeTaskId, false, true)
+      await openTaskDetail(workspace.activeTaskId, { scrollMode: 'restore' })
     }
   }
 }
@@ -1775,23 +1909,40 @@ function resetLiveState(entryId = 0) {
   liveState.steps = []
 }
 
-async function openTaskDetail(taskId: number, keepStream = false, restoreScroll = false) {
-  const savedScrollTop = restoreScroll ? workspace.taskPaneScrollTop : 0
+async function openTaskDetail(
+  taskId: number,
+  options?: { keepStream?: boolean; scrollMode?: 'top' | 'preserve' | 'bottom' | 'restore' },
+) {
+  const isSameTask = activeTaskDetail.value?.task.id === taskId
+  const keepStream = options?.keepStream ?? false
+  const scrollMode = options?.scrollMode ?? (isSameTask ? 'preserve' : 'top')
+  const savedScrollTop =
+    scrollMode === 'restore'
+      ? workspace.taskPaneScrollTop
+      : scrollMode === 'preserve'
+        ? (taskPaneRef.value?.scrollTop ?? 0)
+        : 0
+
+  closeAssignMenu()
   if (!keepStream) {
     saveActiveCommentDraft()
     disconnectTaskStream()
     resetLiveState()
-    editingTaskBody.value = false
-    titlePinned.value = false
-    if (taskPaneRef.value && !restoreScroll) {
-      taskPaneRef.value.scrollTop = 0
+    if (!isSameTask) {
+      editingTaskBody.value = false
+    }
+    if (scrollMode === 'top') {
+      titlePinned.value = false
+      if (taskPaneRef.value) {
+        taskPaneRef.value.scrollTop = 0
+      }
     }
   }
   const { data, error } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
     params: { path: { id: taskId } },
   })
   if (error || !data) {
-    if (restoreScroll) {
+    if (scrollMode === 'restore') {
       workspace.setActiveTask(0)
     } else {
       toast.error('加载任务详情失败')
@@ -1807,7 +1958,7 @@ async function openTaskDetail(taskId: number, keepStream = false, restoreScroll 
   }
   workspace.setActiveTask(taskId)
 
-  if (!keepStream) {
+  if (!keepStream && !isSameTask) {
     const draft = workspace.getDraft(taskId)
     commentText.value = draft?.text ?? ''
     commentApprovalMode.value = draft?.approvalMode ?? ''
@@ -1825,7 +1976,16 @@ async function openTaskDetail(taskId: number, keepStream = false, restoreScroll 
     disconnectTaskStream()
   }
 
-  if (restoreScroll && savedScrollTop > 0) {
+  if (scrollMode === 'bottom') {
+    await nextTick()
+    if (taskPaneRef.value) {
+      taskPaneRef.value.scrollTo({
+        top: taskPaneRef.value.scrollHeight,
+        behavior: 'smooth',
+      })
+      handleTaskPaneScroll()
+    }
+  } else if (scrollMode === 'restore' || scrollMode === 'preserve') {
     await nextTick()
     if (taskPaneRef.value) {
       taskPaneRef.value.scrollTop = savedScrollTop
@@ -1835,6 +1995,7 @@ async function openTaskDetail(taskId: number, keepStream = false, restoreScroll 
 }
 
 function closeTaskDetail() {
+  closeAssignMenu()
   saveActiveCommentDraft()
   disconnectTaskStream()
   resetLiveState()
@@ -1895,7 +2056,7 @@ function connectTaskStream(taskId: number, entryId: number) {
         (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled')
       ) {
         disconnectTaskStream()
-        void openTaskDetail(taskId, false)
+        void openTaskDetail(taskId, { keepStream: false, scrollMode: 'preserve' })
         void loadTasks()
         void loadProjects()
       }
@@ -2091,7 +2252,7 @@ async function saveTaskBodyEdit() {
     editingTaskBody.value = false
     editTaskAttachments.value = []
     toast.success('任务内容已更新')
-    await openTaskDetail(activeTaskDetail.value.task.id, true)
+    await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
     await loadTasks()
   } finally {
     savingTaskEdit.value = false
@@ -2121,10 +2282,35 @@ async function submitComment() {
     if (data.dispatch_error) {
       toast.error(`评论已保存，但派发失败：${data.dispatch_error}`)
     }
-    await openTaskDetail(activeTaskDetail.value.task.id)
+    await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: false, scrollMode: 'bottom' })
     await loadTasks()
   } finally {
     submittingComment.value = false
+  }
+}
+
+async function dispatchLatestToAgent(agentSlug: string) {
+  if (!activeTaskDetail.value || dispatchingLatest.value) return
+  closeAssignMenu()
+  const taskId = activeTaskDetail.value.task.id
+  dispatchingLatest.value = true
+  try {
+    const { error } = await apiClient.POST('/api/v1/agents/tasks/{id}/dispatch', {
+      params: { path: { id: taskId } },
+      body: {
+        agent_id: agentSlug,
+        approval_mode: commentApprovalMode.value || undefined,
+      },
+    })
+    if (error) {
+      toast.error((error as { detail?: string })?.detail || '指派 Agent 失败')
+      return
+    }
+    toast.success(`已指派给 ${profileDisplayName(agentSlug)} 开始处理`)
+    await openTaskDetail(taskId, { keepStream: false, scrollMode: 'bottom' })
+    await loadTasks()
+  } finally {
+    dispatchingLatest.value = false
   }
 }
 
@@ -2169,7 +2355,7 @@ async function toggleCloseTask(task: AgentTask, nextStatus: 'closed' | 'open') {
     toast.error('更新任务状态失败')
     return
   }
-  await openTaskDetail(task.id)
+  await openTaskDetail(task.id, { keepStream: true, scrollMode: 'preserve' })
   await Promise.all([loadProjects(), loadTasks()])
 }
 
@@ -2418,7 +2604,7 @@ watch(
     void loadProjects()
     void loadTasks()
     if (activeTaskDetail.value && !isTaskBusy(activeTaskDetail.value.task.status)) {
-      void openTaskDetail(activeTaskDetail.value.task.id, true)
+      void openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
     }
   },
 )
@@ -2450,11 +2636,15 @@ watch(searchQuery, (val) => {
 onMounted(() => {
   void loadAll(true)
   window.addEventListener('scroll', handleWindowScroll, { passive: true })
+  document.addEventListener('mousedown', handleDocumentPointerDown)
+  document.addEventListener('keydown', handleDocumentKeydown)
 })
 
 onUnmounted(() => {
   persistCurrentWorkspaceState()
   disconnectTaskStream()
   window.removeEventListener('scroll', handleWindowScroll)
+  document.removeEventListener('mousedown', handleDocumentPointerDown)
+  document.removeEventListener('keydown', handleDocumentKeydown)
 })
 </script>

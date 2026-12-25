@@ -266,6 +266,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/tasks/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 将最新一条未指派 Agent 的回复（或草稿首楼）指派给指定 Agent 执行 */
+        post: operations["dispatchAgentTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/tasks/{id}/status": {
         parameters: {
             query?: never;
@@ -2596,6 +2613,25 @@ export interface components {
             pending_approvals: components["schemas"]["ApprovalRequest"][] | null;
             sessions: components["schemas"]["AgentTaskSession"][] | null;
             task: components["schemas"]["AgentTask"];
+        };
+        AgentTaskDispatchInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTaskDispatchInputBody.json
+             */
+            readonly $schema?: string;
+            agent_id: string;
+            approval_mode?: string;
+        };
+        AgentTaskDispatchOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentTaskDispatchOutputBody.json
+             */
+            readonly $schema?: string;
+            agent_entry: components["schemas"]["AgentTaskEntry"];
         };
         AgentTaskEntry: {
             author: string;
@@ -5448,6 +5484,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskDiffResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    dispatchAgentTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentTaskDispatchInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentTaskDispatchOutputBody"];
                 };
             };
             /** @description Error */

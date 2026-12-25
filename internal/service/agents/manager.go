@@ -303,6 +303,44 @@ func (m *Manager) AddComment(ctx context.Context, taskID int64, content string, 
 	return userEntry, agentEntry, nil
 }
 
+// DispatchTask triggers an agent run directly from the latest unassigned user message (either Floor #1 draft or the latest user_comment entry).
+func (m *Manager) DispatchTask(ctx context.Context, taskID int64, agentSlug string, approvalMode string) (*store.AgentTaskEntry, error) {
+	agentSlug = strings.ToLower(strings.TrimSpace(agentSlug))
+	if agentSlug == "" {
+		return nil, errors.New("请选择要指派的 Agent")
+	}
+	task, err := m.store.GetAgentTask(ctx, taskID)
+	if err != nil {
+		return nil, err
+	}
+	if task.Status == store.AgentTaskStatusClosed {
+		return nil, errors.New("任务已关闭，请先重新打开后再指派")
+	}
+	entries, err := m.store.ListAgentTaskEntries(ctx, taskID)
+	if err != nil {
+		return nil, err
+	}
+	var triggerEntryID int64
+	if len(entries) > 0 {
+		last := entries[len(entries)-1]
+		if last.Kind != store.AgentEntryKindUserComment {
+			return nil, errors.New("仅可对最新一条未指派 Agent 的回复执行指派")
+		}
+		triggerEntryID = last.ID
+	}
+	mode := strings.TrimSpace(approvalMode)
+	if mode == "" {
+		mode = task.ApprovalMode
+	}
+	agentEntry, derr := m.dispatchLocked(ctx, task, agentSlug, mode, triggerEntryID)
+	if derr != nil {
+		m.broadcastTaskSummary(ctx, taskID)
+		return nil, derr
+	}
+	m.broadcastTaskSummary(ctx, taskID)
+	return agentEntry, nil
+}
+
 // PendingApprovals returns all currently waiting approval cards for a task (used on reconnect).
 func (m *Manager) PendingApprovals(taskID int64) []ApprovalRequest {
 	m.mu.RLock()

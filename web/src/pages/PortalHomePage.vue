@@ -20,80 +20,83 @@
           <h1 class="text-sm font-semibold text-white tracking-wide truncate">
             {{ portal.settings.title }}
           </h1>
-          <p class="text-xs text-zinc-400 truncate">
+          <p class="text-xs text-zinc-200/80 truncate">
             {{ portal.settings.greeting || t('home.hello', { name: session.user?.display_name ?? 'Admin' }) }}
-            <span v-if="snap?.hostname" class="text-zinc-500 hidden sm:inline">
+            <span v-if="snap?.hostname" class="text-zinc-300/75 hidden sm:inline">
               · {{ snap.hostname }} ({{ t('home.uptime', { uptime: formatUptime(snap.uptime_sec) }) }})
             </span>
           </p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- 胶囊 1：快速搜索 -->
         <button
           v-liquid-glass
           type="button"
           :aria-label="t('home.quickSearch')"
-          class="liquid-glass liquid-btn h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-300 hover:text-white gap-2"
+          class="liquid-glass liquid-btn h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
           @click="portal.paletteOpen = true"
         >
           <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
           <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
-          <kbd class="hidden sm:inline px-1.5 py-0.5 rounded-full bg-white/8 text-[10px] text-zinc-400">Ctrl K</kbd>
+          <kbd class="hidden sm:inline px-1.5 py-0.5 rounded-full bg-white/8 text-[10px] text-zinc-300/90">Ctrl K</kbd>
         </button>
 
-        <NotificationBell variant="glass" />
-
-        <button
+        <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
+        <div
           v-liquid-glass
-          type="button"
-          :title="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
-          :aria-label="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
-          class="h-9 w-9 sm:w-auto sm:px-3.5 text-xs flex items-center justify-center gap-1.5 transition-colors"
-          :class="
-            portal.customizeMode
-              ? 'btn-primary'
-              : 'liquid-glass liquid-btn text-zinc-300 hover:text-white'
-          "
-          @click="portal.customizeMode = !portal.customizeMode"
+          class="liquid-glass liquid-pill h-9 px-1 flex items-center gap-0.5 shrink-0"
         >
-          <Check v-if="portal.customizeMode" class="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-          <SlidersHorizontal v-else class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
-          <span class="hidden sm:inline">{{ portal.customizeMode ? t('home.doneCustomize') : t('home.customize') }}</span>
-        </button>
+          <NotificationBell />
 
-        <button
-          v-liquid-glass
-          type="button"
-          :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
-          :aria-label="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
-          class="liquid-glass liquid-btn w-9 h-9 text-zinc-300 hover:text-amber-300"
-          @click="handleToggleTheme"
-        >
-          <Sun v-if="portal.resolvedTheme === 'dark'" class="w-4 h-4" />
-          <Moon v-else class="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            :title="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
+            :aria-label="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
+            class="shrink-0"
+            :class="
+              portal.customizeMode
+                ? 'btn-primary !h-7 !px-2.5 !text-xs'
+                : 'btn-secondary !h-7 !px-2 sm:!px-2.5 !text-xs'
+            "
+            @click="portal.customizeMode = !portal.customizeMode"
+          >
+            <Check v-if="portal.customizeMode" class="w-3.5 h-3.5" />
+            <SlidersHorizontal v-else class="w-3.5 h-3.5 ui-accent-text" />
+            <span class="hidden sm:inline">{{ portal.customizeMode ? t('home.doneCustomize') : t('home.customize') }}</span>
+          </button>
 
-        <button
-          v-liquid-glass
-          type="button"
-          :title="t('home.systemSettings')"
-          :aria-label="t('home.systemSettings')"
-          class="liquid-glass liquid-btn w-9 h-9 text-zinc-300 hover:text-sky-300"
-          @click="router.push('/system/features')"
-        >
-          <Settings class="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
+            :aria-label="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
+            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-amber-300"
+            @click="handleToggleTheme"
+          >
+            <Sun v-if="portal.resolvedTheme === 'dark'" class="w-3.5 h-3.5" />
+            <Moon v-else class="w-3.5 h-3.5" />
+          </button>
 
-        <button
-          v-liquid-glass
-          type="button"
-          :title="t('home.logout')"
-          class="liquid-glass liquid-btn w-9 h-9 text-zinc-400 hover:text-rose-300"
-          @click="handleLogout"
-        >
-          <LogOut class="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            :title="t('home.systemSettings')"
+            :aria-label="t('home.systemSettings')"
+            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-sky-300"
+            @click="router.push('/system/features')"
+          >
+            <Settings class="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            type="button"
+            :title="t('home.logout')"
+            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-rose-300"
+            @click="handleLogout"
+          >
+            <LogOut class="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </header>
 
@@ -182,7 +185,7 @@
             v-if="portal.customizeMode"
             type="button"
             :title="t('common.delete')"
-            class="keep-light-text absolute top-2 right-2 z-20 p-1 rounded-lg bg-black/65 hover:bg-rose-600 text-zinc-200 hover:text-white transition-colors"
+            class="keep-light-text absolute top-2 right-2 z-20 p-1 rounded-full bg-black/65 hover:bg-rose-600 text-zinc-200 hover:text-white transition-colors"
             @mousedown.stop
             @click.stop="removeWidget(w.id)"
           >
@@ -197,12 +200,19 @@
     <!-- 自建应用与工作台快捷面板 -->
     <section class="space-y-3.5 sm:space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 max-w-full">
+        <!-- 单条液态玻璃分类胶囊轨 -->
+        <div
+          v-liquid-glass
+          class="liquid-glass liquid-pill p-1 inline-flex items-center gap-0.5 overflow-x-auto no-scrollbar max-w-full"
+        >
           <button
-            v-liquid-glass
             type="button"
-            class="h-8 px-3.5 text-xs font-medium shrink-0"
-            :class="activeCategory === 'ALL' ? 'ui-pill ui-pill-active' : 'liquid-glass liquid-btn text-zinc-200 hover:text-white'"
+            class="h-7 px-3.5 rounded-full text-xs font-medium shrink-0 transition-colors cursor-pointer"
+            :class="
+              activeCategory === 'ALL'
+                ? 'ui-pill-active'
+                : 'text-zinc-200/85 hover:text-white hover:bg-white/10'
+            "
             @click="activeCategory = 'ALL'"
           >
             {{ t('home.allApps') }}
@@ -210,31 +220,37 @@
           <button
             v-for="cat in portal.categories"
             :key="cat"
-            v-liquid-glass
             type="button"
-            class="h-8 px-3.5 text-xs font-medium shrink-0"
-            :class="activeCategory === cat ? 'ui-pill ui-pill-active' : 'liquid-glass liquid-btn text-zinc-200 hover:text-white'"
+            class="h-7 px-3 rounded-full text-xs font-medium shrink-0 transition-colors cursor-pointer"
+            :class="
+              activeCategory === cat
+                ? 'ui-pill-active'
+                : 'text-zinc-200/85 hover:text-white hover:bg-white/10'
+            "
             @click="activeCategory = cat"
           >
             {{ localizeCategory(cat) }}
           </button>
         </div>
 
-        <div class="flex items-center gap-2">
+        <!-- 紧凑双按钮胶囊：添加 + 全部应用 -->
+        <div
+          v-liquid-glass
+          class="liquid-glass liquid-pill h-9 px-1 inline-flex items-center gap-0.5 shrink-0"
+        >
           <button
-            v-liquid-glass
             type="button"
-            class="liquid-glass liquid-btn w-9 h-9 text-zinc-200 hover:text-white"
+            class="btn-secondary btn-icon-sm !w-7 !h-7"
             :title="t('allApps.addApp')"
             :aria-label="t('allApps.addApp')"
             @click="appManagerOpen = true"
           >
             <Plus class="w-4 h-4 ui-accent-text" />
           </button>
+          <div class="w-px h-4 bg-white/15 shrink-0" />
           <button
-            v-liquid-glass
             type="button"
-            class="liquid-glass liquid-btn h-9 px-3.5 text-xs font-medium text-zinc-200 hover:text-white gap-1.5"
+            class="btn-secondary !h-7 !px-2.5 !text-xs gap-1.5"
             @click="portal.openAllApps(router)"
           >
             <LayoutGrid class="w-3.5 h-3.5 ui-accent-text" />
@@ -243,17 +259,18 @@
         </div>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3.5">
+      <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-6 pt-1">
         <div
           v-for="app in visibleApps"
           :key="app.id"
-          v-liquid-glass
           :draggable="portal.customizeMode && !portal.isMobile"
-          class="group relative liquid-glass liquid-card-hover rounded-[22px] p-3.5 sm:p-4 flex flex-col items-center text-center gap-2.5 sm:gap-3 select-none"
+          class="home-app-tile group relative py-2.5 px-2 rounded-2xl flex flex-col items-center text-center gap-2 select-none transition-colors duration-150"
           :class="[
-            portal.customizeMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/10' : 'cursor-pointer',
+            portal.customizeMode
+              ? 'is-customizing cursor-grab active:cursor-grabbing border border-dashed border-white/22 bg-white/[0.06]'
+              : 'cursor-pointer',
             draggingId === app.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',
-            dragOverId === app.id && draggingId !== app.id ? 'ring-2 ring-sky-400/70 scale-[1.02]' : '',
+            dragOverId === app.id && draggingId !== app.id ? 'ring-2 ring-sky-400/70 scale-[1.02] bg-white/[0.08]' : '',
           ]"
           @click="handleCardClick(app)"
           @dragstart="onCardDragStart($event, app)"
@@ -264,14 +281,19 @@
           <!-- 定制模式拖拽把手提示 -->
           <div
             v-if="portal.customizeMode"
-            class="absolute top-2.5 left-2.5 text-zinc-400/80 pointer-events-none"
+            class="absolute top-2 left-2 text-zinc-400/80 pointer-events-none"
             aria-hidden="true"
           >
             <GripVertical class="w-3.5 h-3.5" />
           </div>
 
           <div class="relative inline-flex">
-            <AppIcon :icon="app.icon" :accent="app.accent" size="md" />
+            <AppIcon
+              :icon="app.icon"
+              :accent="app.accent"
+              size="lg"
+              class="dock-icon-gloss home-app-icon-motion"
+            />
             <span
               v-if="!portal.customizeMode && app.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
               class="keep-light-text absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-md ring-2 ring-[#0e1118]/70"
@@ -298,13 +320,13 @@
             />
           </div>
           <div class="w-full">
-            <div class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</div>
+            <div class="home-app-label text-[13px] font-medium text-white truncate">{{ localizeAppTitle(app) }}</div>
           </div>
 
           <!-- 编辑/移除悬浮按钮（定制模式） -->
           <div
             v-if="portal.customizeMode"
-            class="absolute top-2 right-2 flex items-center gap-1"
+            class="absolute top-1.5 right-1.5 flex items-center gap-1"
             draggable="false"
             @mousedown.stop
             @click.stop
@@ -313,7 +335,7 @@
               type="button"
               :title="t('common.edit')"
               draggable="false"
-              class="keep-light-text p-1.5 rounded-lg bg-black/65 hover:bg-blue-600 text-zinc-100 hover:text-white text-xs transition-colors"
+              class="keep-light-text p-1.5 rounded-full bg-black/65 hover:bg-blue-600 text-zinc-100 hover:text-white text-xs transition-colors"
               @click="openEditModal(app)"
             >
               <Pencil class="w-3 h-3" />
@@ -322,7 +344,7 @@
               type="button"
               :title="t('home.removeFromHome')"
               draggable="false"
-              class="keep-light-text p-1.5 rounded-lg bg-black/65 hover:bg-rose-600 text-zinc-100 hover:text-white text-xs transition-colors"
+              class="keep-light-text p-1.5 rounded-full bg-black/65 hover:bg-rose-600 text-zinc-100 hover:text-white text-xs transition-colors"
               @click="removeAppFromHome(app)"
             >
               <X class="w-3 h-3" />
@@ -334,11 +356,11 @@
         <button
           v-if="portal.customizeMode"
           type="button"
-          class="fluent-card fluent-card-hover rounded-2xl p-4 flex flex-col items-center justify-center text-center gap-2.5 border-dashed border-white/15 text-zinc-400 hover:text-sky-300 min-h-[132px]"
+          class="rounded-2xl p-3 flex flex-col items-center justify-center text-center gap-2 border border-dashed border-white/20 bg-white/[0.04] hover:bg-white/[0.08] text-zinc-300 hover:text-sky-300 min-h-[104px] transition-colors cursor-pointer"
           @click="appManagerOpen = true"
         >
           <div
-            class="w-11 h-11 rounded-2xl bg-white/6 flex items-center justify-center border border-white/10"
+            class="w-12 h-12 rounded-[22.5%] bg-white/8 flex items-center justify-center border border-white/12"
           >
             <Plus class="w-5 h-5" />
           </div>

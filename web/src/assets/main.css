@@ -26,15 +26,15 @@
     --lg-popover-alpha: 0.5;
     --lg-blur: 4px;
     --lg-bright: 1.04;
-    --lg-rim-hi: rgba(255, 255, 255, 0.52);
-    --lg-rim-mid: rgba(255, 255, 255, 0.16);
-    --lg-rim-lo: rgba(255, 255, 255, 0.08);
-    --lg-rim-dark: rgba(0, 0, 0, 0.32);
-    --lg-rim-outer: rgba(255, 255, 255, 0.16);
-    --lg-sheen: rgba(255, 255, 255, 0.22);
-    --lg-glare-top: rgba(255, 255, 255, 0.18);
-    --lg-glare-bot: rgba(255, 255, 255, 0.06);
-    --lg-shadow: 0 16px 38px rgba(0, 0, 0, 0.34), 0 3px 10px rgba(0, 0, 0, 0.2);
+    --lg-rim-hi: rgba(255, 255, 255, 0.44);
+    --lg-rim-mid: rgba(255, 255, 255, 0.14);
+    --lg-rim-lo: rgba(255, 255, 255, 0.06);
+    --lg-rim-dark: rgba(0, 0, 0, 0.24);
+    --lg-rim-outer: rgba(255, 255, 255, 0.13);
+    --lg-sheen: rgba(255, 255, 255, 0.16);
+    --lg-glare-top: rgba(255, 255, 255, 0.11);
+    --lg-glare-bot: rgba(255, 255, 255, 0.03);
+    --lg-shadow: 0 10px 26px rgba(0, 0, 0, 0.24), 0 2px 6px rgba(0, 0, 0, 0.14);
 
     /* ── Solid Calm App Canvas (Dark Default) ── */
     --canvas-bg: #10131b;
@@ -81,15 +81,15 @@
     /* ── Liquid Glass Optical Tokens (Light Theme) ── */
     --lg-tint-rgb: 255, 255, 255;
     --lg-bright: 1.02;
-    --lg-rim-hi: rgba(255, 255, 255, 0.92);
-    --lg-rim-mid: rgba(255, 255, 255, 0.52);
-    --lg-rim-lo: rgba(15, 23, 42, 0.09);
-    --lg-rim-dark: rgba(15, 23, 42, 0.07);
-    --lg-rim-outer: rgba(15, 23, 42, 0.11);
-    --lg-sheen: rgba(255, 255, 255, 0.54);
-    --lg-glare-top: rgba(255, 255, 255, 0.44);
-    --lg-glare-bot: rgba(255, 255, 255, 0.14);
-    --lg-shadow: 0 16px 36px rgba(15, 23, 42, 0.13), 0 3px 10px rgba(15, 23, 42, 0.07);
+    --lg-rim-hi: rgba(255, 255, 255, 0.86);
+    --lg-rim-mid: rgba(255, 255, 255, 0.44);
+    --lg-rim-lo: rgba(15, 23, 42, 0.07);
+    --lg-rim-dark: rgba(15, 23, 42, 0.05);
+    --lg-rim-outer: rgba(15, 23, 42, 0.09);
+    --lg-sheen: rgba(255, 255, 255, 0.42);
+    --lg-glare-top: rgba(255, 255, 255, 0.32);
+    --lg-glare-bot: rgba(255, 255, 255, 0.08);
+    --lg-shadow: 0 10px 24px rgba(15, 23, 42, 0.1), 0 2px 6px rgba(15, 23, 42, 0.05);
 
     /* ── Solid Calm App Canvas (Light Theme) ── */
     --canvas-bg: #f8fafc;
@@ -263,7 +263,7 @@
     background:
       radial-gradient(220px circle at var(--lg-mx) var(--lg-my), var(--lg-sheen), transparent 64%),
       linear-gradient(155deg, var(--lg-glare-top) 0%, rgba(255, 255, 255, 0.03) 36%, transparent 56%, var(--lg-glare-bot) 100%);
-    opacity: 0.72;
+    opacity: 0.62;
   }
 
   .liquid-glass-popover {
@@ -313,6 +313,26 @@
     box-shadow:
       0 18px 40px rgba(15, 23, 42, 0.16),
       0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  /* Naked desktop app icons floating directly on wallpaper (pure transform spring bounce) */
+  .home-app-icon-motion {
+    will-change: transform;
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.18s ease;
+  }
+  @media (hover: hover) {
+    .home-app-tile:hover:not(.is-customizing) .home-app-icon-motion {
+      transform: translateY(-4px) scale(1.07);
+    }
+  }
+  .home-app-tile:active:not(.is-customizing) .home-app-icon-motion {
+    transform: translateY(-1px) scale(0.95);
+  }
+  .home-app-label {
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  }
+  html.light .home-app-label {
+    text-shadow: none;
   }
 }
 

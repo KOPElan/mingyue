@@ -5,7 +5,7 @@
       class="fixed inset-0 z-50 flex items-start justify-center pt-[14vh] px-4 bg-black/55"
       @click.self="close"
     >
-      <div class="fluent-popover w-full max-w-xl rounded-2xl overflow-hidden">
+      <div v-liquid-glass class="liquid-glass liquid-glass-popover w-full max-w-xl rounded-2xl overflow-hidden">
         <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/10">
           <Search class="w-4 h-4 ui-accent-text shrink-0" />
           <input

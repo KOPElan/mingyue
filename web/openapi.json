@@ -5812,7 +5812,15 @@
             "format": "int64",
             "type": "integer"
           },
+          "glass_chroma": {
+            "format": "int64",
+            "type": "integer"
+          },
           "glass_opacity": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "glass_refraction": {
             "format": "int64",
             "type": "integer"
           },
@@ -5881,6 +5889,8 @@
           "wallpaper_dim",
           "glass_blur",
           "glass_opacity",
+          "glass_refraction",
+          "glass_chroma",
           "weather_enabled",
           "weather_city",
           "weather_lat",

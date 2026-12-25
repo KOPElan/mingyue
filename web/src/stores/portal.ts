@@ -53,8 +53,10 @@ export const usePortalStore = defineStore('portal', () => {
     wallpaper_url: '',
     wallpaper_blur: 0,
     wallpaper_dim: 35,
-    glass_blur: 24,
-    glass_opacity: 45,
+    glass_blur: 4,
+    glass_opacity: 16,
+    glass_refraction: 22,
+    glass_chroma: 30,
     weather_enabled: false,
     weather_city: '',
     weather_lat: 0,
@@ -121,9 +123,15 @@ export const usePortalStore = defineStore('portal', () => {
   )
 
   watch(
-    () => [settings.value.glass_blur, settings.value.glass_opacity] as const,
-    ([blur, opacity]) => {
-      applyGlassVarsToDOM(blur ?? 24, opacity ?? 45)
+    () =>
+      [
+        settings.value.glass_blur,
+        settings.value.glass_opacity,
+        settings.value.glass_refraction,
+        settings.value.glass_chroma,
+      ] as const,
+    ([blur, opacity, refraction, chroma]) => {
+      applyGlassVarsToDOM(blur ?? 4, opacity ?? 16, refraction ?? 22, chroma ?? 30)
     },
     { immediate: true },
   )
@@ -177,8 +185,10 @@ export const usePortalStore = defineStore('portal', () => {
       wallpaper_url: raw.wallpaper_url ?? '',
       wallpaper_blur: typeof raw.wallpaper_blur === 'number' ? raw.wallpaper_blur : 0,
       wallpaper_dim: typeof raw.wallpaper_dim === 'number' ? raw.wallpaper_dim : 35,
-      glass_blur: typeof raw.glass_blur === 'number' ? raw.glass_blur : 24,
-      glass_opacity: typeof raw.glass_opacity === 'number' && raw.glass_opacity > 0 ? raw.glass_opacity : 45,
+      glass_blur: typeof raw.glass_blur === 'number' ? raw.glass_blur : 4,
+      glass_opacity: typeof raw.glass_opacity === 'number' && raw.glass_opacity >= 0 ? raw.glass_opacity : 16,
+      glass_refraction: typeof raw.glass_refraction === 'number' ? raw.glass_refraction : 22,
+      glass_chroma: typeof raw.glass_chroma === 'number' ? raw.glass_chroma : 30,
       weather_enabled: Boolean(raw.weather_enabled),
       weather_city: typeof raw.weather_city === 'string' ? raw.weather_city : '',
       weather_lat: typeof raw.weather_lat === 'number' ? raw.weather_lat : 0,

@@ -1,59 +1,69 @@
 <template>
-  <div
-    class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 sm:pt-5"
-    :class="
-      isViewportFlexApp
-        ? 'pb-14 md:h-dvh md:overflow-hidden md:flex md:flex-col md:pb-24 space-y-3 md:space-y-0 md:gap-4'
-        : 'pb-14 sm:pb-28 space-y-3 sm:space-y-5'
-    "
-  >
-    <!-- 独立应用极简顶栏（无系统侧边栏，最大化内容视野） -->
-    <header class="relative z-30 flex items-center justify-between gap-2.5 sm:gap-4 shrink-0">
-      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
-        <button
-          type="button"
-          class="btn-secondary btn-icon-sm shrink-0"
-          :title="t('layout.portalHome')"
-          :aria-label="t('layout.portalHome')"
-          @click="router.push('/')"
+  <div class="min-h-screen app-canvas-page">
+    <!-- 固定悬浮液态玻璃胶囊顶栏（内容在顶栏下方滚动穿越） -->
+    <header class="fixed top-3 sm:top-4 inset-x-0 z-30 pointer-events-none px-3 sm:px-6 select-none">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2.5 sm:gap-4">
+        <div
+          v-liquid-glass
+          class="liquid-glass liquid-pill pointer-events-auto flex items-center gap-2 px-2.5 py-1.5 min-w-0 shrink-0"
         >
-          <ArrowLeft class="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            class="btn-secondary btn-icon-sm !rounded-full shrink-0"
+            :title="t('layout.portalHome')"
+            :aria-label="t('layout.portalHome')"
+            @click="router.push('/')"
+          >
+            <ArrowLeft class="w-4 h-4" />
+          </button>
 
-        <div class="h-4 w-px bg-white/12 shrink-0" />
+          <div class="h-4 w-px bg-white/12 shrink-0" />
 
-        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-          <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" size="sm" />
-          <div class="min-w-0">
-            <h1 class="text-sm font-semibold text-white truncate">{{ t(appMeta.titleKey) }}</h1>
+          <div class="flex items-center gap-2 min-w-0 pr-1">
+            <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" size="sm" />
+            <div class="min-w-0">
+              <h1 class="text-sm font-semibold text-white truncate">{{ t(appMeta.titleKey) }}</h1>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div
-        id="app-header-center-page"
-        class="flex-1 flex items-center justify-center min-w-0 px-2"
-      />
+        <div
+          id="app-header-center-page"
+          class="flex-1 flex items-center justify-center min-w-0 px-1 pointer-events-none [&>*]:pointer-events-auto"
+        />
 
-      <div class="flex items-center gap-2 shrink-0">
-        <AppHeaderActions target="page" />
-        <NotificationBell />
-        <button
-          type="button"
-          :title="t('layout.systemSettings')"
-          :aria-label="t('layout.systemSettings')"
-          class="btn-secondary btn-icon-sm"
-          @click="router.push('/system/features')"
+        <div
+          v-liquid-glass
+          class="liquid-glass liquid-pill pointer-events-auto flex items-center gap-1.5 px-2 py-1.5 shrink-0"
         >
-          <Settings class="w-4 h-4" />
-        </button>
+          <AppHeaderActions target="page" />
+          <NotificationBell />
+          <button
+            type="button"
+            :title="t('layout.systemSettings')"
+            :aria-label="t('layout.systemSettings')"
+            class="btn-secondary btn-icon-sm !rounded-full"
+            @click="router.push('/system/features')"
+          >
+            <Settings class="w-4 h-4" />
+          </button>
+        </div>
       </div>
     </header>
 
-    <!-- 独立全宽应用内容区 -->
-    <main :class="isViewportFlexApp ? 'md:flex-1 md:min-h-0 md:flex md:flex-col' : ''">
-      <RouterView />
-    </main>
+    <!-- 独立全宽纯净实心应用内容区 -->
+    <div
+      class="max-w-7xl mx-auto px-3 sm:px-6 pt-[76px] sm:pt-[84px]"
+      :class="
+        isViewportFlexApp
+          ? 'pb-14 md:h-dvh md:overflow-hidden md:flex md:flex-col md:pb-24'
+          : 'pb-20 sm:pb-28'
+      "
+    >
+      <main :class="isViewportFlexApp ? 'md:flex-1 md:min-h-0 md:flex md:flex-col' : ''">
+        <RouterView />
+      </main>
+    </div>
   </div>
 </template>
 

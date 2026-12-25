@@ -4242,7 +4242,11 @@ export interface components {
             /** Format: int64 */
             glass_blur: number;
             /** Format: int64 */
+            glass_chroma: number;
+            /** Format: int64 */
             glass_opacity: number;
+            /** Format: int64 */
+            glass_refraction: number;
             greeting: string;
             locale: string;
             logo_icon: string;

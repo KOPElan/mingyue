@@ -1,5 +1,6 @@
 <template>
   <div class="relative min-h-screen">
+    <LiquidGlassDefs />
     <AmbientBackground />
     <div class="relative z-10 min-h-screen">
       <RouterView />
@@ -17,6 +18,7 @@ import { watch } from 'vue'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import AppWindowModal from '@/components/AppWindowModal.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
+import LiquidGlassDefs from '@/components/LiquidGlassDefs.vue'
 import PortalDock from '@/components/PortalDock.vue'
 import StoreAppStatusModal from '@/components/StoreAppStatusModal.vue'
 import ToastContainer from '@/components/ToastContainer.vue'

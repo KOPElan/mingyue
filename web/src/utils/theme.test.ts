@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   applyAccentColorToDOM,
+  applyGlassVarsToDOM,
   applyThemeToDOM,
   isImageWallpaper,
   normalizeAccentColor,
@@ -42,5 +43,17 @@ describe('theme utilities', () => {
 
     applyAccentColorToDOM('violet', 'light')
     expect(document.documentElement.style.getPropertyValue('--accent-top')).toBe('#7c3aed')
+  })
+
+  it('writes and clamps Liquid Glass CSS variables cleanly', () => {
+    applyGlassVarsToDOM(4, 16, 22, 30)
+    expect(document.documentElement.style.getPropertyValue('--lg-blur')).toBe('4px')
+    expect(document.documentElement.style.getPropertyValue('--lg-tint-alpha')).toBe('0.160')
+    expect(document.documentElement.style.getPropertyValue('--lg-popover-alpha')).toBe('0.500')
+
+    applyGlassVarsToDOM(99, -5, 100, 150)
+    expect(document.documentElement.style.getPropertyValue('--lg-blur')).toBe('24px')
+    expect(document.documentElement.style.getPropertyValue('--lg-tint-alpha')).toBe('0.000')
+    expect(document.documentElement.style.getPropertyValue('--lg-popover-alpha')).toBe('0.340')
   })
 })

@@ -31,9 +31,10 @@
 
       <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         <button
+          v-liquid-glass
           type="button"
           :aria-label="t('home.quickSearch')"
-          class="fluent-card rounded-xl p-2 sm:px-3.5 sm:py-1.5 text-xs text-zinc-300 hover:text-white flex items-center gap-2"
+          class="liquid-glass rounded-full p-2 sm:px-3.5 sm:py-1.5 text-xs text-zinc-300 hover:text-white flex items-center gap-2"
           @click="portal.paletteOpen = true"
         >
           <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
@@ -44,14 +45,15 @@
         <NotificationBell />
 
         <button
+          v-liquid-glass
           type="button"
           :title="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
           :aria-label="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
-          class="rounded-xl p-2 sm:px-3 sm:py-1.5 text-xs flex items-center gap-1.5 transition-colors"
+          class="rounded-full p-2 sm:px-3 sm:py-1.5 text-xs flex items-center gap-1.5 transition-colors"
           :class="
             portal.customizeMode
               ? 'btn-primary'
-              : 'fluent-card text-zinc-300 hover:text-white'
+              : 'liquid-glass text-zinc-300 hover:text-white'
           "
           @click="portal.customizeMode = !portal.customizeMode"
         >
@@ -61,10 +63,11 @@
         </button>
 
         <button
+          v-liquid-glass
           type="button"
           :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
           :aria-label="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
-          class="fluent-card rounded-xl p-2 text-zinc-300 hover:text-amber-300 transition-colors"
+          class="liquid-glass rounded-full p-2 text-zinc-300 hover:text-amber-300 transition-colors"
           @click="handleToggleTheme"
         >
           <Sun v-if="portal.resolvedTheme === 'dark'" class="w-4 h-4" />
@@ -72,19 +75,21 @@
         </button>
 
         <button
+          v-liquid-glass
           type="button"
           :title="t('home.systemSettings')"
           :aria-label="t('home.systemSettings')"
-          class="fluent-card rounded-xl p-2 text-zinc-300 hover:text-sky-300 transition-colors"
+          class="liquid-glass rounded-full p-2 text-zinc-300 hover:text-sky-300 transition-colors"
           @click="router.push('/system/features')"
         >
           <Settings class="w-4 h-4" />
         </button>
 
         <button
+          v-liquid-glass
           type="button"
           :title="t('home.logout')"
-          class="fluent-card rounded-xl p-2 text-zinc-400 hover:text-rose-300"
+          class="liquid-glass rounded-full p-2 text-zinc-400 hover:text-rose-300"
           @click="handleLogout"
         >
           <LogOut class="w-4 h-4" />
@@ -95,7 +100,8 @@
     <!-- 定制模式统一顶部提示条 -->
     <section
       v-if="portal.customizeMode"
-      class="fluent-acrylic rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 border border-sky-400/30"
+      v-liquid-glass
+      class="liquid-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ring-1 ring-sky-400/35"
     >
       <div class="flex items-center gap-2 text-xs text-zinc-200">
         <SlidersHorizontal class="w-4 h-4 ui-accent-text shrink-0" />
@@ -143,7 +149,8 @@
     <section v-if="widgets.length > 0 || portal.customizeMode" class="space-y-3">
       <div
         v-if="widgets.length === 0 && portal.customizeMode"
-        class="fluent-card rounded-2xl p-6 border-dashed border-white/15 flex flex-col items-center justify-center text-center gap-3"
+        v-liquid-glass
+        class="liquid-glass rounded-2xl p-6 border border-dashed border-white/20 flex flex-col items-center justify-center text-center gap-3"
       >
         <p class="text-xs text-zinc-400">{{ t('home.widgetEmptyCustomize') }}</p>
         <button type="button" class="btn-soft btn-sm" @click="widgetModalOpen = true">
@@ -156,8 +163,9 @@
         <div
           v-for="w in widgets"
           :key="w.id"
+          v-liquid-glass
           :draggable="portal.customizeMode && !portal.isMobile"
-          class="fluent-card rounded-2xl relative overflow-hidden transition-all duration-150"
+          class="liquid-glass rounded-[22px] relative overflow-hidden transition-all duration-150"
           :class="[
             w.span === 2 ? 'col-span-2 p-5' : 'col-span-1 p-4',
             portal.customizeMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/12' : '',
@@ -235,8 +243,9 @@
         <div
           v-for="app in visibleApps"
           :key="app.id"
+          v-liquid-glass
           :draggable="portal.customizeMode && !portal.isMobile"
-          class="group relative fluent-card fluent-card-hover rounded-2xl p-3.5 sm:p-4 flex flex-col items-center text-center gap-2.5 sm:gap-3 select-none transition-all duration-150"
+          class="group relative liquid-glass liquid-card-hover rounded-[22px] p-3.5 sm:p-4 flex flex-col items-center text-center gap-2.5 sm:gap-3 select-none"
           :class="[
             portal.customizeMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/10' : 'cursor-pointer',
             draggingId === app.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',

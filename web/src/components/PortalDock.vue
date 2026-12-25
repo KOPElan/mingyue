@@ -21,9 +21,10 @@
   <!-- 移动端自动隐藏模式：底部轻巧浮起唤醒胶囊 -->
   <button
     v-if="portal.isMobile && !dockRevealed"
+    v-liquid-glass
     type="button"
     :aria-label="t('dock.expandAria')"
-    class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 fluent-dock rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
+    class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 liquid-glass rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
     @click="dockRevealed = true"
   >
     <ChevronUp class="w-3.5 h-3.5 ui-accent-text" />
@@ -65,8 +66,9 @@
 
     <nav
       ref="dockNavRef"
+      v-liquid-glass
       aria-label="明月快捷 Dock"
-      class="fluent-dock rounded-2xl px-2.5 sm:px-3 pt-2 pb-1.5 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
+      class="liquid-glass rounded-[24px] px-2.5 sm:px-3 pt-2 pb-1.5 flex items-center gap-1.5 sm:gap-2 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
       :class="draggingId !== null && dragOutside ? 'ring-1 ring-rose-400/45' : ''"
     >
       <!-- 门户桌面主页按钮（与所有应用图标统一外框 px-1 pt-1 pb-3，水平严格对齐、底部光点留足间距） -->
@@ -209,51 +211,56 @@
           />
         </button>
 
-        <Transition
-          enter-active-class="transition duration-150 ease-out"
-          enter-from-class="opacity-0 translate-y-2 scale-95"
-          enter-to-class="opacity-100 translate-y-0 scale-100"
-          leave-active-class="transition duration-100 ease-in"
-          leave-from-class="opacity-100 translate-y-0 scale-100"
-          leave-to-class="opacity-0 translate-y-1 scale-95"
-        >
-          <div
-            v-if="overflowMenuOpen"
-            class="fluent-popover absolute bottom-full mb-3 right-0 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 w-56 max-h-[60dvh] overflow-y-auto rounded-2xl p-2 space-y-1 border border-white/12 shadow-2xl z-50"
+        <Teleport to="body">
+          <Transition
+            enter-active-class="transition duration-150 ease-out"
+            enter-from-class="opacity-0 translate-y-2 scale-95"
+            enter-to-class="opacity-100 translate-y-0 scale-100"
+            leave-active-class="transition duration-100 ease-in"
+            leave-from-class="opacity-100 translate-y-0 scale-100"
+            leave-to-class="opacity-0 translate-y-1 scale-95"
           >
-            <button
-              v-for="item in overflowDockApps"
-              :key="item.id"
-              type="button"
-              class="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-colors"
-              :class="
-                isItemActive(item)
-                  ? 'bg-sky-500/18 text-white'
-                  : 'text-zinc-200 hover:bg-white/10'
-              "
-              @click="openOverflowApp(item)"
+            <div
+              v-if="overflowMenuOpen"
+              ref="overflowMenuRef"
+              v-liquid-glass
+              class="liquid-glass liquid-glass-popover fixed w-56 max-h-[60dvh] overflow-y-auto rounded-2xl p-2 space-y-1 z-50"
+              :style="overflowMenuStyle"
             >
-              <div class="flex items-center gap-2.5 min-w-0 flex-1">
-                <AppIcon :icon="item.icon" :accent="item.accent" size="sm" class="shrink-0" />
-                <span class="truncate font-medium">{{ localizeAppTitle(item) }}</span>
-              </div>
-              <span
-                v-if="isItemActive(item) && !portal.customizeMode"
-                class="w-1.5 h-1.5 rounded-full ui-accent-dot shrink-0"
-              />
-              <span
-                v-if="portal.customizeMode"
-                role="button"
-                tabindex="0"
-                :title="t('common.delete')"
-                class="keep-light-text w-5 h-5 rounded-full bg-rose-600/85 hover:bg-rose-500 text-white flex items-center justify-center shrink-0"
-                @click.stop="removeFromDock(item)"
+              <button
+                v-for="item in overflowDockApps"
+                :key="item.id"
+                type="button"
+                class="w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs transition-colors"
+                :class="
+                  isItemActive(item)
+                    ? 'bg-sky-500/18 text-white'
+                    : 'text-zinc-200 hover:bg-white/10'
+                "
+                @click="openOverflowApp(item)"
               >
-                <X class="w-3 h-3" />
-              </span>
-            </button>
-          </div>
-        </Transition>
+                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <AppIcon :icon="item.icon" :accent="item.accent" size="sm" class="shrink-0" />
+                  <span class="truncate font-medium">{{ localizeAppTitle(item) }}</span>
+                </div>
+                <span
+                  v-if="isItemActive(item) && !portal.customizeMode"
+                  class="w-1.5 h-1.5 rounded-full ui-accent-dot shrink-0"
+                />
+                <span
+                  v-if="portal.customizeMode"
+                  role="button"
+                  tabindex="0"
+                  :title="t('common.delete')"
+                  class="keep-light-text w-5 h-5 rounded-full bg-rose-600/85 hover:bg-rose-500 text-white flex items-center justify-center shrink-0"
+                  @click.stop="removeFromDock(item)"
+                >
+                  <X class="w-3 h-3" />
+                </span>
+              </button>
+            </div>
+          </Transition>
+        </Teleport>
       </div>
 
       <div class="h-6 w-px bg-white/10 mx-0.5 mb-2 shrink-0" />
@@ -335,17 +342,40 @@ const toast = useToastStore()
 
 const dockNavRef = ref<HTMLElement | null>(null)
 const overflowWrapRef = ref<HTMLElement | null>(null)
+const overflowMenuRef = ref<HTMLElement | null>(null)
 const overflowMenuOpen = ref(false)
+const overflowMenuStyle = reactive<{ bottom: string; left?: string; right?: string }>({
+  bottom: '76px',
+  right: '16px',
+})
 const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
+
+function updateOverflowMenuPos() {
+  if (!overflowWrapRef.value) return
+  const r = overflowWrapRef.value.getBoundingClientRect()
+  const bottom = Math.max(12, Math.round(window.innerHeight - r.top + 12))
+  const menuW = 224
+  const idealLeft = Math.round(r.left + r.width * 0.5 - menuW * 0.5)
+  const clampedLeft = Math.max(12, Math.min(window.innerWidth - menuW - 12, idealLeft))
+  overflowMenuStyle.bottom = `${bottom}px`
+  overflowMenuStyle.left = `${clampedLeft}px`
+  overflowMenuStyle.right = undefined
+}
 
 function handleViewportResize() {
   viewportWidth.value = window.innerWidth
   hideTooltip()
+  if (overflowMenuOpen.value) {
+    updateOverflowMenuPos()
+  }
 }
 
 function handleOverflowClickOutside(ev: MouseEvent) {
   if (!overflowMenuOpen.value) return
-  if (overflowWrapRef.value && !overflowWrapRef.value.contains(ev.target as Node)) {
+  const target = ev.target as Node
+  const insideWrap = overflowWrapRef.value?.contains(target)
+  const insideMenu = overflowMenuRef.value?.contains(target)
+  if (!insideWrap && !insideMenu) {
     overflowMenuOpen.value = false
   }
 }
@@ -388,6 +418,9 @@ const hasActiveOverflow = computed(() => overflowDockApps.value.some((item) => i
 function toggleOverflowMenu() {
   hideTooltip()
   overflowMenuOpen.value = !overflowMenuOpen.value
+  if (overflowMenuOpen.value) {
+    updateOverflowMenuPos()
+  }
 }
 
 function openOverflowApp(item: PortalApp) {

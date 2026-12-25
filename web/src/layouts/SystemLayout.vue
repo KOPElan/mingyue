@@ -1,8 +1,9 @@
 <template>
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex flex-col lg:flex-row gap-4 sm:gap-6">
-    <!-- 系统管理工作台导航栏（移动端自动折叠为横向可滚动标签栏，桌面端常驻左侧） -->
-    <aside class="w-full lg:w-64 shrink-0">
-      <div class="fluent-acrylic rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
+  <div class="min-h-screen app-canvas-page">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex flex-col lg:flex-row gap-4 sm:gap-6">
+      <!-- 系统管理工作台导航栏（液态玻璃控制轨，实时预览材质调整） -->
+      <aside class="w-full lg:w-64 shrink-0">
+        <div v-liquid-glass class="liquid-glass rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
         <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">
           <button
             type="button"
@@ -63,10 +64,11 @@
       </div>
     </aside>
 
-    <!-- 右侧系统管理主视图 -->
-    <main class="flex-1 min-w-0">
-      <RouterView />
-    </main>
+      <!-- 右侧系统管理主视图 -->
+      <main class="flex-1 min-w-0">
+        <RouterView />
+      </main>
+    </div>
   </div>
 </template>
 

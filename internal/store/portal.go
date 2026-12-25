@@ -140,9 +140,11 @@ type PortalSettings struct {
 	WallpaperURL  string         `json:"wallpaper_url"`   // "", "preset:*", "/api/v1/portal/wallpaper?v=...", or "https://..."
 	WallpaperBlur int            `json:"wallpaper_blur"`  // 0..24 px
 	WallpaperDim  int            `json:"wallpaper_dim"`   // 0..80 percent overlay veil
-	GlassBlur     int            `json:"glass_blur"`      // 0..40 px frosted glass blur
-	GlassOpacity   int            `json:"glass_opacity"`   // 10..95 percent frosted glass opacity
-	WeatherEnabled bool           `json:"weather_enabled"` // show inline weather after homepage date
+	GlassBlur       int            `json:"glass_blur"`       // 0..24 px liquid glass blur
+	GlassOpacity    int            `json:"glass_opacity"`    // 0..60 percent liquid glass tint opacity
+	GlassRefraction int            `json:"glass_refraction"` // 0..44 SVG optical edge refraction intensity
+	GlassChroma     int            `json:"glass_chroma"`     // 0..100 percent edge RGB chromatic dispersion
+	WeatherEnabled  bool           `json:"weather_enabled"`  // show inline weather after homepage date
 	WeatherCity    string         `json:"weather_city"`    // display name for configured location
 	WeatherLat     float64        `json:"weather_lat"`     // latitude
 	WeatherLon     float64        `json:"weather_lon"`     // longitude
@@ -408,15 +410,23 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 		WallpaperURL:  "",
 		WallpaperBlur: 0,
 		WallpaperDim:  35,
-		GlassBlur:     24,
-		GlassOpacity:  45,
-		Widgets:       DefaultPortalWidgets(),
+		GlassBlur:       4,
+		GlassOpacity:    16,
+		GlassRefraction: 22,
+		GlassChroma:     30,
+		Widgets:         DefaultPortalWidgets(),
 	}
 	rows, err := s.db.QueryContext(ctx, `SELECT key, value FROM settings WHERE key LIKE 'portal.%'`)
 	if err != nil {
 		return out, err
 	}
 	defer rows.Close()
+
+	hasLiquidConfig := false
+	hasSavedBlur := false
+	savedBlur := 0
+	hasSavedOpacity := false
+	savedOpacity := 0
 
 	for rows.Next() {
 		var k, v string
@@ -461,12 +471,23 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 				out.WallpaperDim = n
 			}
 		case "portal.glass_blur":
-			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 40 {
-				out.GlassBlur = n
+			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 24 {
+				savedBlur = n
+				hasSavedBlur = true
 			}
 		case "portal.glass_opacity":
-			if n, err := strconv.Atoi(v); err == nil && n >= 10 && n <= 95 {
-				out.GlassOpacity = n
+			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 60 {
+				savedOpacity = n
+				hasSavedOpacity = true
+			}
+		case "portal.glass_refraction":
+			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 44 {
+				out.GlassRefraction = n
+				hasLiquidConfig = true
+			}
+		case "portal.glass_chroma":
+			if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 100 {
+				out.GlassChroma = n
 			}
 		case "portal.weather_enabled":
 			out.WeatherEnabled = v == "true"
@@ -485,6 +506,14 @@ func (s *Store) GetPortalSettings(ctx context.Context) (PortalSettings, error) {
 			if err := json.Unmarshal([]byte(v), &parsed); err == nil {
 				out.Widgets = normalizePortalWidgets(parsed)
 			}
+		}
+	}
+	if hasLiquidConfig {
+		if hasSavedBlur {
+			out.GlassBlur = savedBlur
+		}
+		if hasSavedOpacity {
+			out.GlassOpacity = savedOpacity
 		}
 	}
 	return out, rows.Err()
@@ -564,16 +593,26 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 	glassBlur := in.GlassBlur
 	if glassBlur < 0 {
 		glassBlur = 0
-	} else if glassBlur > 40 {
-		glassBlur = 40
+	} else if glassBlur > 24 {
+		glassBlur = 24
 	}
 	glassOpacity := in.GlassOpacity
-	if glassOpacity == 0 {
-		glassOpacity = 45
-	} else if glassOpacity < 10 {
-		glassOpacity = 10
-	} else if glassOpacity > 95 {
-		glassOpacity = 95
+	if glassOpacity < 0 {
+		glassOpacity = 0
+	} else if glassOpacity > 60 {
+		glassOpacity = 60
+	}
+	glassRefraction := in.GlassRefraction
+	if glassRefraction < 0 {
+		glassRefraction = 0
+	} else if glassRefraction > 44 {
+		glassRefraction = 44
+	}
+	glassChroma := in.GlassChroma
+	if glassChroma < 0 {
+		glassChroma = 0
+	} else if glassChroma > 100 {
+		glassChroma = 100
 	}
 
 	weatherEnabledVal := "false"
@@ -582,24 +621,26 @@ func (s *Store) UpdatePortalSettings(ctx context.Context, in PortalSettings) (Po
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	pairs := map[string]string{
-		"portal.title":           title,
-		"portal.logo_icon":       strings.TrimSpace(in.LogoIcon),
-		"portal.greeting":        greeting,
-		"portal.clock24h":        clockVal,
-		"portal.app_launch_mode": launchMode,
-		"portal.dock_auto_hide":  dockAutoHideVal,
-		"portal.theme_mode":      themeMode,
-		"portal.accent_color":    accentColor,
-		"portal.locale":          locale,
-		"portal.wallpaper_url":   wpURL,
-		"portal.wallpaper_blur":  strconv.Itoa(wpBlur),
-		"portal.wallpaper_dim":   strconv.Itoa(wpDim),
-		"portal.glass_blur":      strconv.Itoa(glassBlur),
-		"portal.glass_opacity":   strconv.Itoa(glassOpacity),
-		"portal.weather_enabled": weatherEnabledVal,
-		"portal.weather_city":    strings.TrimSpace(in.WeatherCity),
-		"portal.weather_lat":     strconv.FormatFloat(in.WeatherLat, 'f', 4, 64),
-		"portal.weather_lon":     strconv.FormatFloat(in.WeatherLon, 'f', 4, 64),
+		"portal.title":            title,
+		"portal.logo_icon":        strings.TrimSpace(in.LogoIcon),
+		"portal.greeting":         greeting,
+		"portal.clock24h":         clockVal,
+		"portal.app_launch_mode":  launchMode,
+		"portal.dock_auto_hide":   dockAutoHideVal,
+		"portal.theme_mode":       themeMode,
+		"portal.accent_color":     accentColor,
+		"portal.locale":           locale,
+		"portal.wallpaper_url":    wpURL,
+		"portal.wallpaper_blur":   strconv.Itoa(wpBlur),
+		"portal.wallpaper_dim":    strconv.Itoa(wpDim),
+		"portal.glass_blur":       strconv.Itoa(glassBlur),
+		"portal.glass_opacity":    strconv.Itoa(glassOpacity),
+		"portal.glass_refraction": strconv.Itoa(glassRefraction),
+		"portal.glass_chroma":     strconv.Itoa(glassChroma),
+		"portal.weather_enabled":  weatherEnabledVal,
+		"portal.weather_city":     strings.TrimSpace(in.WeatherCity),
+		"portal.weather_lat":      strconv.FormatFloat(in.WeatherLat, 'f', 4, 64),
+		"portal.weather_lon":      strconv.FormatFloat(in.WeatherLon, 'f', 4, 64),
 	}
 	if in.Widgets != nil {
 		if raw, err := json.Marshal(normalizePortalWidgets(in.Widgets)); err == nil {

@@ -13,18 +13,21 @@
       @click.self="onBackdropClick"
     >
       <div
-        class="app-window-shell fluent-popover rounded-2xl flex flex-col overflow-hidden transition-all duration-200"
+        class="app-window-shell app-canvas-shell rounded-[24px] relative flex flex-col overflow-hidden transition-all duration-200"
         :class="
           maximized
             ? 'w-[98vw] max-w-none h-[calc(100vh-112px)]'
             : 'w-[94vw] max-w-6xl h-[80vh] min-h-[540px]'
         "
       >
-        <!-- 毛玻璃应用窗口标题栏 -->
+        <!-- 悬浮液态玻璃胶囊顶栏（内容在顶栏下方滚动穿越） -->
         <header
-          class="flex items-center justify-between gap-3 px-4 py-3 bg-black/35 border-b border-white/10 shrink-0 select-none"
+          class="absolute top-3 left-3.5 right-3.5 sm:left-4 sm:right-4 z-30 flex items-center justify-between gap-2.5 pointer-events-none select-none"
         >
-          <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+          <div
+            v-liquid-glass
+            class="liquid-glass liquid-pill pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 min-w-0 shrink-0"
+          >
             <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" size="sm" />
             <div class="min-w-0">
               <h2 class="text-sm font-semibold text-white truncate">{{ t(currentApp.titleKey) }}</h2>
@@ -33,14 +36,17 @@
 
           <div
             id="app-header-center-modal"
-            class="flex-1 flex items-center justify-center min-w-0 px-2"
+            class="flex-1 flex items-center justify-center min-w-0 px-1 pointer-events-none [&>*]:pointer-events-auto"
           />
 
-          <div class="flex items-center gap-1.5 shrink-0">
+          <div
+            v-liquid-glass
+            class="liquid-glass liquid-pill pointer-events-auto flex items-center gap-1 px-2 py-1.5 shrink-0"
+          >
             <AppHeaderActions target="modal" />
             <button
               type="button"
-              class="btn-secondary btn-icon-sm"
+              class="btn-secondary btn-icon-sm !rounded-full"
               :title="t('window.fullscreenTitle')"
               :aria-label="t('window.fullscreenTitle')"
               @click="openFullscreenPage"
@@ -50,7 +56,7 @@
 
             <button
               type="button"
-              class="btn-secondary btn-icon-sm"
+              class="btn-secondary btn-icon-sm !rounded-full"
               :title="maximized ? t('window.restore') : t('window.maximize')"
               @click="maximized = !maximized"
             >
@@ -60,7 +66,7 @@
 
             <button
               type="button"
-              class="btn-secondary btn-icon-sm hover:!bg-rose-500/20 hover:!border-rose-400/35 hover:!text-rose-400"
+              class="btn-secondary btn-icon-sm !rounded-full hover:!bg-rose-500/20 hover:!border-rose-400/35 hover:!text-rose-400"
               :title="t('window.close')"
               @click="closeWindow"
             >
@@ -69,10 +75,10 @@
           </div>
         </header>
 
-        <!-- 应用主体内容区 -->
+        <!-- 应用主体纯净实心画布（向上延伸至悬浮顶栏下方） -->
         <div
-          class="flex-1 min-h-0 p-4 sm:p-5"
-          :class="isFlexApp ? 'overflow-hidden flex flex-col' : 'overflow-y-auto'"
+          class="flex-1 min-h-0 px-4 sm:px-6 pt-[72px]"
+          :class="isFlexApp ? 'overflow-hidden flex flex-col pb-4' : 'overflow-y-auto pb-5'"
         >
           <Suspense>
             <component :is="currentApp.component" :key="currentApp.path" />

@@ -1,10 +1,19 @@
+import { applyLiquidGlassParams, refreshAllLiquidGlass } from './liquidGlass'
+
 export type ThemeMode = 'dark' | 'light' | 'system'
 export type ResolvedTheme = 'dark' | 'light'
 export type AccentColor = 'blue' | 'indigo' | 'violet' | 'emerald' | 'teal' | 'amber' | 'rose' | 'slate'
 
 const STORAGE_KEY = 'mingyue_theme_mode'
-const GLASS_STORAGE_KEY = 'mingyue_glass_vars'
+const GLASS_STORAGE_KEY = 'mingyue_liquid_glass_vars'
 const ACCENT_STORAGE_KEY = 'mingyue_accent_color'
+
+export const DEFAULT_LIQUID_GLASS = {
+  blur: 4,
+  opacity: 16,
+  refraction: 22,
+  chroma: 30,
+} as const
 
 export interface AccentPalette {
   id: AccentColor
@@ -390,6 +399,7 @@ export function applyThemeToDOM(mode: ThemeMode): ResolvedTheme {
     html.classList.toggle('dark', resolved === 'dark')
     html.classList.toggle('light', resolved === 'light')
     html.dataset.theme = resolved
+    refreshAllLiquidGlass()
   }
   try {
     localStorage.setItem(STORAGE_KEY, mode)
@@ -399,36 +409,51 @@ export function applyThemeToDOM(mode: ThemeMode): ResolvedTheme {
   return resolved
 }
 
-export function applyGlassVarsToDOM(blurPx: number, opacityPct: number) {
-  const blur = Math.max(0, Math.min(40, Math.round(blurPx)))
-  const pct = Math.max(10, Math.min(95, Math.round(opacityPct)))
+export function applyGlassVarsToDOM(
+  blurPx: number,
+  opacityPct: number,
+  refractionPx: number = DEFAULT_LIQUID_GLASS.refraction,
+  chromaPct: number = DEFAULT_LIQUID_GLASS.chroma,
+) {
+  const blur = Math.max(0, Math.min(24, Math.round(blurPx)))
+  const pct = Math.max(0, Math.min(60, Math.round(opacityPct)))
+  const refraction = Math.max(0, Math.min(44, Math.round(refractionPx)))
+  const chroma = Math.max(0, Math.min(100, Math.round(chromaPct)))
   const alpha = pct / 100
 
   if (typeof document !== 'undefined') {
     const root = document.documentElement.style
+    // Liquid Glass tokens (primary system)
+    root.setProperty('--lg-blur', `${blur}px`)
+    root.setProperty('--lg-tint-alpha', alpha.toFixed(3))
+    root.setProperty('--lg-popover-alpha', Math.min(0.86, alpha + 0.34).toFixed(3))
+
+    // Coherent legacy --glass-* tokens for any remaining secondary surfaces
     root.setProperty('--glass-blur', `${blur}px`)
     root.setProperty('--glass-card-blur', `${blur}px`)
     root.setProperty('--glass-dock-blur', `${blur}px`)
-    root.setProperty('--glass-popover-blur', `${blur}px`)
+    root.setProperty('--glass-popover-blur', `${Math.max(blur, 14)}px`)
 
-    // Light mode frosted alpha (10%..95% responds intuitively across every surface)
-    root.setProperty('--glass-light-panel', alpha.toFixed(3))
-    root.setProperty('--glass-light-card-top', Math.min(0.96, alpha * 1.04).toFixed(3))
-    root.setProperty('--glass-light-card-bottom', Math.max(0.08, alpha * 0.78).toFixed(3))
-    root.setProperty('--glass-light-card-hover', Math.min(0.98, alpha + 0.12).toFixed(3))
-    root.setProperty('--glass-light-dock', Math.min(0.96, alpha * 1.08).toFixed(3))
-    root.setProperty('--glass-light-popover', Math.min(0.96, alpha * 1.2 + 0.1).toFixed(3))
+    root.setProperty('--glass-light-panel', Math.min(0.92, alpha + 0.08).toFixed(3))
+    root.setProperty('--glass-light-card-top', Math.min(0.94, alpha + 0.1).toFixed(3))
+    root.setProperty('--glass-light-card-bottom', Math.max(0.06, alpha * 0.85).toFixed(3))
+    root.setProperty('--glass-light-card-hover', Math.min(0.96, alpha + 0.18).toFixed(3))
+    root.setProperty('--glass-light-dock', Math.min(0.92, alpha + 0.08).toFixed(3))
+    root.setProperty('--glass-light-popover', Math.min(0.9, alpha + 0.36).toFixed(3))
 
-    // Dark mode crystal glass alpha (directly proportional to opacity slider across cards, panels, popovers & dock)
-    root.setProperty('--glass-dark-panel', alpha.toFixed(3))
-    root.setProperty('--glass-dark-card-top', Math.min(0.95, alpha * 0.92).toFixed(3))
-    root.setProperty('--glass-dark-card-bottom', Math.min(0.92, alpha * 0.72).toFixed(3))
-    root.setProperty('--glass-dark-card-hover', Math.min(0.96, alpha * 1.05 + 0.05).toFixed(3))
-    root.setProperty('--glass-dark-dock', Math.min(0.95, alpha * 1.08).toFixed(3))
-    root.setProperty('--glass-dark-popover', Math.min(0.96, alpha * 1.25 + 0.08).toFixed(3))
+    root.setProperty('--glass-dark-panel', Math.min(0.92, alpha + 0.08).toFixed(3))
+    root.setProperty('--glass-dark-card-top', Math.min(0.92, alpha + 0.06).toFixed(3))
+    root.setProperty('--glass-dark-card-bottom', Math.min(0.88, alpha).toFixed(3))
+    root.setProperty('--glass-dark-card-hover', Math.min(0.94, alpha + 0.14).toFixed(3))
+    root.setProperty('--glass-dark-dock', Math.min(0.92, alpha + 0.08).toFixed(3))
+    root.setProperty('--glass-dark-popover', Math.min(0.92, alpha + 0.42).toFixed(3))
   }
+  applyLiquidGlassParams({ blur, opacity: pct, refraction, chroma })
   try {
-    localStorage.setItem(GLASS_STORAGE_KEY, JSON.stringify({ blur, opacity: pct }))
+    localStorage.setItem(
+      GLASS_STORAGE_KEY,
+      JSON.stringify({ blur, opacity: pct, refraction, chroma }),
+    )
   } catch {
     // Ignore storage errors.
   }
@@ -449,16 +474,36 @@ export function initCachedTheme(): { mode: ThemeMode; accent: AccentColor } {
   }
   const resolved = applyThemeToDOM(cached)
   applyAccentColorToDOM(cachedAccent, resolved)
+  let restored = false
   try {
     const rawGlass = localStorage.getItem(GLASS_STORAGE_KEY)
     if (rawGlass) {
-      const parsed = JSON.parse(rawGlass) as { blur?: number; opacity?: number }
+      const parsed = JSON.parse(rawGlass) as {
+        blur?: number
+        opacity?: number
+        refraction?: number
+        chroma?: number
+      }
       if (typeof parsed.blur === 'number' && typeof parsed.opacity === 'number') {
-        applyGlassVarsToDOM(parsed.blur, parsed.opacity)
+        applyGlassVarsToDOM(
+          parsed.blur,
+          parsed.opacity,
+          typeof parsed.refraction === 'number' ? parsed.refraction : DEFAULT_LIQUID_GLASS.refraction,
+          typeof parsed.chroma === 'number' ? parsed.chroma : DEFAULT_LIQUID_GLASS.chroma,
+        )
+        restored = true
       }
     }
   } catch {
     // Ignore malformed cache.
+  }
+  if (!restored) {
+    applyGlassVarsToDOM(
+      DEFAULT_LIQUID_GLASS.blur,
+      DEFAULT_LIQUID_GLASS.opacity,
+      DEFAULT_LIQUID_GLASS.refraction,
+      DEFAULT_LIQUID_GLASS.chroma,
+    )
   }
   return { mode: cached, accent: cachedAccent }
 }

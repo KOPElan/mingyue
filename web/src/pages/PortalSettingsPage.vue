@@ -228,9 +228,25 @@
 
         <!-- 毛玻璃材质调节（全局实时生效） -->
         <div class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3 mt-2">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.glassTitle') }}</div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.glassTitle') }}</div>
+                <span
+                  class="inline-flex items-center gap-1.5 text-[10px] font-medium px-2 py-0.5 rounded-full border"
+                  :class="
+                    refractionSupported
+                      ? 'bg-emerald-500/12 border-emerald-400/30 text-emerald-300'
+                      : 'bg-amber-500/12 border-amber-400/30 text-amber-300'
+                  "
+                >
+                  <span
+                    class="w-1.5 h-1.5 rounded-full"
+                    :class="refractionSupported ? 'bg-emerald-400' : 'bg-amber-400'"
+                  />
+                  {{ refractionSupported ? t('portalSet.glassEngineOptical') : t('portalSet.glassEngineFallback') }}
+                </span>
+              </div>
               <div class="text-[11px] text-zinc-400">{{ t('portalSet.glassDesc') }}</div>
             </div>
             <button type="button" class="btn-ghost btn-sm shrink-0 ui-accent-text" @click="resetGlassDefaults">
@@ -238,13 +254,31 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-zinc-300">{{ t('portalSet.glassRefraction') }}</span>
+                <span class="font-mono ui-accent-text">{{ portalForm.glass_refraction }}</span>
+              </div>
+              <input v-model.number="portalForm.glass_refraction" type="range" min="0" max="44" step="1"
+                class="w-full cursor-pointer" @input="syncLiveWallpaperPreview" />
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-zinc-300">{{ t('portalSet.glassChroma') }}</span>
+                <span class="font-mono ui-accent-text">{{ portalForm.glass_chroma }}%</span>
+              </div>
+              <input v-model.number="portalForm.glass_chroma" type="range" min="0" max="100" step="5"
+                class="w-full cursor-pointer" @input="syncLiveWallpaperPreview" />
+            </div>
+
             <div class="space-y-1.5">
               <div class="flex items-center justify-between text-xs">
                 <span class="text-zinc-300">{{ t('portalSet.glassBlur') }}</span>
                 <span class="font-mono ui-accent-text">{{ portalForm.glass_blur }} px</span>
               </div>
-              <input v-model.number="portalForm.glass_blur" type="range" min="0" max="40" step="1"
+              <input v-model.number="portalForm.glass_blur" type="range" min="0" max="24" step="1"
                 class="w-full cursor-pointer" @input="syncLiveWallpaperPreview" />
             </div>
 
@@ -253,10 +287,12 @@
                 <span class="text-zinc-300">{{ t('portalSet.glassOpacity') }}</span>
                 <span class="font-mono ui-accent-text">{{ portalForm.glass_opacity }}%</span>
               </div>
-              <input v-model.number="portalForm.glass_opacity" type="range" min="10" max="95" step="1"
+              <input v-model.number="portalForm.glass_opacity" type="range" min="0" max="60" step="1"
                 class="w-full cursor-pointer" @input="syncLiveWallpaperPreview" />
             </div>
           </div>
+
+          <p class="text-[11px] text-zinc-500">{{ t('portalSet.glassHint') }}</p>
         </div>
       </div>
 
@@ -348,8 +384,10 @@ import IconPicker from '@/components/IconPicker.vue'
 import { LOCALE_OPTIONS, normalizeLocale, useI18n, type Locale, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
+import { isChromiumRefractionSupported } from '@/utils/liquidGlass'
 import {
   ACCENT_PALETTES,
+  DEFAULT_LIQUID_GLASS,
   isImageWallpaper,
   normalizeAccentColor,
   WALLPAPER_PRESETS,
@@ -360,6 +398,7 @@ import {
 const { t } = useI18n()
 const portal = usePortalStore()
 const toast = useToastStore()
+const refractionSupported = isChromiumRefractionSupported()
 
 const savingPortal = ref(false)
 const uploadingWallpaper = ref(false)
@@ -384,8 +423,10 @@ const portalForm = reactive({
   wallpaper_url: portal.settings.wallpaper_url || '',
   wallpaper_blur: portal.settings.wallpaper_blur ?? 0,
   wallpaper_dim: portal.settings.wallpaper_dim ?? 35,
-  glass_blur: portal.settings.glass_blur ?? 24,
-  glass_opacity: portal.settings.glass_opacity ?? 45,
+  glass_blur: portal.settings.glass_blur ?? DEFAULT_LIQUID_GLASS.blur,
+  glass_opacity: portal.settings.glass_opacity ?? DEFAULT_LIQUID_GLASS.opacity,
+  glass_refraction: portal.settings.glass_refraction ?? DEFAULT_LIQUID_GLASS.refraction,
+  glass_chroma: portal.settings.glass_chroma ?? DEFAULT_LIQUID_GLASS.chroma,
   weather_enabled: Boolean(portal.settings.weather_enabled),
   weather_city: portal.settings.weather_city || '',
   weather_lat: portal.settings.weather_lat ?? 0,
@@ -463,8 +504,10 @@ watch(
     portalForm.wallpaper_url = s.wallpaper_url || ''
     portalForm.wallpaper_blur = s.wallpaper_blur ?? 0
     portalForm.wallpaper_dim = s.wallpaper_dim ?? 35
-    portalForm.glass_blur = s.glass_blur ?? 24
-    portalForm.glass_opacity = s.glass_opacity ?? 45
+    portalForm.glass_blur = s.glass_blur ?? DEFAULT_LIQUID_GLASS.blur
+    portalForm.glass_opacity = s.glass_opacity ?? DEFAULT_LIQUID_GLASS.opacity
+    portalForm.glass_refraction = s.glass_refraction ?? DEFAULT_LIQUID_GLASS.refraction
+    portalForm.glass_chroma = s.glass_chroma ?? DEFAULT_LIQUID_GLASS.chroma
     portalForm.weather_enabled = Boolean(s.weather_enabled)
     portalForm.weather_city = s.weather_city || ''
     portalForm.weather_lat = s.weather_lat ?? 0
@@ -488,12 +531,16 @@ function syncLiveWallpaperPreview() {
     wallpaper_dim: portalForm.wallpaper_dim,
     glass_blur: portalForm.glass_blur,
     glass_opacity: portalForm.glass_opacity,
+    glass_refraction: portalForm.glass_refraction,
+    glass_chroma: portalForm.glass_chroma,
   }
 }
 
 function resetGlassDefaults() {
-  portalForm.glass_blur = 24
-  portalForm.glass_opacity = 45
+  portalForm.glass_blur = DEFAULT_LIQUID_GLASS.blur
+  portalForm.glass_opacity = DEFAULT_LIQUID_GLASS.opacity
+  portalForm.glass_refraction = DEFAULT_LIQUID_GLASS.refraction
+  portalForm.glass_chroma = DEFAULT_LIQUID_GLASS.chroma
   syncLiveWallpaperPreview()
 }
 

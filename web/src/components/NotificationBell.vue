@@ -16,93 +16,98 @@
       </span>
     </button>
 
-    <div
-      v-if="open"
-      class="fluent-popover absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-24px)] rounded-2xl z-50 overflow-hidden"
-    >
-      <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="text-sm font-semibold text-white">{{ t('notify.title') }}</span>
-          <span
-            v-if="telemetry.unreadNotifications > 0"
-            class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/15 text-rose-300 font-medium"
-          >
-            {{ telemetry.unreadNotifications }}
-          </span>
-        </div>
-
-        <div class="flex items-center gap-1">
-          <button
-            v-if="telemetry.unreadNotifications > 0"
-            type="button"
-            class="btn-ghost btn-xs"
-            @click="telemetry.markAllNotificationsRead()"
-          >
-            {{ t('notify.markAllRead') }}
-          </button>
-          <button
-            v-if="telemetry.notifications.length > 0"
-            type="button"
-            class="btn-ghost btn-xs"
-            @click="telemetry.clearNotifications(false)"
-          >
-            {{ t('notify.clearAll') }}
-          </button>
-        </div>
-      </div>
-
-      <div class="max-h-80 overflow-y-auto divide-y divide-white/6">
-        <div v-if="telemetry.notifications.length === 0" class="py-10 text-center text-xs text-zinc-500">
-          {{ t('notify.empty') }}
-        </div>
-
-        <div
-          v-for="item in telemetry.notifications"
-          :key="`${item.source}-${item.id}`"
-          class="px-4 py-3 space-y-1 transition-colors"
-          :class="[
-            item.read ? 'opacity-70' : 'bg-white/4',
-            resolveNotificationLink(item) ? 'cursor-pointer hover:bg-white/8' : '',
-          ]"
-          :role="resolveNotificationLink(item) ? 'button' : undefined"
-          :tabindex="resolveNotificationLink(item) ? 0 : undefined"
-          @click="handleItemClick(item)"
-          @keydown.enter="handleItemClick(item)"
-        >
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2 h-2 rounded-full shrink-0" :class="levelDotClass(item.level)" />
-              <span class="text-xs font-semibold text-white truncate">{{ item.title }}</span>
-            </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <span class="text-[10px] text-zinc-500 font-mono">
-                {{ formatShortTime(item.created_at) }}
-              </span>
-              <ChevronRight v-if="resolveNotificationLink(item)" class="w-3.5 h-3.5 text-zinc-500" />
-            </div>
+    <Teleport to="body">
+      <div
+        v-if="open"
+        ref="panelRef"
+        v-liquid-glass
+        class="liquid-glass liquid-glass-popover fixed w-80 sm:w-96 max-w-[calc(100vw-24px)] rounded-2xl z-50 overflow-hidden"
+        :style="panelStyle"
+      >
+        <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold text-white">{{ t('notify.title') }}</span>
+            <span
+              v-if="telemetry.unreadNotifications > 0"
+              class="px-2 py-0.5 rounded-full text-[10px] bg-rose-500/15 text-rose-300 font-medium"
+            >
+              {{ telemetry.unreadNotifications }}
+            </span>
           </div>
-          <p v-if="item.message" class="text-[11px] text-zinc-300 leading-relaxed line-clamp-2 break-all pl-4">
-            {{ item.message }}
-          </p>
+
+          <div class="flex items-center gap-1">
+            <button
+              v-if="telemetry.unreadNotifications > 0"
+              type="button"
+              class="btn-ghost btn-xs"
+              @click="telemetry.markAllNotificationsRead()"
+            >
+              {{ t('notify.markAllRead') }}
+            </button>
+            <button
+              v-if="telemetry.notifications.length > 0"
+              type="button"
+              class="btn-ghost btn-xs"
+              @click="telemetry.clearNotifications(false)"
+            >
+              {{ t('notify.clearAll') }}
+            </button>
+          </div>
+        </div>
+
+        <div class="max-h-80 overflow-y-auto divide-y divide-white/6">
+          <div v-if="telemetry.notifications.length === 0" class="py-10 text-center text-xs text-zinc-500">
+            {{ t('notify.empty') }}
+          </div>
+
+          <div
+            v-for="item in telemetry.notifications"
+            :key="`${item.source}-${item.id}`"
+            class="px-4 py-3 space-y-1 transition-colors"
+            :class="[
+              item.read ? 'opacity-70' : 'bg-white/4',
+              resolveNotificationLink(item) ? 'cursor-pointer hover:bg-white/8' : '',
+            ]"
+            :role="resolveNotificationLink(item) ? 'button' : undefined"
+            :tabindex="resolveNotificationLink(item) ? 0 : undefined"
+            @click="handleItemClick(item)"
+            @keydown.enter="handleItemClick(item)"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="w-2 h-2 rounded-full shrink-0" :class="levelDotClass(item.level)" />
+                <span class="text-xs font-semibold text-white truncate">{{ item.title }}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="text-[10px] text-zinc-500 font-mono">
+                  {{ formatShortTime(item.created_at) }}
+                </span>
+                <ChevronRight v-if="resolveNotificationLink(item)" class="w-3.5 h-3.5 text-zinc-500" />
+              </div>
+            </div>
+            <p v-if="item.message" class="text-[11px] text-zinc-300 leading-relaxed line-clamp-2 break-all pl-4">
+              {{ item.message }}
+            </p>
+          </div>
+        </div>
+
+        <div class="px-4 py-2.5 border-t border-white/10 flex items-center justify-between text-xs">
+          <span class="text-zinc-500 text-[11px]">{{ t('notify.footerHint') }}</span>
+          <button
+            type="button"
+            class="text-sky-300 hover:underline font-medium"
+            @click="openAlertSettings"
+          >
+            {{ t('notify.configAlerts') }}
+          </button>
         </div>
       </div>
-
-      <div class="px-4 py-2.5 border-t border-white/10 flex items-center justify-between text-xs">
-        <span class="text-zinc-500 text-[11px]">{{ t('notify.footerHint') }}</span>
-        <button
-          type="button"
-          class="text-sky-300 hover:underline font-medium"
-          @click="openAlertSettings"
-        >
-          {{ t('notify.configAlerts') }}
-        </button>
-      </div>
-    </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { Bell, ChevronRight } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import type { NotificationItem } from '@/api/client'
@@ -121,10 +126,20 @@ const telemetry = useTelemetryStore()
 
 const open = ref(false)
 const rootRef = ref<HTMLElement | null>(null)
+const panelRef = ref<HTMLElement | null>(null)
+const panelStyle = reactive({ top: '60px', right: '16px' })
+
+function updatePanelPos() {
+  if (!rootRef.value) return
+  const r = rootRef.value.getBoundingClientRect()
+  panelStyle.top = `${Math.round(r.bottom + 10)}px`
+  panelStyle.right = `${Math.max(12, Math.round(window.innerWidth - r.right))}px`
+}
 
 function toggleOpen() {
   open.value = !open.value
   if (open.value) {
+    updatePanelPos()
     void telemetry.fetchNotifications()
   }
 }
@@ -193,18 +208,29 @@ function openAlertSettings() {
 }
 
 function onDocClick(ev: MouseEvent) {
-  if (!open.value || !rootRef.value) return
-  if (!rootRef.value.contains(ev.target as Node)) {
+  if (!open.value) return
+  const target = ev.target as Node
+  const insideRoot = rootRef.value?.contains(target)
+  const insidePanel = panelRef.value?.contains(target)
+  if (!insideRoot && !insidePanel) {
     open.value = false
+  }
+}
+
+function onWinResize() {
+  if (open.value) {
+    updatePanelPos()
   }
 }
 
 onMounted(() => {
   void telemetry.fetchNotifications()
   document.addEventListener('click', onDocClick)
+  window.addEventListener('resize', onWinResize, { passive: true })
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
+  window.removeEventListener('resize', onWinResize)
 })
 </script>

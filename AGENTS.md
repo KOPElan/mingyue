@@ -15,3 +15,11 @@
 ## 4. 测试完成后部署到测试服
 - 当前功能测试通过后，按流程部署到测试服。
 - 如果有需要用户手动执行的命令，直接以清晰、可复制的命令形式发给用户。
+
+## 5. 前端 UI 与毛玻璃主题统一规范
+- **统一使用系统玻璃材质类与主题变量**：所有卡片使用 `.fluent-acrylic`，所有弹窗、下拉菜单、右键菜单、选择器浮层统一使用 `.fluent-popover`，统一通过 `web/src/assets/main.css` 中的 `--glass-blur`、`--glass-popover-blur`、`--glass-dark-*` / `--glass-light-*` 及 `--accent-*` 变量跟随系统明暗主题与玻璃设置，禁止手写与系统不一致的半透明纯色/自定义模糊覆盖。
+- **严禁嵌套 `backdrop-filter`（Chromium 合成器硬约束）**：
+  - 凡是需要毛玻璃效果的**弹窗（Modal）、下拉菜单（Dropdown / Popover）、`@` 提及菜单、吸顶悬浮条**，必须通过 `<Teleport to="body">` 或挂载在 `overflow-y: auto` / `.fluent-acrylic` 容器**外部**的同级定位层渲染，避免祖先元素已有 `backdrop-filter` 或滚动容器导致 Chromium 丢弃子元素的模糊效果。
+  - 模态遮罩统一使用 `.ui-modal-backdrop`（纯半透明暗色底，**严禁**在遮罩层本身添加 `backdrop-blur-*`，否则内部 `.fluent-popover` 弹窗会失去模糊）。
+  - 编写自定义 CSS 模糊规则时，`-webkit-backdrop-filter` 必须声明在标准 `backdrop-filter` 之前（适配 LightningCSS 编译保留）。
+- **保持明暗双主题可读性**：新组件需同时兼容深色与 `html.light` 浅色主题；深色代码块/终端等固定深底区域标记 `.keep-light-text`；交互按钮优先复用 `.btn-primary`、`.btn-secondary`、`.btn-soft`、`.btn-danger` 与 `.ui-input` / `.ui-select`。

@@ -433,7 +433,7 @@ export function applyGlassVarsToDOM(
     root.setProperty('--glass-card-blur', `${blur}px`)
     root.setProperty('--glass-dock-blur', `${blur}px`)
     root.setProperty('--glass-popover-blur', `${Math.max(blur, 14)}px`)
-    root.setProperty('--glass-window-blur', `${Math.max(blur, 24)}px`)
+    root.setProperty('--glass-window-blur', `${Math.max(blur, 36)}px`)
 
     root.setProperty('--glass-light-panel', Math.min(0.92, alpha + 0.08).toFixed(3))
     root.setProperty('--glass-light-card-top', Math.min(0.94, alpha + 0.1).toFixed(3))

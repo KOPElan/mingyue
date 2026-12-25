@@ -216,81 +216,104 @@
 }
 
 /* ── Liquid Glass Surfaces (iOS-inspired High Transparency + Fresnel Rim + Chromium SVG Refraction) ── */
-/* Keep :where() specificity low so utility classes like fixed/absolute/sticky always override cleanly. */
-:where(.liquid-glass) {
-  position: relative;
-}
+/* Declared inside @layer components so Tailwind v4 @layer utilities (fixed/absolute/sticky/rounded/z-*) always win! */
+@layer components {
+  :where(.liquid-glass) {
+    position: relative;
+  }
 
-.liquid-glass {
-  background: rgba(var(--lg-tint-rgb), var(--lg-tint-alpha));
-  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(175%) brightness(var(--lg-bright));
-  backdrop-filter: blur(var(--lg-blur)) saturate(175%) brightness(var(--lg-bright));
-  box-shadow: var(--lg-shadow);
-  isolation: isolate;
-  --lg-mx: 28%;
-  --lg-my: 18%;
-}
+  .liquid-glass {
+    background: rgba(var(--lg-tint-rgb), var(--lg-tint-alpha));
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(175%) brightness(var(--lg-bright));
+    backdrop-filter: blur(var(--lg-blur)) saturate(175%) brightness(var(--lg-bright));
+    box-shadow: var(--lg-shadow);
+    isolation: isolate;
+    --lg-mx: 28%;
+    --lg-my: 18%;
+  }
 
-html.light .liquid-glass {
-  -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(185%) brightness(var(--lg-bright));
-  backdrop-filter: blur(var(--lg-blur)) saturate(185%) brightness(var(--lg-bright));
-}
+  html.light .liquid-glass {
+    -webkit-backdrop-filter: blur(var(--lg-blur)) saturate(185%) brightness(var(--lg-bright));
+    backdrop-filter: blur(var(--lg-blur)) saturate(185%) brightness(var(--lg-bright));
+  }
 
-.liquid-glass::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: 10;
-  box-shadow:
-    inset 0 1.2px 0.6px var(--lg-rim-hi),
-    inset 1.2px 0 0.6px var(--lg-rim-mid),
-    inset 0 -1.2px 1px var(--lg-rim-lo),
-    inset -1px 0 1px var(--lg-rim-dark),
-    inset 0 0 16px rgba(255, 255, 255, 0.06),
-    0 0 0 0.75px var(--lg-rim-outer);
-}
+  .liquid-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 10;
+    box-shadow:
+      inset 0 1.2px 0.6px var(--lg-rim-hi),
+      inset 1.2px 0 0.6px var(--lg-rim-mid),
+      inset 0 -1.2px 1px var(--lg-rim-lo),
+      inset -1px 0 1px var(--lg-rim-dark),
+      inset 0 0 16px rgba(255, 255, 255, 0.06),
+      0 0 0 0.75px var(--lg-rim-outer);
+  }
 
-.liquid-glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  z-index: -1;
-  background:
-    radial-gradient(220px circle at var(--lg-mx) var(--lg-my), var(--lg-sheen), transparent 64%),
-    linear-gradient(155deg, var(--lg-glare-top) 0%, rgba(255, 255, 255, 0.03) 36%, transparent 56%, var(--lg-glare-bot) 100%);
-  opacity: 0.72;
-}
+  .liquid-glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+    background:
+      radial-gradient(220px circle at var(--lg-mx) var(--lg-my), var(--lg-sheen), transparent 64%),
+      linear-gradient(155deg, var(--lg-glare-top) 0%, rgba(255, 255, 255, 0.03) 36%, transparent 56%, var(--lg-glare-bot) 100%);
+    opacity: 0.72;
+  }
 
-.liquid-glass-popover {
-  background: rgba(var(--lg-tint-rgb), var(--lg-popover-alpha));
-}
+  .liquid-glass-popover {
+    background: rgba(var(--lg-tint-rgb), var(--lg-popover-alpha));
+  }
 
-.liquid-pill {
-  border-radius: 9999px;
-}
+  .liquid-pill {
+    border-radius: 9999px;
+  }
 
-.liquid-card-hover {
-  transition:
-    transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.22s ease,
-    background-color 0.22s ease;
-}
+  .liquid-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
+                color 0.16s ease,
+                box-shadow 0.2s ease,
+                background-color 0.16s ease;
+  }
+  .liquid-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+  .liquid-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
 
-.liquid-card-hover:hover {
-  transform: translateY(-3px);
-  box-shadow:
-    0 20px 44px rgba(0, 0, 0, 0.36),
-    0 4px 12px rgba(0, 0, 0, 0.22);
-}
+  .liquid-card-hover {
+    transition:
+      transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+      box-shadow 0.22s ease,
+      background-color 0.22s ease;
+  }
 
-html.light .liquid-card-hover:hover {
-  box-shadow:
-    0 18px 40px rgba(15, 23, 42, 0.16),
-    0 4px 12px rgba(15, 23, 42, 0.08);
+  .liquid-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 20px 44px rgba(0, 0, 0, 0.36),
+      0 4px 12px rgba(0, 0, 0, 0.22);
+  }
+
+  html.light .liquid-card-hover:hover {
+    box-shadow:
+      0 18px 40px rgba(15, 23, 42, 0.16),
+      0 4px 12px rgba(15, 23, 42, 0.08);
+  }
 }
 
 /* ── Solid Calm App Canvas (Zero Nested Blur, High Readability) ── */

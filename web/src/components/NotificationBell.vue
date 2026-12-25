@@ -1,6 +1,24 @@
 <template>
   <div ref="rootRef" class="relative">
     <button
+      v-if="variant === 'glass'"
+      v-liquid-glass
+      type="button"
+      :title="t('notify.title')"
+      :aria-label="t('notify.title')"
+      class="liquid-glass liquid-btn w-9 h-9 text-zinc-300 hover:text-white relative"
+      @click="toggleOpen"
+    >
+      <Bell class="w-4 h-4" />
+      <span
+        v-if="telemetry.unreadNotifications > 0"
+        class="keep-light-text absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-sm"
+      >
+        {{ telemetry.unreadNotifications > 99 ? '99+' : telemetry.unreadNotifications }}
+      </span>
+    </button>
+    <button
+      v-else
       type="button"
       :title="t('notify.title')"
       :aria-label="t('notify.title')"
@@ -117,6 +135,14 @@ import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { normalizeCoreAppPath } from '@/utils/coreApps'
 
+const props = withDefaults(
+  defineProps<{
+    variant?: 'bar' | 'glass'
+  }>(),
+  { variant: 'bar' },
+)
+void props
+
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
@@ -217,7 +243,13 @@ function onDocClick(ev: MouseEvent) {
   }
 }
 
-function onWinResize() {
+function onKeydown(ev: KeyboardEvent) {
+  if (ev.key === 'Escape' && open.value) {
+    open.value = false
+  }
+}
+
+function onWinViewportChange() {
   if (open.value) {
     updatePanelPos()
   }
@@ -226,11 +258,15 @@ function onWinResize() {
 onMounted(() => {
   void telemetry.fetchNotifications()
   document.addEventListener('click', onDocClick)
-  window.addEventListener('resize', onWinResize, { passive: true })
+  document.addEventListener('keydown', onKeydown)
+  window.addEventListener('resize', onWinViewportChange, { passive: true })
+  window.addEventListener('scroll', onWinViewportChange, { passive: true, capture: true })
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
-  window.removeEventListener('resize', onWinResize)
+  document.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('resize', onWinViewportChange)
+  window.removeEventListener('scroll', onWinViewportChange, true)
 })
 </script>

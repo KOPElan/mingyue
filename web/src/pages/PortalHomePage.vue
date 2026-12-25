@@ -34,26 +34,26 @@
           v-liquid-glass
           type="button"
           :aria-label="t('home.quickSearch')"
-          class="liquid-glass rounded-full p-2 sm:px-3.5 sm:py-1.5 text-xs text-zinc-300 hover:text-white flex items-center gap-2"
+          class="liquid-glass liquid-btn h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-300 hover:text-white gap-2"
           @click="portal.paletteOpen = true"
         >
           <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
           <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
-          <kbd class="hidden sm:inline px-1.5 py-0.5 rounded bg-white/8 text-[10px] text-zinc-400">Ctrl K</kbd>
+          <kbd class="hidden sm:inline px-1.5 py-0.5 rounded-full bg-white/8 text-[10px] text-zinc-400">Ctrl K</kbd>
         </button>
 
-        <NotificationBell />
+        <NotificationBell variant="glass" />
 
         <button
           v-liquid-glass
           type="button"
           :title="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
           :aria-label="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
-          class="rounded-full p-2 sm:px-3 sm:py-1.5 text-xs flex items-center gap-1.5 transition-colors"
+          class="h-9 w-9 sm:w-auto sm:px-3.5 text-xs flex items-center justify-center gap-1.5 transition-colors"
           :class="
             portal.customizeMode
               ? 'btn-primary'
-              : 'liquid-glass text-zinc-300 hover:text-white'
+              : 'liquid-glass liquid-btn text-zinc-300 hover:text-white'
           "
           @click="portal.customizeMode = !portal.customizeMode"
         >
@@ -67,7 +67,7 @@
           type="button"
           :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
           :aria-label="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
-          class="liquid-glass rounded-full p-2 text-zinc-300 hover:text-amber-300 transition-colors"
+          class="liquid-glass liquid-btn w-9 h-9 text-zinc-300 hover:text-amber-300"
           @click="handleToggleTheme"
         >
           <Sun v-if="portal.resolvedTheme === 'dark'" class="w-4 h-4" />
@@ -79,7 +79,7 @@
           type="button"
           :title="t('home.systemSettings')"
           :aria-label="t('home.systemSettings')"
-          class="liquid-glass rounded-full p-2 text-zinc-300 hover:text-sky-300 transition-colors"
+          class="liquid-glass liquid-btn w-9 h-9 text-zinc-300 hover:text-sky-300"
           @click="router.push('/system/features')"
         >
           <Settings class="w-4 h-4" />
@@ -89,7 +89,7 @@
           v-liquid-glass
           type="button"
           :title="t('home.logout')"
-          class="liquid-glass rounded-full p-2 text-zinc-400 hover:text-rose-300"
+          class="liquid-glass liquid-btn w-9 h-9 text-zinc-400 hover:text-rose-300"
           @click="handleLogout"
         >
           <LogOut class="w-4 h-4" />
@@ -199,9 +199,10 @@
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1 px-0.5 max-w-full">
           <button
+            v-liquid-glass
             type="button"
-            class="ui-pill"
-            :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
+            class="h-8 px-3.5 text-xs font-medium shrink-0"
+            :class="activeCategory === 'ALL' ? 'ui-pill ui-pill-active' : 'liquid-glass liquid-btn text-zinc-200 hover:text-white'"
             @click="activeCategory = 'ALL'"
           >
             {{ t('home.allApps') }}
@@ -209,9 +210,10 @@
           <button
             v-for="cat in portal.categories"
             :key="cat"
+            v-liquid-glass
             type="button"
-            class="ui-pill"
-            :class="activeCategory === cat ? 'ui-pill-active' : ''"
+            class="h-8 px-3.5 text-xs font-medium shrink-0"
+            :class="activeCategory === cat ? 'ui-pill ui-pill-active' : 'liquid-glass liquid-btn text-zinc-200 hover:text-white'"
             @click="activeCategory = cat"
           >
             {{ localizeCategory(cat) }}
@@ -220,17 +222,19 @@
 
         <div class="flex items-center gap-2">
           <button
+            v-liquid-glass
             type="button"
-            class="btn-soft btn-icon-sm"
+            class="liquid-glass liquid-btn w-9 h-9 text-zinc-200 hover:text-white"
             :title="t('allApps.addApp')"
             :aria-label="t('allApps.addApp')"
             @click="appManagerOpen = true"
           >
-            <Plus class="w-4 h-4" />
+            <Plus class="w-4 h-4 ui-accent-text" />
           </button>
           <button
+            v-liquid-glass
             type="button"
-            class="btn-secondary"
+            class="liquid-glass liquid-btn h-9 px-3.5 text-xs font-medium text-zinc-200 hover:text-white gap-1.5"
             @click="portal.openAllApps(router)"
           >
             <LayoutGrid class="w-3.5 h-3.5 ui-accent-text" />

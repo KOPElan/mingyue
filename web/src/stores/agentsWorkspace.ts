@@ -12,11 +12,19 @@ export interface TaskCommentDraft {
 
 const STORAGE_KEY = 'mingyue.agents.workspace.v1'
 
+export type AgentWorkspaceView = 'overview' | 'all' | 'project'
+export type AgentTaskStatusFilter = 'open_group' | 'waiting_approval' | 'in_review' | 'closed' | ''
+
 interface PersistedSnapshot {
-  activeView?: 'inbox' | 'all' | 'project'
+  activeView?: AgentWorkspaceView | 'inbox'
   selectedProjectId?: number
-  statusFilter?: 'open_group' | 'in_review' | 'closed' | ''
+  statusFilter?: AgentTaskStatusFilter
   activeTaskId?: number
+}
+
+function normalizeView(view?: string): AgentWorkspaceView {
+  if (view === 'all' || view === 'project' || view === 'overview') return view
+  return 'overview'
 }
 
 function loadSnapshot(): PersistedSnapshot {
@@ -40,9 +48,9 @@ function saveSnapshot(snap: PersistedSnapshot) {
 export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
   const init = loadSnapshot()
 
-  const activeView = ref<'inbox' | 'all' | 'project'>(init.activeView ?? 'inbox')
+  const activeView = ref<AgentWorkspaceView>(normalizeView(init.activeView))
   const selectedProjectId = ref<number>(init.selectedProjectId ?? 0)
-  const statusFilter = ref<'open_group' | 'in_review' | 'closed' | ''>(init.statusFilter ?? 'open_group')
+  const statusFilter = ref<AgentTaskStatusFilter>(init.statusFilter ?? 'open_group')
   const searchQuery = ref<string>('')
   const activeTaskId = ref<number>(init.activeTaskId ?? 0)
   const taskPaneScrollTop = ref<number>(0)
@@ -57,13 +65,13 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
     })
   }
 
-  function setScope(view: 'inbox' | 'all' | 'project', projectId: number) {
+  function setScope(view: AgentWorkspaceView, projectId: number) {
     activeView.value = view
     selectedProjectId.value = projectId
     persist()
   }
 
-  function setStatusFilter(val: 'open_group' | 'in_review' | 'closed' | '') {
+  function setStatusFilter(val: AgentTaskStatusFilter) {
     statusFilter.value = val
     persist()
   }

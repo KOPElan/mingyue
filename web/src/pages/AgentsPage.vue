@@ -1,9 +1,10 @@
 <template>
   <div
+    class="relative flex flex-col min-h-0 flex-1 overflow-hidden"
     :class="
       inAppModal
-        ? 'flex-1 h-full min-h-0 flex flex-col'
-        : 'md:flex-1 md:h-full md:min-h-0 md:flex md:flex-col space-y-4 md:space-y-0'
+        ? 'h-full'
+        : 'h-[calc(100dvh-96px)] md:h-full'
     "
   >
     <!-- 顶部标题栏居中搜索框 + 右侧 AI Agent 设置按钮 -->
@@ -15,7 +16,7 @@
         :placeholder="t('agents.searchTasks')"
         :clear-label="t('common.clear')"
         class="w-full max-w-md min-w-0"
-        @keydown.enter="onHeaderSearchEnter"
+        @keydown="onHeaderSearchKeydown"
       />
     </AppHeaderPortal>
 
@@ -31,19 +32,27 @@
       </button>
     </AppHeaderPortal>
 
+    <!-- 移动端左侧导航抽屉遮罩（无 backdrop-filter，遵循零嵌套约束） -->
+    <div
+      v-if="mobileSidebarOpen"
+      class="md:hidden fixed inset-0 z-20 bg-black/35"
+      aria-hidden="true"
+      @click="mobileSidebarOpen = false"
+    />
+
     <!-- 未解锁门禁提示 -->
     <section
       v-if="statusLoaded && !featureEnabled"
-      class="fluent-acrylic rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto text-center space-y-4 border border-violet-400/20"
+      class="app-panel rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto my-auto text-center space-y-4 border border-violet-400/25"
     >
-      <div class="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-300 ring-1 ring-violet-400/30 mx-auto flex items-center justify-center">
+      <div class="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30 mx-auto flex items-center justify-center">
         <Bot class="w-7 h-7" />
       </div>
       <div class="space-y-1.5">
         <h2 class="text-lg font-semibold text-white">{{ t('agents.lockedTitle') }}</h2>
         <p class="text-sm text-zinc-300 leading-relaxed">{{ t('agents.lockedDesc') }}</p>
       </div>
-      <div class="flex items-center justify-between gap-2 rounded-xl bg-[#0b0d14] border border-white/10 px-4 py-2.5 text-left">
+      <div class="keep-light-text flex items-center justify-between gap-2 rounded-xl bg-[#0b0d14] border border-white/10 px-4 py-2.5 text-left">
         <code class="text-xs sm:text-sm font-mono text-sky-300 truncate">{{ enableCommand }}</code>
         <button
           type="button"
@@ -66,26 +75,41 @@
       </div>
     </section>
 
-    <!-- 已解锁主工作台（桌面端仅右侧任务区独立滚动，左侧边栏固定不动） -->
-    <div v-else class="flex flex-col md:flex-row gap-4 md:flex-1 md:min-h-0 md:overflow-hidden">
-      <!-- 左侧一体化导航栏：固定高度不随任务区滚动 -->
-      <aside class="app-panel rounded-2xl p-3 w-full md:w-60 lg:w-64 xl:w-72 shrink-0 md:h-full md:overflow-y-auto no-scrollbar flex flex-col gap-3">
-        <!-- 导航与收件箱 -->
-        <section class="space-y-1">
+    <!-- 已解锁一体化工作台：左侧导航轨道 + 右侧独立滚动主内容区 -->
+    <div
+      v-else
+      class="app-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative"
+    >
+      <!-- 左侧导航轨道 -->
+      <aside
+        class="app-sidebar-rail w-56 lg:w-64 shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)]"
+        :class="
+          mobileSidebarOpen
+            ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl'
+            : 'hidden md:flex'
+        "
+      >
+        <!-- 顶部主导航：概览 / 全部任务 -->
+        <nav class="p-2.5 space-y-1 border-b border-[var(--canvas-border)] shrink-0">
           <button
             type="button"
-            class="app-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm cursor-pointer"
-            :class="activeView === 'inbox' ? 'app-nav-item-active' : ''"
-            @click="selectScope('inbox', 0)"
+            class="app-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] cursor-pointer"
+            :class="activeView === 'overview' && !activeTaskDetail ? 'app-nav-item-active' : ''"
+            @click="selectScope('overview', 0)"
           >
-            <span class="inline-flex items-center gap-2 font-medium">
-              <Inbox class="w-4 h-4 text-violet-300" />
-              <span>{{ t('agents.inbox') }}</span>
+            <span class="inline-flex items-center gap-2.5 min-w-0">
+              <LayoutDashboard class="w-4 h-4 text-violet-400 shrink-0" />
+              <span class="truncate">{{ t('agents.overview') }}</span>
             </span>
             <span
-              v-if="inboxCount > 0"
-              class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold"
-              :class="summary.waiting_approval_count > 0 ? 'bg-amber-500/25 text-amber-200' : 'bg-violet-500/25 text-violet-200'"
+              v-if="summary.waiting_approval_count > 0"
+              class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-500/20 text-amber-400 shrink-0"
+            >
+              {{ summary.waiting_approval_count }}
+            </span>
+            <span
+              v-else-if="inboxCount > 0"
+              class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-violet-500/18 text-violet-400 shrink-0"
             >
               {{ inboxCount }}
             </span>
@@ -93,31 +117,32 @@
 
           <button
             type="button"
-            class="app-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-sm cursor-pointer"
-            :class="activeView === 'all' ? 'app-nav-item-active' : ''"
+            class="app-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] cursor-pointer"
+            :class="activeView === 'all' && !activeTaskDetail ? 'app-nav-item-active' : ''"
             @click="selectScope('all', 0)"
           >
-            <span class="inline-flex items-center gap-2 font-medium">
-              <ListTodo class="w-4 h-4 text-sky-300" />
-              <span>{{ t('agents.allTasks') }}</span>
+            <span class="inline-flex items-center gap-2.5 min-w-0">
+              <ListTodo class="w-4 h-4 text-sky-400 shrink-0" />
+              <span class="truncate">{{ t('agents.allTasks') }}</span>
             </span>
-            <span class="text-xs font-mono text-zinc-400">{{ totalActiveCount }}</span>
+            <span class="text-[11px] font-mono text-zinc-400 shrink-0">{{ totalActiveCount }}</span>
           </button>
-        </section>
+        </nav>
 
-        <!-- 项目工作区 -->
-        <section class="pt-3 border-t border-[var(--canvas-border)] space-y-2">
-          <div class="flex items-center justify-between px-1">
-            <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+        <!-- 项目工作区列表 -->
+        <div class="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
+          <div class="flex items-center justify-between px-1.5 pt-0.5">
+            <span class="text-[11px] font-medium text-zinc-400">
               {{ t('agents.projects') }}
             </span>
             <button
               type="button"
-              class="btn-soft btn-xs"
+              class="btn-ghost btn-icon-xs"
+              :title="t('agents.newProject')"
+              :aria-label="t('agents.newProject')"
               @click="openProjectModal()"
             >
               <Plus class="w-3.5 h-3.5" />
-              <span>{{ t('agents.newProject') }}</span>
             </button>
           </div>
 
@@ -129,30 +154,34 @@
             <div
               v-for="proj in activeProjects"
               :key="proj.id"
-              class="app-nav-item group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-sm cursor-pointer"
-              :class="activeView === 'project' && selectedProjectId === proj.id ? 'app-nav-item-active' : ''"
+              class="app-nav-item group flex items-center justify-between gap-1.5 px-2 py-2 rounded-xl text-sm cursor-pointer"
+              :class="activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'app-nav-item-active' : ''"
               @click="selectScope('project', proj.id)"
             >
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center gap-1.5">
-                  <FolderGit2 class="w-3.5 h-3.5 text-amber-300 shrink-0" />
-                  <span class="font-medium truncate">{{ proj.name }}</span>
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="w-7 h-7 rounded-lg bg-amber-500/12 text-amber-400 flex items-center justify-center shrink-0">
+                  <FolderGit2 class="w-3.5 h-3.5" />
                 </div>
-                <div class="text-[11px] font-mono text-zinc-500 truncate pl-5" :title="proj.work_dir">
-                  {{ proj.work_dir }}
+                <div class="min-w-0 flex-1">
+                  <div class="text-[13px] font-medium truncate">{{ proj.name }}</div>
+                  <div class="text-[10px] font-mono text-zinc-500 truncate" :title="proj.work_dir">
+                    {{ proj.work_dir }}
+                  </div>
                 </div>
               </div>
 
               <div class="flex items-center gap-0.5 shrink-0">
                 <span
                   v-if="proj.running_task_count > 0"
-                  class="w-2 h-2 rounded-full bg-violet-400 animate-pulse mr-1"
+                  class="w-2 h-2 rounded-full bg-violet-400 animate-pulse mr-0.5"
                   :title="t('agents.statusRunning')"
                 />
-                <span class="text-[11px] font-mono text-zinc-400 px-1">{{ proj.open_task_count }}</span>
+                <span class="text-[11px] font-mono text-zinc-400 px-1 group-hover:hidden">
+                  {{ proj.open_task_count }}
+                </span>
                 <button
                   type="button"
-                  class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 hover:!text-amber-300 transition-opacity"
+                  class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!text-amber-400"
                   :title="t('agents.archiveProject')"
                   @click.stop="toggleArchiveProject(proj, true)"
                 >
@@ -160,7 +189,7 @@
                 </button>
                 <button
                   type="button"
-                  class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                  class="btn-ghost btn-icon-xs hidden group-hover:inline-flex"
                   :title="t('common.edit')"
                   @click.stop="openProjectModal(proj)"
                 >
@@ -168,7 +197,7 @@
                 </button>
                 <button
                   type="button"
-                  class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 hover:!bg-rose-500/20 hover:!text-rose-300 transition-opacity"
+                  class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!bg-rose-500/18 hover:!text-rose-400"
                   :title="t('common.delete')"
                   @click.stop="confirmDeleteProject(proj)"
                 >
@@ -198,24 +227,26 @@
                 <div
                   v-for="proj in archivedProjects"
                   :key="proj.id"
-                  class="app-nav-item group flex items-center justify-between gap-1.5 px-2.5 py-2 rounded-xl text-sm cursor-pointer opacity-75 hover:opacity-100"
-                  :class="activeView === 'project' && selectedProjectId === proj.id ? 'app-nav-item-active' : ''"
+                  class="app-nav-item group flex items-center justify-between gap-1.5 px-2 py-2 rounded-xl text-sm cursor-pointer opacity-75 hover:opacity-100"
+                  :class="activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'app-nav-item-active' : ''"
                   @click="selectScope('project', proj.id)"
                 >
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-1.5">
-                      <FolderGit2 class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-                      <span class="font-medium truncate">{{ proj.name }}</span>
+                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                    <div class="w-7 h-7 rounded-lg bg-zinc-500/10 text-zinc-400 flex items-center justify-center shrink-0">
+                      <FolderGit2 class="w-3.5 h-3.5" />
                     </div>
-                    <div class="text-[11px] font-mono text-zinc-500 truncate pl-5" :title="proj.work_dir">
-                      {{ proj.work_dir }}
+                    <div class="min-w-0 flex-1">
+                      <div class="text-[13px] font-medium truncate">{{ proj.name }}</div>
+                      <div class="text-[10px] font-mono text-zinc-500 truncate" :title="proj.work_dir">
+                        {{ proj.work_dir }}
+                      </div>
                     </div>
                   </div>
 
                   <div class="flex items-center gap-0.5 shrink-0">
                     <button
                       type="button"
-                      class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 hover:!text-emerald-300 transition-opacity"
+                      class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!text-emerald-400"
                       :title="t('agents.unarchiveProject')"
                       @click.stop="toggleArchiveProject(proj, false)"
                     >
@@ -223,7 +254,7 @@
                     </button>
                     <button
                       type="button"
-                      class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 transition-opacity"
+                      class="btn-ghost btn-icon-xs hidden group-hover:inline-flex"
                       :title="t('common.edit')"
                       @click.stop="openProjectModal(proj)"
                     >
@@ -231,7 +262,7 @@
                     </button>
                     <button
                       type="button"
-                      class="btn-ghost btn-icon-xs opacity-0 group-hover:opacity-100 hover:!bg-rose-500/20 hover:!text-rose-300 transition-opacity"
+                      class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!bg-rose-500/18 hover:!text-rose-400"
                       :title="t('common.delete')"
                       @click.stop="confirmDeleteProject(proj)"
                     >
@@ -242,52 +273,61 @@
               </template>
             </div>
           </div>
-        </section>
+        </div>
+
+        <!-- 侧栏底部 Agent 状态摘要 -->
+        <div class="px-3 py-2 border-t border-[var(--canvas-border)] text-[11px] text-zinc-400 flex items-center justify-between shrink-0">
+          <span class="inline-flex items-center gap-1.5 truncate">
+            <span
+              class="w-1.5 h-1.5 rounded-full shrink-0"
+              :class="enabledProfiles.length > 0 ? 'bg-emerald-400' : 'bg-zinc-500'"
+            />
+            <span class="truncate">{{ enabledProfiles.length }} {{ t('agents.activeAgents') }}</span>
+          </span>
+          <button
+            type="button"
+            class="btn-ghost btn-icon-xs shrink-0"
+            :title="t('layout.navAgents')"
+            @click="router.push('/system/agents')"
+          >
+            <Settings2 class="w-3.5 h-3.5" />
+          </button>
+        </div>
       </aside>
 
-      <!-- 右侧主内容区：外层 relative flex 容器用于挂载悬浮液态玻璃吸顶标题栏 -->
-      <div class="flex-1 min-w-0 md:h-full md:min-h-0 relative flex flex-col">
-        <!-- 滚动吸顶悬浮液态玻璃标题栏（位于滚动容器之外） -->
+      <!-- 右侧主内容区：独立 relative 容器挂载吸顶悬浮液态玻璃标题栏 -->
+      <div class="flex-1 min-w-0 flex flex-col min-h-0 relative overflow-hidden">
+        <!-- 滚动吸顶悬浮液态玻璃 PR 标题栏（位于滚动容器外部，避免嵌套 backdrop-filter） -->
         <div
           v-if="activeTaskDetail && titlePinned"
           v-liquid-glass
-          class="liquid-glass liquid-glass-popover fixed top-2 inset-x-3 md:absolute md:top-0 md:inset-x-0 z-30 rounded-2xl px-4 py-3"
+          class="liquid-glass liquid-glass-popover absolute top-3 inset-x-3 sm:inset-x-4 z-30 rounded-2xl px-4 py-2.5"
         >
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
               <button
                 type="button"
-                class="btn-secondary btn-icon-sm shrink-0"
+                class="btn-ghost btn-icon-sm shrink-0"
                 :title="t('common.back')"
                 :aria-label="t('common.back')"
                 @click="closeTaskDetail()"
               >
                 <ArrowLeft class="w-4 h-4" />
               </button>
-              <span class="font-mono text-xs text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
-              <h2 class="text-sm sm:text-base font-semibold text-white truncate">
-                {{ activeTaskDetail.task.title }}
-              </h2>
               <span
-                class="px-2 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0"
+                class="px-2 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1 shrink-0"
                 :class="statusBadgeClass(activeTaskDetail.task.status)"
               >
                 <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(activeTaskDetail.task.status)" />
                 {{ statusLabel(activeTaskDetail.task.status) }}
               </span>
+              <h2 class="text-sm font-semibold text-white truncate">
+                {{ activeTaskDetail.task.title }}
+              </h2>
+              <span class="font-mono text-xs text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button
-                v-if="activeTaskDetail.task.work_dir"
-                type="button"
-                class="btn-secondary btn-xs"
-                :title="activeTaskDetail.task.work_dir"
-                @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
-              >
-                <FolderOpen class="w-3.5 h-3.5 text-amber-300" />
-                <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
-              </button>
+            <div class="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 class="btn-secondary btn-xs"
@@ -323,51 +363,51 @@
                 <RotateCcw class="w-3.5 h-3.5" />
                 <span>{{ t('agents.reopenTask') }}</span>
               </button>
-              <button
-                type="button"
-                class="btn-secondary btn-icon-sm text-zinc-400 hover:text-rose-300"
-                :title="t('common.delete')"
-                @click="confirmDeleteTask(activeTaskDetail.task)"
-              >
-                <Trash2 class="w-3.5 h-3.5" />
-              </button>
             </div>
           </div>
         </div>
 
         <section
           ref="taskPaneRef"
-          class="md:flex-1 md:min-h-0 md:overflow-y-auto space-y-4 min-w-0 pr-0.5 pb-6"
+          class="flex-1 min-h-0 overflow-y-auto min-w-0"
           @scroll="handleTaskPaneScroll"
         >
-        <!-- ================= 任务详情视图 ================= -->
-        <template v-if="activeTaskDetail">
-          <!-- 统一 1 号卡片：任务标题 + 1 楼原始需求 -->
-          <article class="fluent-acrylic rounded-2xl border border-white/10 overflow-hidden">
-            <!-- 卡片顶栏：任务标题与操作按钮 -->
-            <div ref="inFlowHeaderRef" class="px-4 py-3 border-b border-white/8">
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-2.5 min-w-0 flex-1">
+          <!-- ================= MODE A: 任务详情（GitHub PR 风格） ================= -->
+          <template v-if="activeTaskDetail">
+            <!-- PR Hero Header -->
+            <header
+              ref="inFlowHeaderRef"
+              class="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--canvas-border)] space-y-3"
+            >
+              <!-- 面包屑 + 顶部快捷操作 -->
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
                   <button
                     type="button"
-                    class="btn-secondary btn-icon-sm shrink-0"
+                    class="md:hidden btn-ghost btn-icon-sm shrink-0"
+                    @click="mobileSidebarOpen = !mobileSidebarOpen"
+                  >
+                    <Menu class="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-ghost btn-icon-sm shrink-0"
                     :title="t('common.back')"
                     :aria-label="t('common.back')"
                     @click="closeTaskDetail()"
                   >
                     <ArrowLeft class="w-4 h-4" />
                   </button>
-                  <span class="font-mono text-xs text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
-                  <h2 class="text-sm sm:text-base font-semibold text-white truncate">
-                    {{ activeTaskDetail.task.title }}
-                  </h2>
-                  <span
-                    class="px-2 py-0.5 rounded-full text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0"
-                    :class="statusBadgeClass(activeTaskDetail.task.status)"
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 hover:text-sky-400 transition-colors cursor-pointer truncate"
+                    @click="openProjectFromTask(activeTaskDetail.task.project_id)"
                   >
-                    <span class="w-1.5 h-1.5 rounded-full" :class="statusDotClass(activeTaskDetail.task.status)" />
-                    {{ statusLabel(activeTaskDetail.task.status) }}
-                  </span>
+                    <FolderGit2 class="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                    <span class="truncate font-medium">{{ activeTaskDetail.task.project_name }}</span>
+                  </button>
+                  <span class="text-zinc-500">/</span>
+                  <span class="font-mono text-zinc-400 shrink-0">#{{ activeTaskDetail.task.seq_no }}</span>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -378,7 +418,7 @@
                     :title="activeTaskDetail.task.work_dir"
                     @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
                   >
-                    <FolderOpen class="w-3.5 h-3.5 text-amber-300" />
+                    <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
                     <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
                   </button>
                   <button
@@ -418,7 +458,7 @@
                   </button>
                   <button
                     type="button"
-                    class="btn-secondary btn-icon-sm text-zinc-400 hover:text-rose-300"
+                    class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
                     :title="t('common.delete')"
                     @click="confirmDeleteTask(activeTaskDetail.task)"
                   >
@@ -426,462 +466,580 @@
                   </button>
                 </div>
               </div>
-            </div>
 
-            <!-- 1 楼原始需求正文 -->
-            <div class="p-4 sm:p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-400">
-              <div class="flex flex-wrap items-center gap-2 min-w-0">
-                <span class="font-medium text-zinc-200 inline-flex items-center gap-1.5">
-                  <User class="w-3.5 h-3.5 text-sky-300" />
-                  <span>#1 · 原始需求</span>
+              <!-- PR 大标题 -->
+              <div class="flex flex-wrap items-baseline gap-2.5">
+                <h1 class="text-lg sm:text-xl font-semibold text-white leading-snug break-words">
+                  {{ activeTaskDetail.task.title }}
+                </h1>
+                <span class="text-base sm:text-lg font-mono text-zinc-500 font-normal">
+                  #{{ activeTaskDetail.task.seq_no }}
                 </span>
-                <span class="px-2 py-0.5 rounded-md text-[11px] bg-white/8 text-zinc-300 font-mono">
-                  {{ activeTaskDetail.task.project_name }}
-                </span>
-                <span class="px-2 py-0.5 rounded-md text-[11px] bg-violet-500/15 text-violet-200">
-                  {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
-                </span>
-                <button
-                  v-if="activeTaskDetail.task.work_dir"
-                  type="button"
-                  class="text-[11px] font-mono text-zinc-400 hover:text-sky-300 truncate max-w-[260px] inline-flex items-center gap-1 transition-colors cursor-pointer"
-                  :title="`${t('agents.openProjectDir')}: ${activeTaskDetail.task.work_dir}`"
-                  @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
-                >
-                  <FolderOpen class="w-3 h-3 shrink-0 text-amber-300/80" />
-                  <span class="truncate">{{ activeTaskDetail.task.work_dir }}</span>
-                </button>
               </div>
-              <div class="flex items-center gap-2 shrink-0">
-                <button
-                  v-if="canAssignFloor1"
-                  type="button"
-                  class="btn-soft btn-xs"
-                  :disabled="dispatchingLatest"
-                  @click.stop="toggleAssignMenu($event)"
+
+              <!-- PR 状态胶囊 + 汇总元信息 -->
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-zinc-400">
+                <span
+                  class="px-2.5 py-1 rounded-full text-xs font-medium inline-flex items-center gap-1.5"
+                  :class="statusBadgeClass(activeTaskDetail.task.status)"
                 >
-                  <Bot class="w-3 h-3" />
-                  <span>{{ t('agents.assignAgent') }}</span>
-                  <ChevronDown class="w-3 h-3 opacity-80" />
-                </button>
-                <button
-                  v-if="!editingTaskBody"
-                  type="button"
-                  class="btn-secondary btn-xs"
-                  @click="startEditTaskBody"
-                >
-                  <Pencil class="w-3 h-3" />
-                  <span>{{ t('common.edit') }}</span>
-                </button>
+                  <ShieldAlert v-if="activeTaskDetail.task.status === 'waiting_approval'" class="w-3.5 h-3.5" />
+                  <Loader2 v-else-if="activeTaskDetail.task.status === 'running'" class="w-3.5 h-3.5 animate-spin" />
+                  <CheckCircle2 v-else-if="activeTaskDetail.task.status === 'closed'" class="w-3.5 h-3.5" />
+                  <GitPullRequest v-else class="w-3.5 h-3.5" />
+                  <span>{{ statusLabel(activeTaskDetail.task.status) }}</span>
+                </span>
                 <span>{{ formatTime(activeTaskDetail.task.created_at) }}</span>
-              </div>
-            </div>
-
-            <!-- 1 楼编辑态 -->
-            <form v-if="editingTaskBody" class="space-y-3" @submit.prevent="saveTaskBodyEdit">
-              <input
-                v-model="editTaskForm.title"
-                type="text"
-                required
-                class="ui-input w-full text-sm font-medium"
-                :placeholder="t('agents.taskTitle')"
-              />
-              <AgentMentionEditor
-                v-model="editTaskForm.body"
-                :profiles="profiles"
-                :attachments="editTaskAttachments"
-                :uploading="uploadingEditAtts"
-                placeholder="继续补充需求细节与验收标准..."
-                @upload-files="uploadFilesTo($event, editTaskAttachments, (v) => (uploadingEditAtts = v))"
-                @remove-attachment="removeAttachmentFrom(editTaskAttachments, $event)"
-              />
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <select v-model="editTaskForm.approval_mode" class="ui-input ui-input-sm !w-auto !text-xs">
-                  <option value="approval">{{ t('agents.modeApproval') }}</option>
-                  <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-                </select>
-                <div class="flex items-center gap-2">
-                  <button type="button" class="btn-secondary btn-xs" @click="editingTaskBody = false">
-                    {{ t('common.cancel') }}
-                  </button>
-                  <button type="submit" class="btn-primary btn-xs" :disabled="savingTaskEdit">
-                    {{ savingTaskEdit ? t('common.saving') : t('common.save') }}
-                  </button>
-                </div>
-              </div>
-            </form>
-
-            <!-- 1 楼只读展示态 -->
-            <template v-else>
-              <div class="text-sm text-zinc-100">
-                <AgentRichText
-                  :text="activeTaskDetail.task.body || activeTaskDetail.task.title"
-                  :profiles="profiles"
-                  :work-dir="activeTaskDetail.task.work_dir"
-                  @open-file="openWorkspaceFile"
-                />
-              </div>
-
-              <!-- 1 楼附件与图片 -->
-              <div v-if="attachmentsForFloor(0).length > 0" class="flex flex-wrap gap-2.5 pt-1">
-                <template v-for="att in attachmentsForFloor(0)" :key="att.id">
-                  <button
-                    v-if="att.is_image"
-                    type="button"
-                    class="group relative rounded-xl overflow-hidden border border-white/12 bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
-                    @click="lightboxImage = att"
-                  >
-                    <img
-                      :src="att.url"
-                      :alt="att.filename"
-                      class="h-28 max-w-[220px] object-cover group-hover:scale-[1.02] transition-transform"
-                    />
-                    <div class="px-2 py-1 text-[10px] text-zinc-300 truncate max-w-[220px] bg-black/60 text-left">
-                      {{ att.filename }}
-                    </div>
-                  </button>
-                  <a
-                    v-else
-                    :href="att.url"
-                    target="_blank"
-                    class="inline-flex items-center gap-2 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
-                  >
-                    <Paperclip class="w-3.5 h-3.5 text-sky-300 shrink-0" />
-                    <span class="truncate max-w-[220px]">{{ att.filename }}</span>
-                    <span class="text-[10px] font-mono text-zinc-500">{{ formatSize(att.size_bytes) }}</span>
-                  </a>
-                </template>
-              </div>
-            </template>
-            </div>
-          </article>
-
-          <!-- 楼层时间线 -->
-          <div class="space-y-3">
-            <article
-              v-for="(entry, idx) in activeTaskDetail.entries"
-              :key="entry.id"
-              class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-3 border"
-              :class="entryCardBorderClass(entry)"
-            >
-              <!-- 楼层头 -->
-              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex flex-wrap items-center gap-2">
-                  <span
-                    class="inline-flex items-center gap-1.5 font-semibold"
-                    :class="entry.kind === 'agent_reply' ? 'text-violet-200' : 'text-sky-200'"
-                  >
-                    <Bot v-if="entry.kind === 'agent_reply'" class="w-3.5 h-3.5 text-violet-300" />
-                    <MessageSquare v-else class="w-3.5 h-3.5 text-sky-300" />
-                    <span>
-                      #{{ idx + 2 }} ·
-                      {{
-                        entry.kind === 'agent_reply'
-                          ? profileDisplayName(entry.author, parseSummary(entry).profile_name)
-                          : '评论'
-                      }}
-                    </span>
-                  </span>
-                  <span
-                    v-if="entry.kind === 'agent_reply' && parseSummary(entry).model"
-                    class="px-1.5 py-0.5 rounded bg-white/8 text-[10px] font-mono text-zinc-300"
-                  >
-                    {{ parseSummary(entry).model }}
-                  </span>
-                  <span
-                    v-if="entry.kind === 'agent_reply' && parseSummary(entry).reasoning_effort"
-                    class="px-1.5 py-0.5 rounded bg-white/8 text-[10px] font-mono text-zinc-400"
-                  >
-                    {{ parseSummary(entry).reasoning_effort }}
-                  </span>
-                  <span
-                    v-if="entry.kind === 'agent_reply' && entry.run_status"
-                    class="px-2 py-0.5 rounded-full text-[10px] font-medium"
-                    :class="runStatusBadgeClass(entry.run_status)"
-                  >
-                    {{ runStatusLabel(entry.run_status) }}
-                  </span>
-                  <span v-if="parseSummary(entry).duration_ms" class="text-[11px] font-mono text-zinc-500">
-                    {{ formatDuration(parseSummary(entry).duration_ms) }}
-                  </span>
-                </div>
-
-                <div class="flex items-center gap-2 text-zinc-500">
-                  <button
-                    v-if="canAssignEntry(entry, idx)"
-                    type="button"
-                    class="btn-soft btn-xs"
-                    :disabled="dispatchingLatest"
-                    @click.stop="toggleAssignMenu($event)"
-                  >
-                    <Bot class="w-3 h-3" />
-                    <span>{{ t('agents.assignAgent') }}</span>
-                    <ChevronDown class="w-3 h-3 opacity-80" />
-                  </button>
-                  <button
-                    v-if="entry.kind === 'agent_reply' && entry.content && !isEntryRunning(entry)"
-                    type="button"
-                    class="inline-flex items-center gap-1 text-[11px] text-zinc-400 hover:text-white transition-colors cursor-pointer"
-                    :title="t('common.copy')"
-                    @click="copyText(entry.content)"
-                  >
-                    <Copy class="w-3 h-3" />
-                    <span class="hidden sm:inline">{{ t('common.copy') }}</span>
-                  </button>
-                  <button
-                    v-if="entry.kind === 'agent_reply' && entry.log_path"
-                    type="button"
-                    class="text-[11px] text-zinc-400 hover:text-white underline-offset-2 hover:underline cursor-pointer"
-                    @click="openEntryLogModal(entry.id)"
-                  >
-                    {{ t('agents.viewLog') }}
-                  </button>
-                  <span>{{ formatTime(entry.created_at) }}</span>
-                </div>
-              </div>
-
-              <!-- 实时运行中的流式内容与审批卡片 -->
-              <template v-if="entry.kind === 'agent_reply' && isEntryRunning(entry)">
-                <div
-                  v-for="appr in pendingApprovalsForEntry(entry.id)"
-                  :key="appr.approval_id"
-                  class="rounded-xl bg-amber-500/12 border border-amber-400/40 p-3.5 space-y-2.5"
-                >
-                  <div class="flex items-center gap-2 text-xs font-semibold text-amber-200">
-                    <ShieldAlert class="w-4 h-4 text-amber-300 shrink-0" />
-                    <span>{{ t('agents.approvalRequired') }} · {{ appr.title }}</span>
-                  </div>
-                  <div
-                    v-if="appr.command"
-                    class="rounded-lg bg-black/50 border border-white/10 px-3 py-2 font-mono text-xs text-amber-100 overflow-x-auto"
-                  >
-                    {{ appr.command }}
-                  </div>
-                  <div v-if="appr.cwd" class="text-[11px] font-mono text-zinc-400">
-                    cwd: {{ appr.cwd }}
-                  </div>
-                  <pre
-                    v-if="appr.diff"
-                    class="rounded-lg bg-black/50 border border-white/10 p-2.5 text-[11px] font-mono text-zinc-200 max-h-40 overflow-auto"
-                  >{{ appr.diff }}</pre>
-                  <div class="flex flex-wrap items-center gap-2 pt-1">
-                    <button
-                      type="button"
-                      class="btn-primary btn-xs"
-                      :disabled="submittingApprovalId === appr.approval_id"
-                      @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'accept')"
-                    >
-                      <Check class="w-3.5 h-3.5" />
-                      <span>{{ t('agents.approveOnce') }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-soft btn-xs"
-                      :disabled="submittingApprovalId === appr.approval_id"
-                      @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'acceptForSession')"
-                    >
-                      <span>{{ t('agents.approveSession') }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-danger btn-xs"
-                      :disabled="submittingApprovalId === appr.approval_id"
-                      @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'decline')"
-                    >
-                      <X class="w-3.5 h-3.5" />
-                      <span>{{ t('agents.decline') }}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div v-if="liveState.steps.length > 0" class="space-y-1.5">
-                  <div
-                    v-for="step in liveState.steps"
-                    :key="step.item_id"
-                    class="rounded-xl bg-black/30 border border-white/8 px-3 py-2 text-xs flex items-center justify-between gap-2"
-                  >
-                    <span class="inline-flex items-center gap-2 min-w-0 text-zinc-200">
-                      <Loader2 v-if="step.status === 'running'" class="w-3.5 h-3.5 text-violet-300 animate-spin shrink-0" />
-                      <CheckCircle2 v-else class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span class="font-mono truncate">{{ step.title || step.command || step.kind }}</span>
-                    </span>
-                    <span class="text-[10px] text-zinc-500 uppercase shrink-0">{{ step.status || 'done' }}</span>
-                  </div>
-                </div>
-
-                <details v-if="liveState.reasoning" class="rounded-xl bg-black/25 border border-white/6 px-3 py-2 text-xs">
-                  <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
-                    思考过程（实时）
-                  </summary>
-                  <div class="mt-2 text-zinc-300 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto font-mono text-[11px]">
-                    {{ liveState.reasoning }}
-                  </div>
-                </details>
-
-                <div
-                  v-if="liveState.text"
-                  class="text-zinc-100"
-                >
-                  <AgentRichText
-                    :text="liveState.text"
-                    :profiles="profiles"
-                    :work-dir="activeTaskDetail.task.work_dir"
-                    @open-file="openWorkspaceFile"
-                  />
-                </div>
-                <div v-else class="flex items-center gap-2 text-xs text-violet-300 py-1">
-                  <Loader2 class="w-4 h-4 animate-spin" />
-                  <span>{{ profileDisplayName(entry.author) }} 正在后台处理中，你可以随时关闭页面，完成后会收到门户通知...</span>
-                </div>
-              </template>
-
-              <!-- 已完成楼层 -->
-              <template v-else>
-                <details
-                  v-if="entry.kind === 'agent_reply' && (parseSummary(entry).steps?.length ?? 0) > 0"
-                  class="rounded-xl bg-black/25 border border-white/6 px-3 py-2 text-xs"
-                >
-                  <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
-                    {{ t('agents.stepsCount', { count: parseSummary(entry).steps?.length ?? 0 }) }}
-                  </summary>
-                  <div class="mt-2 space-y-1">
-                    <div
-                      v-for="step in parseSummary(entry).steps"
-                      :key="step.item_id"
-                      class="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-300"
-                    >
-                      <span class="truncate">• {{ step.title || step.command || step.kind }}</span>
-                      <span class="text-zinc-500 shrink-0">{{ step.status || 'done' }}</span>
-                    </div>
-                  </div>
-                </details>
-
-                <div v-if="entry.content" class="text-sm text-zinc-100">
-                  <AgentRichText
-                    :text="entry.content"
-                    :profiles="profiles"
-                    :work-dir="activeTaskDetail.task.work_dir"
-                    @open-file="openWorkspaceFile"
-                  />
-                </div>
-
-                <!-- 楼层附件与图片 -->
-                <div v-if="attachmentsForFloor(entry.id).length > 0" class="flex flex-wrap gap-2.5 pt-1">
-                  <template v-for="att in attachmentsForFloor(entry.id)" :key="att.id">
-                    <button
-                      v-if="att.is_image"
-                      type="button"
-                      class="group relative rounded-xl overflow-hidden border border-white/12 bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
-                      @click="lightboxImage = att"
-                    >
-                      <img
-                        :src="att.url"
-                        :alt="att.filename"
-                        class="h-28 max-w-[220px] object-cover group-hover:scale-[1.02] transition-transform"
-                      />
-                      <div class="px-2 py-1 text-[10px] text-zinc-300 truncate max-w-[220px] bg-black/60 text-left">
-                        {{ att.filename }}
-                      </div>
-                    </button>
-                    <a
-                      v-else
-                      :href="att.url"
-                      target="_blank"
-                      class="inline-flex items-center gap-2 rounded-xl bg-black/35 border border-white/10 hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
-                    >
-                      <Paperclip class="w-3.5 h-3.5 text-sky-300 shrink-0" />
-                      <span class="truncate max-w-[220px]">{{ att.filename }}</span>
-                      <span class="text-[10px] font-mono text-zinc-500">{{ formatSize(att.size_bytes) }}</span>
-                    </a>
-                  </template>
-                </div>
-              </template>
-            </article>
-          </div>
-
-          <!-- 底部评论 / 验收派发框（内联胶囊 @选择器 + 图片/附件） -->
-          <section class="fluent-acrylic rounded-2xl p-4 space-y-3 border border-white/10">
-            <AgentMentionEditor
-              v-model="commentText"
-              :profiles="profiles"
-              :attachments="commentAttachments"
-              :uploading="uploadingCommentAtts"
-              :placeholder="t('agents.commentPlaceholder')"
-              @submit="submitComment()"
-              @upload-files="uploadFilesTo($event, commentAttachments, (v) => (uploadingCommentAtts = v))"
-              @remove-attachment="removeAttachmentFrom(commentAttachments, $event)"
-            />
-
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2 text-xs">
-                <select v-model="commentApprovalMode" class="ui-input ui-input-sm !py-1 !text-xs !w-auto">
-                  <option value="">沿用任务策略</option>
-                  <option value="approval">{{ t('agents.modeApproval') }}</option>
-                  <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-                </select>
-                <span v-if="commentDetectedMention" class="text-violet-200 text-xs">
-                  将触发 <strong>{{ profileDisplayName(commentDetectedMention) }}</strong> 处理
-                </span>
-                <span v-else class="text-zinc-500 text-xs">
-                  未选中 @Agent，提交后仅作为任务补充记录
-                </span>
-              </div>
-
-              <button
-                type="button"
-                class="btn-primary btn-sm"
-                :disabled="
-                  submittingComment ||
-                  (!commentText.trim() && commentAttachments.length === 0) ||
-                  (Boolean(commentDetectedMention) && isTaskBusy(activeTaskDetail.task.status))
-                "
-                @click="submitComment()"
-              >
-                <Send class="w-3.5 h-3.5" />
+                <span>· {{ activeTaskDetail.entries.length + 1 }} 条对话</span>
                 <span>
-                  {{
-                    commentDetectedMention
-                      ? t('agents.sendAndDispatch')
-                      : t('agents.sendNoteOnly')
-                  }}
+                  · {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
                 </span>
-              </button>
-            </div>
-          </section>
-        </template>
+              </div>
+            </header>
 
-        <!-- ================= 任务列表视图 ================= -->
-        <template v-else>
-          <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="min-w-0">
-                <h2 class="text-base font-semibold text-white truncate">{{ currentScopeTitle }}</h2>
-                <button
-                  v-if="currentProject"
-                  type="button"
-                  class="text-xs font-mono text-zinc-400 hover:text-sky-300 truncate inline-flex items-center gap-1.5 max-w-full transition-colors cursor-pointer"
-                  :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
-                  @click="openProjectInFiles(currentProject.work_dir)"
+            <!-- PR 双栏主体：左侧时间线 + 右侧粘性属性栏 -->
+            <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_248px] gap-6 px-5 sm:px-6 py-5 items-start">
+              <!-- 左侧对话时间线（含纵向连接轴线） -->
+              <div class="relative sm:pl-10 space-y-4 min-w-0">
+                <div
+                  class="hidden sm:block absolute left-[15px] top-4 bottom-8 w-px bg-[var(--canvas-border)]"
+                  aria-hidden="true"
+                />
+
+                <!-- #1 原始需求 -->
+                <div class="relative">
+                  <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-400 items-center justify-center z-10">
+                    <User class="w-4 h-4" />
+                  </div>
+                  <article class="app-subpanel rounded-2xl overflow-hidden">
+                    <div class="px-4 py-2.5 bg-[var(--canvas-surface)] border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="font-semibold text-white">#1 · 原始需求</span>
+                        <span class="text-zinc-400">{{ formatTime(activeTaskDetail.task.created_at) }}</span>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button
+                          v-if="canAssignFloor1"
+                          type="button"
+                          class="btn-soft btn-xs"
+                          :disabled="dispatchingLatest"
+                          @click.stop="toggleAssignMenu($event)"
+                        >
+                          <Bot class="w-3 h-3" />
+                          <span>{{ t('agents.assignAgent') }}</span>
+                          <ChevronDown class="w-3 h-3 opacity-80" />
+                        </button>
+                        <button
+                          v-if="!editingTaskBody"
+                          type="button"
+                          class="btn-ghost btn-xs"
+                          @click="startEditTaskBody"
+                        >
+                          <Pencil class="w-3 h-3" />
+                          <span>{{ t('common.edit') }}</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="p-4 sm:p-5 space-y-3">
+                      <!-- 1 楼编辑态 -->
+                      <form v-if="editingTaskBody" class="space-y-3" @submit.prevent="saveTaskBodyEdit">
+                        <input
+                          v-model="editTaskForm.title"
+                          type="text"
+                          required
+                          class="ui-input w-full text-sm font-medium"
+                          :placeholder="t('agents.taskTitle')"
+                        />
+                        <AgentMentionEditor
+                          v-model="editTaskForm.body"
+                          :profiles="profiles"
+                          :attachments="editTaskAttachments"
+                          :uploading="uploadingEditAtts"
+                          placeholder="继续补充需求细节与验收标准..."
+                          @upload-files="uploadFilesTo($event, editTaskAttachments, (v) => (uploadingEditAtts = v))"
+                          @remove-attachment="removeAttachmentFrom(editTaskAttachments, $event)"
+                        />
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <select v-model="editTaskForm.approval_mode" class="ui-input ui-input-sm !w-auto !text-xs">
+                            <option value="approval">{{ t('agents.modeApproval') }}</option>
+                            <option value="unattended">{{ t('agents.modeUnattended') }}</option>
+                          </select>
+                          <div class="flex items-center gap-2">
+                            <button type="button" class="btn-ghost btn-xs" @click="editingTaskBody = false">
+                              {{ t('common.cancel') }}
+                            </button>
+                            <button type="submit" class="btn-primary btn-xs" :disabled="savingTaskEdit">
+                              {{ savingTaskEdit ? t('common.saving') : t('common.save') }}
+                            </button>
+                          </div>
+                        </div>
+                      </form>
+
+                      <!-- 1 楼只读展示态 -->
+                      <template v-else>
+                        <div class="text-sm text-zinc-100">
+                          <AgentRichText
+                            :text="activeTaskDetail.task.body || activeTaskDetail.task.title"
+                            :profiles="profiles"
+                            :work-dir="activeTaskDetail.task.work_dir"
+                            @open-file="openWorkspaceFile"
+                          />
+                        </div>
+
+                        <div v-if="attachmentsForFloor(0).length > 0" class="flex flex-wrap gap-2.5 pt-1">
+                          <template v-for="att in attachmentsForFloor(0)" :key="att.id">
+                            <button
+                              v-if="att.is_image"
+                              type="button"
+                              class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
+                              @click="lightboxImage = att"
+                            >
+                              <img
+                                :src="att.url"
+                                :alt="att.filename"
+                                class="h-28 max-w-[220px] object-cover group-hover:scale-[1.02] transition-transform"
+                              />
+                              <div class="keep-light-text px-2 py-1 text-[10px] text-zinc-200 truncate max-w-[220px] bg-black/65 text-left">
+                                {{ att.filename }}
+                              </div>
+                            </button>
+                            <a
+                              v-else
+                              :href="att.url"
+                              target="_blank"
+                              class="app-panel inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
+                            >
+                              <Paperclip class="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                              <span class="truncate max-w-[220px]">{{ att.filename }}</span>
+                              <span class="text-[10px] font-mono text-zinc-500">{{ formatSize(att.size_bytes) }}</span>
+                            </a>
+                          </template>
+                        </div>
+                      </template>
+                    </div>
+                  </article>
+                </div>
+
+                <!-- #2..N 楼层时间线 -->
+                <div
+                  v-for="(entry, idx) in activeTaskDetail.entries"
+                  :key="entry.id"
+                  class="relative"
                 >
-                  <FolderOpen class="w-3.5 h-3.5 shrink-0 text-amber-300/85" />
-                  <span class="truncate">{{ currentProject.work_dir }}</span>
-                </button>
+                  <div
+                    class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full border items-center justify-center z-10"
+                    :class="
+                      entry.run_status === 'waiting_approval'
+                        ? 'bg-amber-500/15 border-amber-400/40 text-amber-400'
+                        : entry.kind === 'agent_reply'
+                          ? 'bg-violet-500/15 border-violet-400/35 text-violet-400'
+                          : 'bg-sky-500/15 border-sky-400/30 text-sky-400'
+                    "
+                  >
+                    <ShieldAlert v-if="entry.run_status === 'waiting_approval'" class="w-4 h-4" />
+                    <Bot v-else-if="entry.kind === 'agent_reply'" class="w-4 h-4" />
+                    <MessageSquare v-else class="w-3.5 h-3.5" />
+                  </div>
+
+                  <article
+                    class="app-subpanel rounded-2xl overflow-hidden border"
+                    :class="entryCardBorderClass(entry)"
+                  >
+                    <div class="px-4 py-2.5 bg-[var(--canvas-surface)] border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div class="flex flex-wrap items-center gap-2 min-w-0">
+                        <span
+                          class="font-semibold"
+                          :class="entry.kind === 'agent_reply' ? 'text-violet-400' : 'text-sky-400'"
+                        >
+                          #{{ idx + 2 }} ·
+                          {{
+                            entry.kind === 'agent_reply'
+                              ? profileDisplayName(entry.author, parseSummary(entry).profile_name)
+                              : '评论'
+                          }}
+                        </span>
+                        <span
+                          v-if="entry.kind === 'agent_reply' && parseSummary(entry).model"
+                          class="px-1.5 py-0.5 rounded bg-zinc-500/12 text-[10px] font-mono text-zinc-300"
+                        >
+                          {{ parseSummary(entry).model }}
+                        </span>
+                        <span
+                          v-if="entry.kind === 'agent_reply' && parseSummary(entry).reasoning_effort"
+                          class="px-1.5 py-0.5 rounded bg-zinc-500/12 text-[10px] font-mono text-zinc-400"
+                        >
+                          {{ parseSummary(entry).reasoning_effort }}
+                        </span>
+                        <span
+                          v-if="entry.kind === 'agent_reply' && entry.run_status"
+                          class="px-2 py-0.5 rounded-full text-[10px] font-medium"
+                          :class="runStatusBadgeClass(entry.run_status)"
+                        >
+                          {{ runStatusLabel(entry.run_status) }}
+                        </span>
+                        <span v-if="parseSummary(entry).duration_ms" class="text-[11px] font-mono text-zinc-500">
+                          {{ formatDuration(parseSummary(entry).duration_ms) }}
+                        </span>
+                      </div>
+
+                      <div class="flex items-center gap-2 text-zinc-400 shrink-0">
+                        <button
+                          v-if="canAssignEntry(entry, idx)"
+                          type="button"
+                          class="btn-soft btn-xs"
+                          :disabled="dispatchingLatest"
+                          @click.stop="toggleAssignMenu($event)"
+                        >
+                          <Bot class="w-3 h-3" />
+                          <span>{{ t('agents.assignAgent') }}</span>
+                          <ChevronDown class="w-3 h-3 opacity-80" />
+                        </button>
+                        <button
+                          v-if="entry.kind === 'agent_reply' && entry.content && !isEntryRunning(entry)"
+                          type="button"
+                          class="btn-ghost btn-icon-xs"
+                          :title="t('common.copy')"
+                          @click="copyText(entry.content)"
+                        >
+                          <Copy class="w-3 h-3" />
+                        </button>
+                        <button
+                          v-if="entry.kind === 'agent_reply' && entry.log_path"
+                          type="button"
+                          class="text-[11px] text-zinc-400 hover:text-white underline-offset-2 hover:underline cursor-pointer"
+                          @click="openEntryLogModal(entry.id)"
+                        >
+                          {{ t('agents.viewLog') }}
+                        </button>
+                        <span class="text-[11px] text-zinc-500">{{ formatTime(entry.created_at) }}</span>
+                      </div>
+                    </div>
+
+                    <div class="p-4 sm:p-5 space-y-3">
+                      <!-- 实时运行中的流式内容与审批卡片 -->
+                      <template v-if="entry.kind === 'agent_reply' && isEntryRunning(entry)">
+                        <div
+                          v-for="appr in pendingApprovalsForEntry(entry.id)"
+                          :key="appr.approval_id"
+                          class="rounded-xl bg-amber-500/10 border border-amber-400/40 p-3.5 space-y-2.5"
+                        >
+                          <div class="flex items-center gap-2 text-xs font-semibold text-amber-400">
+                            <ShieldAlert class="w-4 h-4 shrink-0" />
+                            <span>{{ t('agents.approvalRequired') }} · {{ appr.title }}</span>
+                          </div>
+                          <div
+                            v-if="appr.command"
+                            class="keep-light-text rounded-lg bg-[#0b0e16] border border-white/10 px-3 py-2 font-mono text-xs text-amber-200 overflow-x-auto"
+                          >
+                            {{ appr.command }}
+                          </div>
+                          <div v-if="appr.cwd" class="text-[11px] font-mono text-zinc-400">
+                            cwd: {{ appr.cwd }}
+                          </div>
+                          <pre
+                            v-if="appr.diff"
+                            class="keep-light-text rounded-lg bg-[#0b0e16] border border-white/10 p-2.5 text-[11px] font-mono text-zinc-200 max-h-40 overflow-auto"
+                          >{{ appr.diff }}</pre>
+                          <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              class="btn-primary btn-xs"
+                              :disabled="submittingApprovalId === appr.approval_id"
+                              @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'accept')"
+                            >
+                              <Check class="w-3.5 h-3.5" />
+                              <span>{{ t('agents.approveOnce') }}</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-soft btn-xs"
+                              :disabled="submittingApprovalId === appr.approval_id"
+                              @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'acceptForSession')"
+                            >
+                              <span>{{ t('agents.approveSession') }}</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="btn-danger btn-xs"
+                              :disabled="submittingApprovalId === appr.approval_id"
+                              @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'decline')"
+                            >
+                              <X class="w-3.5 h-3.5" />
+                              <span>{{ t('agents.decline') }}</span>
+                            </button>
+                          </div>
+                        </div>
+
+                        <div v-if="liveState.steps.length > 0" class="space-y-1.5">
+                          <div
+                            v-for="step in liveState.steps"
+                            :key="step.item_id"
+                            class="app-panel rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2"
+                          >
+                            <span class="inline-flex items-center gap-2 min-w-0 text-zinc-200">
+                              <Loader2 v-if="step.status === 'running'" class="w-3.5 h-3.5 text-violet-400 animate-spin shrink-0" />
+                              <CheckCircle2 v-else class="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                              <span class="font-mono truncate">{{ step.title || step.command || step.kind }}</span>
+                            </span>
+                            <span class="text-[10px] text-zinc-500 uppercase shrink-0">{{ step.status || 'done' }}</span>
+                          </div>
+                        </div>
+
+                        <details v-if="liveState.reasoning" class="app-panel rounded-xl px-3 py-2 text-xs">
+                          <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
+                            思考过程（实时）
+                          </summary>
+                          <div class="mt-2 text-zinc-300 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto font-mono text-[11px]">
+                            {{ liveState.reasoning }}
+                          </div>
+                        </details>
+
+                        <div v-if="liveState.text" class="text-zinc-100">
+                          <AgentRichText
+                            :text="liveState.text"
+                            :profiles="profiles"
+                            :work-dir="activeTaskDetail.task.work_dir"
+                            @open-file="openWorkspaceFile"
+                          />
+                        </div>
+                        <div v-else class="flex items-center gap-2 text-xs text-violet-400 py-1">
+                          <Loader2 class="w-4 h-4 animate-spin" />
+                          <span>{{ profileDisplayName(entry.author) }} 正在后台处理中，你可以随时关闭页面，完成后会收到门户通知...</span>
+                        </div>
+                      </template>
+
+                      <!-- 已完成楼层 -->
+                      <template v-else>
+                        <details
+                          v-if="entry.kind === 'agent_reply' && (parseSummary(entry).steps?.length ?? 0) > 0"
+                          class="app-panel rounded-xl px-3 py-2 text-xs"
+                        >
+                          <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
+                            {{ t('agents.stepsCount', { count: parseSummary(entry).steps?.length ?? 0 }) }}
+                          </summary>
+                          <div class="mt-2 space-y-1">
+                            <div
+                              v-for="step in parseSummary(entry).steps"
+                              :key="step.item_id"
+                              class="flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-300"
+                            >
+                              <span class="truncate">• {{ step.title || step.command || step.kind }}</span>
+                              <span class="text-zinc-500 shrink-0">{{ step.status || 'done' }}</span>
+                            </div>
+                          </div>
+                        </details>
+
+                        <div v-if="entry.content" class="text-sm text-zinc-100">
+                          <AgentRichText
+                            :text="entry.content"
+                            :profiles="profiles"
+                            :work-dir="activeTaskDetail.task.work_dir"
+                            @open-file="openWorkspaceFile"
+                          />
+                        </div>
+
+                        <div v-if="attachmentsForFloor(entry.id).length > 0" class="flex flex-wrap gap-2.5 pt-1">
+                          <template v-for="att in attachmentsForFloor(entry.id)" :key="att.id">
+                            <button
+                              v-if="att.is_image"
+                              type="button"
+                              class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
+                              @click="lightboxImage = att"
+                            >
+                              <img
+                                :src="att.url"
+                                :alt="att.filename"
+                                class="h-28 max-w-[220px] object-cover group-hover:scale-[1.02] transition-transform"
+                              />
+                              <div class="keep-light-text px-2 py-1 text-[10px] text-zinc-200 truncate max-w-[220px] bg-black/65 text-left">
+                                {{ att.filename }}
+                              </div>
+                            </button>
+                            <a
+                              v-else
+                              :href="att.url"
+                              target="_blank"
+                              class="app-panel inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
+                            >
+                              <Paperclip class="w-3.5 h-3.5 text-sky-400 shrink-0" />
+                              <span class="truncate max-w-[220px]">{{ att.filename }}</span>
+                              <span class="text-[10px] font-mono text-zinc-500">{{ formatSize(att.size_bytes) }}</span>
+                            </a>
+                          </template>
+                        </div>
+                      </template>
+                    </div>
+                  </article>
+                </div>
+
+                <!-- 底部评论 / 验收派发框 -->
+                <div class="relative">
+                  <div class="hidden sm:flex absolute -left-10 top-2 w-8 h-8 rounded-full bg-zinc-500/12 border border-[var(--canvas-border)] text-zinc-400 items-center justify-center z-10">
+                    <MessageSquare class="w-3.5 h-3.5" />
+                  </div>
+                  <section class="app-subpanel rounded-2xl p-4 space-y-3">
+                    <AgentMentionEditor
+                      v-model="commentText"
+                      :profiles="profiles"
+                      :attachments="commentAttachments"
+                      :uploading="uploadingCommentAtts"
+                      :placeholder="t('agents.commentPlaceholder')"
+                      @submit="submitComment()"
+                      @upload-files="uploadFilesTo($event, commentAttachments, (v) => (uploadingCommentAtts = v))"
+                      @remove-attachment="removeAttachmentFrom(commentAttachments, $event)"
+                    />
+
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <select v-model="commentApprovalMode" class="ui-input ui-input-sm !py-1 !text-xs !w-auto">
+                          <option value="">沿用任务策略</option>
+                          <option value="approval">{{ t('agents.modeApproval') }}</option>
+                          <option value="unattended">{{ t('agents.modeUnattended') }}</option>
+                        </select>
+                        <span v-if="commentDetectedMention" class="text-violet-400 text-xs">
+                          将触发 <strong>{{ profileDisplayName(commentDetectedMention) }}</strong> 处理
+                        </span>
+                        <span v-else class="text-zinc-500 text-xs">
+                          未选中 @Agent，提交后仅作为任务补充记录
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        class="btn-primary btn-sm"
+                        :disabled="
+                          submittingComment ||
+                          (!commentText.trim() && commentAttachments.length === 0) ||
+                          (Boolean(commentDetectedMention) && isTaskBusy(activeTaskDetail.task.status))
+                        "
+                        @click="submitComment()"
+                      >
+                        <Send class="w-3.5 h-3.5" />
+                        <span>
+                          {{
+                            commentDetectedMention
+                              ? t('agents.sendAndDispatch')
+                              : t('agents.sendNoteOnly')
+                          }}
+                        </span>
+                      </button>
+                    </div>
+                  </section>
+                </div>
               </div>
 
-              <div class="flex items-center gap-2">
+              <!-- 右侧粘性 PR 属性栏 -->
+              <aside class="xl:sticky xl:top-4 app-subpanel rounded-2xl p-4 divide-y divide-[var(--canvas-border)] text-xs">
+                <div class="pb-3.5 space-y-2">
+                  <div class="text-[11px] font-semibold text-zinc-400">{{ t('agents.projects') }}</div>
+                  <button
+                    type="button"
+                    class="w-full flex items-center gap-2 text-left text-white hover:text-sky-400 transition-colors cursor-pointer"
+                    @click="openProjectFromTask(activeTaskDetail.task.project_id)"
+                  >
+                    <FolderGit2 class="w-4 h-4 text-amber-400 shrink-0" />
+                    <span class="font-medium truncate">{{ activeTaskDetail.task.project_name }}</span>
+                  </button>
+                  <button
+                    v-if="activeTaskDetail.task.work_dir"
+                    type="button"
+                    class="w-full text-[11px] font-mono text-zinc-400 hover:text-sky-400 truncate text-left transition-colors cursor-pointer"
+                    :title="activeTaskDetail.task.work_dir"
+                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                  >
+                    {{ activeTaskDetail.task.work_dir }}
+                  </button>
+                </div>
+
+                <div class="py-3.5 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold text-zinc-400">Agent</span>
+                    <button
+                      v-if="canAssignFloor1 || (activeTaskDetail.entries.length > 0 && canAssignEntry(activeTaskDetail.entries[activeTaskDetail.entries.length - 1]!, activeTaskDetail.entries.length - 1))"
+                      type="button"
+                      class="text-[11px] ui-accent-text hover:opacity-80 cursor-pointer"
+                      @click.stop="toggleAssignMenu($event)"
+                    >
+                      {{ t('agents.assignAgent') }}
+                    </button>
+                  </div>
+                  <div v-if="activeTaskDetail.task.active_agent" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/12 text-violet-400 font-mono text-[11px]">
+                    <Bot class="w-3.5 h-3.5" />
+                    <span>{{ profileDisplayName(activeTaskDetail.task.active_agent) }}</span>
+                  </div>
+                  <div v-else class="text-zinc-500">草稿 / 未派发</div>
+
+                  <div v-if="activeTaskDetail.sessions.length > 0" class="space-y-1 pt-1">
+                    <div
+                      v-for="sess in activeTaskDetail.sessions"
+                      :key="sess.id"
+                      class="flex items-center justify-between gap-2 text-[11px] text-zinc-400 font-mono"
+                    >
+                      <span class="truncate">{{ profileDisplayName(sess.agent_id) }}</span>
+                      <span class="text-zinc-500 truncate max-w-[110px]">{{ sess.external_session_id.slice(0, 8) }}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="py-3.5 space-y-1.5">
+                  <div class="text-[11px] font-semibold text-zinc-400">{{ t('agents.defaultApprovalMode') }}</div>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-500/10 text-zinc-200 text-[11px]">
+                    <ShieldAlert v-if="activeTaskDetail.task.approval_mode !== 'unattended'" class="w-3.5 h-3.5 text-amber-400" />
+                    <Bot v-else class="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}</span>
+                  </div>
+                </div>
+
+                <div class="pt-3.5 space-y-2">
+                  <div class="text-[11px] font-semibold text-zinc-400">{{ t('agents.prSidebarMeta') }}</div>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-xs w-full justify-start"
+                    @click="openDiffModal(activeTaskDetail.task.id)"
+                  >
+                    <FileDiff class="w-3.5 h-3.5 text-emerald-400" />
+                    <span>{{ t('agents.viewDiff') }}</span>
+                  </button>
+                  <button
+                    v-if="activeTaskDetail.task.work_dir"
+                    type="button"
+                    class="btn-secondary btn-xs w-full justify-start"
+                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                  >
+                    <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
+                    <span>{{ t('agents.openProjectDir') }}</span>
+                  </button>
+                </div>
+              </aside>
+            </div>
+          </template>
+
+          <!-- ================= MODE B: 概览页面 ================= -->
+          <template v-else-if="activeView === 'overview'">
+            <header class="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
                 <button
-                  v-if="currentProject"
                   type="button"
-                  class="btn-secondary btn-sm"
-                  :title="currentProject.work_dir"
-                  @click="openProjectInFiles(currentProject.work_dir)"
+                  class="md:hidden btn-ghost btn-icon-sm shrink-0"
+                  @click="mobileSidebarOpen = !mobileSidebarOpen"
                 >
-                  <FolderOpen class="w-3.5 h-3.5 text-amber-300" />
-                  <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
+                  <Menu class="w-4 h-4" />
                 </button>
-                <button type="button" class="btn-secondary btn-sm" @click="loadTasks()">
-                  <RefreshCw class="w-3.5 h-3.5" />
+                <div class="min-w-0">
+                  <h2 class="text-base sm:text-lg font-semibold text-white truncate">
+                    AI Agents {{ t('agents.overview') }}
+                  </h2>
+                  <p class="text-xs text-zinc-400 mt-0.5">
+                    {{ t('agents.overviewSub', { projects: summary.project_count, agents: enabledProfiles.length }) }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" class="btn-secondary btn-sm" @click="openProjectModal()">
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>{{ t('agents.newProject') }}</span>
                 </button>
                 <button
                   type="button"
@@ -893,88 +1051,533 @@
                   <span>{{ t('agents.newTask') }}</span>
                 </button>
               </div>
-            </div>
+            </header>
 
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div v-if="activeView !== 'inbox'" class="flex flex-wrap items-center gap-1.5">
+            <div class="px-5 sm:px-6 py-5 space-y-6">
+              <!-- 上半部分：系统统计信息 -->
+              <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <button
+                  type="button"
+                  class="app-subpanel rounded-2xl p-4 text-left transition-all hover:border-amber-400/50 cursor-pointer space-y-2"
+                  :class="summary.waiting_approval_count > 0 ? 'ring-1 ring-amber-400/35' : ''"
+                  @click="jumpToAllWithFilter('waiting_approval')"
+                >
+                  <div class="flex items-center justify-between text-xs text-zinc-400">
+                    <span>{{ t('widget.agentsWaiting') }}</span>
+                    <ShieldAlert class="w-4 h-4 text-amber-400" />
+                  </div>
+                  <div class="text-2xl font-bold font-mono text-white">
+                    {{ summary.waiting_approval_count }}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="app-subpanel rounded-2xl p-4 text-left transition-all hover:border-violet-400/50 cursor-pointer space-y-2"
+                  @click="jumpToAllWithFilter('open_group')"
+                >
+                  <div class="flex items-center justify-between text-xs text-zinc-400">
+                    <span>{{ t('widget.agentsRunning') }}</span>
+                    <span class="inline-flex items-center gap-1.5">
+                      <span v-if="summary.running_count > 0" class="w-2 h-2 rounded-full bg-violet-400 animate-pulse" />
+                      <Bot class="w-4 h-4 text-violet-400" />
+                    </span>
+                  </div>
+                  <div class="text-2xl font-bold font-mono text-white">
+                    {{ summary.running_count }}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="app-subpanel rounded-2xl p-4 text-left transition-all hover:border-emerald-400/50 cursor-pointer space-y-2"
+                  @click="jumpToAllWithFilter('in_review')"
+                >
+                  <div class="flex items-center justify-between text-xs text-zinc-400">
+                    <span>{{ t('widget.agentsReview') }}</span>
+                    <GitPullRequest class="w-4 h-4 text-emerald-400" />
+                  </div>
+                  <div class="text-2xl font-bold font-mono text-white">
+                    {{ summary.in_review_count }}
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="app-subpanel rounded-2xl p-4 text-left transition-all hover:border-sky-400/50 cursor-pointer space-y-2"
+                  @click="jumpToAllWithFilter('open_group')"
+                >
+                  <div class="flex items-center justify-between text-xs text-zinc-400">
+                    <span>{{ t('agents.allTasks') }}</span>
+                    <ListTodo class="w-4 h-4 text-sky-400" />
+                  </div>
+                  <div class="flex items-baseline gap-2">
+                    <span class="text-2xl font-bold font-mono text-white">{{ totalActiveCount }}</span>
+                    <span class="text-[11px] text-zinc-400 truncate">
+                      / {{ summary.closed_count }} {{ t('agents.statusClosed') }}
+                    </span>
+                  </div>
+                </button>
+              </div>
+
+              <!-- 可用 Agent 实例概览条 -->
+              <div v-if="enabledProfiles.length > 0" class="flex flex-wrap items-center gap-2">
+                <div
+                  v-for="prof in enabledProfiles"
+                  :key="prof.slug"
+                  class="app-subpanel rounded-full px-3 py-1.5 inline-flex items-center gap-2 text-xs"
+                >
+                  <Bot class="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                  <span class="font-medium text-white">{{ prof.name }}</span>
+                  <span class="font-mono text-[11px] text-zinc-400">@{{ prof.slug }}</span>
+                  <span class="text-[10px] font-mono text-zinc-500 hidden sm:inline">
+                    {{ prof.cli_type }}{{ prof.model ? ` · ${prof.model}` : '' }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- 下半部分 1：最新待审批事项 -->
+              <section class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <ShieldAlert class="w-4 h-4 text-amber-400" />
+                    <h3 class="text-sm font-semibold text-white">{{ t('agents.pendingApprovalsTitle') }}</h3>
+                    <span
+                      class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold"
+                      :class="waitingApprovalTasks.length > 0 ? 'bg-amber-500/20 text-amber-400' : 'bg-zinc-500/12 text-zinc-400'"
+                    >
+                      {{ waitingApprovalTasks.length }}
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  v-if="waitingApprovalTasks.length === 0"
+                  class="app-subpanel rounded-2xl p-6 flex items-center justify-center gap-2.5 text-xs text-zinc-400"
+                >
+                  <CheckCircle2 class="w-4 h-4 text-emerald-400 shrink-0" />
+                  <span>{{ t('agents.noPendingApprovals') }}</span>
+                </div>
+
+                <div v-else class="space-y-3">
+                  <div
+                    v-for="task in waitingApprovalTasks"
+                    :key="task.id"
+                    class="app-subpanel rounded-2xl p-4 border border-amber-400/35 space-y-3"
+                  >
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="px-2 py-0.5 rounded-md bg-zinc-500/12 text-[11px] font-mono text-zinc-300">
+                            {{ task.project_name }}
+                          </span>
+                          <span class="font-mono text-xs text-zinc-500">#{{ task.seq_no }}</span>
+                          <span class="text-sm font-semibold text-white truncate">{{ task.title }}</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400">
+                          <span v-if="task.active_agent" class="font-mono text-violet-400">
+                            {{ profileDisplayName(task.active_agent) }}
+                          </span>
+                          <span>{{ formatTime(task.updated_at) }}</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        class="btn-secondary btn-xs shrink-0"
+                        @click="openTaskDetail(task.id)"
+                      >
+                        <span>{{ t('agents.openTaskDetail') }}</span>
+                        <ChevronRight class="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <!-- 内联待审批操作项 -->
+                    <div
+                      v-if="(pendingApprovalsByTask[task.id] ?? []).length > 0"
+                      class="space-y-2 pt-2 border-t border-[var(--canvas-border)]"
+                    >
+                      <div
+                        v-for="appr in pendingApprovalsByTask[task.id]"
+                        :key="appr.approval_id"
+                        class="rounded-xl bg-amber-500/8 border border-amber-400/25 p-3 space-y-2"
+                      >
+                        <div class="text-xs font-medium text-amber-400">{{ appr.title }}</div>
+                        <div
+                          v-if="appr.command"
+                          class="keep-light-text rounded-lg bg-[#0b0e16] border border-white/10 px-3 py-2 font-mono text-xs text-amber-200 overflow-x-auto"
+                        >
+                          {{ appr.command }}
+                        </div>
+                        <div v-if="appr.cwd" class="text-[11px] font-mono text-zinc-400 truncate">
+                          cwd: {{ appr.cwd }}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                          <button
+                            type="button"
+                            class="btn-primary btn-xs"
+                            :disabled="submittingApprovalId === appr.approval_id"
+                            @click="respondApproval(task.id, appr.approval_id, 'accept')"
+                          >
+                            <Check class="w-3.5 h-3.5" />
+                            <span>{{ t('agents.approveOnce') }}</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-soft btn-xs"
+                            :disabled="submittingApprovalId === appr.approval_id"
+                            @click="respondApproval(task.id, appr.approval_id, 'acceptForSession')"
+                          >
+                            <span>{{ t('agents.approveSession') }}</span>
+                          </button>
+                          <button
+                            type="button"
+                            class="btn-danger btn-xs"
+                            :disabled="submittingApprovalId === appr.approval_id"
+                            @click="respondApproval(task.id, appr.approval_id, 'decline')"
+                          >
+                            <X class="w-3.5 h-3.5" />
+                            <span>{{ t('agents.decline') }}</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 下半部分 2：执行中与待验收 -->
+              <section v-if="activeWorkTasks.length > 0" class="space-y-3">
+                <div class="flex items-center gap-2">
+                  <GitPullRequest class="w-4 h-4 text-emerald-400" />
+                  <h3 class="text-sm font-semibold text-white">{{ t('agents.activeWorkTitle') }}</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-500/12 text-zinc-400">
+                    {{ activeWorkTasks.length }}
+                  </span>
+                </div>
+
+                <div class="app-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--canvas-border)]">
+                  <div
+                    v-for="task in activeWorkTasks"
+                    :key="task.id"
+                    class="px-4 py-3 hover:bg-[var(--canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
+                    @click="openTaskDetail(task.id)"
+                  >
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="w-2 h-2 rounded-full shrink-0" :class="statusDotClass(task.status)" />
+                        <span class="font-mono text-xs text-zinc-500">#{{ task.seq_no }}</span>
+                        <span class="text-[13.5px] font-semibold text-white truncate">{{ task.title }}</span>
+                        <span
+                          class="px-2 py-0.5 rounded-full text-[10px] font-medium"
+                          :class="statusBadgeClass(task.status)"
+                        >
+                          {{ statusLabel(task.status) }}
+                        </span>
+                      </div>
+                      <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
+                        <span class="font-mono text-zinc-300">{{ task.project_name }}</span>
+                        <span v-if="task.active_agent" class="text-violet-400 font-mono">
+                          {{ profileDisplayName(task.active_agent) }}
+                        </span>
+                        <span>{{ task.entry_count }} 条动态</span>
+                        <span>{{ formatTime(task.updated_at) }}</span>
+                      </div>
+                    </div>
+                    <ChevronRight class="w-4 h-4 text-zinc-500 shrink-0" />
+                  </div>
+                </div>
+              </section>
+            </div>
+          </template>
+
+          <!-- ================= MODE C: 项目主页 ================= -->
+          <template v-else-if="activeView === 'project' && currentProject">
+            <!-- 上半部分：一体化项目概览 Hero -->
+            <header class="px-5 sm:px-6 pt-5 pb-5 border-b border-[var(--canvas-border)] space-y-4">
+              <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex items-start gap-3 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    class="md:hidden btn-ghost btn-icon-sm shrink-0 mt-0.5"
+                    @click="mobileSidebarOpen = !mobileSidebarOpen"
+                  >
+                    <Menu class="w-4 h-4" />
+                  </button>
+                  <div class="w-10 h-10 rounded-xl bg-amber-500/12 text-amber-400 flex items-center justify-center shrink-0">
+                    <FolderGit2 class="w-5 h-5" />
+                  </div>
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <h2 class="text-base sm:text-lg font-semibold text-white truncate">
+                        {{ currentProject.name }}
+                      </h2>
+                      <span
+                        v-if="currentProject.archived"
+                        class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-400"
+                      >
+                        已归档
+                      </span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-500/12 text-zinc-300">
+                        {{ currentProject.default_approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
+                      </span>
+                    </div>
+                    <p v-if="currentProject.description" class="text-xs text-zinc-300 leading-relaxed">
+                      {{ currentProject.description }}
+                    </p>
+                    <button
+                      type="button"
+                      class="text-xs font-mono text-zinc-400 hover:text-sky-400 truncate inline-flex items-center gap-1.5 max-w-full transition-colors cursor-pointer"
+                      :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
+                      @click="openProjectInFiles(currentProject.work_dir)"
+                    >
+                      <FolderOpen class="w-3.5 h-3.5 shrink-0 text-amber-400" />
+                      <span class="truncate">{{ currentProject.work_dir }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    class="btn-secondary btn-sm"
+                    @click="openProjectInFiles(currentProject.work_dir)"
+                  >
+                    <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
+                    <span class="hidden sm:inline">{{ t('agents.openProjectDir') }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-icon-sm"
+                    :title="t('common.edit')"
+                    @click="openProjectModal(currentProject)"
+                  >
+                    <Pencil class="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-secondary btn-icon-sm"
+                    :title="currentProject.archived ? t('agents.unarchiveProject') : t('agents.archiveProject')"
+                    @click="toggleArchiveProject(currentProject, !currentProject.archived)"
+                  >
+                    <ArchiveRestore v-if="currentProject.archived" class="w-3.5 h-3.5 text-emerald-400" />
+                    <Archive v-else class="w-3.5 h-3.5 text-amber-400" />
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-primary btn-sm"
+                    @click="openTaskModal()"
+                  >
+                    <Plus class="w-3.5 h-3.5" />
+                    <span>{{ t('agents.newTask') }}</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- 项目级 KPI 指标卡（点击直切下方筛选） -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <button
+                  type="button"
+                  class="app-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-amber-400/45 transition-colors cursor-pointer"
+                  @click="setStatusFilter('waiting_approval')"
+                >
+                  <div class="text-[11px] text-zinc-400">{{ t('widget.agentsWaiting') }}</div>
+                  <div class="text-lg font-bold font-mono text-amber-400 mt-0.5">{{ scopeTaskCounts.waiting_approval }}</div>
+                </button>
+                <button
+                  type="button"
+                  class="app-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-violet-400/45 transition-colors cursor-pointer"
+                  @click="setStatusFilter('open_group')"
+                >
+                  <div class="text-[11px] text-zinc-400">{{ t('widget.agentsRunning') }}</div>
+                  <div class="text-lg font-bold font-mono text-violet-400 mt-0.5">{{ scopeTaskCounts.running }}</div>
+                </button>
+                <button
+                  type="button"
+                  class="app-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-emerald-400/45 transition-colors cursor-pointer"
+                  @click="setStatusFilter('in_review')"
+                >
+                  <div class="text-[11px] text-zinc-400">{{ t('widget.agentsReview') }}</div>
+                  <div class="text-lg font-bold font-mono text-emerald-400 mt-0.5">{{ scopeTaskCounts.in_review }}</div>
+                </button>
+                <button
+                  type="button"
+                  class="app-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-sky-400/45 transition-colors cursor-pointer"
+                  @click="setStatusFilter('')"
+                >
+                  <div class="text-[11px] text-zinc-400">{{ t('agents.statusClosed') }} / {{ t('agents.totalTasks') }}</div>
+                  <div class="text-lg font-bold font-mono text-white mt-0.5">
+                    {{ scopeTaskCounts.closed }} <span class="text-xs text-zinc-500">/ {{ scopeTaskCounts.total }}</span>
+                  </div>
+                </button>
+              </div>
+            </header>
+
+            <!-- 下半部分：项目任务列表 -->
+            <div class="px-5 sm:px-6 py-4 space-y-3">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <button
                   v-for="tab in statusFilterTabs"
                   :key="tab.value"
                   type="button"
-                  class="px-3 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer"
-                  :class="statusFilter === tab.value ? 'bg-white/18 text-white' : 'bg-white/6 text-zinc-400 hover:text-zinc-200'"
+                  class="ui-pill ui-pill-sm"
+                  :class="statusFilter === tab.value ? 'ui-pill-active' : ''"
                   @click="setStatusFilter(tab.value)"
                 >
-                  {{ tab.label }}
+                  <span>{{ tab.label }}</span>
+                  <span class="font-mono text-[10px] opacity-80">{{ tab.count }}</span>
                 </button>
               </div>
-              <div v-else class="text-xs text-zinc-400">
-                汇总所有项目的「等待审批 / 执行中 / 待验收」任务
+
+              <div v-if="filteredTasks.length === 0" class="app-subpanel rounded-2xl py-12 text-center space-y-3">
+                <Bot class="w-9 h-9 text-zinc-500 mx-auto" />
+                <p class="text-xs text-zinc-400">{{ t('agents.emptyTasks') }}</p>
+                <button type="button" class="btn-primary btn-sm" @click="openTaskModal()">
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>{{ t('agents.newTask') }}</span>
+                </button>
+              </div>
+
+              <div v-else class="app-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--canvas-border)]">
+                <div
+                  v-for="task in filteredTasks"
+                  :key="task.id"
+                  class="px-4 py-3 hover:bg-[var(--canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
+                  @click="openTaskDetail(task.id)"
+                >
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="w-2 h-2 rounded-full shrink-0" :class="statusDotClass(task.status)" />
+                      <span class="font-mono text-xs text-zinc-500">#{{ task.seq_no }}</span>
+                      <span class="text-[13.5px] font-semibold text-white truncate">{{ task.title }}</span>
+                      <span
+                        class="px-2 py-0.5 rounded-full text-[10px] font-medium"
+                        :class="statusBadgeClass(task.status)"
+                      >
+                        {{ statusLabel(task.status) }}
+                      </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
+                      <span v-if="task.active_agent" class="text-violet-400 font-mono">
+                        {{ profileDisplayName(task.active_agent) }}
+                      </span>
+                      <span v-else class="text-zinc-500">草稿 / 未派发</span>
+                      <span>{{ task.entry_count }} 条动态</span>
+                      <span>{{ formatTime(task.updated_at) }}</span>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-zinc-500 shrink-0" />
+                </div>
               </div>
             </div>
-          </section>
+          </template>
 
-          <section class="fluent-acrylic rounded-2xl p-3.5 sm:p-4">
-            <div v-if="filteredTasks.length === 0" class="py-12 text-center space-y-3">
-              <Bot class="w-10 h-10 text-zinc-500 mx-auto" />
-              <p class="text-sm text-zinc-400">
-                {{ projects.length === 0 ? t('agents.emptyProjects') : t('agents.emptyTasks') }}
-              </p>
-              <button
-                v-if="projects.length === 0"
-                type="button"
-                class="btn-primary btn-sm"
-                @click="openProjectModal()"
-              >
-                <Plus class="w-3.5 h-3.5" />
-                <span>{{ t('agents.newProject') }}</span>
-              </button>
-              <button
-                v-else
-                type="button"
-                class="btn-primary btn-sm"
-                @click="openTaskModal()"
-              >
-                <Plus class="w-3.5 h-3.5" />
-                <span>{{ t('agents.newTask') }}</span>
-              </button>
-            </div>
-
-            <div v-else class="divide-y divide-white/8">
-              <div
-                v-for="task in filteredTasks"
-                :key="task.id"
-                class="py-3 px-2 rounded-xl hover:bg-white/6 transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
-                @click="openTaskDetail(task.id)"
-              >
-                <div class="min-w-0 flex-1 space-y-1">
-                  <div class="flex flex-wrap items-center gap-2">
-                    <span class="w-2 h-2 rounded-full shrink-0" :class="statusDotClass(task.status)" />
-                    <span class="font-mono text-xs text-zinc-500">#{{ task.seq_no }}</span>
-                    <span class="text-sm font-semibold text-white truncate">{{ task.title }}</span>
-                    <span
-                      class="px-2 py-0.5 rounded-full text-[10px] font-medium"
-                      :class="statusBadgeClass(task.status)"
-                    >
-                      {{ statusLabel(task.status) }}
-                    </span>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
-                    <span class="font-mono text-zinc-300">{{ task.project_name }}</span>
-                    <span v-if="task.active_agent" class="text-violet-300 font-mono">
-                      {{ profileDisplayName(task.active_agent) }}
-                    </span>
-                    <span v-else class="text-zinc-500">草稿 / 未派发</span>
-                    <span>{{ task.entry_count }} 条动态</span>
-                    <span>{{ formatTime(task.updated_at) }}</span>
-                  </div>
+          <!-- ================= MODE D: 全部任务列表 ================= -->
+          <template v-else>
+            <header class="px-5 sm:px-6 pt-5 pb-4 border-b border-[var(--canvas-border)] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <button
+                    type="button"
+                    class="md:hidden btn-ghost btn-icon-sm shrink-0"
+                    @click="mobileSidebarOpen = !mobileSidebarOpen"
+                  >
+                    <Menu class="w-4 h-4" />
+                  </button>
+                  <h2 class="text-base sm:text-lg font-semibold text-white truncate">
+                    {{ t('agents.allTasks') }}
+                  </h2>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-500/12 text-zinc-400">
+                    {{ scopeTaskCounts.total }}
+                  </span>
                 </div>
 
-                <ChevronRight class="w-4 h-4 text-zinc-500 shrink-0" />
+                <button
+                  type="button"
+                  class="btn-primary btn-sm shrink-0"
+                  :disabled="projects.length === 0"
+                  @click="openTaskModal()"
+                >
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>{{ t('agents.newTask') }}</span>
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button
+                  v-for="tab in statusFilterTabs"
+                  :key="tab.value"
+                  type="button"
+                  class="ui-pill ui-pill-sm"
+                  :class="statusFilter === tab.value ? 'ui-pill-active' : ''"
+                  @click="setStatusFilter(tab.value)"
+                >
+                  <span>{{ tab.label }}</span>
+                  <span class="font-mono text-[10px] opacity-80">{{ tab.count }}</span>
+                </button>
+              </div>
+            </header>
+
+            <div class="px-5 sm:px-6 py-4">
+              <div v-if="filteredTasks.length === 0" class="app-subpanel rounded-2xl py-12 text-center space-y-3">
+                <Bot class="w-9 h-9 text-zinc-500 mx-auto" />
+                <p class="text-xs text-zinc-400">
+                  {{ projects.length === 0 ? t('agents.emptyProjects') : t('agents.emptyTasks') }}
+                </p>
+                <button
+                  v-if="projects.length === 0"
+                  type="button"
+                  class="btn-primary btn-sm"
+                  @click="openProjectModal()"
+                >
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>{{ t('agents.newProject') }}</span>
+                </button>
+                <button
+                  v-else
+                  type="button"
+                  class="btn-primary btn-sm"
+                  @click="openTaskModal()"
+                >
+                  <Plus class="w-3.5 h-3.5" />
+                  <span>{{ t('agents.newTask') }}</span>
+                </button>
+              </div>
+
+              <div v-else class="app-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--canvas-border)]">
+                <div
+                  v-for="task in filteredTasks"
+                  :key="task.id"
+                  class="px-4 py-3 hover:bg-[var(--canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
+                  @click="openTaskDetail(task.id)"
+                >
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="w-2 h-2 rounded-full shrink-0" :class="statusDotClass(task.status)" />
+                      <span class="font-mono text-xs text-zinc-500">#{{ task.seq_no }}</span>
+                      <span class="text-[13.5px] font-semibold text-white truncate">{{ task.title }}</span>
+                      <span
+                        class="px-2 py-0.5 rounded-full text-[10px] font-medium"
+                        :class="statusBadgeClass(task.status)"
+                      >
+                        {{ statusLabel(task.status) }}
+                      </span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
+                      <span class="font-mono text-zinc-300">{{ task.project_name }}</span>
+                      <span v-if="task.active_agent" class="text-violet-400 font-mono">
+                        {{ profileDisplayName(task.active_agent) }}
+                      </span>
+                      <span v-else class="text-zinc-500">草稿 / 未派发</span>
+                      <span>{{ task.entry_count }} 条动态</span>
+                      <span>{{ formatTime(task.updated_at) }}</span>
+                    </div>
+                  </div>
+                  <ChevronRight class="w-4 h-4 text-zinc-500 shrink-0" />
+                </div>
               </div>
             </div>
-          </section>
-        </template>
+          </template>
         </section>
       </div>
     </div>
@@ -991,7 +1594,7 @@
             <h3 class="text-base font-semibold text-white">
               {{ editingProjectId ? t('agents.editProject') : t('agents.newProject') }}
             </h3>
-            <button type="button" class="btn-secondary btn-icon-sm" @click="projectModalOpen = false">
+            <button type="button" class="btn-ghost btn-icon-sm" @click="projectModalOpen = false">
               <X class="w-4 h-4" />
             </button>
           </div>
@@ -1056,7 +1659,7 @@
         <div class="fluent-popover rounded-2xl w-full max-w-2xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('agents.newTask') }}</h3>
-            <button type="button" class="btn-secondary btn-icon-sm" @click="taskModalOpen = false">
+            <button type="button" class="btn-ghost btn-icon-sm" @click="taskModalOpen = false">
               <X class="w-4 h-4" />
             </button>
           </div>
@@ -1134,15 +1737,15 @@
         @click.self="diffModalOpen = false"
       >
         <div class="fluent-popover rounded-2xl w-full max-w-4xl max-h-[85dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
             <div class="flex items-center gap-2 min-w-0">
-              <FileDiff class="w-4 h-4 text-emerald-300 shrink-0" />
+              <FileDiff class="w-4 h-4 text-emerald-400 shrink-0" />
               <h3 class="text-sm sm:text-base font-semibold text-white truncate">{{ t('agents.diffTitle') }}</h3>
-              <span v-if="diffData?.branch" class="px-2 py-0.5 rounded-md bg-white/8 text-[11px] font-mono text-sky-300">
+              <span v-if="diffData?.branch" class="px-2 py-0.5 rounded-md bg-zinc-500/12 text-[11px] font-mono text-sky-400">
                 {{ diffData.branch }}
               </span>
             </div>
-            <button type="button" class="btn-secondary btn-icon-sm" @click="diffModalOpen = false">
+            <button type="button" class="btn-ghost btn-icon-sm" @click="diffModalOpen = false">
               <X class="w-4 h-4" />
             </button>
           </div>
@@ -1162,9 +1765,9 @@
                 <span
                   v-for="f in diffData.files"
                   :key="f.path"
-                  class="px-2 py-1 rounded-lg bg-black/35 border border-white/8 text-xs font-mono inline-flex items-center gap-1.5"
+                  class="app-subpanel px-2 py-1 rounded-lg text-xs font-mono inline-flex items-center gap-1.5"
                 >
-                  <span class="text-amber-300 font-semibold">{{ f.status }}</span>
+                  <span class="text-amber-400 font-semibold">{{ f.status }}</span>
                   <span class="text-zinc-200">{{ f.path }}</span>
                 </span>
               </div>
@@ -1193,9 +1796,9 @@
         @click.self="logModalOpen = false"
       >
         <div class="fluent-popover rounded-2xl w-full max-w-3xl max-h-[82dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
             <h3 class="text-sm sm:text-base font-semibold text-white">{{ t('agents.viewLog') }}</h3>
-            <button type="button" class="btn-secondary btn-icon-sm" @click="logModalOpen = false">
+            <button type="button" class="btn-ghost btn-icon-sm" @click="logModalOpen = false">
               <X class="w-4 h-4" />
             </button>
           </div>
@@ -1205,10 +1808,10 @@
             <div
               v-for="ev in entryLogEvents"
               :key="ev.seq"
-              class="rounded-lg bg-black/35 border border-white/6 px-3 py-2 space-y-1"
+              class="app-subpanel rounded-lg px-3 py-2 space-y-1"
             >
               <div class="flex items-center justify-between text-[10px] text-zinc-500">
-                <span class="text-sky-300 uppercase">{{ ev.type }}</span>
+                <span class="text-sky-400 uppercase">{{ ev.type }}</span>
                 <span>{{ formatTime(ev.timestamp) }}</span>
               </div>
               <div v-if="ev.title || ev.command" class="text-zinc-200">{{ ev.title }} {{ ev.command }}</div>
@@ -1260,10 +1863,10 @@
         @click.self="filePreviewModal.open = false"
       >
         <div class="fluent-popover rounded-2xl w-full max-w-4xl max-h-[86dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10">
+          <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--canvas-border)]">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
-                <FileText class="w-4 h-4 text-sky-300 shrink-0" />
+                <FileText class="w-4 h-4 text-sky-400 shrink-0" />
                 <h3 class="text-sm sm:text-base font-semibold text-white truncate">
                   {{ filePreviewModal.label }}
                 </h3>
@@ -1297,7 +1900,7 @@
                 <Download class="w-3.5 h-3.5" />
                 <span>{{ t('common.download') }}</span>
               </a>
-              <button type="button" class="btn-secondary btn-icon-sm" @click="filePreviewModal.open = false">
+              <button type="button" class="btn-ghost btn-icon-sm" @click="filePreviewModal.open = false">
                 <X class="w-4 h-4" />
               </button>
             </div>
@@ -1378,9 +1981,11 @@ import {
   FileText,
   FolderGit2,
   FolderOpen,
-  Inbox,
+  GitPullRequest,
+  LayoutDashboard,
   ListTodo,
   Loader2,
+  Menu,
   MessageSquare,
   Paperclip,
   Pencil,
@@ -1402,8 +2007,13 @@ import AgentRichText from '@/components/AgentRichText.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
-import { useAgentsWorkspaceStore } from '@/stores/agentsWorkspace'
+import {
+  useAgentsWorkspaceStore,
+  type AgentTaskStatusFilter,
+  type AgentWorkspaceView,
+} from '@/stores/agentsWorkspace'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -1458,14 +2068,17 @@ const summary = ref<AgentSummary>({
   closed_count: 0,
 })
 
-const activeView = ref<'inbox' | 'all' | 'project'>(workspace.activeView)
+const activeView = ref<AgentWorkspaceView>(workspace.activeView)
 const selectedProjectId = ref(workspace.selectedProjectId)
 const showArchivedProjects = ref(false)
+const mobileSidebarOpen = ref(false)
+const refreshing = ref(false)
 const taskPaneRef = ref<HTMLElement | null>(null)
 const inFlowHeaderRef = ref<HTMLElement | null>(null)
 const titlePinned = ref(false)
-const statusFilter = ref<'open_group' | 'in_review' | 'closed' | ''>(workspace.statusFilter)
+const statusFilter = ref<AgentTaskStatusFilter>(workspace.statusFilter)
 const searchQuery = ref(workspace.searchQuery)
+const pendingApprovalsByTask = reactive<Record<number, ApprovalRequest[]>>({})
 
 const activeTaskDetail = ref<{
   task: AgentTask
@@ -1654,36 +2267,118 @@ const currentProject = computed(() =>
     : null,
 )
 
-const currentScopeTitle = computed(() => {
-  if (activeView.value === 'inbox') return t('agents.inbox')
-  if (activeView.value === 'project' && currentProject.value) return currentProject.value.name
-  return t('agents.allTasks')
+const scopeTaskCounts = computed(() => {
+  const counts = {
+    open_group: 0,
+    waiting_approval: 0,
+    in_review: 0,
+    running: 0,
+    closed: 0,
+    total: tasks.value.length,
+  }
+  for (const tk of tasks.value) {
+    if (tk.status === 'closed') {
+      counts.closed++
+    } else {
+      counts.open_group++
+    }
+    if (tk.status === 'waiting_approval') counts.waiting_approval++
+    if (tk.status === 'in_review') counts.in_review++
+    if (tk.status === 'running') counts.running++
+  }
+  return counts
 })
 
-const statusFilterTabs = computed(() => [
-  { value: 'open_group' as const, label: t('agents.filterActive') },
-  { value: 'in_review' as const, label: t('agents.filterReview') },
-  { value: 'closed' as const, label: t('agents.filterClosed') },
-  { value: '' as const, label: t('agents.filterAll') },
-])
+const statusFilterTabs = computed(() => {
+  const list: { value: AgentTaskStatusFilter; label: string; count: number }[] = [
+    { value: 'open_group', label: t('agents.filterActive'), count: scopeTaskCounts.value.open_group },
+  ]
+  if (scopeTaskCounts.value.waiting_approval > 0 || statusFilter.value === 'waiting_approval') {
+    list.push({
+      value: 'waiting_approval',
+      label: t('agents.filterApproval'),
+      count: scopeTaskCounts.value.waiting_approval,
+    })
+  }
+  list.push(
+    { value: 'in_review', label: t('agents.filterReview'), count: scopeTaskCounts.value.in_review },
+    { value: 'closed', label: t('agents.filterClosed'), count: scopeTaskCounts.value.closed },
+    { value: '', label: t('agents.filterAll'), count: scopeTaskCounts.value.total },
+  )
+  return list
+})
+
+const waitingApprovalTasks = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return tasks.value.filter((tk) => {
+    if (tk.status !== 'waiting_approval') return false
+    if (!q) return true
+    return (
+      tk.title.toLowerCase().includes(q) ||
+      tk.body.toLowerCase().includes(q) ||
+      (tk.project_name ?? '').toLowerCase().includes(q)
+    )
+  })
+})
+
+const activeWorkTasks = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return tasks.value.filter((tk) => {
+    if (tk.status !== 'running' && tk.status !== 'in_review') return false
+    if (!q) return true
+    return (
+      tk.title.toLowerCase().includes(q) ||
+      tk.body.toLowerCase().includes(q) ||
+      (tk.project_name ?? '').toLowerCase().includes(q)
+    )
+  })
+})
 
 const filteredTasks = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return tasks.value
-  return tasks.value.filter(
-    (tk) =>
+  return tasks.value.filter((tk) => {
+    if (statusFilter.value === 'open_group' && tk.status === 'closed') return false
+    if (
+      statusFilter.value &&
+      statusFilter.value !== 'open_group' &&
+      tk.status !== statusFilter.value
+    ) {
+      return false
+    }
+    if (!q) return true
+    return (
       tk.title.toLowerCase().includes(q) ||
       tk.body.toLowerCase().includes(q) ||
-      (tk.project_name ?? '').toLowerCase().includes(q),
-  )
+      (tk.project_name ?? '').toLowerCase().includes(q)
+    )
+  })
 })
 
 const diffLines = computed(() => (diffData.value?.diff ?? '').split('\n'))
 
-function onHeaderSearchEnter() {
+function onHeaderSearchKeydown(ev: KeyboardEvent) {
+  if (ev.key !== 'Enter') return
   if (activeTaskDetail.value) {
     closeTaskDetail()
   }
+  if (activeView.value === 'overview' && searchQuery.value.trim()) {
+    selectScope('all', 0)
+  }
+}
+
+function jumpToAllWithFilter(filter: AgentTaskStatusFilter) {
+  closeTaskDetail()
+  statusFilter.value = filter
+  workspace.setStatusFilter(filter)
+  activeView.value = 'all'
+  selectedProjectId.value = 0
+  workspace.setScope('all', 0)
+  void loadTasks()
+}
+
+function openProjectFromTask(projectId: number) {
+  if (!projectId) return
+  selectScope('project', projectId)
 }
 
 function profileDisplayName(slug: string, fallbackName?: string) {
@@ -1760,24 +2455,64 @@ async function loadProjects() {
   }
 }
 
+async function loadPendingApprovalDetails(list: AgentTask[]) {
+  const waiting = list.filter((tk) => tk.status === 'waiting_approval').slice(0, 6)
+  const validIds = new Set(waiting.map((tk) => tk.id))
+  for (const key of Object.keys(pendingApprovalsByTask)) {
+    const id = Number(key)
+    if (!validIds.has(id)) {
+      delete pendingApprovalsByTask[id]
+    }
+  }
+  await Promise.all(
+    waiting.map(async (tk) => {
+      const { data } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
+        params: { path: { id: tk.id } },
+      })
+      if (data) {
+        pendingApprovalsByTask[tk.id] = data.pending_approvals ?? []
+      }
+    }),
+  )
+}
+
 async function loadTasks() {
   const query: { project_id?: number; status?: string; inbox?: boolean } = {}
-  if (activeView.value === 'inbox') {
+  if (activeView.value === 'overview') {
     query.inbox = true
-  } else {
-    if (activeView.value === 'project' && selectedProjectId.value > 0) {
-      query.project_id = selectedProjectId.value
-    }
-    if (statusFilter.value) {
-      query.status = statusFilter.value
-    }
+  } else if (activeView.value === 'project' && selectedProjectId.value > 0) {
+    query.project_id = selectedProjectId.value
   }
   const { data } = await apiClient.GET('/api/v1/agents/tasks', { params: { query } })
   if (data) {
     tasks.value = data.tasks ?? []
     if (data.summary) summary.value = data.summary
+    if (activeView.value === 'overview') {
+      void loadPendingApprovalDetails(tasks.value)
+    }
   }
 }
+
+async function refreshCurrentView() {
+  refreshing.value = true
+  try {
+    await loadStatus()
+    if (!featureEnabled.value) return
+    await Promise.all([loadProjects(), loadTasks()])
+    if (activeTaskDetail.value) {
+      await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
+    }
+  } finally {
+    refreshing.value = false
+  }
+}
+
+useAppHeader({
+  refresh: {
+    handler: () => refreshCurrentView(),
+    loading: refreshing,
+  },
+})
 
 function resolveRequestedTaskId(): number {
   if (!inAppModal) {
@@ -1798,9 +2533,9 @@ async function loadAll(restoreWorkspace = false) {
       selectedProjectId.value > 0 &&
       !projects.value.some((p) => p.id === selectedProjectId.value)
     ) {
-      activeView.value = 'inbox'
+      activeView.value = 'overview'
       selectedProjectId.value = 0
-      workspace.setScope('inbox', 0)
+      workspace.setScope('overview', 0)
     }
     await loadTasks()
     const targetTaskId = restoreWorkspace ? resolveRequestedTaskId() : 0
@@ -1834,7 +2569,8 @@ watch(
   },
 )
 
-function selectScope(view: 'inbox' | 'all' | 'project', projectId: number) {
+function selectScope(view: AgentWorkspaceView, projectId: number) {
+  mobileSidebarOpen.value = false
   closeTaskDetail()
   activeView.value = view
   selectedProjectId.value = projectId
@@ -1842,10 +2578,9 @@ function selectScope(view: 'inbox' | 'all' | 'project', projectId: number) {
   void loadTasks()
 }
 
-function setStatusFilter(val: 'open_group' | 'in_review' | 'closed' | '') {
+function setStatusFilter(val: AgentTaskStatusFilter) {
   statusFilter.value = val
   workspace.setStatusFilter(val)
-  void loadTasks()
 }
 
 function saveActiveCommentDraft() {
@@ -2187,7 +2922,7 @@ async function toggleArchiveProject(proj: AgentProject, archived: boolean) {
   }
   toast.success(archived ? `已归档项目「${proj.name}」` : `已恢复项目「${proj.name}」`)
   if (archived && selectedProjectId.value === proj.id) {
-    selectScope('inbox', 0)
+    selectScope('overview', 0)
   }
   await loadProjects()
 }
@@ -2202,7 +2937,7 @@ async function confirmDeleteProject(proj: AgentProject) {
     return
   }
   if (selectedProjectId.value === proj.id) {
-    selectScope('inbox', 0)
+    selectScope('overview', 0)
   }
   await Promise.all([loadProjects(), loadTasks()])
 }
@@ -2352,11 +3087,18 @@ async function respondApproval(taskId: number, approvalId: string, decision: str
       toast.error((error as { detail?: string })?.detail || '提交审批决策失败')
       return
     }
-    if (activeTaskDetail.value) {
+    if (activeTaskDetail.value && activeTaskDetail.value.task.id === taskId) {
       activeTaskDetail.value.pending_approvals = activeTaskDetail.value.pending_approvals.filter(
         (a) => a.approval_id !== approvalId,
       )
     }
+    if (pendingApprovalsByTask[taskId]) {
+      pendingApprovalsByTask[taskId] = pendingApprovalsByTask[taskId].filter(
+        (a) => a.approval_id !== approvalId,
+      )
+    }
+    toast.success(decision === 'decline' ? '已拒绝该操作' : '已提交审批决策')
+    await Promise.all([loadProjects(), loadTasks()])
   } finally {
     submittingApprovalId.value = ''
   }
@@ -2510,15 +3252,15 @@ function statusLabel(status: string) {
 function statusBadgeClass(status: string) {
   switch (status) {
     case 'running':
-      return 'bg-violet-500/20 text-violet-200 ring-1 ring-violet-400/35'
+      return 'bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30'
     case 'waiting_approval':
-      return 'bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/35'
+      return 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-400/30'
     case 'in_review':
-      return 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/35'
+      return 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30'
     case 'closed':
-      return 'bg-zinc-700/60 text-zinc-300 ring-1 ring-white/10'
+      return 'bg-zinc-500/15 text-zinc-400 ring-1 ring-zinc-400/20'
     default:
-      return 'bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/35'
+      return 'bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30'
   }
 }
 
@@ -2559,23 +3301,23 @@ function runStatusLabel(st: string) {
 function runStatusBadgeClass(st: string) {
   switch (st) {
     case 'running':
-      return 'bg-violet-500/20 text-violet-200'
+      return 'bg-violet-500/15 text-violet-400'
     case 'waiting_approval':
-      return 'bg-amber-500/20 text-amber-200'
+      return 'bg-amber-500/15 text-amber-400'
     case 'completed':
-      return 'bg-emerald-500/15 text-emerald-300'
+      return 'bg-emerald-500/15 text-emerald-400'
     case 'failed':
-      return 'bg-rose-500/20 text-rose-200'
+      return 'bg-rose-500/15 text-rose-400'
     default:
-      return 'bg-white/10 text-zinc-300'
+      return 'bg-zinc-500/12 text-zinc-400'
   }
 }
 
 function entryCardBorderClass(entry: AgentTaskEntry) {
   if (entry.run_status === 'waiting_approval') return 'border-amber-400/40'
   if (entry.run_status === 'running') return 'border-violet-400/35'
-  if (entry.kind === 'agent_reply') return 'border-white/10'
-  return 'border-sky-400/15'
+  if (entry.kind === 'agent_reply') return 'border-[var(--canvas-border)]'
+  return 'border-sky-400/20'
 }
 
 function diffLineClass(line: string) {

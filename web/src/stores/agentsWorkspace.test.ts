@@ -8,6 +8,16 @@ describe('useAgentsWorkspaceStore', () => {
     setActivePinia(createPinia())
   })
 
+  it('defaults to overview and migrates legacy inbox snapshots', () => {
+    const fresh = useAgentsWorkspaceStore()
+    expect(fresh.activeView).toBe('overview')
+
+    sessionStorage.setItem('mingyue.agents.workspace.v1', JSON.stringify({ activeView: 'inbox' }))
+    setActivePinia(createPinia())
+    const migrated = useAgentsWorkspaceStore()
+    expect(migrated.activeView).toBe('overview')
+  })
+
   it('persists scope, active task, scroll offset, and per-task comment drafts across remounts', () => {
     const store = useAgentsWorkspaceStore()
     store.setScope('project', 7)

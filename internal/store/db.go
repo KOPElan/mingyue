@@ -199,6 +199,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 	title      TEXT NOT NULL,
 	message    TEXT NOT NULL DEFAULT '',
 	source     TEXT NOT NULL DEFAULT '',
+	link       TEXT NOT NULL DEFAULT '',
 	read       INTEGER NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL
 );
@@ -311,6 +312,9 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 	}
 	if err := s.ensureColumn(ctx, "agent_projects", "archived", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return fmt.Errorf("migrate agent_projects.archived: %w", err)
+	}
+	if err := s.ensureColumn(ctx, "notifications", "link", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return fmt.Errorf("migrate notifications.link: %w", err)
 	}
 	if err := s.ensureDockOrderBackfilled(ctx); err != nil {
 		return fmt.Errorf("backfill portal_apps.dock_order: %w", err)

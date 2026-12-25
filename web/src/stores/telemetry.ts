@@ -99,6 +99,24 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     }
   }
 
+  async function markNotificationRead(item: NotificationItem) {
+    if (item.read) return
+    const target = notifications.value.find((n) => n.id === item.id && n.source === item.source)
+    if (target) {
+      target.read = true
+    } else {
+      item.read = true
+    }
+    unreadNotifications.value = Math.max(0, unreadNotifications.value - 1)
+    if (item.source === 'anydrop') {
+      anydropUnread.value = Math.max(0, anydropUnread.value - 1)
+      return
+    }
+    await apiClient.POST('/api/v1/notifications/read', {
+      body: { ids: [item.id], all: false },
+    })
+  }
+
   async function markAllNotificationsRead() {
     const { error } = await apiClient.POST('/api/v1/notifications/read', {
       body: { all: true },
@@ -344,6 +362,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
             source: 'anydrop',
             title: 'Anydrop',
             message: body || 'New message received',
+            link: '/apps/anydrop',
             read: false,
             created_at: msg.created_at || new Date().toISOString(),
           },
@@ -446,6 +465,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     fetchServicesCounts,
     fetchTopProcesses,
     fetchNotifications,
+    markNotificationRead,
     markAllNotificationsRead,
     clearNotifications,
     connectSSE,

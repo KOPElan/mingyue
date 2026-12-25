@@ -641,13 +641,15 @@ func (m *Manager) executeRun(
 		m.broadcastTaskSummary(bgCtx, task.ID)
 
 		if m.notifier != nil {
-			_, _ = m.notifier.Emit(
+			summary := summarizeNotificationText(firstNonEmpty(req.Command, req.Title), 80)
+			_, _ = m.notifier.EmitWithLink(
 				bgCtx,
 				"warning",
 				"agent",
 				fmt.Sprintf("任务 #%d 等待审批", task.SeqNo),
-				fmt.Sprintf("项目「%s」中的 @%s 请求执行：%s", task.ProjectName, profile.Name, firstNonEmpty(req.Command, req.Title)),
+				fmt.Sprintf("项目「%s」中的 @%s 请求执行：%s", task.ProjectName, profile.Name, summary),
 				"agents",
+				fmt.Sprintf("/apps/agents?task=%d", task.ID),
 			)
 		}
 
@@ -765,24 +767,27 @@ func (m *Manager) executeRun(
 	m.broadcastTaskSummary(bgCtx, task.ID)
 
 	if m.notifier != nil {
+		taskLink := fmt.Sprintf("/apps/agents?task=%d", task.ID)
 		switch finalStatus {
 		case store.AgentRunStatusCompleted:
-			_, _ = m.notifier.Emit(
+			_, _ = m.notifier.EmitWithLink(
 				bgCtx,
 				"info",
 				"agent",
 				fmt.Sprintf("任务 #%d 已完成待验收", task.SeqNo),
-				fmt.Sprintf("项目「%s」中的任务「%s」已由 @%s 执行完成，请前往验收。", task.ProjectName, task.Title, profile.Name),
+				fmt.Sprintf("项目「%s」中的任务「%s」已由 @%s 执行完成，请前往验收。", task.ProjectName, summarizeNotificationText(task.Title, 60), profile.Name),
 				"agents",
+				taskLink,
 			)
 		case store.AgentRunStatusFailed:
-			_, _ = m.notifier.Emit(
+			_, _ = m.notifier.EmitWithLink(
 				bgCtx,
 				"error",
 				"agent",
 				fmt.Sprintf("任务 #%d 执行失败", task.SeqNo),
-				fmt.Sprintf("项目「%s」中的 @%s 执行出错：%s", task.ProjectName, profile.Name, firstNonEmpty(errMsg, "请查看运行日志")),
+				fmt.Sprintf("项目「%s」中的 @%s 执行出错：%s", task.ProjectName, profile.Name, summarizeNotificationText(firstNonEmpty(errMsg, "请查看运行日志"), 80)),
 				"agents",
+				taskLink,
 			)
 		}
 	}
@@ -994,4 +999,16 @@ func firstNonEmpty(vals ...string) string {
 		}
 	}
 	return ""
+}
+
+func summarizeNotificationText(raw string, maxRunes int) string {
+	collapsed := strings.Join(strings.Fields(raw), " ")
+	if maxRunes <= 0 || collapsed == "" {
+		return collapsed
+	}
+	runes := []rune(collapsed)
+	if len(runes) <= maxRunes {
+		return collapsed
+	}
+	return strings.TrimSpace(string(runes[:maxRunes])) + "…"
 }

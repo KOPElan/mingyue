@@ -58,20 +58,30 @@
 
         <div
           v-for="item in telemetry.notifications"
-          :key="item.id"
+          :key="`${item.source}-${item.id}`"
           class="px-4 py-3 space-y-1 transition-colors"
-          :class="item.read ? 'opacity-70' : 'bg-white/4'"
+          :class="[
+            item.read ? 'opacity-70' : 'bg-white/4',
+            resolveNotificationLink(item) ? 'cursor-pointer hover:bg-white/8' : '',
+          ]"
+          :role="resolveNotificationLink(item) ? 'button' : undefined"
+          :tabindex="resolveNotificationLink(item) ? 0 : undefined"
+          @click="handleItemClick(item)"
+          @keydown.enter="handleItemClick(item)"
         >
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2 h-2 rounded-full shrink-0" :class="levelDotClass(item.level)" />
               <span class="text-xs font-semibold text-white truncate">{{ item.title }}</span>
             </div>
-            <span class="text-[10px] text-zinc-500 shrink-0 font-mono">
-              {{ formatShortTime(item.created_at) }}
-            </span>
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-[10px] text-zinc-500 font-mono">
+                {{ formatShortTime(item.created_at) }}
+              </span>
+              <ChevronRight v-if="resolveNotificationLink(item)" class="w-3.5 h-3.5 text-zinc-500" />
+            </div>
           </div>
-          <p v-if="item.message" class="text-[11px] text-zinc-300 leading-relaxed whitespace-pre-line pl-4">
+          <p v-if="item.message" class="text-[11px] text-zinc-300 leading-relaxed line-clamp-2 break-all pl-4">
             {{ item.message }}
           </p>
         </div>
@@ -93,13 +103,20 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { Bell } from 'lucide-vue-next'
-import { useRouter } from 'vue-router'
+import { Bell, ChevronRight } from 'lucide-vue-next'
+import { useRoute, useRouter } from 'vue-router'
+import type { NotificationItem } from '@/api/client'
 import { useI18n } from '@/i18n'
+import { useAgentsWorkspaceStore } from '@/stores/agentsWorkspace'
+import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
+import { normalizeCoreAppPath } from '@/utils/coreApps'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
+const portal = usePortalStore()
+const agentsWorkspace = useAgentsWorkspaceStore()
 const telemetry = useTelemetryStore()
 
 const open = ref(false)
@@ -129,6 +146,45 @@ function formatShortTime(iso: string): string {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+function resolveNotificationLink(item: NotificationItem): string {
+  const direct = item.link?.trim()
+  if (direct && direct.startsWith('/')) {
+    return direct
+  }
+  const cat = (item.category || '').toLowerCase()
+  const src = (item.source || '').toLowerCase()
+  if (cat === 'agent' || src === 'agents') return '/apps/agents'
+  if (cat === 'cron' || src === 'cron') return '/apps/cron'
+  if (cat === 'anydrop' || src === 'anydrop') return '/apps/anydrop'
+  if (cat === 'storage' || cat === 'disk') return '/apps/disks'
+  if (cat === 'docker') return '/apps/docker'
+  if (cat === 'system' || src === 'monitor') return '/apps/ops'
+  return ''
+}
+
+function handleItemClick(item: NotificationItem) {
+  void telemetry.markNotificationRead(item)
+  const target = resolveNotificationLink(item)
+  if (!target) return
+  open.value = false
+
+  const url = new URL(target, window.location.origin)
+  if (url.pathname === '/apps/agents') {
+    const taskId = Number(url.searchParams.get('task') || 0)
+    if (taskId > 0) {
+      agentsWorkspace.setActiveTask(taskId)
+    }
+  }
+
+  const corePath = normalizeCoreAppPath(url.pathname)
+  if (corePath && !portal.isMobile && portal.settings.app_launch_mode !== 'fullscreen' && !route.path.startsWith('/apps/')) {
+    portal.openModalApp(corePath)
+    return
+  }
+  portal.closeModalApp()
+  void router.push(target)
 }
 
 function openAlertSettings() {

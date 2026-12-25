@@ -15,6 +15,7 @@ type Notification struct {
 	Title     string `json:"title"`
 	Message   string `json:"message"`
 	Source    string `json:"source"`
+	Link      string `json:"link,omitempty"`
 	Read      bool   `json:"read"`
 	CreatedAt string `json:"created_at"`
 }
@@ -43,9 +44,9 @@ func (s *Store) CreateNotification(ctx context.Context, n Notification) (*Notifi
 		n.CreatedAt = time.Now().UTC().Format(time.RFC3339)
 	}
 	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO notifications (level, category, title, message, source, read, created_at)
-		 VALUES (?, ?, ?, ?, ?, 0, ?)`,
-		n.Level, n.Category, n.Title, n.Message, n.Source, n.CreatedAt,
+		`INSERT INTO notifications (level, category, title, message, source, link, read, created_at)
+		 VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
+		n.Level, n.Category, n.Title, n.Message, n.Source, strings.TrimSpace(n.Link), n.CreatedAt,
 	)
 	if err != nil {
 		return nil, err
@@ -69,7 +70,7 @@ func (s *Store) ListNotifications(ctx context.Context, limit int) ([]Notificatio
 	}
 
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, level, category, title, message, source, read, created_at
+		`SELECT id, level, category, title, message, source, link, read, created_at
 		 FROM notifications
 		 ORDER BY id DESC
 		 LIMIT ?`,
@@ -84,7 +85,7 @@ func (s *Store) ListNotifications(ctx context.Context, limit int) ([]Notificatio
 	for rows.Next() {
 		var n Notification
 		var rd int
-		if err := rows.Scan(&n.ID, &n.Level, &n.Category, &n.Title, &n.Message, &n.Source, &rd, &n.CreatedAt); err != nil {
+		if err := rows.Scan(&n.ID, &n.Level, &n.Category, &n.Title, &n.Message, &n.Source, &n.Link, &rd, &n.CreatedAt); err != nil {
 			return nil, 0, err
 		}
 		n.Read = rd != 0

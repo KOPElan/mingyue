@@ -543,3 +543,18 @@ func TestDispatchTaskLatestOnly(t *testing.T) {
 		t.Fatalf("expected 3 entries, got %d", len(entries))
 	}
 }
+
+func TestSummarizeNotificationText(t *testing.T) {
+	raw := "bash -lc '\n  echo first line\n\n\techo second line   with spaces\n'"
+	got := summarizeNotificationText(raw, 200)
+	want := "bash -lc ' echo first line echo second line with spaces '"
+	if got != want {
+		t.Fatalf("expected %q, got %q", want, got)
+	}
+
+	chinese := "这是一段包含非常长内容的测试命令输出用于验证中文字符按符文安全截断不会产生乱码"
+	truncated := summarizeNotificationText(chinese, 10)
+	if len([]rune(truncated)) != 11 || !strings.HasSuffix(truncated, "…") {
+		t.Fatalf("expected 10 runes + ellipsis, got %q (len=%d)", truncated, len([]rune(truncated)))
+	}
+}

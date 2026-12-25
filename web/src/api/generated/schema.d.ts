@@ -4028,6 +4028,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             level: string;
+            link?: string;
             message: string;
             read: boolean;
             source: string;

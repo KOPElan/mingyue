@@ -1371,7 +1371,7 @@
 
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import {
   Archive,
   ArchiveRestore,
@@ -1441,6 +1441,7 @@ interface ParsedRunSummary {
 
 const structuredMentionRe = /@\{agent:([a-z0-9][a-z0-9_-]{0,31})\}/
 
+const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const portal = usePortalStore()
@@ -1787,6 +1788,16 @@ async function loadTasks() {
   }
 }
 
+function resolveRequestedTaskId(): number {
+  if (!inAppModal) {
+    const queryTaskId = Number(route.query.task || 0)
+    if (Number.isInteger(queryTaskId) && queryTaskId > 0) {
+      return queryTaskId
+    }
+  }
+  return workspace.activeTaskId
+}
+
 async function loadAll(restoreWorkspace = false) {
   await loadStatus()
   if (featureEnabled.value) {
@@ -1801,11 +1812,36 @@ async function loadAll(restoreWorkspace = false) {
       workspace.setScope('inbox', 0)
     }
     await loadTasks()
-    if (restoreWorkspace && workspace.activeTaskId > 0) {
-      await openTaskDetail(workspace.activeTaskId, { scrollMode: 'restore' })
+    const targetTaskId = restoreWorkspace ? resolveRequestedTaskId() : 0
+    if (targetTaskId > 0) {
+      const fromQuery = !inAppModal && Number(route.query.task || 0) === targetTaskId
+      workspace.setActiveTask(targetTaskId)
+      await openTaskDetail(targetTaskId, { scrollMode: fromQuery ? 'top' : 'restore' })
     }
   }
 }
+
+watch(
+  () => route.query.task,
+  (val) => {
+    if (inAppModal || !featureEnabled.value) return
+    const nextId = Number(val || 0)
+    if (Number.isInteger(nextId) && nextId > 0 && nextId !== activeTaskDetail.value?.task.id) {
+      workspace.setActiveTask(nextId)
+      void openTaskDetail(nextId, { scrollMode: 'top' })
+    }
+  },
+)
+
+watch(
+  () => workspace.activeTaskId,
+  (nextId) => {
+    if (!inAppModal || !featureEnabled.value) return
+    if (nextId > 0 && nextId !== activeTaskDetail.value?.task.id) {
+      void openTaskDetail(nextId, { scrollMode: 'top' })
+    }
+  },
+)
 
 function selectScope(view: 'inbox' | 'all' | 'project', projectId: number) {
   closeTaskDetail()

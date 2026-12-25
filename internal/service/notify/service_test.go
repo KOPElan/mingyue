@@ -65,4 +65,20 @@ func TestNotifyEmitCooldownAndWebhook(t *testing.T) {
 	if len(items) != 2 || unread != 2 {
 		t.Fatalf("expected 2 notifications (1 test + 1 deduplicated cpu), got len=%d unread=%d", len(items), unread)
 	}
+
+	// Verify EmitWithLink persists jump link cleanly.
+	rec, err := svc.EmitWithLink(ctx, "warning", "agent", "任务 #7 等待审批", "请求执行测试命令", "agents", "/apps/agents?task=7")
+	if err != nil {
+		t.Fatalf("EmitWithLink: %v", err)
+	}
+	if rec.Link != "/apps/agents?task=7" {
+		t.Fatalf("expected returned link /apps/agents?task=7, got %q", rec.Link)
+	}
+	items, _, err = st.ListNotifications(ctx, 20)
+	if err != nil {
+		t.Fatalf("ListNotifications after EmitWithLink: %v", err)
+	}
+	if items[0].Link != "/apps/agents?task=7" {
+		t.Fatalf("expected persisted link /apps/agents?task=7, got %q", items[0].Link)
+	}
 }

@@ -37,6 +37,11 @@ func NewService(st *store.Store, hub *events.Hub) *Service {
 
 // Emit stores a notification, broadcasts it via SSE, and asynchronously dispatches any configured webhook.
 func (s *Service) Emit(ctx context.Context, level, category, title, message, source string) (*store.Notification, error) {
+	return s.EmitWithLink(ctx, level, category, title, message, source, "")
+}
+
+// EmitWithLink stores a notification with an optional internal jump link, broadcasts it via SSE, and dispatches webhooks.
+func (s *Service) EmitWithLink(ctx context.Context, level, category, title, message, source, link string) (*store.Notification, error) {
 	if s == nil || s.store == nil {
 		return nil, nil
 	}
@@ -46,6 +51,7 @@ func (s *Service) Emit(ctx context.Context, level, category, title, message, sou
 		Title:    title,
 		Message:  message,
 		Source:   source,
+		Link:     strings.TrimSpace(link),
 	})
 	if err != nil {
 		return nil, err
@@ -66,6 +72,11 @@ func (s *Service) Emit(ctx context.Context, level, category, title, message, sou
 
 // EmitWithCooldown triggers a notification at most once per CooldownMin for a given ruleKey.
 func (s *Service) EmitWithCooldown(ctx context.Context, ruleKey, level, category, title, message, source string, cooldown time.Duration) {
+	s.EmitWithCooldownLink(ctx, ruleKey, level, category, title, message, source, "", cooldown)
+}
+
+// EmitWithCooldownLink triggers a notification with an optional jump link at most once per cooldown for ruleKey.
+func (s *Service) EmitWithCooldownLink(ctx context.Context, ruleKey, level, category, title, message, source, link string, cooldown time.Duration) {
 	if s == nil || s.store == nil {
 		return
 	}
@@ -81,7 +92,7 @@ func (s *Service) EmitWithCooldown(ctx context.Context, ruleKey, level, category
 	s.lastFired[ruleKey] = now
 	s.mu.Unlock()
 
-	_, _ = s.Emit(ctx, level, category, title, message, source)
+	_, _ = s.EmitWithLink(ctx, level, category, title, message, source, link)
 }
 
 // EvaluateSnapshot inspects a live SystemSnapshot against configured CPU/Memory/Disk alert thresholds.
@@ -96,27 +107,27 @@ func (s *Service) EvaluateSnapshot(ctx context.Context, snap platform.SystemSnap
 	cooldown := time.Duration(cfg.CooldownMin) * time.Minute
 
 	if cfg.CPUThreshold > 0 && snap.CPUPercent >= cfg.CPUThreshold {
-		s.EmitWithCooldown(
+		s.EmitWithCooldownLink(
 			ctx, "metric.cpu", "warning", "system",
 			fmt.Sprintf("CPU 使用率告警 (%.1f%%)", snap.CPUPercent),
 			fmt.Sprintf("主机 %s 当前 CPU 占用 %.1f%%，已超过阈值 %.0f%%（Load: %.2f）。", snap.Hostname, snap.CPUPercent, cfg.CPUThreshold, snap.Load1),
-			"monitor", cooldown,
+			"monitor", "/apps/ops", cooldown,
 		)
 	}
 	if cfg.MemThreshold > 0 && snap.MemPercent >= cfg.MemThreshold {
-		s.EmitWithCooldown(
+		s.EmitWithCooldownLink(
 			ctx, "metric.mem", "warning", "system",
 			fmt.Sprintf("内存使用率告警 (%.1f%%)", snap.MemPercent),
 			fmt.Sprintf("主机 %s 当前内存占用 %.1f%%，已超过阈值 %.0f%%。", snap.Hostname, snap.MemPercent, cfg.MemThreshold),
-			"monitor", cooldown,
+			"monitor", "/apps/ops", cooldown,
 		)
 	}
 	if cfg.DiskThreshold > 0 && snap.DiskPercent >= cfg.DiskThreshold {
-		s.EmitWithCooldown(
+		s.EmitWithCooldownLink(
 			ctx, "metric.disk", "error", "storage",
 			fmt.Sprintf("磁盘空间告警 (%s · %.1f%%)", snap.DiskMount, snap.DiskPercent),
 			fmt.Sprintf("挂载点 %s 使用率已达 %.1f%%，超过阈值 %.0f%%，请及时清理空间。", snap.DiskMount, snap.DiskPercent, cfg.DiskThreshold),
-			"monitor", cooldown,
+			"monitor", "/apps/disks", cooldown,
 		)
 	}
 }
@@ -138,7 +149,7 @@ func (s *Service) NotifyCronFailure(ctx context.Context, task store.CronTask, ru
 	if snippet != "" {
 		msg += "\n输出摘要：" + snippet
 	}
-	_, _ = s.Emit(ctx, "error", "cron", "计划任务执行失败 · "+task.Name, msg, "cron")
+	_, _ = s.EmitWithLink(ctx, "error", "cron", "计划任务执行失败 · "+task.Name, msg, "cron", "/apps/cron")
 }
 
 // SendTest emits a test notification and synchronously verifies the configured webhook if present.

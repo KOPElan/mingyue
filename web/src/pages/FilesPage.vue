@@ -263,7 +263,7 @@
               :class="currentPath === r.path ? 'app-nav-item-active' : ''"
               @click="loadDir(r.path)"
             >
-              <Folder class="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <Folder class="w-4 h-4 text-amber-400 fill-amber-400/20 shrink-0" />
               <span class="truncate">{{ r.name }}</span>
             </button>
           </div>
@@ -282,7 +282,7 @@
               @click="loadDir(bm.path)"
             >
               <div class="flex items-center gap-2 min-w-0">
-                <Star class="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <Star class="w-3.5 h-3.5 text-amber-400 fill-amber-400/25 shrink-0" />
                 <span class="truncate">{{ bm.name }}</span>
               </div>
               <button
@@ -330,7 +330,7 @@
             :class="
               selectedPaths.has(item.path)
                 ? 'bg-sky-400/14 border-sky-400/40'
-                : 'bg-white/4 border-white/8 hover:bg-white/8'
+                : 'bg-[var(--canvas-sub)] border-[var(--canvas-border)] hover:bg-[var(--canvas-row-hover)]'
             "
             :title="item.name"
             @click="openEntry(item)"
@@ -378,7 +378,7 @@
                 loading="lazy"
                 class="w-full h-full object-cover"
               />
-              <Folder v-else-if="item.is_dir" class="w-1/2 h-1/2 text-amber-400" />
+              <Folder v-else-if="item.is_dir" class="w-1/2 h-1/2 text-amber-400 fill-amber-400/20" />
               <Film v-else-if="item.category === 'video'" class="w-1/2 h-1/2 text-violet-400" />
               <Music v-else-if="item.category === 'audio'" class="w-1/2 h-1/2 text-emerald-400" />
               <FileCode v-else-if="item.category === 'text'" class="w-1/2 h-1/2 text-sky-400" />
@@ -397,7 +397,7 @@
 
         <!-- 列表视图 -->
         <table v-else class="w-full text-left text-xs">
-          <thead class="sticky top-0 z-10 text-zinc-400 bg-[var(--canvas-sub)] border-b border-[var(--canvas-border)]">
+          <thead class="sticky top-0 z-10 text-[11px] font-medium text-zinc-400 bg-[var(--canvas-sticky-bg)] border-b border-[var(--canvas-border)]">
             <tr>
               <th class="py-3 pl-4 pr-2 w-10">
                 <input
@@ -405,7 +405,8 @@
                   :checked="allVisibleSelected"
                   :indeterminate="someVisibleSelected && !allVisibleSelected"
                   aria-label="全选当前目录"
-                  class="ui-checkbox align-middle"
+                  class="ui-checkbox align-middle transition-opacity duration-150"
+                  :class="selectedCount > 0 ? 'opacity-100' : 'opacity-45 hover:opacity-100'"
                   @change="toggleSelectAll"
                 />
               </th>
@@ -416,7 +417,7 @@
               <th class="py-3 pl-3 pr-4 font-medium text-right w-40">{{ t('files.colActions') }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-[var(--canvas-border)]">
+          <tbody class="app-table-divider">
             <tr
               v-for="(item, idx) in filteredEntries"
               :key="item.path"
@@ -433,21 +434,22 @@
                     type="checkbox"
                     :checked="selectedPaths.has(item.path)"
                     :aria-label="`选择 ${item.name}`"
-                    class="ui-checkbox align-middle"
+                    class="ui-checkbox align-middle transition-opacity duration-150"
+                    :class="selectedPaths.has(item.path) || selectedCount > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
                     @click="toggleRowSelection(item, idx, $event)"
                   />
                 </td>
                 <td class="py-2.5 px-2">
                   <div class="flex items-center gap-2.5 min-w-0">
-                    <Folder v-if="item.is_dir" class="w-4 h-4 text-amber-400 shrink-0" />
-                    <ImageIcon v-else-if="item.category === 'image'" class="w-4 h-4 text-pink-400 shrink-0" />
-                    <Film v-else-if="item.category === 'video'" class="w-4 h-4 text-violet-400 shrink-0" />
-                    <Music v-else-if="item.category === 'audio'" class="w-4 h-4 text-emerald-400 shrink-0" />
-                    <FileCode v-else-if="item.category === 'text'" class="w-4 h-4 text-sky-400 shrink-0" />
-                    <FileArchive v-else-if="item.category === 'archive'" class="w-4 h-4 text-orange-400 shrink-0" />
-                    <FileText v-else class="w-4 h-4 text-zinc-400 shrink-0" />
+                    <Folder v-if="item.is_dir" class="w-[18px] h-[18px] text-amber-400 fill-amber-400/25 shrink-0" />
+                    <ImageIcon v-else-if="item.category === 'image'" class="w-[17px] h-[17px] text-pink-400 fill-pink-400/15 shrink-0" />
+                    <Film v-else-if="item.category === 'video'" class="w-[17px] h-[17px] text-violet-400 fill-violet-400/15 shrink-0" />
+                    <Music v-else-if="item.category === 'audio'" class="w-[17px] h-[17px] text-emerald-400 fill-emerald-400/15 shrink-0" />
+                    <FileCode v-else-if="item.category === 'text'" class="w-[17px] h-[17px] text-sky-400 fill-sky-400/15 shrink-0" />
+                    <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
+                    <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
 
-                    <span class="text-sm text-zinc-100 truncate font-medium">{{ item.name }}</span>
+                    <span class="text-[13px] text-zinc-100 truncate font-medium">{{ item.name }}</span>
                     <span
                       v-if="item.is_symlink"
                       class="text-[10px] px-1.5 py-0.2 rounded bg-white/8 text-zinc-400"
@@ -466,7 +468,7 @@
                   {{ formatTime(item.mod_time) }}
                 </td>
                 <td class="py-2.5 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>
-                  <div class="inline-flex items-center gap-0.5">
+                  <div class="inline-flex items-center gap-0.5 opacity-80 sm:opacity-25 sm:group-hover:opacity-100 transition-opacity duration-150">
                     <button
                       v-if="!item.is_dir && isExtractableArchive(item.name)"
                       type="button"

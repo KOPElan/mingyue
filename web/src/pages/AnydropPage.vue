@@ -1,6 +1,6 @@
 <template>
   <div
-    class="relative flex flex-col gap-3.5 min-h-0 flex-1 overflow-hidden"
+    class="relative flex flex-col min-h-0 flex-1 overflow-hidden"
     :class="
       inAppModal
         ? 'h-full'
@@ -42,156 +42,6 @@
           {{ t('anydrop.dropTitle', { topic: localizeTopicName(activeTopic?.name) }) }}
         </p>
         <p class="text-xs text-zinc-400">{{ t('anydrop.dropSub') }}</p>
-      </div>
-    </div>
-
-    <!-- 顶部悬浮液态水晶胶囊工具栏（多选时原地等高替换为单条批量操作栏，零位移） -->
-    <div
-      v-if="!selectMode"
-      class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5 shrink-0"
-    >
-      <!-- 左侧胶囊：移动菜单 + 当前主题信息 + 更多菜单 -->
-      <div class="glass-capsule h-[40px] px-1.5 flex items-center gap-1.5 flex-1 min-w-[200px]">
-        <button
-          type="button"
-          class="md:hidden btn-ghost btn-icon-sm shrink-0"
-          :aria-label="t('anydrop.topics', { count: activeTopics.length })"
-          @click="mobileSidebarOpen = !mobileSidebarOpen"
-        >
-          <Menu class="w-4 h-4" />
-        </button>
-
-        <div class="md:hidden h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-
-        <component
-          :is="topicIconComponent(activeTopic?.icon || 'message-square')"
-          class="w-4 h-4 ui-accent-text shrink-0 ml-1 md:ml-2"
-        />
-
-        <h2 class="text-[13px] font-semibold text-white truncate">
-          {{ localizeTopicName(activeTopic?.name) }}
-        </h2>
-
-        <span class="text-[11px] font-mono text-zinc-400 shrink-0">
-          {{ t('anydrop.msgCount', { count: messages.length }) }}
-        </span>
-
-        <span
-          v-if="activeTopic?.archived"
-          class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 shrink-0"
-        >
-          {{ t('anydrop.archivedTag') }}
-        </span>
-
-        <template v-if="activeTopic?.description">
-          <div class="hidden xl:block h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
-          <span class="hidden xl:inline text-[11px] text-zinc-400 truncate">
-            {{ localizeTopicDesc(activeTopic.description) }}
-          </span>
-        </template>
-
-        <div class="flex-1 min-w-0" />
-
-        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-
-        <button
-          ref="topicMenuBtnRef"
-          type="button"
-          class="btn-ghost btn-icon-sm shrink-0"
-          :title="t('anydrop.renameTopic')"
-          :aria-label="t('anydrop.renameTopic')"
-          @click="toggleTopicMenu"
-        >
-          <MoreVertical class="w-4 h-4" />
-        </button>
-      </div>
-
-      <!-- 右侧操作胶囊 -->
-      <div class="glass-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
-        <button
-          type="button"
-          class="btn-ghost btn-sm"
-          @click="toggleSelectMode"
-        >
-          <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
-          <span>{{ t('anydrop.select') }}</span>
-        </button>
-
-        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-
-        <button
-          type="button"
-          :title="t('anydrop.mobileConnect')"
-          class="btn-ghost btn-sm"
-          @click="openQrModal"
-        >
-          <QrCode class="w-3.5 h-3.5 text-violet-400" />
-          <span class="hidden lg:inline">{{ t('anydrop.mobileConnect') }}</span>
-        </button>
-
-        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-
-        <button
-          type="button"
-          :title="t('anydrop.searchMedia')"
-          class="btn-ghost btn-sm"
-          @click="toggleSearchDrawer"
-        >
-          <SlidersHorizontal
-            class="w-3.5 h-3.5"
-            :class="searchDrawerOpen || hasActiveDrawerFilter ? 'ui-accent-text' : ''"
-          />
-          <span class="hidden sm:inline">{{ t('anydrop.searchMedia') }}</span>
-          <span
-            v-if="searchDrawerOpen || hasActiveDrawerFilter"
-            class="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
-          />
-        </button>
-      </div>
-    </div>
-
-    <!-- 多选批量操作等高单条胶囊栏（原地替换顶部工具栏，零位移） -->
-    <div
-      v-else
-      class="glass-capsule h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full shrink-0"
-    >
-      <div class="flex items-center gap-2 min-w-0">
-        <button
-          type="button"
-          class="btn-ghost btn-icon-sm shrink-0"
-          :title="t('common.cancel')"
-          :aria-label="t('common.cancel')"
-          @click="toggleSelectMode"
-        >
-          <X class="w-4 h-4" />
-        </button>
-        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
-          {{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}
-        </span>
-      </div>
-
-      <div class="flex items-center gap-0.5 shrink-0">
-        <button
-          type="button"
-          class="btn-ghost btn-sm"
-          @click="toggleSelectAllMessages"
-        >
-          <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
-          <span>{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
-        </button>
-
-        <div class="h-4 w-px bg-[var(--canvas-border)] mx-1 shrink-0" />
-
-        <button
-          type="button"
-          :disabled="selectedIds.size === 0"
-          class="btn-danger-solid h-[32px] px-3.5 shrink-0"
-          @click="batchDeleteSelected"
-        >
-          <Trash2 class="w-3.5 h-3.5" />
-          <span>{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
-        </button>
       </div>
     </div>
 
@@ -306,12 +156,141 @@
 
     <!-- 中间主列：聊天时间流 + 输入栏 -->
     <div class="flex-1 min-w-0 flex flex-col min-h-0">
-      <!-- 聊天记录与输入栏 -->
+      <!-- 聊天记录与悬浮操作栏/输入栏 -->
       <section class="flex-1 flex flex-col min-w-0 min-h-0 relative overflow-hidden">
+        <!-- 右上角悬浮液态玻璃操作组（多选时原地替换为单条批量操作栏） -->
+        <div
+          v-if="!selectMode"
+          class="absolute top-3 inset-x-3 sm:top-3.5 sm:inset-x-4 z-20 flex items-center justify-between gap-2 pointer-events-none"
+        >
+          <!-- 移动端左上角悬浮主题切换按钮（桌面端左侧主题栏常驻，左上角保持留白） -->
+          <button
+            v-liquid-glass
+            type="button"
+            class="md:hidden liquid-glass liquid-pill liquid-glass-popover pointer-events-auto h-[38px] px-2.5 inline-flex items-center gap-1.5 max-w-[46%] min-w-0"
+            :aria-label="t('anydrop.topics', { count: activeTopics.length })"
+            @click="mobileSidebarOpen = !mobileSidebarOpen"
+          >
+            <Menu class="w-4 h-4 shrink-0" />
+            <span class="text-xs font-semibold text-white truncate">
+              {{ localizeTopicName(activeTopic?.name) }}
+            </span>
+          </button>
+          <div class="hidden md:block" />
+
+          <!-- 右上角悬浮液态玻璃操作组（含多选 / 手机扫码 / 检索与媒体 / 更多操作） -->
+          <div
+            v-liquid-glass
+            class="liquid-glass liquid-pill liquid-glass-popover pointer-events-auto h-[38px] px-1.5 inline-flex items-center gap-0.5 shrink-0"
+          >
+            <button
+              type="button"
+              class="btn-ghost btn-sm"
+              @click="toggleSelectMode"
+            >
+              <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
+              <span>{{ t('anydrop.select') }}</span>
+            </button>
+
+            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+            <button
+              type="button"
+              :title="t('anydrop.mobileConnect')"
+              class="btn-ghost btn-sm"
+              @click="openQrModal"
+            >
+              <QrCode class="w-3.5 h-3.5 text-violet-400" />
+              <span class="hidden lg:inline">{{ t('anydrop.mobileConnect') }}</span>
+            </button>
+
+            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+            <button
+              type="button"
+              :title="t('anydrop.searchMedia')"
+              class="btn-ghost btn-sm"
+              @click="toggleSearchDrawer"
+            >
+              <SlidersHorizontal
+                class="w-3.5 h-3.5"
+                :class="searchDrawerOpen || hasActiveDrawerFilter ? 'ui-accent-text' : ''"
+              />
+              <span class="hidden sm:inline">{{ t('anydrop.searchMedia') }}</span>
+              <span
+                v-if="searchDrawerOpen || hasActiveDrawerFilter"
+                class="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
+              />
+            </button>
+
+            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+
+            <button
+              ref="topicMenuBtnRef"
+              type="button"
+              class="btn-ghost btn-icon-sm shrink-0"
+              :title="t('anydrop.renameTopic')"
+              :aria-label="t('anydrop.renameTopic')"
+              @click="toggleTopicMenu"
+            >
+              <MoreVertical class="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+
+        <div
+          v-else
+          class="absolute top-3 inset-x-3 sm:top-3.5 sm:inset-x-4 z-20"
+        >
+          <div
+            v-liquid-glass
+            class="liquid-glass liquid-pill liquid-glass-popover h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
+          >
+            <div class="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                class="btn-ghost btn-icon-sm shrink-0"
+                :title="t('common.cancel')"
+                :aria-label="t('common.cancel')"
+                @click="toggleSelectMode"
+              >
+                <X class="w-4 h-4" />
+              </button>
+              <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
+                {{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                class="btn-ghost btn-sm"
+                @click="toggleSelectAllMessages"
+              >
+                <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
+                <span>{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
+              </button>
+
+              <div class="h-4 w-px bg-[var(--canvas-border)] mx-1 shrink-0" />
+
+              <button
+                type="button"
+                :disabled="selectedIds.size === 0"
+                class="btn-danger-solid h-[32px] px-3.5 shrink-0"
+                @click="batchDeleteSelected"
+              >
+                <Trash2 class="w-3.5 h-3.5" />
+                <span>{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- 中间可滚动聊天时间流 -->
         <div
           ref="chatScrollRef"
-          class="flex-1 overflow-y-auto px-4 sm:px-5 py-4 sm:py-5 space-y-5"
+          class="flex-1 overflow-y-auto px-4 sm:px-5 pt-16 pb-24 space-y-5"
           @click="topicMenuOpen = false"
         >
         <div v-if="loadingMessages && messages.length === 0" class="py-16 text-center text-sm text-zinc-400">
@@ -508,9 +487,13 @@
         </div>
       </div>
 
-      <!-- 底部输入栏 -->
-      <footer class="px-4 py-3 border-t border-[var(--canvas-border)] shrink-0">
-        <div v-if="uploading" class="mb-2 px-1 space-y-1">
+      <!-- 底部悬浮液态玻璃输入栏 -->
+      <div class="absolute bottom-3 inset-x-3 sm:bottom-4 sm:inset-x-4 z-20 pointer-events-none space-y-2">
+        <div
+          v-if="uploading"
+          v-liquid-glass
+          class="liquid-glass liquid-glass-popover pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
+        >
           <div class="flex justify-between text-xs ui-accent-text">
             <span>正在流式上传附件到「{{ activeTopic?.name }}」({{ uploadPercent }}%)...</span>
           </div>
@@ -522,7 +505,10 @@
           </div>
         </div>
 
-        <div class="glass-capsule rounded-[22px] px-2 py-1.5 flex items-end gap-1.5">
+        <div
+          v-liquid-glass
+          class="liquid-glass liquid-pill liquid-glass-popover !rounded-[24px] pointer-events-auto px-2 py-1.5 flex items-end gap-1.5"
+        >
           <div class="flex items-center gap-0.5 pb-0.5 shrink-0">
             <button
               type="button"
@@ -578,7 +564,7 @@
             <ArrowUp class="w-4 h-4 stroke-[2.5]" />
           </button>
         </div>
-      </footer>
+      </div>
       </section>
     </div>
 
@@ -1045,7 +1031,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
-import { localizeTopicDesc, localizeTopicName, useI18n } from '@/i18n'
+import { localizeTopicName, useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'

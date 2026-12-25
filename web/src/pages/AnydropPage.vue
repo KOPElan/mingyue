@@ -10,7 +10,7 @@
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDrop"
   >
-    <!-- 顶部标题栏居中搜索框 -->
+    <!-- 顶部标题栏居中搜索框（点击或输入自动切换为检索页面） -->
     <AppHeaderPortal position="center">
       <SearchInput
         ref="searchInputRef"
@@ -19,16 +19,35 @@
         :placeholder="t('anydrop.searchPlaceholder')"
         :clear-label="t('common.clear')"
         class="w-full max-w-md min-w-0"
-        @focus="onHeaderSearchFocus"
-      />
+        @focus="enterSearchMode"
+        @click="enterSearchMode"
+        @keydown="onHeaderSearchKeydown"
+      >
+        <template #suffix>
+          <button
+            type="button"
+            class="btn-ghost btn-icon-xs shrink-0 !w-7 !h-7 relative"
+            :class="searchMode || hasActiveDrawerFilter ? 'ui-accent-text' : 'text-zinc-400 hover:text-white'"
+            :title="t('anydrop.searchMedia')"
+            :aria-label="t('anydrop.searchMedia')"
+            @click.stop="toggleSearchMode"
+          >
+            <SlidersHorizontal class="w-3.5 h-3.5" />
+            <span
+              v-if="hasActiveDrawerFilter"
+              class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
+            />
+          </button>
+        </template>
+      </SearchInput>
     </AppHeaderPortal>
 
-    <!-- 移动端抽屉遮罩（点击空白关闭左侧主题栏或右侧检索抽屉） -->
+    <!-- 移动端抽屉遮罩（点击空白关闭左侧主题栏） -->
     <div
-      v-if="mobileSidebarOpen || searchDrawerOpen"
+      v-if="mobileSidebarOpen"
       class="md:hidden fixed inset-0 z-20 bg-black/35"
       aria-hidden="true"
-      @click="mobileSidebarOpen = false; searchDrawerOpen = false"
+      @click="mobileSidebarOpen = false"
     />
 
     <!-- 全区拖拽上传高亮层 -->
@@ -154,10 +173,171 @@
       </div>
     </aside>
 
-    <!-- 中间主列：聊天时间流 + 输入栏 -->
+    <!-- 中间主列：聊天时间流 / 检索视图切换 -->
     <div class="flex-1 min-w-0 flex flex-col min-h-0">
-      <!-- 聊天记录与悬浮操作栏/输入栏 -->
-      <section class="flex-1 flex flex-col min-w-0 min-h-0 relative overflow-hidden">
+      <!-- 检索与筛选视图（日期筛选 + 消息类别筛选，点击结果直接跳回对应消息） -->
+      <section
+        v-if="searchMode"
+        class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
+      >
+        <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--canvas-border)] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                class="md:hidden btn-ghost btn-icon-sm shrink-0"
+                :aria-label="t('anydrop.topics', { count: activeTopics.length })"
+                @click="mobileSidebarOpen = !mobileSidebarOpen"
+              >
+                <Menu class="w-4 h-4" />
+              </button>
+              <h2 class="text-sm font-semibold text-white truncate">{{ t('anydrop.drawerTitle') }}</h2>
+              <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-sky-500/12 text-sky-400 shrink-0">
+                {{ drawerResults.length }}
+              </span>
+              <span class="hidden sm:inline text-xs text-zinc-400 truncate">
+                · {{ localizeTopicName(activeTopic?.name) }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                v-if="hasActiveDrawerFilter"
+                type="button"
+                class="btn-ghost btn-sm"
+                @click="resetAllSearchFilters"
+              >
+                {{ t('common.clear') }}
+              </button>
+              <button
+                type="button"
+                class="btn-ghost btn-sm"
+                @click="exitSearchMode"
+              >
+                <ArrowLeft class="w-3.5 h-3.5" />
+                <span>{{ t('common.back') }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 第一行：日期筛选 -->
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1 text-[11px] text-zinc-400 shrink-0">
+              <Calendar class="w-3.5 h-3.5 ui-accent-text" />
+              <span>{{ t('anydrop.dateSearch') }}</span>
+            </span>
+
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                v-for="preset in datePresets"
+                :key="preset.value"
+                type="button"
+                class="ui-pill ui-pill-sm"
+                :class="drawerDatePreset === preset.value && !drawerDate ? 'ui-pill-active' : ''"
+                @click="selectDatePreset(preset.value)"
+              >
+                {{ preset.label }}
+              </button>
+            </div>
+
+            <input
+              v-model="drawerDate"
+              type="date"
+              class="ui-input ui-input-sm w-auto"
+              @change="onExactDatePicked"
+            />
+
+            <button
+              v-if="drawerDatePreset !== 'all' || drawerDate"
+              type="button"
+              class="text-[11px] ui-accent-text hover:opacity-80 cursor-pointer"
+              @click="clearDateFilter"
+            >
+              {{ t('anydrop.resetDate') }}
+            </button>
+          </div>
+
+          <!-- 第二行：消息类别筛选 -->
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button
+              v-for="tab in filterTabs"
+              :key="tab.value"
+              type="button"
+              class="ui-pill ui-pill-sm"
+              :class="drawerFilter === tab.value ? 'ui-pill-active' : ''"
+              @click="drawerFilter = tab.value"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+        </div>
+
+        <!-- 检索结果区 -->
+        <div class="flex-1 overflow-y-auto px-4 sm:px-5 py-4">
+          <div v-if="drawerLoading" class="py-16 text-center text-xs text-zinc-400">
+            {{ t('anydrop.searching') }}
+          </div>
+          <div v-else-if="drawerResults.length === 0" class="py-20 text-center text-xs text-zinc-500">
+            {{ t('anydrop.noMatch') }}
+          </div>
+
+          <!-- 图片分类采用自适应多列缩略图网格 -->
+          <div v-else-if="drawerFilter === 'image'" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            <button
+              v-for="item in drawerResults"
+              :key="item.id"
+              type="button"
+              class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] hover:border-sky-400/60 bg-black/40 aspect-square text-left cursor-pointer"
+              @click="jumpToMessage(item.id)"
+            >
+              <img
+                :src="`/api/v1/anydrop/messages/${item.id}/raw`"
+                :alt="item.file_name"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
+              />
+              <div
+                class="keep-light-text absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2"
+              >
+                <div class="text-[10px] text-white truncate">{{ item.file_name }}</div>
+                <div class="text-[9px] text-zinc-300">{{ formatShortTime(item.created_at) }}</div>
+              </div>
+            </button>
+          </div>
+
+          <!-- 文本 / 链接 / 视频 / 文件 / 全部：结果卡片列表，点击直达聊天位置 -->
+          <div v-else class="space-y-2.5">
+            <button
+              v-for="item in drawerResults"
+              :key="item.id"
+              type="button"
+              class="app-subpanel w-full rounded-xl hover:border-sky-400/45 p-3 text-left transition-all space-y-1.5 cursor-pointer"
+              @click="jumpToMessage(item.id)"
+            >
+              <div class="flex items-center justify-between gap-2 text-[10px]">
+                <span class="px-1.5 py-0.5 rounded bg-sky-500/12 text-sky-400 font-medium">
+                  {{ kindLabel(item.kind) }}
+                </span>
+                <span class="text-zinc-500">{{ formatFullTime(item.created_at) }}</span>
+              </div>
+
+              <div class="text-xs sm:text-[13px] text-zinc-100 line-clamp-2 break-all leading-relaxed">
+                {{ item.file_name || item.link_title || item.content }}
+              </div>
+
+              <div class="text-[10px] ui-accent-text flex items-center justify-between">
+                <span>{{ item.file_size ? formatBytes(item.file_size) : item.device_label }}</span>
+                <span>{{ t('anydrop.jumpTo') }}</span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 聊天记录与悬浮操作栏/输入栏（使用 v-show 保留滚动 DOM 与 messageRefs） -->
+      <section
+        v-show="!searchMode"
+        class="flex-1 flex flex-col min-w-0 min-h-0 relative overflow-hidden"
+      >
         <!-- 右上角悬浮液态玻璃操作组（多选时原地替换为单条批量操作栏） -->
         <div
           v-if="!selectMode"
@@ -178,49 +358,31 @@
           </button>
           <div class="hidden md:block" />
 
-          <!-- 右上角悬浮液态玻璃操作组（含多选 / 手机扫码 / 检索与媒体 / 更多操作） -->
+          <!-- 右上角悬浮液态玻璃操作组（仅图标：多选 / 手机扫码 / 更多操作） -->
           <div
             v-liquid-glass
-            class="liquid-glass liquid-pill liquid-glass-popover pointer-events-auto h-[38px] px-1.5 inline-flex items-center gap-0.5 shrink-0"
+            class="liquid-glass liquid-pill liquid-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
           >
             <button
               type="button"
-              class="btn-ghost btn-sm"
+              class="btn-ghost btn-icon-sm shrink-0"
+              :title="t('anydrop.select')"
+              :aria-label="t('anydrop.select')"
               @click="toggleSelectMode"
             >
-              <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
-              <span>{{ t('anydrop.select') }}</span>
+              <CheckSquare class="w-4 h-4 text-sky-400" />
             </button>
 
             <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
 
             <button
               type="button"
+              class="btn-ghost btn-icon-sm shrink-0"
               :title="t('anydrop.mobileConnect')"
-              class="btn-ghost btn-sm"
+              :aria-label="t('anydrop.mobileConnect')"
               @click="openQrModal"
             >
-              <QrCode class="w-3.5 h-3.5 text-violet-400" />
-              <span class="hidden lg:inline">{{ t('anydrop.mobileConnect') }}</span>
-            </button>
-
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-
-            <button
-              type="button"
-              :title="t('anydrop.searchMedia')"
-              class="btn-ghost btn-sm"
-              @click="toggleSearchDrawer"
-            >
-              <SlidersHorizontal
-                class="w-3.5 h-3.5"
-                :class="searchDrawerOpen || hasActiveDrawerFilter ? 'ui-accent-text' : ''"
-              />
-              <span class="hidden sm:inline">{{ t('anydrop.searchMedia') }}</span>
-              <span
-                v-if="searchDrawerOpen || hasActiveDrawerFilter"
-                class="w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
-              />
+              <QrCode class="w-4 h-4 text-violet-400" />
             </button>
 
             <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
@@ -567,157 +729,6 @@
       </div>
       </section>
     </div>
-
-    <!-- 右侧检索与媒体轨道 -->
-    <aside
-      v-if="searchDrawerOpen"
-      class="app-sidebar-rail shrink-0 flex flex-col overflow-hidden absolute inset-y-0 right-0 z-30 w-[86vw] max-w-xs shadow-2xl md:static md:w-72 lg:w-80 md:shadow-none border-l border-[var(--canvas-border)]"
-    >
-      <div class="p-4 border-b border-[var(--canvas-border)] flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <div class="text-sm font-semibold text-white truncate">{{ t('anydrop.drawerTitle') }}</div>
-            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-sky-500/12 text-sky-400 shrink-0">
-              {{ drawerResults.length }}
-            </span>
-          </div>
-          <div class="text-[11px] text-zinc-400 truncate mt-0.5">
-            {{ t('anydrop.drawerSub', { topic: localizeTopicName(activeTopic?.name) }) }}
-          </div>
-        </div>
-        <button
-          type="button"
-          class="btn-ghost btn-icon-sm shrink-0"
-          :aria-label="t('common.close')"
-          @click="searchDrawerOpen = false"
-        >
-          <X class="w-4 h-4" />
-        </button>
-      </div>
-
-      <!-- 分类选项卡与日期筛选（关键词输入已提升至顶部居中搜索框） -->
-      <div class="p-3.5 border-b border-[var(--canvas-border)] space-y-3">
-        <div class="flex flex-wrap gap-1.5">
-          <button
-            v-for="tab in filterTabs"
-            :key="tab.value"
-            type="button"
-            class="ui-pill ui-pill-sm"
-            :class="drawerFilter === tab.value ? 'ui-pill-active' : ''"
-            @click="drawerFilter = tab.value"
-          >
-            {{ tab.label }}
-          </button>
-        </div>
-
-        <!-- 按日期检索 -->
-        <div class="space-y-2 pt-2 border-t border-[var(--canvas-border)]">
-          <div class="flex items-center justify-between text-[11px] text-zinc-400">
-            <span class="inline-flex items-center gap-1">
-              <Calendar class="w-3 h-3 ui-accent-text" />
-              <span>{{ t('anydrop.dateSearch') }}</span>
-            </span>
-            <button
-              v-if="drawerDatePreset !== 'all' || drawerDate"
-              type="button"
-              class="ui-accent-text hover:opacity-80"
-              @click="clearDateFilter"
-            >
-              {{ t('anydrop.resetDate') }}
-            </button>
-          </div>
-
-          <div class="flex flex-wrap gap-1.5">
-            <button
-              v-for="preset in datePresets"
-              :key="preset.value"
-              type="button"
-              class="ui-pill ui-pill-sm"
-              :class="drawerDatePreset === preset.value && !drawerDate ? 'ui-pill-active' : ''"
-              @click="selectDatePreset(preset.value)"
-            >
-              {{ preset.label }}
-            </button>
-          </div>
-
-          <div class="flex items-center gap-1.5">
-            <input
-              v-model="drawerDate"
-              type="date"
-              class="ui-input ui-input-sm flex-1"
-              @change="onExactDatePicked"
-            />
-            <button
-              v-if="drawerDate"
-              type="button"
-              class="btn-secondary btn-sm shrink-0"
-              @click="clearDateFilter"
-            >
-              {{ t('common.clear') }}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 检索结果列表 / 媒体网格 -->
-      <div class="flex-1 overflow-y-auto p-3 space-y-2">
-        <div v-if="drawerLoading" class="py-10 text-center text-xs text-zinc-400">
-          {{ t('anydrop.searching') }}
-        </div>
-        <div v-else-if="drawerResults.length === 0" class="py-12 text-center text-xs text-zinc-500">
-          {{ t('anydrop.noMatch') }}
-        </div>
-
-        <!-- 图片分类采用双列缩略图网格 -->
-        <div v-else-if="drawerFilter === 'image'" class="grid grid-cols-2 gap-2">
-          <button
-            v-for="item in drawerResults"
-            :key="item.id"
-            type="button"
-            class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] hover:border-sky-400/60 bg-black/40 aspect-square text-left"
-            @click="jumpToMessage(item.id)"
-          >
-            <img
-              :src="`/api/v1/anydrop/messages/${item.id}/raw`"
-              :alt="item.file_name"
-              class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"
-            />
-            <div
-              class="keep-light-text absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2"
-            >
-              <div class="text-[10px] text-white truncate">{{ item.file_name }}</div>
-              <div class="text-[9px] text-zinc-300">{{ formatShortTime(item.created_at) }}</div>
-            </div>
-          </button>
-        </div>
-
-        <!-- 文本 / 链接 / 视频 / 文件 / 全部：结果卡片列表，点击直达聊天位置 -->
-        <button
-          v-else
-          v-for="item in drawerResults"
-          :key="item.id"
-          type="button"
-          class="app-subpanel w-full rounded-xl hover:border-sky-400/45 p-2.5 text-left transition-all space-y-1.5 cursor-pointer"
-          @click="jumpToMessage(item.id)"
-        >
-          <div class="flex items-center justify-between gap-2 text-[10px]">
-            <span class="px-1.5 py-0.5 rounded bg-sky-500/12 text-sky-400 font-medium">
-              {{ kindLabel(item.kind) }}
-            </span>
-            <span class="text-zinc-500">{{ formatFullTime(item.created_at) }}</span>
-          </div>
-
-          <div class="text-xs text-zinc-100 line-clamp-2 break-all leading-relaxed">
-            {{ item.file_name || item.link_title || item.content }}
-          </div>
-
-          <div class="text-[10px] ui-accent-text flex items-center justify-between">
-            <span>{{ item.file_size ? formatBytes(item.file_size) : item.device_label }}</span>
-            <span>{{ t('anydrop.jumpTo') }}</span>
-          </div>
-        </button>
-      </div>
-    </aside>
     </div>
 
     <!-- 主题操作下拉菜单（Teleport 至 body，避免被裁剪与嵌套 backdrop-filter） -->
@@ -992,6 +1003,7 @@ import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watc
 import {
   AlertTriangle,
   Archive,
+  ArrowLeft,
   ArrowUp,
   BookOpen,
   Briefcase,
@@ -1088,8 +1100,8 @@ const lightboxUrl = ref('')
 const selectMode = ref(false)
 const selectedIds = ref<Set<number>>(new Set())
 
-// 右侧主题检索与归类抽屉
-const searchDrawerOpen = ref(false)
+// 检索与筛选视图状态
+const searchMode = ref(false)
 const searchInputRef = ref<InstanceType<typeof SearchInput> | null>(null)
 const drawerQuery = ref('')
 const drawerFilter = ref<'all' | 'pinned' | 'text' | 'link' | 'image' | 'video' | 'file'>('all')
@@ -1255,7 +1267,9 @@ async function scrollToBottom(smooth = false) {
   })
 }
 
-function jumpToMessage(msgId: number) {
+async function jumpToMessage(msgId: number) {
+  searchMode.value = false
+  await nextTick()
   const targetEl = messageRefs.get(msgId)
   if (!targetEl) {
     toast.info('未在当前视图中找到该消息')
@@ -1311,6 +1325,7 @@ async function selectTopic(id: number) {
   activeTopicId.value = id
   mobileSidebarOpen.value = false
   topicMenuOpen.value = false
+  searchMode.value = false
   selectMode.value = false
   selectedIds.value = new Set()
   drawerQuery.value = ''
@@ -1360,18 +1375,41 @@ async function batchDeleteSelected() {
   await Promise.all([loadTopics(), loadTopicMessages(false)])
 }
 
-async function toggleSearchDrawer() {
-  searchDrawerOpen.value = !searchDrawerOpen.value
-  if (searchDrawerOpen.value) {
-    await nextTick()
-    searchInputRef.value?.focus()
+function enterSearchMode() {
+  topicMenuOpen.value = false
+  if (selectMode.value) {
+    selectMode.value = false
+    selectedIds.value = new Set()
+  }
+  searchMode.value = true
+}
+
+function exitSearchMode() {
+  searchMode.value = false
+}
+
+async function toggleSearchMode() {
+  if (searchMode.value) {
+    exitSearchMode()
+    return
+  }
+  enterSearchMode()
+  await nextTick()
+  searchInputRef.value?.focus()
+}
+
+function onHeaderSearchKeydown(ev: KeyboardEvent) {
+  if (ev.key === 'Escape' && searchMode.value) {
+    ev.stopPropagation()
+    exitSearchMode()
+    ;(ev.target as HTMLElement | null)?.blur()
   }
 }
 
-function onHeaderSearchFocus() {
-  if (drawerQuery.value.trim() && !searchDrawerOpen.value) {
-    searchDrawerOpen.value = true
-  }
+function resetAllSearchFilters() {
+  drawerQuery.value = ''
+  drawerFilter.value = 'all'
+  clearDateFilter()
 }
 
 const hasActiveDrawerFilter = computed(() =>
@@ -1384,8 +1422,8 @@ const hasActiveDrawerFilter = computed(() =>
 )
 
 watch(drawerQuery, (val) => {
-  if (val.trim() && !searchDrawerOpen.value) {
-    searchDrawerOpen.value = true
+  if (val.trim() && !searchMode.value) {
+    enterSearchMode()
   }
 })
 

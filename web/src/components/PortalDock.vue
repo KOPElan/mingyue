@@ -8,24 +8,27 @@
   />
 
   <!-- 桌面端自动隐藏模式：底部边缘悬停唤醒热区 + 极简指示条 -->
-  <div
+  <button
     v-if="!portal.isMobile && shouldAutoHideDock && !isDockVisible"
     class="fixed bottom-0 inset-x-0 h-5 z-40 flex items-end justify-center pb-1.5"
+    type="button"
+    :aria-label="t('dock.expandAria')"
     @mouseenter="revealDock"
+    @click="expandDock"
   >
-    <div
+    <span
       class="dock-reveal-bar w-20 h-1 rounded-full shadow-sm transition-all duration-200 hover:w-28"
     />
-  </div>
+  </button>
 
   <!-- 移动端自动隐藏模式：底部轻巧浮起唤醒胶囊 -->
   <button
-    v-if="portal.isMobile && !dockRevealed"
+    v-if="portal.isMobile && !isDockVisible"
     v-liquid-glass
     type="button"
     :aria-label="t('dock.expandAria')"
     class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 liquid-glass rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
-    @click="dockRevealed = true"
+    @click="expandDock"
   >
     <ChevronUp class="w-3.5 h-3.5 ui-accent-text" />
     <span>Dock</span>
@@ -39,6 +42,9 @@
         ? 'translate-y-0 opacity-100 pointer-events-auto'
         : 'translate-y-[calc(100%+2rem)] opacity-0 pointer-events-none',
     ]"
+    :inert="isDockVisible ? undefined : true"
+    @focusin="cancelHideDock"
+    @focusout="scheduleHideDock"
     @mouseenter="onDockMouseEnter"
     @mouseleave="onDockMouseLeave"
   >
@@ -321,7 +327,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ChevronUp, Home, LayoutGrid, MoreHorizontal, Search, Trash2, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
@@ -381,6 +387,11 @@ function handleOverflowClickOutside(ev: MouseEvent) {
 
 function handleOverflowKeydown(ev: KeyboardEvent) {
   if (ev.key === 'Escape' && overflowMenuOpen.value) {
+    // 只关闭最上层菜单，避免同一次 Escape 连带关闭应用窗口。
+    ev.stopPropagation()
+    if (overflowMenuRef.value?.contains(document.activeElement)) {
+      overflowWrapRef.value?.querySelector('button')?.focus()
+    }
     overflowMenuOpen.value = false
   }
 }
@@ -388,7 +399,7 @@ function handleOverflowKeydown(ev: KeyboardEvent) {
 onMounted(() => {
   window.addEventListener('resize', handleViewportResize, { passive: true })
   document.addEventListener('mousedown', handleOverflowClickOutside)
-  window.addEventListener('keydown', handleOverflowKeydown)
+  window.addEventListener('keydown', handleOverflowKeydown, true)
 })
 
 // 估算单图标槽位宽度（桌面 52px / 移动 48px）与固定按钮区宽度，确保 Dock 最宽可顶到屏幕两侧且永不出滚动条
@@ -433,6 +444,7 @@ watch(overflowDockApps, (list) => {
 
 // 自动隐藏状态（桌面端悬停唤醒 / 移动端点击胶囊唤醒）
 const dockRevealed = ref(false)
+let dockHovered = false
 let hideDockTimer: ReturnType<typeof setTimeout> | null = null
 
 // 全屏应用页与最大化弹窗模式下自动启用 Dock 隐藏，仍可悬停底部边缘随时唤出
@@ -451,12 +463,9 @@ const isDockVisible = computed(() => {
   return dockRevealed.value || draggingId.value !== null
 })
 
-watch(shouldAutoHideDock, (autoHide) => {
-  if (autoHide) collapseDockNow()
-})
-
-watch(isFullscreenApp, (fs) => {
-  if (fs) collapseDockNow()
+watch([isFullscreenApp, () => portal.effectiveDockAutoHide, () => portal.isMobile], () => {
+  if (shouldAutoHideDock.value) collapseDockNow()
+  else cancelHideDock()
 })
 
 const isAllAppsActive = computed(
@@ -491,29 +500,38 @@ function revealDock() {
   dockRevealed.value = true
 }
 
+async function expandDock() {
+  revealDock()
+  await nextTick()
+  dockNavRef.value?.querySelector('button')?.focus({ preventScroll: true })
+}
+
 function scheduleHideDock() {
   cancelHideDock()
-  if (!shouldAutoHideDock.value || draggingId.value !== null || overflowMenuOpen.value) return
+  if (portal.isMobile || !shouldAutoHideDock.value || !dockRevealed.value || dockHovered) return
+  if (portal.customizeMode || draggingId.value !== null || overflowMenuOpen.value) return
   hideDockTimer = setTimeout(() => {
-    dockRevealed.value = false
-    hideTooltip()
     hideDockTimer = null
+    if (!dockNavRef.value?.querySelector(':focus-visible')) collapseDockNow()
   }, 480)
 }
 
 function collapseDockNow() {
   cancelHideDock()
+  dockHovered = false
+  overflowMenuOpen.value = false
   dockRevealed.value = false
   hideTooltip()
 }
 
 function onDockMouseEnter() {
   if (portal.isMobile) return
+  dockHovered = true
   revealDock()
 }
 
 function onDockMouseLeave() {
-  if (portal.isMobile) return
+  dockHovered = false
   scheduleHideDock()
 }
 
@@ -581,14 +599,8 @@ watch(
   },
 )
 
-watch(
-  () => portal.effectiveDockAutoHide,
-  (autoHide) => {
-    if (autoHide) {
-      collapseDockNow()
-    }
-  },
-)
+// 开始交互时取消旧计时，结束时按当前悬停状态重新计时。
+watch([overflowMenuOpen, draggingId, () => portal.customizeMode], scheduleHideDock)
 
 function detachWindowDragListeners() {
   window.removeEventListener('dragover', handleWindowDragOver)
@@ -601,7 +613,7 @@ onUnmounted(() => {
   detachWindowDragListeners()
   window.removeEventListener('resize', handleViewportResize)
   document.removeEventListener('mousedown', handleOverflowClickOutside)
-  window.removeEventListener('keydown', handleOverflowKeydown)
+  window.removeEventListener('keydown', handleOverflowKeydown, true)
 })
 
 function isPointOutsideDock(clientX: number, clientY: number): boolean {

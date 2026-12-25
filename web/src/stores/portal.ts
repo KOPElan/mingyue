@@ -426,19 +426,23 @@ export const usePortalStore = defineStore('portal', () => {
     apps.value = data.apps ?? []
   }
 
+  function setModalAppPath(path: string | null) {
+    if (path !== activeModalAppPath.value || path === null) modalMaximized.value = false
+    activeModalAppPath.value = path
+  }
+
   function openModalApp(path: string) {
     const normalized = normalizeCoreAppPath(path)
     if (normalized) {
       if (normalized !== '/apps/files') {
         filesReturnContext.value = null
       }
-      activeModalAppPath.value = normalized
+      setModalAppPath(normalized)
     }
   }
 
   function closeModalApp(options?: { preserveFilesReturn?: boolean }) {
-    activeModalAppPath.value = null
-    modalMaximized.value = false
+    setModalAppPath(null)
     if (!options?.preserveFilesReturn) {
       filesReturnContext.value = null
     }
@@ -456,7 +460,7 @@ export const usePortalStore = defineStore('portal', () => {
 
     // 桌面端：全屏页上方以浮窗打开文件管理（关窗即原位继续）；窗口模式内则切换窗口并保留一键返回
     if (!isMobile.value) {
-      activeModalAppPath.value = '/apps/files'
+      setModalAppPath('/apps/files')
       return
     }
 
@@ -486,16 +490,16 @@ export const usePortalStore = defineStore('portal', () => {
 
     // 如果当前是在原全屏页面之上打开的浮窗文件管理，直接关闭浮窗即可无缝继续
     if (inModal && !ctx.inModal && router.currentRoute.value.path === ctx.path) {
-      activeModalAppPath.value = null
+      closeModalApp()
       return
     }
 
     if (ctx.inModal && !isMobile.value) {
-      activeModalAppPath.value = ctx.path
+      setModalAppPath(ctx.path)
       return
     }
 
-    activeModalAppPath.value = null
+    closeModalApp()
     void router.push(ctx.path)
   }
 
@@ -514,7 +518,7 @@ export const usePortalStore = defineStore('portal', () => {
           closeModalApp()
           return
         }
-        activeModalAppPath.value = corePath
+        setModalAppPath(corePath)
         return
       }
       closeModalApp()
@@ -568,7 +572,7 @@ export const usePortalStore = defineStore('portal', () => {
 
   function openAllApps(router: Router) {
     if (!isMobile.value) {
-      activeModalAppPath.value = '/apps/all'
+      setModalAppPath('/apps/all')
       return
     }
     closeModalApp()

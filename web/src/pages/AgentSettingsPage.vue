@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-4xl">
     <!-- 页面标题 -->
-    <section class="fluent-acrylic rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+    <section class="app-panel rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="text-lg font-semibold text-white">{{ t('agentSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
@@ -21,7 +21,7 @@
     </section>
 
     <!-- 1. Agent 实例管理（昵称 / @标识 / CLI / 模型 / 思考强度） -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <AppIcon icon="bot" accent="violet" size="sm" />
@@ -40,8 +40,8 @@
         <div
           v-for="prof in profiles"
           :key="prof.id"
-          class="rounded-2xl bg-black/28 border p-4 space-y-2.5 transition-colors"
-          :class="prof.enabled ? 'border-white/10' : 'border-white/5 opacity-60'"
+          class="app-subpanel rounded-2xl p-4 space-y-2.5 transition-colors"
+          :class="prof.enabled ? '' : 'opacity-60'"
         >
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0">
@@ -94,7 +94,7 @@
     </section>
 
     <!-- 2. 宿主机 CLI 运行环境与路径配置 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <AppIcon icon="terminal" accent="obsidian" size="sm" />
@@ -118,7 +118,7 @@
         <div
           v-for="ag in detectedAgents"
           :key="ag.id"
-          class="rounded-xl bg-black/28 border border-white/8 p-3.5 space-y-1.5"
+          class="app-subpanel rounded-xl p-3.5 space-y-1.5"
         >
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-white truncate">{{ ag.name }}</span>
@@ -157,7 +157,7 @@
       </div>
 
       <!-- 路径与默认策略表单 -->
-      <form class="rounded-xl bg-black/25 border border-white/8 p-4 space-y-3.5" @submit.prevent="saveSettings">
+      <form class="app-subpanel rounded-xl p-4 space-y-3.5" @submit.prevent="saveSettings">
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.defaultProjectsDir') }}</label>
           <PathInput

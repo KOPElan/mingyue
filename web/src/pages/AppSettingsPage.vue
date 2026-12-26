@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-4xl">
     <!-- 页面标题 -->
-    <section class="fluent-acrylic rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+    <section class="app-panel rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="text-lg font-semibold text-white">{{ t('appSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
@@ -19,7 +19,7 @@
     </section>
 
     <!-- 1. 应用商店与 Docker 默认数据目录 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex items-center gap-3">
         <AppIcon icon="box" accent="blue" size="sm" />
         <div>
@@ -31,7 +31,7 @@
       </div>
 
       <form
-        class="rounded-xl bg-black/28 border border-white/8 p-4 space-y-3"
+        class="app-subpanel rounded-xl p-4 space-y-3"
         @submit.prevent="saveAppSettings('默认应用数据目录已保存')"
       >
         <div class="flex flex-wrap gap-2">
@@ -70,7 +70,7 @@
     </section>
 
     <!-- 2. 文件管理设置 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex items-center gap-3">
         <AppIcon icon="folder-open" accent="amber" size="sm" />
         <div>
@@ -79,7 +79,7 @@
         </div>
       </div>
 
-      <div class="rounded-xl bg-black/28 border border-white/8 p-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="app-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
         <div class="space-y-1 max-w-xl">
           <div class="text-sm font-medium text-white">{{ t('appSet.filesAllowSys') }}</div>
           <p class="text-xs text-zinc-400 leading-relaxed">
@@ -103,7 +103,7 @@
     </section>
 
     <!-- 2. Anydrop 快传存储目录与迁移 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex items-center gap-3">
         <AppIcon icon="send" accent="violet" size="sm" />
         <div>
@@ -112,7 +112,7 @@
         </div>
       </div>
 
-      <div class="rounded-xl bg-black/28 border border-white/8 p-4 space-y-4">
+      <div class="app-subpanel rounded-xl p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="text-zinc-400">{{ t('appSet.anydropCurrentDir') }}</span>
           <code class="px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-200 font-mono">
@@ -176,7 +176,7 @@
     </section>
 
     <!-- 3. 终端管理 sudo 状态与切换指引 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <AppIcon icon="terminal" accent="obsidian" size="sm" />
@@ -207,25 +207,25 @@
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div class="rounded-xl bg-black/28 border border-white/6 p-3 space-y-1">
+        <div class="app-subpanel rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termGate') }}</div>
           <div class="font-semibold" :class="termStatus.enabled ? 'text-emerald-300' : 'text-zinc-300'">
             {{ termStatus.enabled ? t('appSet.termUnlocked') : t('appSet.termDefaultLock') }}
           </div>
         </div>
-        <div class="rounded-xl bg-black/28 border border-white/6 p-3 space-y-1">
+        <div class="app-subpanel rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termKernelSudo') }}</div>
           <div class="font-semibold" :class="termStatus.allow_sudo ? 'text-amber-300' : 'text-emerald-300'">
             {{ termStatus.allow_sudo ? t('appSet.termSudoAllowed') : t('appSet.termSudoDenied') }}
           </div>
         </div>
-        <div class="rounded-xl bg-black/28 border border-white/6 p-3 space-y-1">
+        <div class="app-subpanel rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termIdentity') }}</div>
           <div class="font-mono text-zinc-100 truncate">
             {{ termStatus.os_user || '-' }} · {{ termStatus.shell || '-' }}
           </div>
         </div>
-        <div class="rounded-xl bg-black/28 border border-white/6 p-3 space-y-1">
+        <div class="app-subpanel rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termSessions') }}</div>
           <div class="font-mono text-sky-300">
             {{ termStatus.active_sessions }} / {{ termStatus.max_sessions }}
@@ -233,7 +233,7 @@
         </div>
       </div>
 
-      <div class="rounded-xl bg-black/28 border border-white/8 p-4 space-y-3">
+      <div class="app-subpanel rounded-xl p-4 space-y-3">
         <p class="text-xs text-zinc-400 leading-relaxed">
           {{ t('appSet.termGuide') }}
         </p>
@@ -262,7 +262,7 @@
     </section>
 
     <!-- 4. 共享管理外部配置策略 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex items-center gap-3">
         <AppIcon icon="share-2" accent="indigo" size="sm" />
         <div>
@@ -274,7 +274,7 @@
       </div>
 
       <div class="space-y-3">
-        <div class="rounded-xl bg-black/28 border border-white/8 p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="app-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1 max-w-xl">
             <div class="text-sm font-medium text-white">{{ t('appSet.sharesInclude') }}</div>
             <p class="text-xs text-zinc-400 leading-relaxed">
@@ -296,11 +296,11 @@
         </div>
 
         <div
-          class="rounded-xl bg-black/28 border p-4 flex flex-wrap items-center justify-between gap-4 transition-opacity"
+          class="app-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 transition-opacity"
           :class="
             appCfg.shares_include_external
-              ? 'border-amber-400/20 opacity-100'
-              : 'border-white/6 opacity-50'
+              ? '!border-amber-400/30 opacity-100'
+              : 'opacity-50'
           "
         >
           <div class="space-y-1 max-w-xl">
@@ -329,7 +329,7 @@
     </section>
 
     <!-- 5. 站内通知与外部 Webhook 告警策略 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex items-center gap-3">
         <AppIcon icon="activity" accent="rose" size="sm" />
         <div>
@@ -338,7 +338,7 @@
         </div>
       </div>
 
-      <div class="rounded-xl bg-black/28 border border-white/8 p-4 flex items-center justify-between gap-4">
+      <div class="app-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
         <span class="text-sm font-medium text-white">{{ t('alerts.enabled') }}</span>
         <label class="relative inline-flex items-center cursor-pointer shrink-0">
           <input v-model="alertCfg.enabled" type="checkbox" class="sr-only peer" />
@@ -365,7 +365,7 @@
         </div>
       </div>
 
-      <div class="rounded-xl bg-black/28 border border-white/8 p-4 flex items-center justify-between gap-4">
+      <div class="app-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
         <span class="text-xs sm:text-sm text-zinc-200">{{ t('alerts.notifyCronFailure') }}</span>
         <label class="relative inline-flex items-center cursor-pointer shrink-0">
           <input v-model="alertCfg.notify_cron_failure" type="checkbox" class="sr-only peer" />

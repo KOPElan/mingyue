@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 1. 版本信息与更新检测 -->
-    <section class="fluent-acrylic rounded-2xl p-5 sm:p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-5 sm:p-6 space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
           <div class="flex items-center gap-2.5">
@@ -62,7 +62,7 @@
 
         <div v-if="updateResult.has_update" class="space-y-1.5 pt-1">
           <div class="text-[11px] text-zinc-300">{{ t('maint.upgradeCmdLabel') }}</div>
-          <div class="flex items-center gap-2 rounded-lg bg-black/35 border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
+          <div class="keep-light-text flex items-center gap-2 rounded-lg bg-[#0b0d14] border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
             <span class="truncate flex-1 select-all">{{ upgradeCommand }}</span>
             <button type="button" class="btn-ghost btn-xs shrink-0" @click="copyCmd">
               <Copy class="w-3 h-3" />
@@ -74,7 +74,7 @@
     </section>
 
     <!-- 2. 数据备份与恢复 -->
-    <section class="fluent-acrylic rounded-2xl p-5 sm:p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-5 sm:p-6 space-y-4">
       <div class="space-y-1">
         <h3 class="text-base font-semibold text-white">{{ t('maint.backupTitle') }}</h3>
         <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupSub') }}</p>
@@ -82,7 +82,7 @@
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <!-- 导出备份 -->
-        <div class="rounded-xl bg-black/25 border border-white/8 p-4 flex flex-col justify-between gap-3">
+        <div class="app-subpanel rounded-xl p-4 flex flex-col justify-between gap-3">
           <div class="space-y-1">
             <div class="text-sm font-medium text-white">{{ t('maint.exportTitle') }}</div>
             <p class="text-xs text-zinc-400">{{ t('maint.exportDesc') }}</p>
@@ -94,7 +94,7 @@
         </div>
 
         <!-- 恢复备份 -->
-        <div class="rounded-xl bg-black/25 border border-white/8 p-4 flex flex-col justify-between gap-3">
+        <div class="app-subpanel rounded-xl p-4 flex flex-col justify-between gap-3">
           <div class="space-y-1">
             <div class="text-sm font-medium text-white">{{ t('maint.restoreTitle') }}</div>
             <p class="text-xs text-zinc-400">{{ t('maint.restoreDesc') }}</p>

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <!-- 架构与宿主机环境横幅 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
           <h2 class="text-xl font-semibold text-white flex items-center gap-2">
@@ -24,7 +24,7 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <div class="rounded-xl bg-black/30 border border-white/6 px-4 py-3 space-y-1">
+        <div class="app-subpanel rounded-xl px-4 py-3 space-y-1">
           <span class="text-zinc-400">{{ t('features.distroLabel') }}</span>
           <div class="text-sm font-medium text-white truncate">
             {{ telemetry.distro?.pretty_name || t('features.detecting') }}
@@ -36,7 +36,7 @@
           </div>
         </div>
 
-        <div class="rounded-xl bg-black/30 border border-white/6 px-4 py-3 space-y-1">
+        <div class="app-subpanel rounded-xl px-4 py-3 space-y-1">
           <span class="text-zinc-400">{{ t('features.socketLabel') }}</span>
           <div class="flex items-center gap-2 text-sm font-medium">
             <span
@@ -52,7 +52,7 @@
           </div>
         </div>
 
-        <div class="rounded-xl bg-black/30 border border-white/6 px-4 py-3 space-y-1">
+        <div class="app-subpanel rounded-xl px-4 py-3 space-y-1">
           <span class="text-zinc-400">{{ t('features.lockFileLabel') }}</span>
           <div class="text-sm font-medium text-white">
             {{ t('features.unlockedCount', { enabled: enabledCount, total: telemetry.features.length }) }}
@@ -75,7 +75,7 @@
     </section>
 
     <!-- 特权与安全审计日志面板 -->
-    <section class="fluent-acrylic rounded-2xl p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-6 space-y-4">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-semibold text-white">{{ t('features.auditTitle') }}</h3>

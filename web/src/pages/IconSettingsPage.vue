@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 1. dashboard-icons 图标库同步卡片 -->
-    <section class="fluent-acrylic rounded-2xl p-5 sm:p-6 space-y-5">
+    <section class="app-panel rounded-2xl p-5 sm:p-6 space-y-5">
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
           <div class="flex items-center gap-2">
@@ -40,21 +40,21 @@
 
       <!-- 状态统计 -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="rounded-xl bg-black/25 border border-white/6 p-3.5 space-y-1">
+        <div class="app-subpanel rounded-xl p-3.5 space-y-1">
           <div class="text-[11px] text-zinc-400">{{ t('icons.statStatus') }}</div>
           <div class="text-sm font-semibold" :class="status.syncing ? 'text-sky-300' : status.installed ? 'text-emerald-300' : 'text-zinc-300'">
             {{ status.syncing ? t('icons.syncing') : status.installed ? t('icons.statusInstalled') : t('icons.statusEmpty') }}
           </div>
         </div>
-        <div class="rounded-xl bg-black/25 border border-white/6 p-3.5 space-y-1">
+        <div class="app-subpanel rounded-xl p-3.5 space-y-1">
           <div class="text-[11px] text-zinc-400">{{ t('icons.statCount') }}</div>
           <div class="text-sm font-semibold text-white font-mono">{{ status.count.toLocaleString() }}</div>
         </div>
-        <div class="rounded-xl bg-black/25 border border-white/6 p-3.5 space-y-1">
+        <div class="app-subpanel rounded-xl p-3.5 space-y-1">
           <div class="text-[11px] text-zinc-400">{{ t('icons.statSize') }}</div>
           <div class="text-sm font-semibold text-white font-mono">{{ formatBytes(status.size_bytes) }}</div>
         </div>
-        <div class="rounded-xl bg-black/25 border border-white/6 p-3.5 space-y-1">
+        <div class="app-subpanel rounded-xl p-3.5 space-y-1">
           <div class="text-[11px] text-zinc-400">{{ t('icons.statUpdated') }}</div>
           <div class="text-xs font-medium text-zinc-200 truncate">
             {{ status.last_synced_at ? formatDate(status.last_synced_at) : '—' }}
@@ -71,7 +71,7 @@
     </section>
 
     <!-- 2. 系统核心应用图标配置 -->
-    <section class="fluent-acrylic rounded-2xl p-5 sm:p-6 space-y-4">
+    <section class="app-panel rounded-2xl p-5 sm:p-6 space-y-4">
       <div class="space-y-0.5">
         <h3 class="text-sm font-semibold text-white">{{ t('icons.systemAppsTitle') }}</h3>
         <p class="text-xs text-zinc-400">{{ t('icons.systemAppsSub') }}</p>
@@ -81,7 +81,7 @@
         <div
           v-for="app in systemApps"
           :key="app.id"
-          class="rounded-xl bg-black/20 border border-white/8 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          class="app-subpanel rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div class="flex items-center gap-3 min-w-0 sm:w-56 shrink-0">
             <div class="min-w-0">

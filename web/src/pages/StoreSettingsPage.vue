@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 顶部标题 -->
-    <section class="fluent-acrylic rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <section class="app-panel rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
       <div class="space-y-1">
         <h1 class="text-lg font-semibold text-white">{{ t('storeSettings.title') }}</h1>
         <p class="text-xs text-zinc-400">{{ t('storeSettings.subtitle') }}</p>
@@ -19,7 +19,7 @@
     </section>
 
     <!-- 商店源 -->
-    <section class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-4">
+    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.remoteTitle') }}</h2>
@@ -35,7 +35,7 @@
         <div
           v-for="src in remoteSources"
           :key="src.id"
-          class="rounded-xl bg-black/25 border border-white/8 p-3.5 flex flex-wrap items-center justify-between gap-3"
+          class="app-subpanel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
         >
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -94,7 +94,7 @@
     </section>
 
     <!-- 本地私有商店 -->
-    <section class="fluent-acrylic rounded-2xl p-4 sm:p-5 space-y-4">
+    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.localTitle') }}</h2>
@@ -112,7 +112,7 @@
         </div>
       </div>
 
-      <div v-if="localSources.length === 0" class="rounded-xl bg-black/20 border border-white/6 p-6 text-center text-xs text-zinc-400">
+      <div v-if="localSources.length === 0" class="app-subpanel rounded-xl p-6 text-center text-xs text-zinc-400">
         {{ t('storeSettings.localEmpty') }}
       </div>
 
@@ -120,7 +120,7 @@
         <div
           v-for="src in localSources"
           :key="src.id"
-          class="rounded-xl bg-black/25 border border-white/8 p-4 flex items-start justify-between gap-3 hover:border-sky-400/40 transition-colors cursor-pointer"
+          class="app-subpanel rounded-xl p-4 flex items-start justify-between gap-3 hover:border-sky-400/40 transition-colors cursor-pointer"
           @click="router.push(`/system/store/${encodeURIComponent(src.id)}`)"
         >
           <div class="min-w-0 flex-1 space-y-1">

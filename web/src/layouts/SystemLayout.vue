@@ -1,9 +1,15 @@
 <template>
-  <div class="min-h-screen app-canvas-page">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex flex-col lg:flex-row gap-4 sm:gap-6">
-      <!-- 系统管理工作台导航栏（液态玻璃控制轨，实时预览材质调整） -->
+  <div class="min-h-screen app-canvas-page relative">
+    <!-- 全屏底层 Mica 风格毛玻璃背景（与 App 全屏页/窗口同款，同级 sibling 避免嵌套 backdrop-filter） -->
+    <div
+      class="app-window-glass-bg fixed inset-0 z-0 pointer-events-none"
+      aria-hidden="true"
+    />
+
+    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex flex-col lg:flex-row gap-4 sm:gap-6">
+      <!-- 系统管理工作台导航栏（平静 Mica 侧栏） -->
       <aside class="w-full lg:w-64 shrink-0">
-        <div v-liquid-glass class="liquid-glass rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
+        <div class="app-panel rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
         <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">
           <button
             type="button"
@@ -29,7 +35,7 @@
             :class="
               route.path === item.to
                 ? 'ui-accent-active font-medium'
-                : 'text-zinc-300 hover:bg-white/8 hover:text-white'
+                : 'app-nav-item'
             "
           >
             <div class="flex items-center gap-2 lg:gap-2.5">
@@ -42,7 +48,7 @@
         <!-- 实时服务器摘要小卡片（桌面端展示，移动端省出首屏空间） -->
         <div
           v-if="telemetry.snapshot"
-          class="hidden lg:block rounded-xl bg-black/30 border border-white/6 p-3 space-y-2 text-xs"
+          class="hidden lg:block app-subpanel rounded-xl p-3 space-y-2 text-xs"
         >
           <div class="flex items-center justify-between text-zinc-400">
             <span class="truncate font-medium text-zinc-200">

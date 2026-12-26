@@ -2,7 +2,7 @@
 
 **[简体中文](README.md) | [English](README.en.md)**
 
-> 单二进制交付 · 零侵入起步 · 双进程最小特权分离 · CLI 按需一键自举 · Fluent 毛玻璃门户桌面
+> 单二进制交付 · 零侵入起步 · 双进程最小特权分离 · CLI 按需一键自举 · Liquid Glass 液态玻璃门户桌面
 
 MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
 
@@ -83,6 +83,7 @@ sudo mingyue feature enable nfs      # NFS 高速网络导出管理
 sudo mingyue feature enable network  # 网络接口状态与受控变更
 sudo mingyue feature enable ops      # 系统运维中心（进程管理、systemd 服务与日志）
 sudo mingyue feature enable terminal # 网页仿真终端（默认受限禁止 sudo；追加 --allow-sudo 可放开应急手输密码 sudo）
+sudo mingyue feature enable agents   # AI Agents 任务工作台（Codex CLI 多 Agent 协作与审批流）
 
 # 随时撤销某个模块的 Web 特权通道
 sudo mingyue feature disable <模块名>
@@ -119,24 +120,29 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
 
 ## 核心功能一览
 
-- **Fluent 毛玻璃门户桌面（`/`）**：
+- **Liquid Glass 液态玻璃门户桌面（`/`）**：
+  - 全新液态玻璃视觉体系：折射高光浮动胶囊与底部 Dock、无边框桌面图标，窗口与全屏模式统一毛玻璃背景（全屏/最大化时自动隐藏 Dock 释放完整视口）；统一标题栏居中搜索与刷新插槽、通知中心摘要提醒与点击直达、公共路径自动补全输入框（`PathInput`）。
   - 统一「定制」编辑模式，集中增删并拖拽排序 **6 格信息卡片**、**桌面应用**与 **底部 Dock 图标**（含固定「全部应用」入口）。
-  - 丰富实时信息卡片：2 格标准卡（处理器与系统负载、内存与主存储、实时网络吞吐、CPU/内存/网速折线图、Top 进程）与 1 格紧凑卡（CPU、内存、磁盘、网速、运行时间、负载、折线图、Docker 容器状态、主机温度、磁盘 I/O、系统服务）。
+  - 丰富实时信息卡片：2 格标准卡（处理器与系统负载、内存与主存储、实时网络吞吐、CPU/内存/网速折线图、Top 进程）与 1 格紧凑卡（CPU、内存、磁盘、网速、运行时间、负载、折线图、Docker 容器状态、主机温度、磁盘 I/O、系统服务、**AI Agents 状态**），时钟旁集成免费 Open-Meteo 天气。
   - 支持亮/暗/跟随系统主题、自定义壁纸、毛玻璃模糊度与透明度、8 套主题色、Dock 自动隐藏、移动端自适应全屏与三语国际化（简体中文 / 繁体中文 / English）。
-- **全部应用 Launchpad（`/apps/all`）**：macOS Launchpad 风格无边框 Squircle 大图标启动器，支持搜索、排序、分类筛选与图标微摇编辑模式。
+- **AI Agents 任务工作台（`/apps/agents` · `/system/agents`）**：
+  - 默认受 CLI 门禁保护（`sudo mingyue feature enable agents` 解锁），分为**概览**（系统级统计、活跃 Agent 舰队状态、汇总待审批卡片一键允许/拒绝、执行中与待验收队列）、**项目主页**（绑定工作目录、默认项目根目录自动创建、项目归档与直达文件管理器）与 **GitHub PR 风格任务详情页**三大视图。
+  - 任务页支持内联 `@Agent` 提及指派、草稿任务、GFM Markdown 代码复制、多模态图片/附件、实时流式输出与步骤追踪、Git Diff 改动审查、工作区文件预览、可折叠右侧摘要栏与统一纯图标浮动操作胶囊；底层支持多 Agent Profile（基于 Codex CLI `app-server` 适配器，独立配置模型与推理强度）、审批/无人值守执行模式及通知中心待审批/待验收直达。
+- **全部应用 Launchpad（`/apps/all`）**：macOS Launchpad 风格无边框 Squircle 大图标启动器，标题栏居中搜索与排序、居中分类筛选标签、合并的编辑/新建胶囊按钮组与图标微摇编辑模式。
 - **图标库与 iOS 比例 Squircle 图标（`/system/icons`）**：一键拉取/更新 `homarr-labs/dashboard-icons`（SVG 矢量格式），新建/编辑应用支持自动补全搜索与实时预览，并为彩色品牌 Logo 配备专属纯白/灰白/多色系实体微渐变底色。
-- **文件管理器（`/apps/files`）**：列表/网格视图、流式大文件上传下载、多选批量移动/复制/删除与在线压缩/解压、图片缩略图、文本/图片/视频在线预览、内置零依赖 **WebDAV**（`/dav`）。
-- **Anydrop 快传（`/apps/anydrop`）**：多主题聊天式跨设备快传（文字、链接卡片、图片/视频/附件），支持主题内分类/日期筛选、关键字检索定位与二维码直连。
-- **Docker 容器管理（`/apps/docker`）**：容器启停/重启/资源统计/日志流、镜像拉取/清理、Compose 堆栈管理（支持展开查看关联容器），统一使用 `apps_data_root` 目录，支持一键发布容器端口到门户桌面。
+- **文件管理器（`/apps/files`）**：锁定顶部工具栏与独立滚动文件列表、列表/网格视图、流式大文件上传下载、多选时原地替换为单胶囊批量操作栏（零列表跳动）、在线压缩/解压、图片缩略图、文本/图片/视频在线预览、内置零依赖 **WebDAV**（`/dav`）。
+- **Anydrop 快传（`/apps/anydrop`）**：多主题聊天式跨设备快传（文字、链接卡片、图片/视频/附件），搜索与筛选视图集成到标题栏（日期 + 消息类别筛选，点击结果跳转回消息记录并高亮定位），右侧纯图标浮动操作组与底部浮动输入框最大化阅读空间，支持二维码直连。
+- **Docker 容器管理（`/apps/docker`）**：容器启停/重启/资源统计/日志流、镜像拉取/清理（集成至 Engine 版本状态行）、Compose 堆栈管理（支持展开查看关联容器），统一使用 `apps_data_root` 目录，支持一键发布容器端口到门户桌面。
 - **应用商店与私有商店（`/apps/store` · `/system/store`）**：
-  - 独立插件化商店适配器（默认使用 MingYue 原生 Store Spec v1，兼容隔离的 CasaOS 适配器）。
-  - 支持统一数据目录 `<apps_data_root>/<应用名>/`（`compose.yml` 与持久化数据同目录，便于单目录备份迁移），桌面图标实时展示运行/未启动/不存在状态角标，支持一键启动或跳转重装。
-  - **本地私有商店**：支持自定义存储目录初始化、从本地目录或 Git 仓库导入、独立页面可视化增删改应用、自动重建 `index.json`、导出 ZIP 及直接推送到 Git 仓库。
+  - 独立插件化商店适配器（默认使用 MingYue 原生 Store Spec v1，兼容隔离的 CasaOS 适配器）；标题栏居中搜索、分页加载与分类计数；详情与安装向导分离（支持可配置字段渲染、截图灯箱放大预览）。
+  - 统一数据目录 `<apps_data_root>/<应用名>/`（`compose.yml` 与持久化数据同目录，已有应用目录时自动锁定路径防误改），桌面图标实时展示运行/未启动/不存在状态角标，支持一键启动或跳转重装。
+  - **本地私有商店**：支持自定义存储目录初始化、从本地目录或 Git 仓库导入、完整 `app.json` 可视化编辑器（`dashboard-icons` 搜索选择器、图标/截图素材上传、自定义字段与时间戳）、自动重建 `index.json`、导出 ZIP 及直接推送到 Git 仓库。
 - **磁盘管理（`/apps/disks`）**：物理磁盘与分区拓扑、本地 / CIFS / NFS 挂载与 `/etc/fstab` 托管块持久化、SMART 健康体检、硬盘电源休眠控制。
 - **共享管理（`/apps/shares`）**：Samba 共享目录托管（`testparm` 校验防损坏 + 自动回滚 + 独立 SMB 账号管理 + 一键复制连接地址）与 NFS 导出托管（`exportfs -ra` 热重载）。
 - **运维中心（`/apps/ops`）与计划任务（`/apps/cron`）**：进程管理、systemd 服务管理与实时日志流、网络接口/监听端口总览，以及独立的 Cron 定时任务调度与失败告警。
 - **终端（`/apps/terminal`）**：内置 xterm.js 多标签网页仿真终端，默认通过 CLI 门禁与 `NoNewPrivileges=true` 保护，可按需通过 `--allow-terminal-sudo` 显式放开应急手输密码提权。
-- **系统设置工作台（`/system/*`）**：特权与系统中心（Helper 实测与特权审计流水）、门户设置、账户安全与 PAT 访问令牌、应用设置（含默认应用数据目录）、图标配置、商店管理、**版本检测与配置备份恢复（`/system/maintenance`）**。
+- **移动端伴侣接入 API**：提供设备登录、扫码配对、短时媒体访问票据（media ticket）及 WebView 桥接接口，便于移动端伴侣应用安全接入。
+- **系统设置工作台（`/system/*`）**：**系统中心**（Helper 实测与特权审计流水）、**门户设置**、**账户设置**（安全与 PAT 访问令牌）、**应用设置**（含默认应用数据目录）、**AI Agent 设置**、**图标设置**、**商店设置**、**更新与备份（`/system/maintenance`）**。
 
 
 ## 核心架构亮点

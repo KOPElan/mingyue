@@ -2,7 +2,7 @@
 
 **[简体中文](README.md) | [English](README.en.md)**
 
-> Single-binary delivery · Zero-intrusion start · Dual-process least-privilege isolation · On-demand CLI bootstrap · Fluent frosted-glass desktop portal
+> Single-binary delivery · Zero-intrusion start · Dual-process least-privilege isolation · On-demand CLI bootstrap · Liquid Glass desktop portal
 
 MingYue is a single-binary server manager and personal cloud portal built for **personal / home Linux servers** (Ubuntu / Debian / Fedora / Arch / Proxmox LXC / homelab mini-PCs). The entire frontend (Vue 3 + Tailwind CSS v4) and pure-Go database (`modernc.org/sqlite`, zero CGO) are embedded into **one standalone executable**.
 
@@ -74,6 +74,7 @@ sudo mingyue feature enable nfs      # NFS exports management
 sudo mingyue feature enable network  # Network interfaces & safe rollback-protected changes
 sudo mingyue feature enable ops      # Ops Center (processes, systemd units & live logs)
 sudo mingyue feature enable terminal # Web PTY terminal (add --allow-sudo to permit password sudo)
+sudo mingyue feature enable agents   # AI Agents workbench (Codex CLI multi-agent collaboration & approvals)
 
 # Revoke a module's Web privilege channel anytime
 sudo mingyue feature disable <module>
@@ -110,24 +111,29 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
 
 ## Key Features
 
-- **Fluent Frosted-Glass Portal Desktop (`/`)**:
+- **Liquid Glass Portal Desktop (`/`)**:
+  - Unified Liquid Glass visual language with refractive floating capsules and bottom Dock, borderless desktop icons, consistent frosted-glass backgrounds across windowed and fullscreen app modes (Dock auto-hides in fullscreen/maximized views to reclaim full viewport), centered header search & refresh slots, summarized clickable notifications, and a reusable `PathInput` autocomplete component.
   - Unified **Customize Mode** to add, remove, and drag-reorder **6-column info widgets**, **desktop apps**, and **bottom Dock icons** (with a fixed **All Apps** launcher button and automatic macOS-style overflow popup menu — zero scrollbars).
-  - Rich real-time widgets: 2-col standard cards (CPU & Load, Memory & Storage, Live Network, CPU/Memory/Network Sparklines, Top Processes, Weather) and 1-col compact cards (CPU, Memory, Disk, Speed, Uptime, Load, Mini Sparklines, Docker Status, Temperature, Disk I/O, systemd Services, Weather).
+  - Rich real-time widgets: 2-col standard cards (CPU & Load, Memory & Storage, Live Network, CPU/Memory/Network Sparklines, Top Processes, Weather) and 1-col compact cards (CPU, Memory, Disk, Speed, Uptime, Load, Mini Sparklines, Docker Status, Temperature, Disk I/O, systemd Services, Weather, **AI Agents Status**).
   - Light / Dark / System themes, custom wallpaper, adjustable glass blur & opacity, 8 accent palettes, Dock auto-hide, mobile full-screen adaptation, free **Open-Meteo** weather next to the clock, and 3 locales (`zh-CN` / `zh-TW` / `en-US`).
-- **All Apps Launchpad (`/apps/all`)**: macOS Launchpad-style borderless squircle launcher with search, sorting, category pills, click-outside-to-close, and jiggle edit mode.
+- **AI Agents Workbench (`/apps/agents` · `/system/agents`)**:
+  - Gated by default (`sudo mingyue feature enable agents`) and organized into three views: **Overview** (system-wide stats, active Agent fleet, inline pending approval cards with one-click allow/decline, running & in-review queues), **Project Home** (bound working directory, auto-created folder under the default projects root, archiving & jump-to-Files), and a **GitHub PR-style Task View**.
+  - Task view supports inline `@Agent` mentions & dispatch, draft tasks, GFM Markdown with code copy, multimodal image/file attachments, live streaming output & step tracking, Git Diff review, workspace file preview, collapsible right summary sidebar, and a single icon-only floating capsule toolbar. Powered by multi-profile Agent configs (Codex CLI `app-server` adapter with per-profile model & reasoning effort), approval/unattended modes, and direct notification jump links.
+- **All Apps Launchpad (`/apps/all`)**: macOS Launchpad-style borderless squircle launcher with centered header search & sort, centered category pills, a unified edit/new action capsule, click-outside-to-close, and jiggle edit mode.
 - **Icon Library & iOS Squircle Tiles (`/system/icons`)**: One-click sync/update for **`homarr-labs/dashboard-icons`** (SVG vector format), searchable autocomplete `IconPicker` with live preview, `22.5%` iOS-style squircle radius, and dedicated solid/light/muted surfaces for colorful brand logos.
-- **File Manager (`/apps/files`)**: List/grid views, streaming large-file upload/download, multi-select batch actions, online archive/extract, image thumbnails, text/image/video preview, and built-in zero-dependency **WebDAV** (`/dav`).
-- **Anydrop Quick Share (`/apps/anydrop`)**: Multi-topic chat-style cross-device transfer (text, link cards, images/videos/files) with category/date filters, keyword search & jump, and QR code direct connect.
-- **Docker Manager (`/apps/docker`)**: Container lifecycle, live stats & logs, image pull/prune, Compose stacks (expandable container list) unified under `apps_data_root`, and one-click publish to the portal desktop.
+- **File Manager (`/apps/files`)**: Locked top toolbar with independent file-list scrolling, list/grid views, streaming large-file upload/download, in-place single-capsule batch toolbar on multi-select (zero list jump), online archive/extract, image thumbnails, text/image/video preview, and built-in zero-dependency **WebDAV** (`/dav`).
+- **Anydrop Quick Share (`/apps/anydrop`)**: Multi-topic chat-style cross-device transfer (text, link cards, images/videos/files) with header-integrated search & filter view (date + category filters with jump-to-message highlighting), floating icon-only controls & bottom composer over the chat stream, and QR code direct connect.
+- **Docker Manager (`/apps/docker`)**: Container lifecycle, live stats & logs, image pull/prune integrated onto the Engine status row, Compose stacks (expandable container list) unified under `apps_data_root`, and one-click publish to the portal desktop.
 - **App Store & Private Stores (`/apps/store` · `/system/store`)**:
-  - Decoupled pluggable store adapters (MingYue Native Store Spec v1 by default, isolated CasaOS compatibility adapter).
-  - Unified `<apps_data_root>/<app>/` layout (`compose.yml` alongside app data for single-folder backup/migration), with live running/stopped/missing status dots on portal icons and one-click start or reinstall prompts.
-  - **Local Private Stores**: initialize in any custom directory, import from a local directory or Git repo, manage apps in a dedicated UI with automatic `index.json` rebuilds, export ZIP, and push straight to Git.
+  - Decoupled pluggable store adapters (MingYue Native Store Spec v1 by default, isolated CasaOS compatibility adapter) with centered header search, pagination & per-category counts, and split detail/install wizard (configurable fields & screenshot lightbox).
+  - Unified `<apps_data_root>/<app>/` layout (`compose.yml` alongside app data for single-folder backup/migration; automatically locked when existing app dirs are present), live running/stopped/missing status dots on portal icons, and one-click start or reinstall prompts.
+  - **Local Private Stores**: initialize in any custom directory, import from a local directory or Git repo, full `app.json` visual editor (`dashboard-icons` picker, asset/screenshot uploads, custom fields & timestamps), automatic `index.json` rebuilds, export ZIP, and push straight to Git.
 - **Disk Management (`/apps/disks`)**: Physical disk & partition topology, local / CIFS / NFS mounts with managed `/etc/fstab` block, SMART health checks, and spindown control.
 - **Share Management (`/apps/shares`)**: Managed Samba shares (`testparm` validation + rollback + SMB accounts + copyable addresses) and NFS exports (`exportfs -ra` hot reload).
 - **Ops Center (`/apps/ops`) & Cron Jobs (`/apps/cron`)**: Process management, systemd services & live journal logs, network interfaces/listening ports, and scheduled Cron tasks with failure alerts.
 - **Web Terminal (`/apps/terminal`)**: Built-in xterm.js multi-tab PTY terminal protected by CLI gating and `NoNewPrivileges=true` (opt-in `--allow-terminal-sudo`).
-- **System Settings Workbench (`/system/*`)**: Privileges & System Center (helper probe & audit log), Portal Settings, Account Security & Personal Access Tokens (PAT), App Settings (including default `apps_data_root`), Icon Configuration, Store Management, and **Version Check & Config Backup/Restore (`/system/maintenance`)**.
+- **Mobile Companion APIs**: Device login, QR pairing, short-lived media tickets, and WebView bridge endpoints for secure mobile companion integration.
+- **System Settings Workbench (`/system/*`)**: **System Center** (helper probe & audit log), **Portal Settings**, **Account** (security & Personal Access Tokens), **App Settings** (including default `apps_data_root`), **AI Agents**, **Icon Settings**, **Store Settings**, and **Updates & Backup (`/system/maintenance`)**.
 
 ---
 

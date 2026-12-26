@@ -205,6 +205,7 @@ func (s *Store) UpdateAnydropTopic(ctx context.Context, id int64, in AnydropTopi
 
 // AnydropQueryOptions encapsulates optional filters for querying Anydrop messages.
 type AnydropQueryOptions struct {
+	ThroughID  int64
 	TopicID    int64
 	Kind       string
 	Query      string
@@ -307,6 +308,10 @@ func (s *Store) ListAnydropMessagesFiltered(ctx context.Context, opts AnydropQue
 	var where []string
 	var args []any
 
+	if opts.ThroughID > 0 {
+		where = append(where, "id <= ?")
+		args = append(args, opts.ThroughID)
+	}
 	if opts.TopicID > 0 {
 		where = append(where, "topic_id = ?")
 		args = append(args, opts.TopicID)

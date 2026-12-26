@@ -450,6 +450,7 @@ const zhTW: Record<MessageKey, string> = {
   'anydrop.defaultTopicName': '預設空間',
   'anydrop.defaultTopicDesc': '跨裝置快傳預設主題',
   'anydrop.batchDelete': '批次刪除 ({count})',
+  'anydrop.returnLatest': '回到最新訊息',
   'anydrop.loadingMsgs': '正在載入主題紀錄...',
   'anydrop.emptyTopic': '「{topic}」還沒有任何訊息',
   'anydrop.emptyTopicHint': '在下方輸入文字/連結，直接 Ctrl+V 貼上截圖，或將任意檔案拖入聊天視窗開始傳輸',

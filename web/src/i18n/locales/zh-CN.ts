@@ -448,6 +448,7 @@ const zhCN = {
   'anydrop.defaultTopicName': '默认空间',
   'anydrop.defaultTopicDesc': '跨设备快传默认主题',
   'anydrop.batchDelete': '批量删除 ({count})',
+  'anydrop.returnLatest': '回到最新消息',
   'anydrop.loadingMsgs': '正在加载主题记录...',
   'anydrop.emptyTopic': '「{topic}」还没有任何消息',
   'anydrop.emptyTopicHint': '在下方输入文字/链接，直接 Ctrl+V 粘贴截图，或将任意文件拖入聊天窗开始传输',

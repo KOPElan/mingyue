@@ -5831,6 +5831,8 @@ export interface operations {
     listAnydropMessages: {
         parameters: {
             query?: {
+                /** @description 返回截至该消息 ID（含）的消息窗口 */
+                through_id?: number;
                 /** @description 按主题 ID 筛选（0 表示全部主题） */
                 topic_id?: number;
                 /** @description 消息类型筛选: all | text | link | image | video | file */

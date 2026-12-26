@@ -8887,6 +8887,18 @@
         "operationId": "listAnydropMessages",
         "parameters": [
           {
+            "description": "返回截至该消息 ID（含）的消息窗口",
+            "explode": false,
+            "in": "query",
+            "name": "through_id",
+            "schema": {
+              "description": "返回截至该消息 ID（含）的消息窗口",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
             "description": "按主题 ID 筛选（0 表示全部主题）",
             "explode": false,
             "in": "query",

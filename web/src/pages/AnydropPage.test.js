@@ -67,3 +67,47 @@ it('keeps drafts separate while one topic is sending and allows retry after fail
   expect(s.draftText).toBe('draft 2')
   expect(post).toHaveBeenCalledTimes(2)
 })
+it('date search can jump to records older than latest 300', async () => {
+  const { s, get } = await setup(Any)
+  const msg = (id) => ({
+    id,
+    topic_id: 1,
+    kind: 'text',
+    content: 'm' + id,
+    created_at: new Date().toISOString(),
+    file_name: '',
+    link_title: '',
+    link_desc: '',
+  })
+  const messages = Array.from({ length: 301 }, (_, i) => msg(i + 1))
+  get.mockImplementation(async (p, opt) => ({
+    data: {
+      messages: messages
+        .filter((m) => m.id <= (opt.params.query.through_id ?? Infinity))
+        .slice(-opt.params.query.limit),
+    },
+  }))
+  await s.loadTopicMessages()
+  s.drawerDatePreset = 'today'
+  await s.fetchDateFilteredMessages()
+  s.searchMode = true
+  await flushPromises()
+  expect(s.drawerResults.length).toBe(301)
+  HTMLElement.prototype.scrollIntoView = vi.fn()
+  await s.jumpToMessage(1)
+  expect(s.highlightedId).toBe(1)
+  expect(s.messages.map((m) => m.id)).toEqual([1])
+  expect(s.searchMode).toBe(false)
+  await s.loadTopicMessages(true)
+  expect(s.messages).toHaveLength(300)
+  expect(s.historyEnd).toBeUndefined()
+})
+
+it('keeps search open if a historical target was deleted', async () => {
+  const { s, get } = await setup(Any)
+  s.searchMode = true
+  get.mockResolvedValueOnce({ data: { messages: [] } })
+  await s.jumpToMessage(42)
+  expect(s.searchMode).toBe(true)
+  expect(s.highlightedId).toBeNull()
+})

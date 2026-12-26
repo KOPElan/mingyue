@@ -450,6 +450,7 @@ const enUS: Record<MessageKey, string> = {
   'anydrop.defaultTopicName': 'Default Space',
   'anydrop.defaultTopicDesc': 'Default topic for cross-device quick drops',
   'anydrop.batchDelete': 'Delete ({count})',
+  'anydrop.returnLatest': 'Back to latest messages',
   'anydrop.loadingMsgs': 'Loading topic history...',
   'anydrop.emptyTopic': 'No messages in "{topic}" yet',
   'anydrop.emptyTopicHint': 'Type text or a link below, paste screenshots (Ctrl+V), or drag files into the chat',

@@ -42,6 +42,7 @@ type AnydropDeleteTopicInput struct {
 }
 
 type AnydropListInput struct {
+	ThroughID  int64  `query:"through_id" minimum:"1" required:"false" doc:"返回截至该消息 ID（含）的消息窗口"`
 	TopicID    int64  `query:"topic_id" default:"0" doc:"按主题 ID 筛选（0 表示全部主题）"`
 	Kind       string `query:"kind" default:"all" doc:"消息类型筛选: all | text | link | image | video | file"`
 	Query      string `query:"q" doc:"全文搜索关键词"`
@@ -208,6 +209,7 @@ func (s *Server) registerAnydropRoutes() {
 			return nil, err
 		}
 		msgs, err := s.deps.Store.ListAnydropMessagesFiltered(ctx, store.AnydropQueryOptions{
+			ThroughID:  in.ThroughID,
 			TopicID:    in.TopicID,
 			Kind:       in.Kind,
 			Query:      in.Query,

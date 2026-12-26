@@ -633,6 +633,15 @@
           </div>
         </div>
 
+        <button
+          v-if="historyEnd"
+          type="button"
+          class="btn-soft btn-sm sticky top-0 z-10 mx-auto"
+          @click="loadTopicMessages(true)"
+        >
+          {{ t('anydrop.returnLatest') }}
+        </button>
+
         <!-- 聊天气泡列表（时间正序，点击搜索结果精准滚动定位并高亮！） -->
         <div
           v-for="msg in messages"
@@ -1251,6 +1260,7 @@ function toggleTopicMenu() {
 }
 
 const messages = ref<AnydropMessage[]>([])
+const historyEnd = ref<number>()
 const loadingMessages = ref(false)
 const chatScrollRef = ref<HTMLElement | null>(null)
 const messageRefs = new Map<number, HTMLElement>()
@@ -1457,13 +1467,28 @@ async function scrollToBottom(request: number) {
 }
 
 async function jumpToMessage(msgId: number) {
+  const search = searchRequest
+  const topic = activeTopicId.value
+  if (!messageRefs.has(msgId)) {
+    const request = ++listRequest
+    loadingMessages.value = false
+    const { data, error } = await apiClient.GET('/api/v1/anydrop/messages', {
+      params: { query: { topic_id: topic, through_id: msgId, limit: 500 } },
+    })
+    if (request !== listRequest || search !== searchRequest || !searchMode.value || topic !== activeTopicId.value) return
+    if (error || !data?.messages?.some((msg) => msg.id === msgId && msg.topic_id === topic)) {
+      toast.info('未找到该消息，请刷新搜索结果')
+      return
+    }
+    messages.value = data.messages
+    historyEnd.value = msgId
+    await nextTick()
+  }
+  const targetEl = messageRefs.get(msgId)
+  if (!targetEl || topic !== activeTopicId.value || search !== searchRequest) return
   searchMode.value = false
   await nextTick()
-  const targetEl = messageRefs.get(msgId)
-  if (!targetEl) {
-    toast.info('未在当前视图中找到该消息')
-    return
-  }
+  if (messageRefs.get(msgId) !== targetEl || searchMode.value) return
   targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
   highlightedId.value = msgId
   if (highlightTimer) clearTimeout(highlightTimer)
@@ -1487,7 +1512,7 @@ async function loadTopics() {
   }
 }
 
-async function loadTopicMessages(autoScrollBottom = false) {
+async function loadTopicMessages(autoScrollBottom = false, throughId?: number) {
   const request = ++listRequest
   const topic = activeTopicId.value
   loadingMessages.value = true
@@ -1497,6 +1522,7 @@ async function loadTopicMessages(autoScrollBottom = false) {
         query: {
           topic_id: activeTopicId.value,
           kind: 'all',
+          through_id: throughId,
           limit: 300,
         },
       },
@@ -1507,6 +1533,7 @@ async function loadTopicMessages(autoScrollBottom = false) {
       return
     }
     messages.value = data.messages ?? []
+    historyEnd.value = throughId
     if (autoScrollBottom) {
       await scrollToBottom(request)
     }
@@ -1518,6 +1545,7 @@ async function loadTopicMessages(autoScrollBottom = false) {
 async function selectTopic(id: number) {
   if (activeTopicId.value !== id) {
     messages.value = []
+    historyEnd.value = undefined
     highlightedId.value = null
   }
   activeTopicId.value = id
@@ -1860,7 +1888,7 @@ function formatFullTime(iso: string): string {
 watch(
   () => telemetry.anydropTick,
   async () => {
-    await Promise.all([loadTopics(), loadTopicMessages(true)])
+    await Promise.all([loadTopics(), loadTopicMessages(!historyEnd.value, historyEnd.value)])
   },
 )
 

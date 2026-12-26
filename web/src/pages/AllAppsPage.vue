@@ -84,51 +84,56 @@
       v-else
       class="flex-1 px-2 sm:px-6 pt-3 pb-6"
     >
-      <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-x-4 gap-y-7 sm:gap-x-6 sm:gap-y-8">
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3">
         <div
           v-for="app in filteredApps"
           :key="app.id"
-          class="lp-tile group relative flex flex-col items-center gap-2.5 py-1 cursor-pointer"
+          class="lp-tile group relative rounded-2xl border px-2.5 pt-4 pb-3 flex flex-col items-center gap-2.5 cursor-pointer transition-all duration-150"
+          :class="
+            editMode && selectedIds.has(app.id)
+              ? 'bg-sky-500/14 border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+              : 'bg-transparent border-transparent hover:bg-[var(--canvas-row-hover)] hover:border-[var(--canvas-border)]'
+          "
           @click="handleTileClick(app)"
         >
-          <div class="lp-squircle-wrap relative">
-            <!-- 编辑模式左上角：自定义应用多选圆点 -->
-            <button
-              v-if="editMode && !app.is_system"
-              type="button"
-              class="absolute -top-1.5 -left-1.5 z-20 w-5 h-5 rounded-full flex items-center justify-center border transition-all cursor-pointer"
-              :class="
-                selectedIds.has(app.id)
-                  ? 'bg-sky-500 border-sky-300 text-white shadow-sm'
-                  : 'bg-black/50 border-white/30 text-transparent hover:border-white/60'
-              "
-              @click.stop="toggleSelect(app.id)"
-            >
-              <Check class="w-3 h-3" />
-            </button>
+          <!-- 编辑模式左上角：统一多选复选框（仅自定义应用） -->
+          <input
+            v-if="editMode && !app.is_system"
+            type="checkbox"
+            :checked="selectedIds.has(app.id)"
+            :aria-label="localizeAppTitle(app)"
+            class="ui-checkbox absolute top-2 left-2 z-20"
+            @click.stop="toggleSelect(app.id)"
+          />
 
-            <!-- 编辑模式右上角：删除（仅自定义应用） -->
+          <!-- 编辑模式右上角：统一玻璃胶囊操作按钮组（稳固不随图标微摇） -->
+          <div
+            v-if="editMode"
+            class="absolute top-1.5 right-1.5 z-20 glass-capsule h-7 px-0.5 inline-flex items-center gap-0.5"
+            @click.stop
+          >
             <button
-              v-if="editMode && !app.is_system"
-              type="button"
-              :title="t('common.delete')"
-              class="keep-light-text absolute -top-1.5 -right-1.5 z-20 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-500 text-white border border-white/25 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
-              @click.stop="deleteSingleApp(app)"
-            >
-              <X class="w-3 h-3" />
-            </button>
-
-            <!-- 编辑模式右下角：编辑按钮（与删除分离防误触） -->
-            <button
-              v-if="editMode"
               type="button"
               :title="t('common.edit')"
-              class="keep-light-text absolute -bottom-1.5 -right-1.5 z-20 w-6 h-6 rounded-full bg-zinc-900/90 hover:bg-blue-600 text-white border border-white/20 flex items-center justify-center shadow-lg transition-colors cursor-pointer"
+              :aria-label="t('common.edit')"
+              class="btn-ghost btn-icon-xs"
               @click.stop="openEditModal(app)"
             >
               <Pencil class="w-3 h-3" />
             </button>
+            <button
+              v-if="!app.is_system"
+              type="button"
+              :title="t('common.delete')"
+              :aria-label="t('common.delete')"
+              class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
+              @click.stop="deleteSingleApp(app)"
+            >
+              <Trash2 class="w-3 h-3" />
+            </button>
+          </div>
 
+          <div class="lp-squircle-wrap relative">
             <!-- Squircle 应用大图标 -->
             <AppIcon
               :icon="app.icon"
@@ -171,20 +176,24 @@
 
     <!-- 底部悬浮批量删除胶囊 -->
     <div v-if="editMode && selectedDeletableCount > 0" class="pb-3 flex justify-center">
-      <div class="inline-flex items-center gap-3 px-4 py-2 rounded-full bg-rose-500/15 border border-rose-400/30 text-xs text-rose-200 shadow-lg">
-        <span>{{ t('allApps.selectedCount', { count: selectedDeletableCount }) }}</span>
+      <div class="glass-capsule h-[38px] px-1.5 inline-flex items-center gap-1 text-xs">
+        <span class="px-2.5 font-medium text-zinc-200">
+          {{ t('allApps.selectedCount', { count: selectedDeletableCount }) }}
+        </span>
+        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
         <button
           type="button"
           :disabled="batchBusy"
-          class="btn-danger btn-xs !rounded-full"
+          class="btn-ghost btn-sm hover:!bg-rose-500/18 hover:!text-rose-400"
           @click="runBatchDelete"
         >
-          <Trash2 class="w-3.5 h-3.5" />
+          <Trash2 class="w-3.5 h-3.5 text-rose-400" />
           <span>{{ t('allApps.batchDelete') }}</span>
         </button>
+        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
         <button
           type="button"
-          class="text-zinc-300 hover:text-white transition-colors cursor-pointer"
+          class="btn-ghost btn-sm"
           @click="clearSelection"
         >
           {{ t('common.cancel') }}
@@ -203,7 +212,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Check, Pencil, Plus, Trash2, X } from 'lucide-vue-next'
+import { Check, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'

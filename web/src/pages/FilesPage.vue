@@ -419,82 +419,130 @@
             <p class="text-sm text-zinc-400">{{ t('files.emptyDir') }}</p>
           </div>
 
-          <!-- 网格视图 -->
+          <!-- 网格视图（macOS Finder 无边框呼吸感 + iOS Squircle 图标 + 胶囊悬停操作） -->
           <div
             v-else-if="viewMode === 'grid'"
-          class="p-3.5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 2xl:grid-cols-6 gap-3"
-        >
-          <div
-            v-for="(item, idx) in filteredEntries"
-            :key="item.path"
-            class="group relative rounded-xl border p-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition-colors"
-            :class="
-              selectedPaths.has(item.path)
-                ? 'bg-sky-400/14 border-sky-400/40'
-                : 'bg-[var(--canvas-sub)] border-[var(--canvas-border)] hover:bg-[var(--canvas-row-hover)]'
-            "
-            :title="item.name"
-            @click="openEntry(item)"
+            class="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2.5 sm:gap-3"
           >
-            <input
-              type="checkbox"
-              :checked="selectedPaths.has(item.path)"
-              :aria-label="`选择 ${item.name}`"
-              class="ui-checkbox absolute top-2 left-2 z-10"
-              :class="selectedPaths.has(item.path) ? '' : 'opacity-0 group-hover:opacity-100'"
-              @click.stop="toggleRowSelection(item, idx, $event)"
-            />
-            <div class="absolute top-1.5 right-1.5 flex gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 z-10" @click.stop>
-              <a
-                v-if="!item.is_dir"
-                :href="rawUrl(item.path, true)"
-                title="下载原文件"
-                class="p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-zinc-200 hover:text-sky-300 transition-colors"
-              >
-                <Download class="w-3 h-3" />
-              </a>
-              <button
-                type="button"
-                title="重命名 / 移动"
-                class="p-1.5 rounded-full bg-black/60 hover:bg-black/80 text-zinc-200 hover:text-white transition-colors"
-                @click="promptRename(item)"
-              >
-                <Pencil class="w-3 h-3" />
-              </button>
-              <button
-                type="button"
-                title="删除"
-                class="p-1.5 rounded-full bg-black/60 hover:bg-rose-500/75 text-zinc-200 hover:text-white transition-colors"
-                @click="removeEntry(item)"
-              >
-                <Trash2 class="w-3 h-3" />
-              </button>
-            </div>
-
-            <div class="w-full aspect-square rounded-lg bg-[var(--canvas-sub)] flex items-center justify-center overflow-hidden">
-              <img
-                v-if="!item.is_dir && item.category === 'image'"
-                :src="thumbUrl(item.path)"
-                :alt="item.name"
-                loading="lazy"
-                class="w-full h-full object-cover"
+            <div
+              v-for="(item, idx) in filteredEntries"
+              :key="item.path"
+              class="group relative rounded-2xl border px-2.5 pt-3.5 pb-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition-all duration-150"
+              :class="
+                selectedPaths.has(item.path)
+                  ? 'bg-sky-500/14 border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
+                  : 'bg-transparent border-transparent hover:bg-[var(--canvas-row-hover)] hover:border-[var(--canvas-border)]'
+              "
+              :title="item.name"
+              @click="openEntry(item)"
+            >
+              <input
+                type="checkbox"
+                :checked="selectedPaths.has(item.path)"
+                :aria-label="`选择 ${item.name}`"
+                class="ui-checkbox absolute top-2 left-2 z-10 transition-opacity duration-150"
+                :class="
+                  selectedPaths.has(item.path) || selectedCount > 0
+                    ? 'opacity-100'
+                    : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
+                "
+                @click.stop="toggleRowSelection(item, idx, $event)"
               />
-              <Folder v-else-if="item.is_dir" class="w-1/2 h-1/2 text-amber-400 fill-amber-400/20" />
-              <Film v-else-if="item.category === 'video'" class="w-1/2 h-1/2 text-violet-400" />
-              <Music v-else-if="item.category === 'audio'" class="w-1/2 h-1/2 text-emerald-400" />
-              <FileCode v-else-if="item.category === 'text'" class="w-1/2 h-1/2 text-sky-400" />
-              <FileArchive v-else-if="item.category === 'archive'" class="w-1/2 h-1/2 text-orange-400" />
-              <FileText v-else class="w-1/2 h-1/2 text-zinc-400" />
-            </div>
 
-            <div class="w-full min-w-0 space-y-0.5">
-              <div class="text-xs text-zinc-100 font-medium truncate">{{ item.name }}</div>
-              <div class="text-[10px] text-zinc-500 truncate">
-                {{ item.is_dir ? '文件夹' : formatBytes(item.size) }}
+              <div
+                class="absolute top-1.5 right-1.5 z-10 glass-capsule h-7 px-0.5 inline-flex items-center gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150"
+                @click.stop
+              >
+                <button
+                  v-if="!item.is_dir && isExtractableArchive(item.name)"
+                  type="button"
+                  :title="t('files.extract')"
+                  class="btn-ghost btn-icon-xs hover:!text-amber-300"
+                  @click="extractArchiveFile(item)"
+                >
+                  <ArchiveRestore class="w-3 h-3" />
+                </button>
+                <a
+                  v-if="!item.is_dir"
+                  :href="rawUrl(item.path, true)"
+                  title="下载原文件"
+                  class="btn-ghost btn-icon-xs hover:!text-sky-300"
+                >
+                  <Download class="w-3 h-3" />
+                </a>
+                <button
+                  type="button"
+                  title="重命名 / 移动"
+                  class="btn-ghost btn-icon-xs"
+                  @click="promptRename(item)"
+                >
+                  <Pencil class="w-3 h-3" />
+                </button>
+                <button
+                  type="button"
+                  title="删除"
+                  class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
+                  @click="removeEntry(item)"
+                >
+                  <Trash2 class="w-3 h-3" />
+                </button>
+              </div>
+
+              <!-- 统一高度视觉舞台：图片为相框缩略图，文件夹与其他文件为 Squircle 图标 -->
+              <div class="w-full h-[78px] sm:h-[84px] flex items-center justify-center">
+                <div
+                  v-if="!item.is_dir && item.category === 'image'"
+                  class="relative w-[96px] sm:w-[104px] h-[74px] sm:h-[80px] rounded-xl overflow-hidden bg-[var(--canvas-sub)] border border-[var(--canvas-border)] shadow-md transition-transform duration-200 group-hover:scale-[1.04]"
+                >
+                  <img
+                    :src="thumbUrl(item.path)"
+                    :alt="item.name"
+                    loading="lazy"
+                    class="w-full h-full object-cover"
+                  />
+                  <span
+                    v-if="item.is_symlink"
+                    class="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/65 text-[9px] font-medium text-zinc-100 leading-none"
+                  >
+                    软链
+                  </span>
+                </div>
+
+                <div
+                  v-else
+                  class="relative w-[62px] h-[62px] sm:w-[66px] sm:h-[66px] rounded-[22.5%] border flex items-center justify-center transition-transform duration-150 group-hover:scale-105"
+                  :class="gridTileStyle(item).tileClass"
+                >
+                  <component
+                    :is="gridTileStyle(item).icon"
+                    class="w-7 h-7 sm:w-8 sm:h-8"
+                    :class="gridTileStyle(item).iconClass"
+                  />
+                  <span
+                    v-if="!item.is_dir && fileExtBadge(item.name)"
+                    class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-semibold tracking-tight leading-none bg-[var(--canvas-sticky-bg)] border border-[var(--canvas-border)] text-zinc-300 shadow-sm"
+                  >
+                    {{ fileExtBadge(item.name) }}
+                  </span>
+                  <span
+                    v-if="item.is_symlink"
+                    class="absolute -bottom-1 -left-1 px-1 py-0.5 rounded-md text-[9px] font-medium leading-none bg-[var(--canvas-sticky-bg)] border border-[var(--canvas-border)] text-zinc-300 shadow-sm"
+                  >
+                    软链
+                  </span>
+                </div>
+              </div>
+
+              <div class="w-full min-w-0 space-y-0.5">
+                <div class="text-xs font-medium text-zinc-100 leading-snug line-clamp-2 break-all">
+                  {{ item.name }}
+                </div>
+                <div class="text-[10px] text-zinc-500 font-mono truncate">
+                  {{ item.is_dir ? '文件夹' : formatBytes(item.size) }}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
         <!-- 列表视图 -->
         <table v-else class="w-full text-left text-xs">
@@ -1022,6 +1070,62 @@ function quickRootMeta(r: QuickRoot) {
     return { icon: Home, iconClass: 'text-sky-400', iconWrapClass: 'bg-sky-500/15' }
   }
   return { icon: Folder, iconClass: 'text-amber-400 fill-amber-400/20', iconWrapClass: 'bg-amber-500/15' }
+}
+
+function fileExtBadge(name: string): string {
+  const lastDot = name.lastIndexOf('.')
+  if (lastDot <= 0 || lastDot >= name.length - 1) return ''
+  const ext = name.slice(lastDot + 1).trim().toUpperCase()
+  if (!ext || ext.length > 4) return ''
+  return ext
+}
+
+function gridTileStyle(item: FileEntry) {
+  if (item.is_dir) {
+    return {
+      icon: Folder,
+      iconClass: 'text-amber-400 fill-amber-400/30',
+      tileClass:
+        'bg-gradient-to-br from-amber-400/22 via-amber-500/14 to-orange-500/18 border-amber-400/28 shadow-[0_6px_16px_rgba(245,158,11,0.12),inset_0_1px_0_rgba(255,255,255,0.2)]',
+    }
+  }
+  switch (item.category) {
+    case 'video':
+      return {
+        icon: Film,
+        iconClass: 'text-violet-400',
+        tileClass:
+          'bg-gradient-to-br from-violet-500/22 to-fuchsia-500/14 border-violet-400/28 shadow-[0_6px_16px_rgba(139,92,246,0.12),inset_0_1px_0_rgba(255,255,255,0.18)]',
+      }
+    case 'audio':
+      return {
+        icon: Music,
+        iconClass: 'text-emerald-400',
+        tileClass:
+          'bg-gradient-to-br from-emerald-500/22 to-teal-500/14 border-emerald-400/28 shadow-[0_6px_16px_rgba(16,185,129,0.12),inset_0_1px_0_rgba(255,255,255,0.18)]',
+      }
+    case 'text':
+      return {
+        icon: FileCode,
+        iconClass: 'text-sky-400',
+        tileClass:
+          'bg-gradient-to-br from-sky-500/22 to-cyan-500/14 border-sky-400/28 shadow-[0_6px_16px_rgba(56,189,248,0.12),inset_0_1px_0_rgba(255,255,255,0.18)]',
+      }
+    case 'archive':
+      return {
+        icon: FileArchive,
+        iconClass: 'text-orange-400',
+        tileClass:
+          'bg-gradient-to-br from-orange-500/22 to-amber-500/14 border-orange-400/28 shadow-[0_6px_16px_rgba(249,115,22,0.12),inset_0_1px_0_rgba(255,255,255,0.18)]',
+      }
+    default:
+      return {
+        icon: FileText,
+        iconClass: 'text-zinc-400',
+        tileClass:
+          'bg-[var(--canvas-sub)] border-[var(--canvas-border)] shadow-[0_4px_12px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.1)]',
+      }
+  }
 }
 
 const returnContext = computed(() => portal.filesReturnContext)

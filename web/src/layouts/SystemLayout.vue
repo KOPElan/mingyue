@@ -1,8 +1,8 @@
 <template>
-  <div class="min-h-screen app-canvas-page relative">
+  <div class="min-h-screen app-canvas-page system-mica-page relative">
     <!-- 全屏底层 Mica 风格毛玻璃背景（与 App 全屏页/窗口同款，同级 sibling 避免嵌套 backdrop-filter） -->
     <div
-      class="app-window-glass-bg fixed inset-0 z-0 pointer-events-none"
+      class="system-mica-bg fixed inset-0 z-0 pointer-events-none"
       aria-hidden="true"
     />
 

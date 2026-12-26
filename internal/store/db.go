@@ -512,7 +512,10 @@ func (s *Store) ensureDefaultAgentProfiles(ctx context.Context) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT OR IGNORE INTO agent_profiles
 		 (slug, name, cli_type, model, reasoning_effort, system_prompt, is_default, enabled, created_at, updated_at)
-		 VALUES ('codex', 'Codex (默认)', 'codex', '', '', '', 1, 1, datetime('now'), datetime('now'))`,
+		 VALUES
+		   ('codex', 'Codex (默认)', 'codex', '', '', '', 1, 1, datetime('now'), datetime('now')),
+		   ('antigravity', 'Antigravity (默认)', 'antigravity', '', '', '', 1, 1, datetime('now'), datetime('now')),
+		   ('copilot', 'Copilot (默认)', 'copilot', '', '', '', 1, 1, datetime('now'), datetime('now'))`,
 	)
 	return err
 }

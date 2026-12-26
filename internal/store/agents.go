@@ -143,6 +143,8 @@ type AgentSummary struct {
 // AgentSettings stores host-level agent CLI binary overrides and PATH extensions.
 type AgentSettings struct {
 	CodexBin            string            `json:"codex_bin"`
+	AntigravityBin      string            `json:"antigravity_bin"`
+	CopilotBin          string            `json:"copilot_bin"`
 	ExtraPaths          []string          `json:"extra_paths"`
 	DefaultProjectsDir  string            `json:"default_projects_dir"`
 	DefaultApprovalMode string            `json:"default_approval_mode"`
@@ -301,6 +303,8 @@ func (s *Store) GetAgentSettings(ctx context.Context) (AgentSettings, error) {
 // SaveAgentSettings validates and persists agent CLI settings.
 func (s *Store) SaveAgentSettings(ctx context.Context, cfg AgentSettings) (AgentSettings, error) {
 	cfg.CodexBin = strings.TrimSpace(cfg.CodexBin)
+	cfg.AntigravityBin = strings.TrimSpace(cfg.AntigravityBin)
+	cfg.CopilotBin = strings.TrimSpace(cfg.CopilotBin)
 	cfg.DefaultProjectsDir = expandHomePath(cfg.DefaultProjectsDir)
 	mode, err := normalizeApprovalMode(cfg.DefaultApprovalMode, AgentApprovalModeApproval)
 	if err != nil {

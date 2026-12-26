@@ -171,11 +171,43 @@ func TestAgentProjectsTasksEntriesSessions(t *testing.T) {
 
 	// 9. Default & custom Agent Profiles
 	profiles, err := st.ListAgentProfiles(ctx)
-	if err != nil || len(profiles) != 1 || profiles[0].Slug != "codex" || !profiles[0].IsDefault {
-		t.Fatalf("expected seeded default codex profile, got %+v err=%v", profiles, err)
+	if err != nil || len(profiles) != 3 {
+		t.Fatalf("expected 3 seeded default profiles, got %+v err=%v", profiles, err)
+	}
+	wantDefaults := map[string]bool{"codex": false, "antigravity": false, "copilot": false}
+	for _, p := range profiles {
+		if !p.IsDefault {
+			t.Fatalf("expected seeded profile %q to be default", p.Slug)
+		}
+		if _, ok := wantDefaults[p.Slug]; ok {
+			wantDefaults[p.Slug] = true
+		}
+	}
+	for slug, seen := range wantDefaults {
+		if !seen {
+			t.Fatalf("missing seeded default profile %q in %+v", slug, profiles)
+		}
 	}
 	if err := st.DeleteAgentProfile(ctx, profiles[0].ID); err == nil {
 		t.Fatalf("expected error deleting default profile")
+	}
+
+	// Verify AntigravityBin and CopilotBin persistence in AgentSettings
+	savedCfg, err := st.SaveAgentSettings(ctx, AgentSettings{
+		CodexBin:            "  /usr/local/bin/codex  ",
+		AntigravityBin:      "  /usr/local/bin/agy  ",
+		CopilotBin:          "  /usr/local/bin/copilot  ",
+		DefaultApprovalMode: AgentApprovalModeApproval,
+	})
+	if err != nil {
+		t.Fatalf("save agent settings failed: %v", err)
+	}
+	if savedCfg.CodexBin != "/usr/local/bin/codex" || savedCfg.AntigravityBin != "/usr/local/bin/agy" || savedCfg.CopilotBin != "/usr/local/bin/copilot" {
+		t.Fatalf("expected trimmed CLI bin paths, got %+v", savedCfg)
+	}
+	loadedCfg, err := st.GetAgentSettings(ctx)
+	if err != nil || loadedCfg.AntigravityBin != "/usr/local/bin/agy" || loadedCfg.CopilotBin != "/usr/local/bin/copilot" {
+		t.Fatalf("expected persisted CLI bin paths, got %+v err=%v", loadedCfg, err)
 	}
 	arch, err := st.CreateAgentProfile(ctx, AgentProfileInput{
 		Slug:            "codex-arch",

@@ -76,26 +76,11 @@ func NewManager(st *store.Store, hub *events.Hub, notifier *notify.Service, data
 		activeByID:     make(map[int64]*activeRun),
 		activeDirs:     make(map[string]int64),
 		subscribers:    make(map[int64]map[chan Event]struct{}),
-		planned: []AgentInfo{
-			{
-				ID:           "antigravity",
-				Name:         "Antigravity CLI",
-				Description:  "下一期接入：Google Antigravity CLI 异步任务驱动",
-				Supported:    false,
-				Planned:      true,
-				LoginCommand: "agy auth login",
-			},
-			{
-				ID:           "copilot",
-				Name:         "GitHub Copilot CLI",
-				Description:  "下一期接入：通过原生 copilot --acp 协议接入",
-				Supported:    false,
-				Planned:      true,
-				LoginCommand: "copilot auth login",
-			},
-		},
+		planned:        nil,
 	}
 	m.RegisterAdapter(NewCodexAdapter())
+	m.RegisterAdapter(NewAntigravityAdapter())
+	m.RegisterAdapter(NewCopilotAdapter())
 	return m
 }
 
@@ -138,13 +123,16 @@ func (m *Manager) DetectAgents(ctx context.Context) []AgentInfo {
 	}
 
 	out := make([]AgentInfo, 0, len(m.adapters)+len(m.planned))
-	for _, id := range []string{"codex"} {
+	canonicalOrder := []string{"codex", "antigravity", "copilot"}
+	seen := make(map[string]bool, len(canonicalOrder))
+	for _, id := range canonicalOrder {
 		if ad, ok := m.adapters[id]; ok {
 			out = append(out, ad.Detect(ctx, cfg))
+			seen[id] = true
 		}
 	}
 	for id, ad := range m.adapters {
-		if id == "codex" {
+		if seen[id] {
 			continue
 		}
 		out = append(out, ad.Detect(ctx, cfg))
@@ -470,7 +458,7 @@ func (m *Manager) dispatchLocked(ctx context.Context, task *store.AgentTask, pro
 
 	adapter, ok := m.adapters[profile.CLIType]
 	if !ok {
-		return nil, fmt.Errorf("Agent 「%s」绑定的 CLI 引擎 %q 暂未启用（当前已支持: codex）", profile.Name, profile.CLIType)
+		return nil, fmt.Errorf("Agent 「%s」绑定的 CLI 引擎 %q 暂未启用（当前已支持: codex / antigravity / copilot）", profile.Name, profile.CLIType)
 	}
 	if _, err := os.Stat(task.WorkDir); err != nil {
 		return nil, fmt.Errorf("项目工作目录不可访问 (%s): %w", task.WorkDir, err)

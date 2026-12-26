@@ -2589,7 +2589,9 @@ export interface components {
              * @example https://example.com/schemas/AgentSettings.json
              */
             readonly $schema?: string;
+            antigravity_bin: string;
             codex_bin: string;
+            copilot_bin: string;
             custom_env?: {
                 [key: string]: string;
             };

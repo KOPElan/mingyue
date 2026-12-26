@@ -644,7 +644,13 @@
             "readOnly": true,
             "type": "string"
           },
+          "antigravity_bin": {
+            "type": "string"
+          },
           "codex_bin": {
+            "type": "string"
+          },
+          "copilot_bin": {
             "type": "string"
           },
           "custom_env": {
@@ -671,6 +677,8 @@
         },
         "required": [
           "codex_bin",
+          "antigravity_bin",
+          "copilot_bin",
           "extra_paths",
           "default_projects_dir",
           "default_approval_mode"

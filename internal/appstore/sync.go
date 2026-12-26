@@ -264,19 +264,85 @@ func RenderComposeVars(raw, appID, origPort, hostPort, dataRoot string, fields [
 		cleanRoot = "/srv/mingyue/apps"
 	}
 
-	out := raw
-	if origPort != "" && hostPort != "" && origPort != hostPort {
-		out = strings.Replace(out, fmt.Sprintf(`published: "%s"`, origPort), fmt.Sprintf(`published: "%s"`, hostPort), 1)
-		out = strings.Replace(out, fmt.Sprintf(`published: %s`, origPort), fmt.Sprintf(`published: "%s"`, hostPort), 1)
-		out = strings.Replace(out, fmt.Sprintf(`"%s:%s"`, origPort, origPort), fmt.Sprintf(`"%s:%s"`, hostPort, origPort), 1)
+	return renderComposeYAML(raw, values, cleanRoot+"/"+cleanID, cleanID, origPort, hostPort)
+}
+
+func mappingValue(n *yaml.Node, key string) *yaml.Node {
+	if n != nil && n.Kind == yaml.MappingNode {
+		for i := 0; i+1 < len(n.Content); i += 2 {
+			if n.Content[i].Value == key {
+				return n.Content[i+1]
+			}
+		}
 	}
-	return renderComposeYAML(out, values, cleanRoot+"/"+cleanID)
+	return nil
+}
+
+// Override one published port. Prefer the declared CasaOS main service,
+// then the application/project name, then the first exact match in YAML order.
+func overrideComposePort(root *yaml.Node, appID, from, to string) bool {
+	replace := func(service *yaml.Node) bool {
+		ports := mappingValue(service, "ports")
+		if ports == nil || ports.Kind != yaml.SequenceNode {
+			return false
+		}
+		for _, binding := range ports.Content {
+			switch binding.Kind {
+			case yaml.MappingNode:
+				published := mappingValue(binding, "published")
+				if published != nil && published.Kind == yaml.ScalarNode && published.Value == from {
+					published.Value = to
+					published.Tag = "!!str"
+					published.Style = yaml.DoubleQuotedStyle
+					return true
+				}
+			case yaml.ScalarNode:
+				// [host IP:]published:target[/protocol]. Split from the right
+				// to leave an IPv6 host, protocol and container port untouched.
+				end := strings.LastIndexByte(binding.Value, ':')
+				if end < 1 {
+					continue
+				}
+				start := strings.LastIndexByte(binding.Value[:end], ':') + 1
+				if binding.Value[start:end] == from {
+					binding.Value = binding.Value[:start] + to + binding.Value[end:]
+					return true
+				}
+			}
+		}
+		return false
+	}
+	services := mappingValue(root, "services")
+	if services == nil {
+		return replace(root)
+	} // Standalone service fragments.
+	if services.Kind != yaml.MappingNode {
+		return false
+	}
+	if main := mappingValue(mappingValue(root, "x-casaos"), "main"); main != nil {
+		if svc := mappingValue(services, main.Value); svc != nil {
+			return replace(svc)
+		}
+	}
+	if replace(mappingValue(services, appID)) {
+		return true
+	}
+	if name := mappingValue(root, "name"); name != nil && replace(mappingValue(services, name.Value)) {
+		return true
+	}
+	for i := 1; i < len(services.Content); i += 2 {
+		if replace(services.Content[i]) {
+			return true
+		}
+	}
+	return false
 }
 
 // Walk values only. Keep comments, keys, aliases and scalar boundaries intact.
 // Preserve the original bytes when no substitutions were made.
-func renderComposeYAML(raw string, values map[string]composeValue, appDir string) string {
-	if !strings.Contains(raw, "$") {
+func renderComposeYAML(raw string, values map[string]composeValue, appDir, appID, origPort, hostPort string) string {
+	override := origPort != "" && hostPort != "" && origPort != hostPort
+	if !override && !strings.Contains(raw, "$") {
 		return raw
 	}
 	var buf strings.Builder
@@ -308,6 +374,10 @@ func renderComposeYAML(raw string, values map[string]composeValue, appDir string
 			return raw
 		}
 		visit(&doc)
+		if override && len(doc.Content) > 0 && overrideComposePort(doc.Content[0], appID, origPort, hostPort) {
+			changed = true
+			override = false
+		}
 		if enc.Encode(&doc) != nil {
 			return raw
 		}

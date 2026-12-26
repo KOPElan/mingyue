@@ -90,3 +90,47 @@ func TestRenderComposeDocuments(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderComposePublishedPorts(t *testing.T) {
+	const raw = `# published: 80
+services:
+  other:
+    image: nginx
+    ports: ["80:81"]
+  web:
+    image: nginx
+    ports:
+      - target: 8080
+        published: 8080
+      - target: 8000
+        published: 80 # keep
+      - "80:9000/udp"
+    labels:
+      note: "published: 80"
+x-casaos:
+  main: web
+`
+	got := RenderCompose(raw, "other", "80", "18080", "")
+	var parsed map[string]any
+	if err := yaml.Unmarshal([]byte(got), &parsed); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`published: 8080`, `published: "18080" # keep`, `"80:9000/udp"`, `"80:81"`, `note: "published: 80"`, `# published: 80`} {
+		if !strings.Contains(got, want) {
+			t.Fatalf("missing %q in %s", want, got)
+		}
+	}
+	for _, tc := range []struct{ binding, want string }{
+		{"80:3000/tcp", "18080:3000/tcp"}, {"127.0.0.1:80:8000", "127.0.0.1:18080:8000"},
+		{"[::1]:80:8080/udp", "[::1]:18080:8080/udp"}, {"8080:80", "8080:80"}, {"80", "80"}, {"80-82:80-82", "80-82:80-82"},
+	} {
+		src := "services:\n  web:\n    ports: ['" + tc.binding + "']\n"
+		rendered := RenderCompose(src, "web", "80", "18080", "")
+		if !strings.Contains(rendered, "'"+tc.want+"'") {
+			t.Errorf("binding %q: %s", tc.binding, rendered)
+		}
+	}
+	if got := RenderCompose(raw, "demo", "8", "1234", ""); got != raw {
+		t.Fatal("unmatched prefix changed template")
+	}
+}

@@ -4,7 +4,7 @@
 
 > Single-binary delivery · Zero-intrusion start · Dual-process least-privilege isolation · On-demand CLI bootstrap · Liquid Glass desktop portal
 
-MingYue is a single-binary server manager and personal cloud portal built for **personal / home Linux servers** (Ubuntu / Debian / Fedora / Arch / Proxmox LXC / homelab mini-PCs). The entire frontend (Vue 3 + Tailwind CSS v4) and pure-Go database (`modernc.org/sqlite`, zero CGO) are embedded into **one standalone executable**.
+MingYue is a single-binary server manager and personal cloud portal built for **personal / home Linux servers** (Ubuntu / Debian / Fedora / Arch / Proxmox LXC / homelab mini-PCs). The entire frontend (Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) Liquid Glass design system) and pure-Go database (`modernc.org/sqlite`, zero CGO) are embedded into **one standalone executable**.
 
 ---
 
@@ -148,6 +148,18 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
    - `mingyue helper`: activated on demand as `root` via `systemd` socket activation (`mingyue-helper.socket`, **0 MB idle RAM**), listening only on `/run/mingyue/helper.sock` (`0660`), executing strictly typed whitelisted RPCs with independent audit logging (zero arbitrary shell execution).
 3. **OpenAPI 3.1 Single Source of Truth**:
    Go structs (Huma v2) export `web/openapi.json`, and `openapi-typescript` generates a strictly typed frontend client to keep API contracts locked in sync.
+
+---
+
+## Standalone Design System (MingYue UI)
+
+MingYue's Liquid Glass 4-layer optical surface spec, zero-framework CSS primitives, and reusable Vue 3 components are extracted into the open-source companion repository **[KOPElan/mingyue-ui](https://github.com/KOPElan/mingyue-ui)** (MIT):
+
+- **`@mingyue-ui/core`**: Zero-framework `my-*` CSS primitives, dark/light tokens, unified control height scale (`26 / 32 / 36 / 42px`), and Chromium SVG lens refraction engine;
+- **`@mingyue-ui/vue`**: 48 thin Vue 3 wrapper components (`MyNavbar`, `MyNavList`, `MyCard`, `MyDock`, `MyWindowModal`, `MyAppShell`, `MyDataTable`, `MyDrawer`, `MyCommandPalette`, `MyNotificationBell`, `MyIconPicker`, etc.), `v-my-glass`, and Teleport overlays;
+- **`@mingyue-ui/ai`**: `llms.txt`, `manifest.json`, Agent `SKILL.md`, and static compositor guardrails (`mingyue-ui check`) to prevent nested-blur regressions.
+
+MingYue v3 (`web/`) is progressively adopting `@mingyue-ui/*` in phases to unify component ergonomics and shrink duplicated stylesheet rules.
 
 ---
 

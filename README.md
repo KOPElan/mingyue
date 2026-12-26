@@ -4,7 +4,7 @@
 
 > 单二进制交付 · 零侵入起步 · 双进程最小特权分离 · CLI 按需一键自举 · Liquid Glass 液态玻璃门户桌面
 
-MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
+MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) 液态玻璃设计系统）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
 
 ---
 ## 界面截图
@@ -156,6 +156,18 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
    - `mingyue helper`：由 `systemd` Socket Activation（`mingyue-helper.socket`）按需以 `root` 唤醒（平时空闲 **0 MB 内存占用**），仅监听本地 `/run/mingyue/helper.sock`（`0660`），严格执行强类型白名单 RPC 与独立特权审计（严禁任意 Shell 执行）。
 3. **OpenAPI 3.1 单一事实源**：
    由后端 Go 结构体（Huma v2）自动导出 `web/openapi.json`，并通过 `openapi-typescript` 生成前端严格类型客户端，彻底杜绝前后端接口脱节。
+
+---
+
+## 独立 UI 设计系统（MingYue UI）
+
+MingYue 桌面沉淀出的 Liquid Glass 四层光学表面规范、零框架核心样式与常用交互组件已独立开源为 **[KOPElan/mingyue-ui](https://github.com/KOPElan/mingyue-ui)**（MIT 协议）：
+
+- **`@mingyue-ui/core`**：零框架原子样式（`my-*`）、明暗双主题变量、统一控件高度标尺（26/32/36/42px）与 Chromium SVG 透镜折射引擎；
+- **`@mingyue-ui/vue`**：48 个 Vue 3 薄封装组件（`MyNavbar`、`MyNavList`、`MyCard`、`MyDock`、`MyWindowModal`、`MyAppShell`、`MyDataTable`、`MyDrawer`、`MyCommandPalette`、`MyNotificationBell`、`MyIconPicker` 等）、`v-my-glass` 与 Teleport 浮层体系；
+- **`@mingyue-ui/ai`**：`llms.txt`、`manifest.json`、Agent `SKILL.md` 与静态光学护栏校验器（`mingyue-ui check`），防止嵌套模糊等 Chromium 合成器回归。
+
+MingYue v3 前端（`web/`）正分阶段接入 `@mingyue-ui/*`，以统一组件手感、精简重复样式并保持纯 HTML / Vue / AI 规范同步演进。
 
 ---
 

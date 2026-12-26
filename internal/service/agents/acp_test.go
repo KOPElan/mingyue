@@ -28,6 +28,7 @@ func TestHelperACPMockServer(t *testing.T) {
 		_, _ = os.Stdout.Write(append(raw, '\n'))
 	}
 
+	mode := os.Getenv("MINGYUE_MOCK_MODE")
 	reader := bufio.NewReader(os.Stdin)
 	var sessionID = "acp-sess-1"
 	var gotModel, gotEffort string
@@ -171,8 +172,18 @@ func TestHelperACPMockServer(t *testing.T) {
 				"id":      json.RawMessage(env.ID),
 				"result":  map[string]any{},
 			})
+		case "session/cancel":
+			if mode == "stall" {
+				time.Sleep(10 * time.Second)
+			}
+			_ = os.WriteFile("cancelled", []byte("ok"), 0600)
+			write(map[string]any{"jsonrpc": "2.0", "id": pendingPromptID, "result": map[string]any{"stopReason": "cancelled"}})
 		case "session/prompt":
 			pendingPromptID = append([]byte(nil), env.ID...)
+			if mode == "cancel" || mode == "stall" {
+				write(map[string]any{"jsonrpc": "2.0", "method": "session/update", "params": map[string]any{"sessionId": sessionID, "update": map[string]any{"sessionUpdate": "agent_message_chunk", "content": map[string]any{"type": "text", "text": "ready"}}}})
+				continue
+			}
 			if blocks, ok := params["prompt"].([]any); ok {
 				for _, b := range blocks {
 					if bm, ok := b.(map[string]any); ok && extractString(bm, "type") == "image" && extractString(bm, "data") != "" {
@@ -225,6 +236,16 @@ func TestHelperACPMockServer(t *testing.T) {
 					},
 				},
 			})
+			if mode == "disconnect" {
+				for n := 0; n < 500; n++ {
+					if _, err := os.Stat("waiting"); err == nil {
+						break
+					}
+					time.Sleep(5 * time.Millisecond)
+				}
+				_ = os.Stdout.Close()
+				return
+			}
 		}
 	}
 }
@@ -456,5 +477,51 @@ func TestACPApprovalScope(t *testing.T) {
 		if tc.want == "" && got["outcome"] != "cancelled" || tc.want != "" && got["optionId"] != tc.want {
 			t.Errorf("%+v: %v", tc, got)
 		}
+	}
+}
+
+func TestACPCancelAndDisconnect(t *testing.T) {
+	for _, mode := range []string{"cancel", "stall", "disconnect"} {
+		t.Run(mode, func(t *testing.T) {
+			dir := t.TempDir()
+			adapter := NewCopilotAdapter()
+			adapter.cmdFactory = mockACPFactory()
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			done := make(chan struct{})
+			req := TurnRequest{WorkDir: dir, Settings: store.AgentSettings{CustomEnv: map[string]string{"MINGYUE_MOCK_MODE": mode}},
+				WaitApproval: func(ctx context.Context, _ ApprovalRequest) (string, error) {
+					defer close(done)
+					if err := os.WriteFile(filepath.Join(dir, "waiting"), nil, 0600); err != nil {
+						t.Error(err)
+					}
+					<-ctx.Done()
+					return "cancel", ctx.Err()
+				}}
+			result, err := adapter.RunTurn(ctx, req, func(e Event) {
+				if e.Text == "ready" {
+					cancel()
+				}
+			})
+			if mode == "disconnect" {
+				if err == nil {
+					t.Fatal("expected connection failure")
+				}
+				select {
+				case <-done:
+				default:
+					t.Fatal("approval callback outlived RunTurn")
+				}
+				return
+			}
+			if ctx.Err() != context.Canceled || err != nil || result.Status != store.AgentRunStatusCancelled {
+				t.Fatalf("cancel: %+v %v ctx=%v", result, err, ctx.Err())
+			}
+			if mode == "cancel" {
+				if _, err := os.Stat(filepath.Join(dir, "cancelled")); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
 	}
 }

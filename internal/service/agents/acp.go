@@ -127,12 +127,22 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 		return nil, fmt.Errorf("未找到 %s CLI，请先安装或在设置中配置 %s 路径", a.cfg.Name, a.cfg.BinaryName)
 	}
 
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	// Give the peer a bounded window to process session/cancel. A separate
+	// watchdog also breaks blocked pipe writes when a CLI stops reading.
+	processCtx, kill := context.WithCancel(context.WithoutCancel(ctx))
+	defer kill()
+	turnCtx, endTurn := context.WithCancel(ctx)
+	defer endTurn()
+	var workers sync.WaitGroup
 	env := BuildProcessEnv(req.Settings)
 	var cmd *exec.Cmd
 	if a.cmdFactory != nil {
-		cmd = a.cmdFactory(ctx, bin, a.cfg.Args, req.WorkDir, env)
+		cmd = a.cmdFactory(processCtx, bin, a.cfg.Args, req.WorkDir, env)
 	} else {
-		cmd = exec.CommandContext(ctx, bin, a.cfg.Args...)
+		cmd = exec.CommandContext(processCtx, bin, a.cfg.Args...)
 		cmd.Dir = req.WorkDir
 		cmd.Env = env
 	}
@@ -154,11 +164,25 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 		return nil, fmt.Errorf("启动 %s ACP 进程失败: %w", a.cfg.Name, err)
 	}
 
-	defer func() {
-		_ = stdin.Close()
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
+	workers.Go(func() {
+		select {
+		case <-processCtx.Done():
+			return
+		case <-ctx.Done():
 		}
+		select {
+		case <-processCtx.Done():
+		case <-time.After(750 * time.Millisecond):
+			kill()
+		}
+	})
+	defer func() {
+		endTurn()
+		kill()
+		_ = stdin.Close()
+		_ = stdout.Close()
+		_ = stderr.Close()
+		workers.Wait()
 		_ = cmd.Wait()
 	}()
 
@@ -175,6 +199,7 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 		return err
 	}
 
+	var sessionID string
 	var nextID atomic.Int64
 	var pendingMu sync.Mutex
 	pending := make(map[string]*pendingRPC)
@@ -205,6 +230,15 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 
 		select {
 		case <-callCtx.Done():
+			if method == "session/prompt" {
+				_ = sendJSON(map[string]any{"jsonrpc": "2.0", "method": "session/cancel", "params": map[string]any{"sessionId": sessionID}})
+				// The original prompt response acknowledges cancellation. EOF and
+				// watchdog expiry also unblock this wait.
+				select {
+				case <-p.ch:
+				case <-processCtx.Done():
+				}
+			}
 			return nil, callCtx.Err()
 		case resp, ok := <-p.ch:
 			if !ok {
@@ -218,7 +252,7 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 	}
 
 	// Capture stderr lines as fallback logs.
-	go func() {
+	workers.Go(func() {
 		sc := bufio.NewScanner(stderr)
 		sc.Buffer(make([]byte, 0, 16*1024), 512*1024)
 		for sc.Scan() {
@@ -227,7 +261,7 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 				emit(Event{Type: EventTypeLog, Text: line})
 			}
 		}
-	}()
+	})
 
 	var textMu sync.Mutex
 	var textBuf strings.Builder
@@ -312,7 +346,7 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 				Approval: &apprReq,
 			})
 		} else if len(options) > 0 && req.WaitApproval != nil {
-			d, err := req.WaitApproval(ctx, apprReq)
+			d, err := req.WaitApproval(turnCtx, apprReq)
 			if err != nil {
 				decision = "cancel"
 			} else if strings.TrimSpace(d) != "" {
@@ -320,6 +354,9 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 			}
 		}
 
+		if turnCtx.Err() != nil {
+			decision = "cancel"
+		}
 		outcome := mapACPDecisionToOutcome(decision, options)
 		_ = sendJSON(map[string]any{
 			"jsonrpc": "2.0",
@@ -434,7 +471,7 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 	}
 
 	// Reader loop for stdout JSON-RPC frames.
-	go func() {
+	workers.Go(func() {
 		defer func() {
 			pendingMu.Lock()
 			for _, p := range pending {
@@ -458,11 +495,12 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 						pendingMu.Lock()
 						if p, ok := pending[key]; ok {
 							p.ch <- env
+							delete(pending, key)
 						}
 						pendingMu.Unlock()
 					} else if env.Method != "" && len(env.ID) > 0 {
 						if env.Method == "session/request_permission" {
-							go handlePermissionRequest(env.ID, env.Params)
+							workers.Go(func() { handlePermissionRequest(env.ID, env.Params) })
 						} else {
 							_ = sendJSON(map[string]any{
 								"jsonrpc": "2.0",
@@ -482,7 +520,7 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 				return
 			}
 		}
-	}()
+	})
 
 	// 1. Initialize handshake
 	initCtx, initCancel := context.WithTimeout(ctx, 20*time.Second)
@@ -502,7 +540,6 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 	canLoadSession, supportsImage := parseACPCapabilities(initRes)
 
 	// 2. Load existing session (suppressing replayed history) or create a new session.
-	var sessionID string
 	var configOpts []acpConfigOption
 
 	if strings.TrimSpace(req.ExternalSessionID) != "" && canLoadSession {
@@ -612,29 +649,11 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 		}
 	}
 
-	// 5. Watch for cancellation and send `session/cancel` before process termination.
-	promptDone := make(chan struct{})
-	go func() {
-		select {
-		case <-ctx.Done():
-			_ = sendJSON(map[string]any{
-				"jsonrpc": "2.0",
-				"method":  "session/cancel",
-				"params": map[string]any{
-					"sessionId": sessionID,
-				},
-			})
-			time.Sleep(250 * time.Millisecond)
-		case <-promptDone:
-		}
-	}()
-
-	// 6. Execute `session/prompt`.
+	// 5. Execute the prompt and wait for completion or cancellation.
 	promptRes, perr := callRPC(ctx, "session/prompt", map[string]any{
 		"sessionId": sessionID,
 		"prompt":    blocks,
 	})
-	close(promptDone)
 
 	textMu.Lock()
 	finalText := strings.TrimSpace(textBuf.String())

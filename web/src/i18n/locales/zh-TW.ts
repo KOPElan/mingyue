@@ -1161,6 +1161,7 @@ const zhTW: Record<MessageKey, string> = {
   'agents.archivedProjects': '已封存專案（{count}）',
   'agents.plannedBadge': '即將接入',
   'agents.installed': '已就緒',
+  'agents.probeFailed': '檢測失敗',
   'agents.notInstalled': '未偵測到',
   'agents.diffTitle': '工作區唯讀變更 (Git Diff)',
   'agents.openProjectDir': '專案目錄',

@@ -1161,6 +1161,7 @@ const enUS: Record<MessageKey, string> = {
   'agents.archivedProjects': 'Archived ({count})',
   'agents.plannedBadge': 'Coming Soon',
   'agents.installed': 'Ready',
+  'agents.probeFailed': 'Detection failed',
   'agents.notInstalled': 'Not Found',
   'agents.diffTitle': 'Working Tree Changes (Read-only Git Diff)',
   'agents.openProjectDir': 'Project Folder',

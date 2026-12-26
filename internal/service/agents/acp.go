@@ -104,6 +104,7 @@ func (a *ACPAdapter) Detect(ctx context.Context, cfg store.AgentSettings) AgentI
 	cmd.Env = BuildProcessEnv(cfg)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
+		info.Installed = false
 		info.Error = fmt.Sprintf("检测到二进制但获取版本失败: %v", err)
 		return info
 	}

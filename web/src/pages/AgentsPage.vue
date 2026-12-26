@@ -1069,7 +1069,7 @@
                   <section class="app-subpanel rounded-2xl p-4 space-y-3">
                     <AgentMentionEditor
                       v-model="commentText"
-                      :profiles="profiles"
+                      :profiles="enabledProfiles"
                       :attachments="commentAttachments"
                       :uploading="uploadingCommentAtts"
                       :placeholder="t('agents.commentPlaceholder')"
@@ -1334,6 +1334,10 @@
                   </span>
                 </div>
               </div>
+
+              <p v-for="prof in unavailableProfiles" :key="prof.slug" class="text-xs text-amber-400 break-all">
+                {{ prof.name }} · {{ engineIssue(prof) }}
+              </p>
 
               <!-- 下半部分 1：最新待审批事项 -->
               <section class="space-y-3">
@@ -1883,7 +1887,7 @@
               <label class="text-xs text-zinc-300">{{ t('agents.taskBody') }}</label>
               <AgentMentionEditor
                 v-model="taskForm.body"
-                :profiles="profiles"
+                :profiles="enabledProfiles"
                 :attachments="newTaskAttachments"
                 :uploading="uploadingNewTaskAtts"
                 min-height-class="min-h-[120px]"
@@ -2368,7 +2372,14 @@ const assignMenuRef = ref<HTMLElement | null>(null)
 const assignMenuStyle = ref<Record<string, string>>({})
 let assignAnchorEl: HTMLElement | null = null
 
-const enabledProfiles = computed(() => profiles.value.filter((p) => p.enabled))
+const engines = ref<components['schemas']['AgentInfo'][]>([])
+function engineIssue(profile: AgentProfile) {
+  const engine = engines.value.find((item) => item.id === profile.cli_type)
+  if (engine?.error) return engine.error
+  return engine?.installed && !engine.planned ? '' : t('agents.notInstalled')
+}
+const enabledProfiles = computed(() => profiles.value.filter((p) => p.enabled && !engineIssue(p)))
+const unavailableProfiles = computed(() => profiles.value.filter((p) => p.enabled && engineIssue(p)))
 const activeProjects = computed(() => projects.value.filter((p) => !p.archived))
 const archivedProjects = computed(() => projects.value.filter((p) => p.archived))
 
@@ -2655,6 +2666,7 @@ async function loadStatus() {
     featureEnabled.value = Boolean(data.enabled)
     enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
     profiles.value = data.profiles ?? []
+    engines.value = data.agents ?? []
     if (data.summary) summary.value = data.summary
     if (data.settings?.default_projects_dir !== undefined) {
       defaultProjectsDir.value = data.settings.default_projects_dir ?? ''
@@ -3170,7 +3182,15 @@ function openTaskModal() {
   taskModalOpen.value = true
 }
 
+function canDispatch(slug?: string) {
+  const profile = unavailableProfiles.value.find((p) => p.slug === slug)
+  if (!profile) return true
+  toast.error(engineIssue(profile))
+  return false
+}
+
 async function submitNewTask() {
+  if (!canDispatch(taskForm.dispatch_agent || taskForm.body.match(structuredMentionRe)?.[1])) return
   creatingTask.value = true
   try {
     const { data, error } = await apiClient.POST('/api/v1/agents/tasks', {
@@ -3242,6 +3262,7 @@ async function saveTaskBodyEdit() {
 async function submitComment() {
   if (!activeTaskDetail.value) return
   if (!commentText.value.trim() && commentAttachments.value.length === 0) return
+  if (!canDispatch(commentDetectedMention.value)) return
   submittingComment.value = true
   try {
     const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/comments', {
@@ -3270,7 +3291,7 @@ async function submitComment() {
 }
 
 async function dispatchLatestToAgent(agentSlug: string) {
-  if (!activeTaskDetail.value || dispatchingLatest.value) return
+  if (!activeTaskDetail.value || dispatchingLatest.value || !canDispatch(agentSlug)) return
   closeAssignMenu()
   const taskId = activeTaskDetail.value.task.id
   dispatchingLatest.value = true

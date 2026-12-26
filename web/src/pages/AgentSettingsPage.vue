@@ -129,7 +129,7 @@
               {{ t('agents.plannedBadge') }}
             </span>
             <span
-              v-else-if="ag.installed"
+              v-else-if="ag.installed && !ag.error"
               class="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25 shrink-0"
             >
               {{ t('agents.installed') }}
@@ -138,7 +138,7 @@
               v-else
               class="px-1.5 py-0.5 rounded-md text-[10px] bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/25 shrink-0"
             >
-              {{ t('agents.notInstalled') }}
+              {{ ag.binary_path && ag.error ? t('agents.probeFailed') : t('agents.notInstalled') }}
             </span>
           </div>
           <div v-if="ag.version" class="text-[11px] font-mono text-zinc-300 truncate" :title="ag.binary_path">
@@ -147,7 +147,7 @@
           <div v-if="ag.binary_path" class="text-[10px] font-mono text-zinc-500 truncate" :title="ag.binary_path">
             {{ ag.binary_path }}
           </div>
-          <div v-else-if="ag.error && !ag.planned" class="text-[11px] text-amber-300/85 leading-snug">
+          <div v-if="ag.error && !ag.planned" class="text-[11px] text-amber-300/85 leading-snug">
             {{ ag.error }}
           </div>
           <div v-else-if="ag.planned" class="text-[11px] text-zinc-500 leading-snug">

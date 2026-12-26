@@ -626,3 +626,16 @@ func TestACPRecoveryAndStopReasons(t *testing.T) {
 		})
 	}
 }
+
+func TestACPDetectUnusablePath(t *testing.T) {
+	bin := filepath.Join(t.TempDir(), "bad-cli")
+	if err := os.WriteFile(bin, []byte("invalid"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, adapter := range []Adapter{NewCopilotAdapter(), NewCodexAdapter(), NewAntigravityAdapter()} {
+		info := adapter.Detect(context.Background(), store.AgentSettings{CopilotBin: bin, CodexBin: bin, AntigravityBin: bin})
+		if info.Installed || info.Error == "" || info.BinaryPath != bin {
+			t.Errorf("unexpected detection: %+v", info)
+		}
+	}
+}

@@ -1159,6 +1159,7 @@ const zhCN = {
   'agents.archivedProjects': '已归档项目（{count}）',
   'agents.plannedBadge': '即将接入',
   'agents.installed': '已就绪',
+  'agents.probeFailed': '检测失败',
   'agents.notInstalled': '未检测到',
   'agents.diffTitle': '工作区只读改动 (Git Diff)',
   'agents.openProjectDir': '项目目录',

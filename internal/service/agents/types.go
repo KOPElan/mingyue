@@ -105,6 +105,7 @@ type TurnRequest struct {
 	ReasoningEffort   string
 	Attachments       []store.AgentAttachment
 	Settings          store.AgentSettings
+	FreshContext      func() (string, []store.AgentAttachment)
 	WaitApproval      func(ctx context.Context, req ApprovalRequest) (string, error)
 }
 

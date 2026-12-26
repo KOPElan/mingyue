@@ -561,6 +561,12 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 	}
 
 	if sessionID == "" {
+		if req.ExternalSessionID != "" {
+			if req.FreshContext == nil {
+				return nil, errors.New("会话恢复失败，缺少原始任务上下文")
+			}
+			req.Prompt, req.Attachments = req.FreshContext()
+		}
 		newCtx, newCancel := context.WithTimeout(ctx, 25*time.Second)
 		newRes, nerr := callRPC(newCtx, "session/new", map[string]any{
 			"cwd":        req.WorkDir,
@@ -676,31 +682,28 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 		}, perr
 	}
 
-	var resMap map[string]any
-	_ = json.Unmarshal(promptRes, &resMap)
-	stopReason := strings.ToLower(extractString(resMap, "stopReason"))
-	switch stopReason {
-	case "cancelled", "canceled":
-		return &TurnResult{
-			ExternalSessionID: sessionID,
-			FinalText:         finalText,
-			Status:            store.AgentRunStatusCancelled,
-			ErrorMessage:      "已中止执行",
-		}, nil
-	case "refusal":
-		return &TurnResult{
-			ExternalSessionID: sessionID,
-			FinalText:         finalText,
-			Status:            store.AgentRunStatusFailed,
-			ErrorMessage:      "模型拒绝执行该请求",
-		}, nil
-	default:
-		return &TurnResult{
-			ExternalSessionID: sessionID,
-			FinalText:         finalText,
-			Status:            store.AgentRunStatusCompleted,
-		}, nil
+	var reply struct {
+		StopReason string `json:"stopReason"`
 	}
+	result := &TurnResult{ExternalSessionID: sessionID, FinalText: finalText, Status: store.AgentRunStatusFailed}
+	if err := json.Unmarshal(promptRes, &reply); err != nil || reply.StopReason == "" {
+		result.ErrorMessage = "ACP 未返回有效的 stopReason"
+		return result, nil
+	}
+	switch reply.StopReason {
+	case "end_turn":
+		result.Status = store.AgentRunStatusCompleted
+	case "cancelled", "canceled":
+		result.Status = store.AgentRunStatusCancelled
+		result.ErrorMessage = "已中止执行"
+	case "refusal":
+		result.ErrorMessage = "模型拒绝执行该请求"
+	case "max_tokens", "max_turn_requests":
+		result.ErrorMessage = "已达到模型限制，任务未完成：" + reply.StopReason
+	default:
+		result.ErrorMessage = "未知的 ACP stopReason：" + reply.StopReason
+	}
+	return result, nil
 }
 
 func parseACPCapabilities(raw json.RawMessage) (canLoadSession bool, supportsImage bool) {

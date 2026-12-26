@@ -480,7 +480,12 @@ func (a *CodexAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(E
 		resRaw, err := callRPC(threadCtx, "thread/resume", resumeParams)
 		cancelThread()
 		if err != nil {
-			// Fallback: if external thread expired/missing, start a fresh thread gracefully.
+			// A new thread cannot interpret a delta from the expired one.
+			if req.FreshContext == nil {
+				return nil, fmt.Errorf("恢复会话失败且缺少任务上下文: %w", err)
+			}
+			req.Prompt, req.Attachments = req.FreshContext()
+			req.ExternalSessionID = ""
 			emit(Event{Type: EventTypeLog, Text: fmt.Sprintf("历史会话 %s 恢复失败，将创建新会话继续: %v", req.ExternalSessionID, err)})
 			freshCtx, cancelFresh := context.WithTimeout(ctx, 20*time.Second)
 			resRaw, err = callRPC(freshCtx, "thread/start", buildThreadStartParams())

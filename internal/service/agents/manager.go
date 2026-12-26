@@ -526,10 +526,10 @@ func (m *Manager) dispatchLocked(ctx context.Context, task *store.AgentTask, pro
 	_, _ = m.store.UpdateAgentTaskStatus(ctx, task.ID, store.AgentTaskStatusRunning, profile.Slug, approvalMode)
 
 	// Build prompt, collect relevant attachments, and resolve session resume vs fresh Context Brief
-	prompt, externalSessionID, lastSyncedID, turnAtts := m.buildPromptForAgent(ctx, task, profile, entry.ID, triggerEntryID)
+	req, lastSyncedID := m.buildPromptForAgent(ctx, task, profile, entry.ID, triggerEntryID)
 	settings, _ := m.store.GetAgentSettings(ctx)
 
-	go m.executeRun(runCtx, release, run, adapter, profile, task, entry, prompt, externalSessionID, lastSyncedID, approvalMode, settings, turnAtts, logPath)
+	go m.executeRun(runCtx, release, run, adapter, profile, task, entry, req, lastSyncedID, approvalMode, settings, logPath)
 	return entry, nil
 }
 
@@ -541,12 +541,10 @@ func (m *Manager) executeRun(
 	profile *store.AgentProfile,
 	task *store.AgentTask,
 	entry *store.AgentTaskEntry,
-	prompt string,
-	externalSessionID string,
+	req TurnRequest,
 	lastSyncedID int64,
 	approvalMode string,
 	settings store.AgentSettings,
-	turnAtts []store.AgentAttachment,
 	logPath string,
 ) {
 	defer release()
@@ -675,19 +673,10 @@ func (m *Manager) executeRun(
 		}
 	}
 
-	res, err := adapter.RunTurn(runCtx, TurnRequest{
-		TaskID:            task.ID,
-		EntryID:           entry.ID,
-		WorkDir:           task.WorkDir,
-		Prompt:            prompt,
-		ExternalSessionID: externalSessionID,
-		ApprovalMode:      approvalMode,
-		Model:             profile.Model,
-		ReasoningEffort:   profile.ReasoningEffort,
-		Attachments:       turnAtts,
-		Settings:          settings,
-		WaitApproval:      waitApproval,
-	}, emit)
+	req.TaskID, req.EntryID, req.WorkDir = task.ID, entry.ID, task.WorkDir
+	req.ApprovalMode, req.Model, req.ReasoningEffort = approvalMode, profile.Model, profile.ReasoningEffort
+	req.Settings, req.WaitApproval = settings, waitApproval
+	res, err := adapter.RunTurn(runCtx, req, emit)
 
 	bgCtx := context.Background()
 	durationMs := time.Since(startedAt).Milliseconds()
@@ -695,7 +684,7 @@ func (m *Manager) executeRun(
 	finalStatus := store.AgentRunStatusCompleted
 	finalText := ""
 	errMsg := ""
-	sessionID := externalSessionID
+	sessionID := req.ExternalSessionID
 
 	if res != nil {
 		if res.ExternalSessionID != "" {
@@ -746,7 +735,7 @@ func (m *Manager) executeRun(
 		Error:           errMsg,
 	})
 
-	if sessionID != "" {
+	if sessionID != "" && err == nil && finalStatus == store.AgentRunStatusCompleted {
 		syncID := entry.ID
 		if lastSyncedID > syncID {
 			syncID = lastSyncedID
@@ -799,7 +788,7 @@ func (m *Manager) executeRun(
 	}
 }
 
-func (m *Manager) buildPromptForAgent(ctx context.Context, task *store.AgentTask, profile *store.AgentProfile, currentEntryID int64, triggerEntryID int64) (string, string, int64, []store.AgentAttachment) {
+func (m *Manager) buildPromptForAgent(ctx context.Context, task *store.AgentTask, profile *store.AgentProfile, currentEntryID int64, triggerEntryID int64) (TurnRequest, int64) {
 	entries, _ := m.store.ListAgentTaskEntries(ctx, task.ID)
 	allAtts, _ := m.store.ListAgentAttachmentsByTask(ctx, task.ID)
 	sess, err := m.store.GetAgentTaskSession(ctx, task.ID, profile.Slug)
@@ -819,6 +808,43 @@ func (m *Manager) buildPromptForAgent(ctx context.Context, task *store.AgentTask
 		sb.WriteString("\n")
 	}
 
+	// Capture the same history cutoff for both paths. Only materialize the
+	// full brief if a new session is actually needed.
+	fresh := func() (string, []store.AgentAttachment) {
+		var sb strings.Builder
+		if strings.TrimSpace(profile.SystemPrompt) != "" {
+			sb.WriteString("## 角色与执行要求\n")
+			sb.WriteString(strings.TrimSpace(profile.SystemPrompt))
+			sb.WriteString("\n\n")
+		}
+		sb.WriteString(fmt.Sprintf("# 任务 #%d: %s\n\n", task.SeqNo, task.Title))
+		if strings.TrimSpace(task.Body) != "" {
+			sb.WriteString("## 原始需求\n")
+			sb.WriteString(RenderPromptText(task.Body))
+			sb.WriteString("\n\n")
+		}
+
+		hasHistory := false
+		for _, e := range entries {
+			if e.ID >= currentEntryID || strings.TrimSpace(e.Content) == "" {
+				continue
+			}
+			if !hasHistory {
+				sb.WriteString("## 历史讨论与进展\n")
+				hasHistory = true
+			}
+			sb.WriteString(fmt.Sprintf("### %s\n%s\n\n", formatAuthorLabel(e), RenderPromptText(e.Content)))
+		}
+
+		relevantAtts := make([]store.AgentAttachment, 0, len(allAtts))
+		for _, a := range allAtts {
+			if a.EntryID == 0 || a.EntryID < currentEntryID {
+				relevantAtts = append(relevantAtts, a)
+			}
+		}
+		appendAttachmentNotes(&sb, relevantAtts)
+		return strings.TrimSpace(sb.String()), relevantAtts
+	}
 	// Case 1: Same agent profile resuming its own session -> send only new floors & attachments since lastSyncedEntryID.
 	if err == nil && sess != nil && sess.ExternalSessionID != "" {
 		var sb strings.Builder
@@ -847,43 +873,11 @@ func (m *Manager) buildPromptForAgent(ctx context.Context, task *store.AgentTask
 			}
 		}
 		appendAttachmentNotes(&sb, newAtts)
-		return strings.TrimSpace(sb.String()), sess.ExternalSessionID, sess.LastSyncedEntryID, newAtts
+		return TurnRequest{Prompt: strings.TrimSpace(sb.String()), ExternalSessionID: sess.ExternalSessionID, Attachments: newAtts, FreshContext: fresh}, sess.LastSyncedEntryID
 	}
 
-	// Case 2: Fresh session for this agent profile -> build structured Context Brief.
-	var sb strings.Builder
-	if strings.TrimSpace(profile.SystemPrompt) != "" {
-		sb.WriteString("## 角色与执行要求\n")
-		sb.WriteString(strings.TrimSpace(profile.SystemPrompt))
-		sb.WriteString("\n\n")
-	}
-	sb.WriteString(fmt.Sprintf("# 任务 #%d: %s\n\n", task.SeqNo, task.Title))
-	if strings.TrimSpace(task.Body) != "" {
-		sb.WriteString("## 原始需求\n")
-		sb.WriteString(RenderPromptText(task.Body))
-		sb.WriteString("\n\n")
-	}
-
-	hasHistory := false
-	for _, e := range entries {
-		if e.ID >= currentEntryID || strings.TrimSpace(e.Content) == "" {
-			continue
-		}
-		if !hasHistory {
-			sb.WriteString("## 历史讨论与进展\n")
-			hasHistory = true
-		}
-		sb.WriteString(fmt.Sprintf("### %s\n%s\n\n", formatAuthorLabel(e), RenderPromptText(e.Content)))
-	}
-
-	relevantAtts := make([]store.AgentAttachment, 0, len(allAtts))
-	for _, a := range allAtts {
-		if a.EntryID == 0 || a.EntryID < currentEntryID {
-			relevantAtts = append(relevantAtts, a)
-		}
-	}
-	appendAttachmentNotes(&sb, relevantAtts)
-	return strings.TrimSpace(sb.String()), "", 0, relevantAtts
+	prompt, atts := fresh()
+	return TurnRequest{Prompt: prompt, Attachments: atts}, 0
 }
 
 func (m *Manager) publishTaskEvent(taskID int64, ev Event) {

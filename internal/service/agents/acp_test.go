@@ -114,7 +114,7 @@ func TestHelperACPMockServer(t *testing.T) {
 				"result": map[string]any{
 					"protocolVersion": 1,
 					"agentCapabilities": map[string]any{
-						"loadSession": true,
+						"loadSession": mode != "no_load",
 						"promptCapabilities": map[string]any{
 							"image": true,
 						},
@@ -134,6 +134,10 @@ func TestHelperACPMockServer(t *testing.T) {
 				},
 			})
 		case "session/load":
+			if mode == "expired" {
+				write(map[string]any{"jsonrpc": "2.0", "id": env.ID, "error": map[string]any{"code": -32000, "message": "expired"}})
+				continue
+			}
 			loadedSession = true
 			sessionID = extractString(params, "sessionId")
 			// Emit historical replay chunk BEFORE responding to session/load!
@@ -180,6 +184,17 @@ func TestHelperACPMockServer(t *testing.T) {
 			write(map[string]any{"jsonrpc": "2.0", "id": pendingPromptID, "result": map[string]any{"stopReason": "cancelled"}})
 		case "session/prompt":
 			pendingPromptID = append([]byte(nil), env.ID...)
+			if mode == "expired" || mode == "no_load" || strings.HasPrefix(mode, "stop-") {
+				_ = os.WriteFile("prompt", env.Params, 0600)
+				result := map[string]any{"stopReason": "end_turn"}
+				if mode == "stop-missing" {
+					delete(result, "stopReason")
+				} else if strings.HasPrefix(mode, "stop-") {
+					result["stopReason"] = strings.TrimPrefix(mode, "stop-")
+				}
+				write(map[string]any{"jsonrpc": "2.0", "id": env.ID, "result": result})
+				continue
+			}
 			if mode == "cancel" || mode == "stall" {
 				write(map[string]any{"jsonrpc": "2.0", "method": "session/update", "params": map[string]any{"sessionId": sessionID, "update": map[string]any{"sessionUpdate": "agent_message_chunk", "content": map[string]any{"type": "text", "text": "ready"}}}})
 				continue
@@ -520,6 +535,92 @@ func TestACPCancelAndDisconnect(t *testing.T) {
 			if mode == "cancel" {
 				if _, err := os.Stat(filepath.Join(dir, "cancelled")); err != nil {
 					t.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+func TestACPRecoveryAndStopReasons(t *testing.T) {
+	for _, mode := range []string{"expired", "no_load", "stop-end_turn", "stop-max_tokens", "stop-max_turn_requests", "stop-missing", "stop-unknown", "stop-refusal", "stop-cancelled"} {
+		t.Run(mode, func(t *testing.T) {
+			dir := t.TempDir()
+			st, err := store.Open(filepath.Join(dir, "test.db"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer st.Close()
+			ctx := context.Background()
+			mgr := NewManager(st, nil, nil, dir)
+			defer mgr.Shutdown()
+			a := NewCopilotAdapter()
+			a.cmdFactory = mockACPFactory()
+			mgr.RegisterAdapter(a)
+			_, err = st.SaveAgentSettings(ctx, store.AgentSettings{CustomEnv: map[string]string{"MINGYUE_MOCK_MODE": mode}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			project, err := st.CreateAgentProject(ctx, store.AgentProjectInput{Name: "Test", WorkDir: dir})
+			if err != nil {
+				t.Fatal(err)
+			}
+			task, err := st.CreateAgentTask(ctx, store.AgentTaskInput{ProjectID: project.ID, Title: "Test", Body: "ORIGINAL"})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = st.UpsertAgentTaskSession(ctx, task.ID, "copilot", "old", 0)
+			if err != nil {
+				t.Fatal(err)
+			}
+			events, unsub := mgr.SubscribeTask(task.ID)
+			defer unsub()
+			_, entry, err := mgr.AddComment(ctx, task.ID, "FOLLOW_UP", "copilot", "", nil)
+			if err != nil || entry == nil {
+				t.Fatalf("dispatch: %v", err)
+			}
+			deadline := time.After(5 * time.Second)
+			for {
+				select {
+				case ev := <-events:
+					if ev.Type != EventTypeStatus || ev.Status == store.AgentRunStatusRunning {
+						continue
+					}
+				case <-deadline:
+					t.Fatal("missing final event")
+				}
+				break
+			}
+			raw, err := os.ReadFile(filepath.Join(dir, "prompt"))
+			if err != nil {
+				t.Fatal(err)
+			}
+			fresh := mode == "expired" || mode == "no_load"
+			if strings.Contains(string(raw), "ORIGINAL") != fresh || strings.Count(string(raw), "FOLLOW_UP") != 1 {
+				t.Fatalf("incorrect context %s", raw)
+			}
+			reply, err := st.GetAgentTaskEntry(ctx, entry.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			current, err := st.GetAgentTask(ctx, task.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			session, err := st.GetAgentTaskSession(ctx, task.ID, "copilot")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if fresh || mode == "stop-end_turn" {
+				if reply.RunStatus != "completed" || current.Status != "in_review" || session.LastSyncedEntryID != entry.ID {
+					t.Errorf("completed: %+v %+v %+v", reply, current, session)
+				}
+			} else {
+				want := "failed"
+				if mode == "stop-cancelled" {
+					want = "cancelled"
+				}
+				if reply.RunStatus != want || current.Status != "open" || session.LastSyncedEntryID != 0 || !strings.Contains(reply.SummaryJSON, "error") {
+					t.Errorf("incomplete: %+v %+v %+v", reply, current, session)
 				}
 			}
 		})

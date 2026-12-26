@@ -122,12 +122,13 @@
               <Pencil class="w-3 h-3" />
             </button>
             <button
-              v-if="!app.is_system"
               type="button"
-              :title="t('common.delete')"
-              :aria-label="t('common.delete')"
-              class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
-              @click.stop="deleteSingleApp(app)"
+              :disabled="app.is_system"
+              :title="app.is_system ? t('allApps.coreProtectedHint') : t('common.delete')"
+              :aria-label="app.is_system ? t('allApps.coreProtectedHint') : t('common.delete')"
+              class="btn-ghost btn-icon-xs"
+              :class="app.is_system ? 'opacity-35 cursor-not-allowed' : 'hover:!bg-rose-500/18 hover:!text-rose-400'"
+              @click.stop="!app.is_system && deleteSingleApp(app)"
             >
               <Trash2 class="w-3 h-3" />
             </button>

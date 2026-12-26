@@ -49,7 +49,7 @@ const zhCN = {
   'app.ops.subtitle': '进程 · Systemd 服务 · 网络端口',
   'app.cron.title': '计划任务',
   'app.cron.subtitle': '定时 Shell 脚本 · HTTP Webhook · 执行历史',
-  'app.agents.title': 'AI Agents',
+  'app.agents.title': 'Agent Hub',
   'app.agents.subtitle': '异步任务派发 · 实时进度与审批 · Codex / Copilot / Antigravity',
   'app.all.title': '全部应用',
   'app.all.subtitle': '检索 · 排序 · 批量管理主页与 Dock 应用',
@@ -199,7 +199,7 @@ const zhCN = {
   'layout.navPortal': '门户设置',
   'layout.navAccount': '账户设置',
   'layout.navApps': '应用设置',
-  'layout.navAgents': 'AI Agent 设置',
+  'layout.navAgents': 'Agent Hub 设置',
   'layout.navIcons': '图标设置',
   'layout.navStore': '商店设置',
   'layout.navMaintenance': '更新与备份',
@@ -1097,7 +1097,7 @@ const zhCN = {
   'store.detailArch': '架构',
 
   // AI Agents Widget & Workbench
-  'widget.agents_mini.title': 'AI Agents',
+  'widget.agents_mini.title': 'Agent Hub',
   'widget.agents_mini.desc': '实时监控 Agent 运行中、待审批与待验收任务数',
   'widget.agentsRunning': '运行中',
   'widget.agentsWaiting': '待审批',
@@ -1123,7 +1123,7 @@ const zhCN = {
   'agents.envTitle': 'CLI 运行环境',
   'agents.settings': '环境设置',
   'agents.loginTerminal': '终端登录',
-  'agents.lockedTitle': 'AI Agents 模块尚未解锁',
+  'agents.lockedTitle': 'Agent Hub 模块尚未解锁',
   'agents.lockedDesc': '出于零侵入安全原则，需在宿主机终端显式启用后才可调用本机 AI CLI 执行异步任务。启用后页面会自动解锁。',
   'agents.statusOpen': '进行中',
   'agents.statusRunning': '执行中',
@@ -1162,7 +1162,7 @@ const zhCN = {
   'agents.openProjectDir': '项目目录',
   'agents.openInFiles': '在文件管理中编辑',
   'agents.returnToTask': '返回任务 #{seq}',
-  'agents.returnToAgents': '返回 AI Agents',
+  'agents.returnToAgents': '返回 Agent Hub',
   'agents.assignAgent': '指派 Agent',
   'agents.assignAgentTitle': '选择要指派处理的 Agent',
   'agents.diffNotGit': '当前项目目录不是 Git 仓库，无 Diff 信息。',
@@ -1185,7 +1185,7 @@ const zhCN = {
   'agents.deleteTaskConfirm': '确定删除任务 #{seq}「{title}」吗？',
 
   // System Settings -> AI Agent Settings
-  'agentSet.title': 'AI Agent 设置',
+  'agentSet.title': 'Agent Hub 设置',
   'agentSet.subtitle': '统一管理宿主机 AI CLI 运行环境与自定义 Agent 实例（昵称、@标识、模型与思考强度）',
   'agentSet.profilesTitle': 'Agent 实例管理',
   'agentSet.profilesSub': '为不同场景创建专属 Agent 角色，在任务中通过 @昵称 精准派发与接力协作',

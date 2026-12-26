@@ -11,7 +11,7 @@
       <div class="flex items-center gap-2">
         <button type="button" class="btn-secondary btn-sm" @click="router.push('/apps/agents')">
           <Bot class="w-3.5 h-3.5" />
-          <span>打开 AI Agents</span>
+          <span>打开 Agent Hub</span>
         </button>
         <button type="button" class="btn-secondary btn-sm" @click="loadAll">
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />

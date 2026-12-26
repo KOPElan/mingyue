@@ -153,7 +153,7 @@ const BUILTIN_APP_MAP: Record<
     subtitleKey: 'app.cron.subtitle',
   },
   '/apps/agents': {
-    defaultTitles: ['AI Agents', '智能体中心'],
+    defaultTitles: ['Agent Hub', 'AI Agents', '智能体中心'],
     titleKey: 'app.agents.title',
     subtitleKey: 'app.agents.subtitle',
   },

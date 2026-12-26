@@ -83,7 +83,7 @@ sudo mingyue feature enable nfs      # NFS 高速网络导出管理
 sudo mingyue feature enable network  # 网络接口状态与受控变更
 sudo mingyue feature enable ops      # 系统运维中心（进程管理、systemd 服务与日志）
 sudo mingyue feature enable terminal # 网页仿真终端（默认受限禁止 sudo；追加 --allow-sudo 可放开应急手输密码 sudo）
-sudo mingyue feature enable agents   # AI Agents 任务工作台（Codex CLI 多 Agent 协作与审批流）
+sudo mingyue feature enable agents   # Agent Hub 任务工作台（Codex CLI 多 Agent 协作与审批流）
 
 # 随时撤销某个模块的 Web 特权通道
 sudo mingyue feature disable <模块名>
@@ -123,9 +123,9 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
 - **Liquid Glass 液态玻璃门户桌面（`/`）**：
   - 全新液态玻璃视觉体系：折射高光浮动胶囊与底部 Dock、无边框桌面图标，窗口与全屏模式统一毛玻璃背景（全屏/最大化时自动隐藏 Dock 释放完整视口）；统一标题栏居中搜索与刷新插槽、通知中心摘要提醒与点击直达、公共路径自动补全输入框（`PathInput`）。
   - 统一「定制」编辑模式，集中增删并拖拽排序 **6 格信息卡片**、**桌面应用**与 **底部 Dock 图标**（含固定「全部应用」入口）。
-  - 丰富实时信息卡片：2 格标准卡（处理器与系统负载、内存与主存储、实时网络吞吐、CPU/内存/网速折线图、Top 进程）与 1 格紧凑卡（CPU、内存、磁盘、网速、运行时间、负载、折线图、Docker 容器状态、主机温度、磁盘 I/O、系统服务、**AI Agents 状态**），时钟旁集成免费 Open-Meteo 天气。
+  - 丰富实时信息卡片：2 格标准卡（处理器与系统负载、内存与主存储、实时网络吞吐、CPU/内存/网速折线图、Top 进程）与 1 格紧凑卡（CPU、内存、磁盘、网速、运行时间、负载、折线图、Docker 容器状态、主机温度、磁盘 I/O、系统服务、**Agent Hub 状态**），时钟旁集成免费 Open-Meteo 天气。
   - 支持亮/暗/跟随系统主题、自定义壁纸、毛玻璃模糊度与透明度、8 套主题色、Dock 自动隐藏、移动端自适应全屏与三语国际化（简体中文 / 繁体中文 / English）。
-- **AI Agents 任务工作台（`/apps/agents` · `/system/agents`）**：
+- **Agent Hub 任务工作台（`/apps/agents` · `/system/agents`）**：
   - 默认受 CLI 门禁保护（`sudo mingyue feature enable agents` 解锁），分为**概览**（系统级统计、活跃 Agent 舰队状态、汇总待审批卡片一键允许/拒绝、执行中与待验收队列）、**项目主页**（绑定工作目录、默认项目根目录自动创建、项目归档与直达文件管理器）与 **GitHub PR 风格任务详情页**三大视图。
   - 任务页支持内联 `@Agent` 提及指派、草稿任务、GFM Markdown 代码复制、多模态图片/附件、实时流式输出与步骤追踪、Git Diff 改动审查、工作区文件预览、可折叠右侧摘要栏与统一纯图标浮动操作胶囊；底层支持多 Agent Profile（基于 Codex CLI `app-server` 适配器，独立配置模型与推理强度）、审批/无人值守执行模式及通知中心待审批/待验收直达。
 - **全部应用 Launchpad（`/apps/all`）**：macOS Launchpad 风格无边框 Squircle 大图标启动器，标题栏居中搜索与排序、居中分类筛选标签、合并的编辑/新建胶囊按钮组与图标微摇编辑模式。

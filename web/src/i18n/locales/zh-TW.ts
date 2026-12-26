@@ -51,7 +51,7 @@ const zhTW: Record<MessageKey, string> = {
   'app.ops.subtitle': '處理程序 · Systemd 服務 · 網路連接埠',
   'app.cron.title': '排程任務',
   'app.cron.subtitle': '定時 Shell 腳本 · HTTP Webhook · 執行紀錄',
-  'app.agents.title': 'AI Agents',
+  'app.agents.title': 'Agent Hub',
   'app.agents.subtitle': '非同步任務派發 · 即時進度與審批 · Codex / Copilot / Antigravity',
   'app.all.title': '全部應用',
   'app.all.subtitle': '檢索 · 排序 · 批次管理主頁與 Dock 應用',
@@ -201,7 +201,7 @@ const zhTW: Record<MessageKey, string> = {
   'layout.navPortal': '入口設定',
   'layout.navAccount': '帳戶設定',
   'layout.navApps': '應用設定',
-  'layout.navAgents': 'AI Agent 設定',
+  'layout.navAgents': 'Agent Hub 設定',
   'layout.navIcons': '圖示設定',
   'layout.navStore': '商店設定',
   'layout.navMaintenance': '更新與備份',
@@ -1099,7 +1099,7 @@ const zhTW: Record<MessageKey, string> = {
   'store.detailArch': '架構',
 
   // AI Agents Widget & Workbench
-  'widget.agents_mini.title': 'AI Agents',
+  'widget.agents_mini.title': 'Agent Hub',
   'widget.agents_mini.desc': '即時監控 Agent 執行中、待審批與待驗收任務數',
   'widget.agentsRunning': '執行中',
   'widget.agentsWaiting': '待審批',
@@ -1125,7 +1125,7 @@ const zhTW: Record<MessageKey, string> = {
   'agents.envTitle': 'CLI 執行環境',
   'agents.settings': '環境設定',
   'agents.loginTerminal': '終端登入',
-  'agents.lockedTitle': 'AI Agents 模組尚未解鎖',
+  'agents.lockedTitle': 'Agent Hub 模組尚未解鎖',
   'agents.lockedDesc': '基於零侵入安全原則，需在主機終端顯式啟用後方可呼叫本機 AI CLI 執行非同步任務。啟用後頁面會自動解鎖。',
   'agents.statusOpen': '進行中',
   'agents.statusRunning': '執行中',
@@ -1164,7 +1164,7 @@ const zhTW: Record<MessageKey, string> = {
   'agents.openProjectDir': '專案目錄',
   'agents.openInFiles': '在檔案管理中編輯',
   'agents.returnToTask': '返回任務 #{seq}',
-  'agents.returnToAgents': '返回 AI Agents',
+  'agents.returnToAgents': '返回 Agent Hub',
   'agents.assignAgent': '指派 Agent',
   'agents.assignAgentTitle': '選擇要指派處理的 Agent',
   'agents.diffNotGit': '目前專案目錄不是 Git 倉庫，無 Diff 資訊。',
@@ -1187,7 +1187,7 @@ const zhTW: Record<MessageKey, string> = {
   'agents.deleteTaskConfirm': '確定刪除任務 #{seq}「{title}」嗎？',
 
   // System Settings -> AI Agent Settings
-  'agentSet.title': 'AI Agent 設定',
+  'agentSet.title': 'Agent Hub 設定',
   'agentSet.subtitle': '統一管理主機 AI CLI 執行環境與自訂 Agent 實例（暱稱、@識別、模型與思考強度）',
   'agentSet.profilesTitle': 'Agent 實例管理',
   'agentSet.profilesSub': '為不同場景建立專屬 Agent 角色，在任務中透過 @暱稱 精準派發與接力協作',

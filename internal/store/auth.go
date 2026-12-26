@@ -195,7 +195,7 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 			SortOrder: 50,
 		},
 		{
-			Title:     "AI Agents",
+			Title:     "Agent Hub",
 			Subtitle:  "任务派发 · 无人值守 · Codex / Copilot / Antigravity",
 			URL:       "/apps/agents",
 			Icon:      "bot",

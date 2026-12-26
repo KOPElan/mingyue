@@ -130,7 +130,7 @@ func Registry() []FeatureSpec {
 		},
 		{
 			ID:            "agents",
-			Title:         "AI Agents 任务工作台",
+			Title:         "Agent Hub 任务工作台",
 			Summary:       "通过 Web 端向本机已安装的 AI CLI（Codex、Antigravity、Copilot 等）派发异步任务、实时查看进度与交互式权限审批。",
 			Category:      "AI 与自动化",
 			RequiredBins:  []string{},

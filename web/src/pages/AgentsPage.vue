@@ -1015,7 +1015,7 @@
                 </button>
                 <div class="min-w-0">
                   <h2 class="text-base sm:text-lg font-semibold text-white truncate">
-                    AI Agents {{ t('agents.overview') }}
+                    Agent Hub {{ t('agents.overview') }}
                   </h2>
                   <p class="text-xs text-zinc-400 mt-0.5">
                     {{ t('agents.overviewSub', { projects: summary.project_count, agents: enabledProfiles.length }) }}

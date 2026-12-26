@@ -497,7 +497,7 @@ func (s *Store) ensureAgentsPortalApp(ctx context.Context) error {
 	if hasAgents == 0 {
 		if _, err := s.db.ExecContext(ctx,
 			`INSERT INTO portal_apps (title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, created_at, updated_at)
-			 VALUES ('AI Agents', '任务派发 · 无人值守 · Codex / Copilot / Antigravity', '/apps/agents', 'bot', 'violet', '核心应用', 'workspace', 1, 1, 52, 52, datetime('now'), datetime('now'))`,
+			 VALUES ('Agent Hub', '任务派发 · 无人值守 · Codex / Copilot / Antigravity', '/apps/agents', 'bot', 'violet', '核心应用', 'workspace', 1, 1, 52, 52, datetime('now'), datetime('now'))`,
 		); err != nil {
 			return err
 		}

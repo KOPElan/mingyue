@@ -74,7 +74,7 @@ sudo mingyue feature enable nfs      # NFS exports management
 sudo mingyue feature enable network  # Network interfaces & safe rollback-protected changes
 sudo mingyue feature enable ops      # Ops Center (processes, systemd units & live logs)
 sudo mingyue feature enable terminal # Web PTY terminal (add --allow-sudo to permit password sudo)
-sudo mingyue feature enable agents   # AI Agents workbench (Codex CLI multi-agent collaboration & approvals)
+sudo mingyue feature enable agents   # Agent Hub workbench (Codex CLI multi-agent collaboration & approvals)
 
 # Revoke a module's Web privilege channel anytime
 sudo mingyue feature disable <module>
@@ -114,9 +114,9 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
 - **Liquid Glass Portal Desktop (`/`)**:
   - Unified Liquid Glass visual language with refractive floating capsules and bottom Dock, borderless desktop icons, consistent frosted-glass backgrounds across windowed and fullscreen app modes (Dock auto-hides in fullscreen/maximized views to reclaim full viewport), centered header search & refresh slots, summarized clickable notifications, and a reusable `PathInput` autocomplete component.
   - Unified **Customize Mode** to add, remove, and drag-reorder **6-column info widgets**, **desktop apps**, and **bottom Dock icons** (with a fixed **All Apps** launcher button and automatic macOS-style overflow popup menu — zero scrollbars).
-  - Rich real-time widgets: 2-col standard cards (CPU & Load, Memory & Storage, Live Network, CPU/Memory/Network Sparklines, Top Processes, Weather) and 1-col compact cards (CPU, Memory, Disk, Speed, Uptime, Load, Mini Sparklines, Docker Status, Temperature, Disk I/O, systemd Services, Weather, **AI Agents Status**).
+  - Rich real-time widgets: 2-col standard cards (CPU & Load, Memory & Storage, Live Network, CPU/Memory/Network Sparklines, Top Processes, Weather) and 1-col compact cards (CPU, Memory, Disk, Speed, Uptime, Load, Mini Sparklines, Docker Status, Temperature, Disk I/O, systemd Services, Weather, **Agent Hub Status**).
   - Light / Dark / System themes, custom wallpaper, adjustable glass blur & opacity, 8 accent palettes, Dock auto-hide, mobile full-screen adaptation, free **Open-Meteo** weather next to the clock, and 3 locales (`zh-CN` / `zh-TW` / `en-US`).
-- **AI Agents Workbench (`/apps/agents` · `/system/agents`)**:
+- **Agent Hub Workbench (`/apps/agents` · `/system/agents`)**:
   - Gated by default (`sudo mingyue feature enable agents`) and organized into three views: **Overview** (system-wide stats, active Agent fleet, inline pending approval cards with one-click allow/decline, running & in-review queues), **Project Home** (bound working directory, auto-created folder under the default projects root, archiving & jump-to-Files), and a **GitHub PR-style Task View**.
   - Task view supports inline `@Agent` mentions & dispatch, draft tasks, GFM Markdown with code copy, multimodal image/file attachments, live streaming output & step tracking, Git Diff review, workspace file preview, collapsible right summary sidebar, and a single icon-only floating capsule toolbar. Powered by multi-profile Agent configs (Codex CLI `app-server` adapter with per-profile model & reasoning effort), approval/unattended modes, and direct notification jump links.
 - **All Apps Launchpad (`/apps/all`)**: macOS Launchpad-style borderless squircle launcher with centered header search & sort, centered category pills, a unified edit/new action capsule, click-outside-to-close, and jiggle edit mode.
@@ -133,7 +133,7 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
 - **Ops Center (`/apps/ops`) & Cron Jobs (`/apps/cron`)**: Process management, systemd services & live journal logs, network interfaces/listening ports, and scheduled Cron tasks with failure alerts.
 - **Web Terminal (`/apps/terminal`)**: Built-in xterm.js multi-tab PTY terminal protected by CLI gating and `NoNewPrivileges=true` (opt-in `--allow-terminal-sudo`).
 - **Mobile Companion APIs**: Device login, QR pairing, short-lived media tickets, and WebView bridge endpoints for secure mobile companion integration.
-- **System Settings Workbench (`/system/*`)**: **System Center** (helper probe & audit log), **Portal Settings**, **Account** (security & Personal Access Tokens), **App Settings** (including default `apps_data_root`), **AI Agents**, **Icon Settings**, **Store Settings**, and **Updates & Backup (`/system/maintenance`)**.
+- **System Settings Workbench (`/system/*`)**: **System Center** (helper probe & audit log), **Portal Settings**, **Account** (security & Personal Access Tokens), **App Settings** (including default `apps_data_root`), **Agent Hub**, **Icon Settings**, **Store Settings**, and **Updates & Backup (`/system/maintenance`)**.
 
 ---
 

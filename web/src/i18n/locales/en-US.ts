@@ -51,7 +51,7 @@ const enUS: Record<MessageKey, string> = {
   'app.ops.subtitle': 'Processes · Systemd Services · Network & Ports',
   'app.cron.title': 'Cron Jobs',
   'app.cron.subtitle': 'Scheduled Shell Scripts · HTTP Webhooks · Run History',
-  'app.agents.title': 'AI Agents',
+  'app.agents.title': 'Agent Hub',
   'app.agents.subtitle': 'Async Task Dispatch · Live Progress & Approvals · Codex / Copilot / Antigravity',
   'app.all.title': 'All Apps',
   'app.all.subtitle': 'Search · Sort · Batch Manage Home & Dock Apps',
@@ -201,7 +201,7 @@ const enUS: Record<MessageKey, string> = {
   'layout.navPortal': 'Portal Settings',
   'layout.navAccount': 'Account',
   'layout.navApps': 'App Settings',
-  'layout.navAgents': 'AI Agents',
+  'layout.navAgents': 'Agent Hub',
   'layout.navIcons': 'Icon Settings',
   'layout.navStore': 'Store Settings',
   'layout.navMaintenance': 'Updates & Backup',
@@ -1099,7 +1099,7 @@ const enUS: Record<MessageKey, string> = {
   'store.detailArch': 'Architectures',
 
   // AI Agents Widget & Workbench
-  'widget.agents_mini.title': 'AI Agents',
+  'widget.agents_mini.title': 'Agent Hub',
   'widget.agents_mini.desc': 'Live counts of running, pending-approval, and in-review agent tasks',
   'widget.agentsRunning': 'Running',
   'widget.agentsWaiting': 'Approvals',
@@ -1125,7 +1125,7 @@ const enUS: Record<MessageKey, string> = {
   'agents.envTitle': 'CLI Runtime',
   'agents.settings': 'Settings',
   'agents.loginTerminal': 'Terminal Login',
-  'agents.lockedTitle': 'AI Agents Module Locked',
+  'agents.lockedTitle': 'Agent Hub Module Locked',
   'agents.lockedDesc': 'Following zero-intrusion security, explicitly enable this module from the host terminal before running local AI CLIs. The UI unlocks automatically.',
   'agents.statusOpen': 'Open',
   'agents.statusRunning': 'Running',
@@ -1164,7 +1164,7 @@ const enUS: Record<MessageKey, string> = {
   'agents.openProjectDir': 'Project Folder',
   'agents.openInFiles': 'Edit in Files',
   'agents.returnToTask': 'Back to Task #{seq}',
-  'agents.returnToAgents': 'Back to AI Agents',
+  'agents.returnToAgents': 'Back to Agent Hub',
   'agents.assignAgent': 'Assign Agent',
   'agents.assignAgentTitle': 'Choose an agent to dispatch',
   'agents.diffNotGit': 'This project directory is not a Git repository.',
@@ -1187,7 +1187,7 @@ const enUS: Record<MessageKey, string> = {
   'agents.deleteTaskConfirm': 'Delete task #{seq} "{title}"?',
 
   // System Settings -> AI Agent Settings
-  'agentSet.title': 'AI Agent Settings',
+  'agentSet.title': 'Agent Hub Settings',
   'agentSet.subtitle': 'Manage host AI CLI runtimes and custom Agent profiles (nickname, @handle, model & reasoning effort)',
   'agentSet.profilesTitle': 'Agent Profiles',
   'agentSet.profilesSub': 'Create specialized Agent personas and @mention them inside any task for async collaboration',

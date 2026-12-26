@@ -12,7 +12,7 @@
       <Bell class="w-4 h-4" />
       <span
         v-if="telemetry.unreadNotifications > 0"
-        class="keep-light-text absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-sm"
+        class="keep-light-text pointer-events-none absolute top-0.5 right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-rose-500 text-white text-[9px] leading-none font-bold tabular-nums flex items-center justify-center shadow-sm"
       >
         {{ telemetry.unreadNotifications > 99 ? '99+' : telemetry.unreadNotifications }}
       </span>
@@ -23,12 +23,14 @@
       :title="t('notify.title')"
       :aria-label="t('notify.title')"
       class="btn-secondary btn-icon-sm relative"
+      :class="compact ? '!w-7 !h-7' : ''"
       @click="toggleOpen"
     >
-      <Bell class="w-4 h-4" />
+      <Bell :class="compact ? 'w-3.5 h-3.5' : 'w-4 h-4'" />
       <span
         v-if="telemetry.unreadNotifications > 0"
-        class="keep-light-text absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-sm"
+        class="keep-light-text pointer-events-none absolute min-w-[14px] h-[14px] rounded-full bg-rose-500 text-white text-[9px] leading-none font-bold tabular-nums flex items-center justify-center shadow-sm"
+        :class="compact ? 'top-0 right-0 px-0.5' : 'top-0.5 right-0.5 px-1'"
       >
         {{ telemetry.unreadNotifications > 99 ? '99+' : telemetry.unreadNotifications }}
       </span>
@@ -138,8 +140,9 @@ import { normalizeCoreAppPath } from '@/utils/coreApps'
 const props = withDefaults(
   defineProps<{
     variant?: 'bar' | 'glass'
+    compact?: boolean
   }>(),
-  { variant: 'bar' },
+  { variant: 'bar', compact: false },
 )
 void props
 

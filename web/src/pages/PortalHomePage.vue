@@ -48,7 +48,7 @@
           v-liquid-glass
           class="liquid-glass liquid-pill h-9 px-1 flex items-center gap-0.5 shrink-0"
         >
-          <NotificationBell />
+          <NotificationBell compact />
 
           <button
             type="button"

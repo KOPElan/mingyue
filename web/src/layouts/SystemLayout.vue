@@ -13,7 +13,7 @@
         <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium ui-accent-text hover:opacity-85 transition-opacity"
+            class="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium ui-accent-text hover:opacity-85 transition-opacity cursor-pointer"
             @click="router.push('/')"
           >
             <ArrowLeft class="w-4 h-4" />

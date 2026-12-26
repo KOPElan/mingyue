@@ -1258,8 +1258,19 @@ const highlightedId = ref<number | null>(null)
 let highlightTimer: ReturnType<typeof setTimeout> | null = null
 
 // 发送区状态
-const draftText = ref('')
-const sending = ref(false)
+const drafts = reactive(new Map<number, string>())
+const draftText = computed({
+  get: () => drafts.get(activeTopicId.value) ?? '',
+  set: (text: string) => {
+    if (text) drafts.set(activeTopicId.value, text)
+    else drafts.delete(activeTopicId.value)
+  },
+})
+const pendingTopics = reactive(new Set<number>())
+const sending = computed(() => pendingTopics.has(activeTopicId.value))
+let listRequest = 0
+let topicsRequest = 0
+let searchRequest = 0
 const uploading = ref(false)
 const uploadPercent = ref(0)
 const dragActive = ref(false)
@@ -1356,6 +1367,9 @@ function computeDateBounds(): { from?: string; to?: string } {
 }
 
 async function fetchDateFilteredMessages() {
+  const request = ++searchRequest
+  const topic = activeTopicId.value
+  drawerLoading.value = false
   const bounds = computeDateBounds()
   if (!bounds.from && !bounds.to) {
     drawerRemoteMessages.value = null
@@ -1373,13 +1387,14 @@ async function fetchDateFilteredMessages() {
         },
       },
     })
+    if (request !== searchRequest || topic !== activeTopicId.value) return
     if (error || !data) {
       toast.error(extractApiError(error, '按日期检索失败'))
       return
     }
     drawerRemoteMessages.value = data.messages ?? []
   } finally {
-    drawerLoading.value = false
+    if (request === searchRequest) drawerLoading.value = false
   }
 }
 
@@ -1397,6 +1412,8 @@ function onExactDatePicked() {
 }
 
 function clearDateFilter() {
+  ++searchRequest
+  drawerLoading.value = false
   drawerDate.value = ''
   drawerDatePreset.value = 'all'
   drawerRemoteMessages.value = null
@@ -1428,13 +1445,14 @@ function setMessageRef(id: number, el: HTMLElement | null) {
   else messageRefs.delete(id)
 }
 
-async function scrollToBottom(smooth = false) {
+async function scrollToBottom(request: number) {
   await nextTick()
+  if (request !== listRequest) return
   const el = chatScrollRef.value
   if (!el) return
   el.scrollTo({
     top: el.scrollHeight,
-    behavior: smooth ? 'smooth' : 'auto',
+    behavior: 'auto',
   })
 }
 
@@ -1455,7 +1473,9 @@ async function jumpToMessage(msgId: number) {
 }
 
 async function loadTopics() {
+  const request = ++topicsRequest
   const { data, error } = await apiClient.GET('/api/v1/anydrop/topics')
+  if (request !== topicsRequest) return
   if (error || !data) {
     toast.error(extractApiError(error, '加载主题列表失败'))
     return
@@ -1463,11 +1483,13 @@ async function loadTopics() {
   storageDir.value = data.storage_dir
   topics.value = data.topics ?? []
   if (topics.value.length > 0 && !topics.value.some((t) => t.id === activeTopicId.value)) {
-    activeTopicId.value = topics.value[0]!.id
+    await selectTopic(topics.value[0]!.id)
   }
 }
 
 async function loadTopicMessages(autoScrollBottom = false) {
+  const request = ++listRequest
+  const topic = activeTopicId.value
   loadingMessages.value = true
   try {
     const { data, error } = await apiClient.GET('/api/v1/anydrop/messages', {
@@ -1479,20 +1501,25 @@ async function loadTopicMessages(autoScrollBottom = false) {
         },
       },
     })
+    if (request !== listRequest || topic !== activeTopicId.value) return
     if (error || !data) {
       toast.error(extractApiError(error, '加载主题消息失败'))
       return
     }
     messages.value = data.messages ?? []
     if (autoScrollBottom) {
-      await scrollToBottom(false)
+      await scrollToBottom(request)
     }
   } finally {
-    loadingMessages.value = false
+    if (request === listRequest) loadingMessages.value = false
   }
 }
 
 async function selectTopic(id: number) {
+  if (activeTopicId.value !== id) {
+    messages.value = []
+    highlightedId.value = null
+  }
   activeTopicId.value = id
   mobileSidebarOpen.value = false
   topicMenuOpen.value = false
@@ -1599,21 +1626,22 @@ watch(drawerQuery, (val) => {
 })
 
 async function sendText() {
-  const text = draftText.value.trim()
-  if (!text) return
-  sending.value = true
+  const topic = activeTopicId.value
+  const draft = draftText.value
+  if (pendingTopics.has(topic) || !draft.trim()) return
+  pendingTopics.add(topic)
   try {
     const { error } = await apiClient.POST('/api/v1/anydrop/messages', {
-      body: { topic_id: activeTopicId.value, content: text },
+      body: { topic_id: topic, content: draft.trim() },
     })
     if (error) {
       toast.error(extractApiError(error, '发送失败'))
       return
     }
-    draftText.value = ''
-    await Promise.all([loadTopics(), loadTopicMessages(true)])
+    if (drafts.get(topic) === draft) drafts.delete(topic)
+    await Promise.all([loadTopics(), topic === activeTopicId.value && loadTopicMessages(true)])
   } finally {
-    sending.value = false
+    pendingTopics.delete(topic)
   }
 }
 
@@ -1913,6 +1941,10 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  ++listRequest
+  ++topicsRequest
+  ++searchRequest
+  if (highlightTimer) clearTimeout(highlightTimer)
   telemetry.anydropOpen = false
 })
 </script>

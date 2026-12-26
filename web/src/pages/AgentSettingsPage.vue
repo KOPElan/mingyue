@@ -181,23 +181,22 @@
           />
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.antigravityBin') }}</label>
-            <PathInput
-              v-model="settingsForm.antigravity_bin"
-              mode="all"
-              placeholder="/usr/local/bin/agy"
-            />
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.copilotBin') }}</label>
-            <PathInput
-              v-model="settingsForm.copilot_bin"
-              mode="all"
-              placeholder="/usr/local/bin/copilot"
-            />
-          </div>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.antigravityBin') }}</label>
+          <PathInput
+            v-model="settingsForm.antigravity_bin"
+            mode="all"
+            placeholder="/usr/local/bin/agy"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.copilotBin') }}</label>
+          <PathInput
+            v-model="settingsForm.copilot_bin"
+            mode="all"
+            placeholder="/usr/local/bin/copilot"
+          />
         </div>
 
         <div class="space-y-1">

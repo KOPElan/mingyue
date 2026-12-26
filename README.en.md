@@ -57,6 +57,8 @@ http://<your-server-ip>:7070
 
 Complete the 30-second setup wizard to create your admin account and portal title, then enter the frosted-glass desktop portal.
 
+If a reverse proxy terminates HTTPS or rewrites the host, set `MINGYUE_PUBLIC_URL=https://portal.example.com` for the server process and restart it. Mobile pairing uses this origin, including an optional port and no path. By default the server uses the request host and TLS state and ignores forwarding headers.
+
 ### 3. Enable Privileged Modules On Demand
 
 MingYue starts **completely non-intrusively**: it never installs packages or alters host configs until you opt in. Enable any privileged module from the terminal to automatically **install dependencies + apply isolated config patches + unlock the helper RPC gate** (the Web UI unlocks in real time via SSE):

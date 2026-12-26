@@ -175,6 +175,7 @@ func TestMobileAuthDeviceLogin(t *testing.T) {
 }
 
 func TestMobileAuthQRPairing(t *testing.T) {
+	t.Setenv("MINGYUE_PUBLIC_URL", "")
 	_, ts, st, _ := newMobileAuthTestServer(t)
 	cookie := setupAdminCookie(t, ts.URL)
 
@@ -204,6 +205,9 @@ func TestMobileAuthQRPairing(t *testing.T) {
 	req, _ := http.NewRequest(http.MethodPost, ts.URL+"/api/v1/auth/pair-codes", bytes.NewBufferString(`{"scope":"full","expire_days":30}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.AddCookie(cookie)
+	req.Host = "portal.example.test:9988"
+	req.Header.Set("X-Forwarded-Host", "untrusted.test")
+	req.Header.Set("X-Forwarded-Proto", "https")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatal(err)
@@ -225,6 +229,10 @@ func TestMobileAuthQRPairing(t *testing.T) {
 		t.Fatalf("unexpected pair-code response: %+v", pc)
 	}
 
+	uri, err := url.Parse(pc.PairURI)
+	if err != nil || strings.Split(uri.Query().Get("urls"), ",")[0] != "http://portal.example.test:9988" {
+		t.Fatal("actual request host missing from QR")
+	}
 	// First exchange succeeds.
 	exBody, _ := json.Marshal(map[string]string{
 		"code":        pc.Code,
@@ -462,5 +470,29 @@ func TestMobileAuthWebViewBridge(t *testing.T) {
 	replayResp.Body.Close()
 	if replayResp.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("expected 401 on replayed webview-enter code, got %d", replayResp.StatusCode)
+	}
+}
+
+func TestMobilePairOrigins(t *testing.T) {
+	t.Setenv("MINGYUE_PUBLIC_URL", "")
+	for _, tc := range []struct {
+		host   string
+		secure bool
+		want   string
+	}{
+		{"example.test", true, "https://example.test,https://10.0.0.9"},
+		{"[2001:db8::1]:9090", true, "https://[2001:db8::1]:9090,https://10.0.0.9:9090"},
+		{"127.0.0.1:9888", false, "http://10.0.0.9:9888"},
+		{"10.0.0.9:7777", false, "http://10.0.0.9:7777"},
+		{"bad,host", false, "http://10.0.0.9:7070"},
+	} {
+		got := strings.Join(buildPairCandidateURLs(tc.host, tc.secure, []string{"10.0.0.9"}), ",")
+		if got != tc.want {
+			t.Errorf("host %q: %q want %q", tc.host, got, tc.want)
+		}
+	}
+	t.Setenv("MINGYUE_PUBLIC_URL", "https://public.example:9443/")
+	if got := buildPairCandidateURLs("internal:7070", false, nil); len(got) != 1 || got[0] != "https://public.example:9443" {
+		t.Errorf("configured origin: %v", got)
 	}
 }

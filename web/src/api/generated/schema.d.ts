@@ -6991,9 +6991,7 @@ export interface operations {
     createPairCode: {
         parameters: {
             query?: never;
-            header?: {
-                Host?: string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };

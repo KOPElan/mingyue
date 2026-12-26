@@ -10540,15 +10540,6 @@
     "/api/v1/auth/pair-codes": {
       "post": {
         "operationId": "createPairCode",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "Host",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {

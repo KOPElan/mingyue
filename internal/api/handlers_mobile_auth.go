@@ -8,6 +8,8 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -232,38 +234,54 @@ func sanitizeRelativeNextPath(raw string) (string, error) {
 	return p, nil
 }
 
-func isLoopbackHost(host string) bool {
-	h := host
-	if parsedHost, _, err := net.SplitHostPort(host); err == nil {
-		h = parsedHost
+// Pairing links carry a one-time credential. Only an explicit operator
+// setting can override the request origin behind a reverse proxy.
+func pairingOrigin(raw string) *url.URL {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil ||
+		(u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" ||
+		strings.ContainsAny(u.Host, ",;") || strings.HasSuffix(u.Host, ":") {
+		return nil
 	}
-	h = strings.ToLower(strings.Trim(h, "[]"))
-	return h == "localhost" || h == "127.0.0.1" || h == "::1"
+	if port := u.Port(); port != "" {
+		if n, err := strconv.Atoi(port); err != nil || n < 1 || n > 65535 {
+			return nil
+		}
+	}
+	u.Path = ""
+	return u
 }
 
-func buildPairCandidateURLs(reqHost string, lanIPs []string) []string {
-	port := "7070"
-	trimmedHost := strings.TrimSpace(reqHost)
-	if trimmedHost != "" {
-		if _, p, err := net.SplitHostPort(trimmedHost); err == nil && p != "" {
-			port = p
-		}
+func buildPairCandidateURLs(host string, secure bool, lanIPs []string) []string {
+	if public := pairingOrigin(strings.TrimSpace(os.Getenv("MINGYUE_PUBLIC_URL"))); public != nil {
+		return []string{public.String()}
 	}
-
+	scheme := "http"
+	if secure {
+		scheme = "https"
+	}
+	port := "7070"
 	urls := make([]string, 0, len(lanIPs)+1)
 	seen := make(map[string]bool)
-	add := func(u string) {
-		if u != "" && !seen[u] {
-			seen[u] = true
-			urls = append(urls, u)
+	add := func(addr string) {
+		if !seen[addr] {
+			urls = append(urls, addr)
+			seen[addr] = true
 		}
 	}
-
-	if trimmedHost != "" && !isLoopbackHost(trimmedHost) {
-		add("http://" + trimmedHost)
+	if u := pairingOrigin(scheme + "://" + host); u != nil {
+		port = u.Port()
+		name := u.Hostname()
+		if !strings.EqualFold(name, "localhost") && !net.ParseIP(name).IsLoopback() {
+			add(u.String())
+		}
 	}
 	for _, ip := range lanIPs {
-		add("http://" + net.JoinHostPort(ip, port))
+		addr := net.JoinHostPort(ip, port)
+		if port == "" {
+			addr = strings.TrimSuffix(addr, ":")
+		}
+		add(scheme + "://" + addr)
 	}
 	return urls
 }
@@ -289,11 +307,19 @@ type DeviceAuthOutput struct {
 }
 
 type PairCodeCreateInput struct {
-	Host string `header:"Host"`
-	Body struct {
+	host   string
+	secure bool
+	Body   struct {
 		Scope      string `json:"scope,omitempty" required:"false" default:"full" enum:"full,readonly,anydrop"`
 		ExpireDays int    `json:"expire_days,omitempty" required:"false" default:"0" minimum:"0" maximum:"3650"`
 	}
+}
+
+// Host is a dedicated net/http request field, not a normal header.
+func (in *PairCodeCreateInput) Resolve(ctx huma.Context) []error {
+	in.host = ctx.Host()
+	in.secure = ctx.TLS() != nil
+	return nil
 }
 
 type PairCodeOutput struct {
@@ -420,7 +446,7 @@ func (s *Server) registerMobileAuthRoutes() {
 		}
 
 		lanIPs := detectLANIPv4s()
-		urls := buildPairCandidateURLs(in.Host, lanIPs)
+		urls := buildPairCandidateURLs(in.host, in.secure, lanIPs)
 		serverID, portalTitle := s.serverIdentity(ctx)
 
 		q := url.Values{}

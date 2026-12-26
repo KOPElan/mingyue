@@ -1372,25 +1372,24 @@ function formatTime(iso: string): string {
   }
 }
 
-async function openFileTargetIfMatched(filePath?: string) {
-  if (!filePath) return
-  const normalizedTarget = filePath.replace(/\\/g, '/').replace(/\/+$/, '')
-  const baseName = normalizedTarget.split('/').pop() || ''
-  const matched =
-    entries.value.find((e) => !e.is_dir && e.path.replace(/\\/g, '/') === normalizedTarget) ??
-    entries.value.find((e) => !e.is_dir && baseName && e.name === baseName)
-  if (matched) {
-    await openEntry(matched)
-  }
+let directoryRequest = 0
+let previewRequest = 0
+
+function normalizeFilePath(path: string) {
+  return path.replace(/\\/g, '/').replace(/\/+$/, '')
 }
 
 async function applyLaunchTarget(dir?: string, filePath?: string): Promise<boolean> {
   const cleanDir = dir?.trim()
   if (!cleanDir) return false
-  await loadDir(cleanDir)
-  if (filePath) {
-    await openFileTargetIfMatched(filePath)
+  previewEntry.value = null
+  const result = await loadDir(cleanDir)
+  if (filePath && result && result.id === directoryRequest) {
+    const target = normalizeFilePath(filePath)
+    const item = result.entries.find((e) => !e.is_dir && normalizeFilePath(e.path) === target)
+    if (item) await openEntry(item)
   }
+  // Even an unsuccessful explicit launch consumes the target. Never fall back to an older one.
   return true
 }
 
@@ -1419,6 +1418,8 @@ async function loadRoots() {
 }
 
 async function loadDir(dirPath: string) {
+  const id = ++directoryRequest
+  ++previewRequest
   loading.value = true
   errorMsg.value = ''
   clearSelection()
@@ -1426,6 +1427,7 @@ async function loadDir(dirPath: string) {
     const { data, error } = await apiClient.GET('/api/v1/files/list', {
       params: { query: { path: dirPath } },
     })
+    if (id !== directoryRequest) return
     if (error || !data) {
       errorMsg.value = extractApiError(error, '无法读取目录')
       return
@@ -1435,8 +1437,9 @@ async function loadDir(dirPath: string) {
     parentPath.value = data.parent
     entries.value = data.entries ?? []
     searchQuery.value = ''
+    return { id, entries: entries.value }
   } finally {
-    loading.value = false
+    if (id === directoryRequest) loading.value = false
   }
 }
 
@@ -1445,10 +1448,12 @@ async function openEntry(item: FileEntry) {
     await loadDir(item.path)
     return
   }
+  const id = ++previewRequest
   if (item.category === 'text') {
     const { data, error } = await apiClient.GET('/api/v1/files/text', {
       params: { query: { path: item.path } },
     })
+    if (id !== previewRequest) return
     if (error || !data) {
       toast.error(extractApiError(error, '无法打开文本文件'))
       return
@@ -1678,7 +1683,7 @@ async function extractArchiveFile(item: FileEntry) {
   await loadDir(currentPath.value)
 }
 
-useAppHeader({ refresh: { handler: () => loadDir(currentPath.value), loading } })
+useAppHeader({ refresh: { handler: async () => { await loadDir(currentPath.value) }, loading } })
 
 watch(
   () => portal.filesLaunchTarget,

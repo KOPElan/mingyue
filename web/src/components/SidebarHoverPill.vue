@@ -16,16 +16,9 @@
       >
         <div
           v-liquid-glass
-          class="liquid-glass liquid-glass-popover rounded-2xl px-3 py-1.5 inline-flex items-center gap-2 max-w-[260px]"
+          class="liquid-glass liquid-glass-popover inline-flex items-center max-w-[260px]"
+          :class="state.subtitle ? 'rounded-xl px-3 py-1.5' : 'rounded-full px-3 py-1'"
         >
-          <span
-            v-if="state.icon"
-            class="w-6 h-6 rounded-lg inline-flex items-center justify-center shrink-0"
-            :class="state.iconWrapClass || 'bg-white/10'"
-          >
-            <component :is="state.icon" class="w-3.5 h-3.5" :class="state.iconClass" />
-          </span>
-
           <div class="min-w-0 flex flex-col">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="text-xs font-semibold text-white truncate">{{ state.label }}</span>

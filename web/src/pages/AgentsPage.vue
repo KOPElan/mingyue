@@ -1315,25 +1315,84 @@
                 </button>
               </div>
 
-              <!-- 可用 Agent 实例概览条 -->
-              <div v-if="enabledProfiles.length > 0" class="flex flex-wrap items-center gap-2">
-                <div
-                  v-for="prof in enabledProfiles"
-                  :key="prof.slug"
-                  class="app-subpanel rounded-full px-3 py-1.5 inline-flex items-center gap-2 text-xs"
-                >
-                  <Bot class="w-3.5 h-3.5 text-violet-400 shrink-0" />
-                  <span class="font-medium text-white">{{ prof.name }}</span>
-                  <span class="font-mono text-[11px] text-zinc-400">@{{ prof.slug }}</span>
-                  <span class="text-[10px] font-mono text-zinc-500 hidden sm:inline">
-                    {{ prof.cli_type }}{{ prof.model ? ` · ${prof.model}` : '' }}
-                  </span>
+              <!-- 支持引擎状态与可用 Agent 实例概览 -->
+              <section class="app-subpanel rounded-2xl p-4 space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-2 min-w-0">
+                    <span class="text-xs font-semibold text-zinc-400 shrink-0">
+                      {{ t('agents.engineStatusTitle') }}
+                    </span>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span
+                        v-for="eng in engines"
+                        :key="eng.id"
+                        class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs border transition-colors"
+                        :class="
+                          isEngineAvailable(eng)
+                            ? 'border-emerald-400/25 bg-emerald-500/8 text-white'
+                            : 'border-[var(--canvas-border)] bg-zinc-500/8 text-zinc-400'
+                        "
+                        :title="
+                          isEngineAvailable(eng)
+                            ? eng.version || eng.binary_path || t('agents.available')
+                            : eng.error || t('agents.unavailable')
+                        "
+                      >
+                        <span
+                          class="w-1.5 h-1.5 rounded-full shrink-0"
+                          :class="isEngineAvailable(eng) ? 'bg-emerald-400' : 'bg-zinc-500'"
+                        />
+                        <span class="font-medium">{{ eng.name }}</span>
+                        <span
+                          class="text-[11px]"
+                          :class="isEngineAvailable(eng) ? 'text-emerald-400' : 'text-zinc-500'"
+                        >
+                          {{ isEngineAvailable(eng) ? t('agents.available') : t('agents.unavailable') }}
+                        </span>
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-ghost btn-xs shrink-0 text-zinc-400 hover:text-white"
+                    @click="router.push('/system/agents')"
+                  >
+                    <Settings2 class="w-3.5 h-3.5" />
+                    <span>{{ t('layout.navAgents') }}</span>
+                  </button>
                 </div>
-              </div>
 
-              <p v-for="prof in unavailableProfiles" :key="prof.slug" class="text-xs text-amber-400 break-all">
-                {{ prof.name }} · {{ engineIssue(prof) }}
-              </p>
+                <div class="border-t border-[var(--canvas-border)] pt-3 space-y-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-zinc-400">
+                      {{ t('agents.activeAgents') }}
+                    </span>
+                    <span
+                      class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-zinc-500/12 text-zinc-400"
+                    >
+                      {{ enabledProfiles.length }}
+                    </span>
+                  </div>
+
+                  <div v-if="enabledProfiles.length > 0" class="flex flex-wrap items-center gap-2">
+                    <div
+                      v-for="prof in enabledProfiles"
+                      :key="prof.slug"
+                      class="rounded-full px-3 py-1.5 border border-[var(--canvas-border)] bg-zinc-500/6 inline-flex items-center gap-2 text-xs"
+                    >
+                      <Bot class="w-3.5 h-3.5 text-violet-400 shrink-0" />
+                      <span class="font-medium text-white">{{ prof.name }}</span>
+                      <span class="font-mono text-[11px] text-zinc-400">@{{ prof.slug }}</span>
+                      <span class="text-[10px] font-mono text-zinc-500 hidden sm:inline">
+                        {{ prof.cli_type }}{{ prof.model ? ` · ${prof.model}` : '' }}
+                      </span>
+                    </div>
+                  </div>
+                  <p v-else class="text-xs text-zinc-500">
+                    {{ t('agents.noAvailableAgents') }}
+                  </p>
+                </div>
+              </section>
 
               <!-- 下半部分 1：最新待审批事项 -->
               <section class="space-y-3">
@@ -2372,6 +2431,10 @@ const assignMenuStyle = ref<Record<string, string>>({})
 let assignAnchorEl: HTMLElement | null = null
 
 const engines = ref<components['schemas']['AgentInfo'][]>([])
+function isEngineAvailable(engine: components['schemas']['AgentInfo']) {
+  return Boolean(engine.installed && !engine.planned && !engine.error)
+}
+
 function engineIssue(profile: AgentProfile) {
   const engine = engines.value.find((item) => item.id === profile.cli_type)
   if (engine?.error) return engine.error

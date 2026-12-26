@@ -1180,6 +1180,8 @@ const zhTW: Record<MessageKey, string> = {
   'agents.dispatchTarget': '立即派發給',
   'agents.dispatchNone': '暫不派發（先建立草稿）',
   'agents.codexBin': 'Codex 執行檔路徑（留空自動偵測）',
+  'agents.antigravityBin': 'Antigravity 執行檔路徑（留空自動偵測）',
+  'agents.copilotBin': 'GitHub Copilot 執行檔路徑（留空自動偵測）',
   'agents.defaultProjectsDir': '預設專案根目錄',
   'agents.defaultProjectsDirHint': '新增專案輸入名稱時將自動補全目錄路徑，目錄不存在時會自動建立',
   'agents.projectAutoCreateHint': '目錄不存在時儲存將自動建立新目錄，也可手動修改為已有路徑',

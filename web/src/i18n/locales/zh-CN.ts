@@ -1178,6 +1178,8 @@ const zhCN = {
   'agents.dispatchTarget': '立即派发给',
   'agents.dispatchNone': '暂不派发（先创建草稿）',
   'agents.codexBin': 'Codex 可执行文件路径（留空自动探测）',
+  'agents.antigravityBin': 'Antigravity 可执行文件路径（留空自动探测）',
+  'agents.copilotBin': 'GitHub Copilot 可执行文件路径（留空自动探测）',
   'agents.defaultProjectsDir': '默认项目根目录',
   'agents.defaultProjectsDirHint': '新建项目输入名称时将自动补全目录路径，目录不存在时会自动创建',
   'agents.projectAutoCreateHint': '目录不存在时保存将自动创建新目录，也可手动修改为已有路径',

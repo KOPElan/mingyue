@@ -1180,6 +1180,8 @@ const enUS: Record<MessageKey, string> = {
   'agents.dispatchTarget': 'Dispatch Immediately To',
   'agents.dispatchNone': 'Do not dispatch yet (draft)',
   'agents.codexBin': 'Codex Binary Path (blank for auto-detect)',
+  'agents.antigravityBin': 'Antigravity Binary Path (blank for auto-detect)',
+  'agents.copilotBin': 'GitHub Copilot Binary Path (blank for auto-detect)',
   'agents.defaultProjectsDir': 'Default Projects Root Directory',
   'agents.defaultProjectsDirHint': 'Auto-fills the directory path when creating a new project; missing folders are created automatically',
   'agents.projectAutoCreateHint': 'Missing directories will be created automatically on save, or edit to pick an existing path',

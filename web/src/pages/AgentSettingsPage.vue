@@ -109,7 +109,7 @@
           @click="router.push('/apps/terminal')"
         >
           <Terminal class="w-3.5 h-3.5" />
-          <span>{{ t('agents.loginTerminal') }} (codex login)</span>
+          <span>{{ t('agents.loginTerminal') }}</span>
         </button>
       </div>
 
@@ -153,6 +153,10 @@
           <div v-else-if="ag.planned" class="text-[11px] text-zinc-500 leading-snug">
             {{ ag.description }}
           </div>
+          <div v-if="ag.login_command && !ag.planned" class="pt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-400">
+            <span>登录:</span>
+            <code class="px-1.5 py-0.5 rounded bg-black/30 font-mono text-zinc-300">{{ ag.login_command }}</code>
+          </div>
         </div>
       </div>
 
@@ -175,6 +179,25 @@
             mode="all"
             placeholder="/usr/local/bin/codex"
           />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-300">{{ t('agents.antigravityBin') }}</label>
+            <PathInput
+              v-model="settingsForm.antigravity_bin"
+              mode="all"
+              placeholder="/usr/local/bin/agy"
+            />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-300">{{ t('agents.copilotBin') }}</label>
+            <PathInput
+              v-model="settingsForm.copilot_bin"
+              mode="all"
+              placeholder="/usr/local/bin/copilot"
+            />
+          </div>
         </div>
 
         <div class="space-y-1">
@@ -244,8 +267,8 @@
                 <label class="text-xs text-zinc-300">{{ t('agentSet.fieldCLI') }}</label>
                 <select v-model="profileForm.cli_type" :disabled="editingIsDefault" class="ui-input w-full disabled:opacity-60">
                   <option value="codex">Codex CLI</option>
-                  <option value="antigravity" disabled>Antigravity CLI（即将接入）</option>
-                  <option value="copilot" disabled>GitHub Copilot CLI（即将接入）</option>
+                  <option value="antigravity">Antigravity CLI</option>
+                  <option value="copilot">GitHub Copilot CLI</option>
                 </select>
               </div>
               <div class="space-y-1">
@@ -268,7 +291,7 @@
                 v-model="profileForm.model"
                 type="text"
                 class="ui-input font-mono w-full"
-                placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / o3）"
+                placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / claude-sonnet-4.5 / gemini-4-neon）"
               />
             </div>
 
@@ -328,6 +351,8 @@ const savingSettings = ref(false)
 const settingsForm = reactive({
   default_projects_dir: '',
   codex_bin: '',
+  antigravity_bin: '',
+  copilot_bin: '',
   extra_paths_text: '',
   default_approval_mode: 'approval',
 })
@@ -375,6 +400,8 @@ async function loadAll() {
       if (data.settings) {
         settingsForm.default_projects_dir = data.settings.default_projects_dir ?? ''
         settingsForm.codex_bin = data.settings.codex_bin ?? ''
+        settingsForm.antigravity_bin = data.settings.antigravity_bin ?? ''
+        settingsForm.copilot_bin = data.settings.copilot_bin ?? ''
         settingsForm.extra_paths_text = (data.settings.extra_paths ?? []).join('\n')
         settingsForm.default_approval_mode = data.settings.default_approval_mode ?? 'approval'
       }
@@ -395,6 +422,8 @@ async function saveSettings() {
       body: {
         default_projects_dir: settingsForm.default_projects_dir.trim(),
         codex_bin: settingsForm.codex_bin.trim(),
+        antigravity_bin: settingsForm.antigravity_bin.trim(),
+        copilot_bin: settingsForm.copilot_bin.trim(),
         extra_paths: extraPaths,
         default_approval_mode: settingsForm.default_approval_mode,
       },
@@ -404,7 +433,7 @@ async function saveSettings() {
       return
     }
     detectedAgents.value = data.agents ?? []
-    toast.success('AI Agent 环境配置已保存并重新探测 CLI')
+    toast.success('Agent Hub 环境配置已保存并重新探测 CLI')
   } finally {
     savingSettings.value = false
   }

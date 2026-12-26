@@ -2157,6 +2157,26 @@
         ],
         "type": "object"
       },
+      "ApprovalOption": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "optionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "optionId",
+          "name",
+          "kind"
+        ],
+        "type": "object"
+      },
       "ApprovalRequest": {
         "additionalProperties": false,
         "properties": {
@@ -2187,6 +2207,15 @@
           },
           "kind": {
             "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalOption"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "task_id": {
             "format": "int64",

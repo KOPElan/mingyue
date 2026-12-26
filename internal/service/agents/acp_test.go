@@ -359,7 +359,15 @@ func TestACPAntigravityApprovalAndResumeSuppressesReplay(t *testing.T) {
 	if appr2.ApprovalID == "" {
 		t.Fatalf("timed out waiting for turn 2 ACP permission request")
 	}
-	if err := mgr.SubmitApproval(ctx, task.ID, appr2.ApprovalID, "acceptForSession"); err != nil {
+	if len(appr2.Options) != 3 || appr2.Options[1].Name != "Allow always" {
+		t.Fatalf("missing option names: %+v", appr2)
+	}
+	for _, bad := range []string{"acceptForSession", "acp:unknown"} {
+		if err := mgr.SubmitApproval(ctx, task.ID, appr2.ApprovalID, bad); err == nil {
+			t.Fatal("unexpected approval", bad)
+		}
+	}
+	if err := mgr.SubmitApproval(ctx, task.ID, appr2.ApprovalID, "acp:allow_always"); err != nil {
 		t.Fatalf("submit turn 2 approval failed: %v", err)
 	}
 	e2 := waitCompleted(entry2.ID)
@@ -428,4 +436,25 @@ func TestACPCopilotUnattendedAutoApprove(t *testing.T) {
 		time.Sleep(25 * time.Millisecond)
 	}
 	t.Fatalf("timed out waiting for copilot unattended run")
+}
+
+func TestACPApprovalScope(t *testing.T) {
+	once := ApprovalOption{"one", "Just once", "allow_once"}
+	always := ApprovalOption{"remember", "Remember directory", "allow_always"}
+	reject := ApprovalOption{"no", "No", "reject_once"}
+	for _, tc := range []struct {
+		decision string
+		options  []ApprovalOption
+		want     string
+	}{
+		{"accept", nil, ""}, {"accept", []ApprovalOption{always}, ""}, {"acceptForSession", []ApprovalOption{always}, ""},
+		{"accept", []ApprovalOption{reject, always, once}, "one"}, {"decline", []ApprovalOption{reject, once}, "no"},
+		{"acp:remember", []ApprovalOption{always}, "remember"}, {"acp:one", []ApprovalOption{once, once}, ""},
+		{"acp:x", []ApprovalOption{{"x", "Unknown", "other"}}, ""}, {"cancel", []ApprovalOption{once}, ""},
+	} {
+		got := mapACPDecisionToOutcome(tc.decision, tc.options)
+		if tc.want == "" && got["outcome"] != "cancelled" || tc.want != "" && got["optionId"] != tc.want {
+			t.Errorf("%+v: %v", tc, got)
+		}
+	}
 }

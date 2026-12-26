@@ -19,17 +19,25 @@ const (
 	EventTypeError            = "error"
 )
 
+// ApprovalOption retains the scope and opaque identifier supplied by the ACP server.
+type ApprovalOption struct {
+	OptionID string `json:"optionId"`
+	Name     string `json:"name"`
+	Kind     string `json:"kind"`
+}
+
 // ApprovalRequest describes a pending permission check initiated by an agent CLI.
 type ApprovalRequest struct {
-	ApprovalID string   `json:"approval_id"`
-	TaskID     int64    `json:"task_id,omitempty"`
-	EntryID    int64    `json:"entry_id,omitempty"`
-	Kind       string   `json:"kind"` // command | file_change | other
-	Title      string   `json:"title"`
-	Command    string   `json:"command,omitempty"`
-	Cwd        string   `json:"cwd,omitempty"`
-	Diff       string   `json:"diff,omitempty"`
-	Decisions  []string `json:"decisions"`
+	ApprovalID string           `json:"approval_id"`
+	TaskID     int64            `json:"task_id,omitempty"`
+	EntryID    int64            `json:"entry_id,omitempty"`
+	Kind       string           `json:"kind"` // command | file_change | other
+	Title      string           `json:"title"`
+	Command    string           `json:"command,omitempty"`
+	Cwd        string           `json:"cwd,omitempty"`
+	Diff       string           `json:"diff,omitempty"`
+	Decisions  []string         `json:"decisions"`
+	Options    []ApprovalOption `json:"options,omitempty"`
 }
 
 // Event is the unified NDJSON event model persisted per run and streamed to Web UI clients.

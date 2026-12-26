@@ -944,30 +944,15 @@
                           >{{ appr.diff }}</pre>
                           <div class="flex flex-wrap items-center gap-2 pt-1">
                             <button
+                              v-for="choice in approvalChoices(appr)"
+                              :key="choice.decision"
                               type="button"
-                              class="btn-primary btn-xs"
+                              class="btn-xs"
+                              :class="choice.style"
                               :disabled="submittingApprovalId === appr.approval_id"
-                              @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'accept')"
+                              @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, choice.decision)"
                             >
-                              <Check class="w-3.5 h-3.5" />
-                              <span>{{ t('agents.approveOnce') }}</span>
-                            </button>
-                            <button
-                              type="button"
-                              class="btn-soft btn-xs"
-                              :disabled="submittingApprovalId === appr.approval_id"
-                              @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'acceptForSession')"
-                            >
-                              <span>{{ t('agents.approveSession') }}</span>
-                            </button>
-                            <button
-                              type="button"
-                              class="btn-danger btn-xs"
-                              :disabled="submittingApprovalId === appr.approval_id"
-                              @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, 'decline')"
-                            >
-                              <X class="w-3.5 h-3.5" />
-                              <span>{{ t('agents.decline') }}</span>
+                              {{ choice.name }}
                             </button>
                           </div>
                         </div>
@@ -1428,30 +1413,15 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-2 pt-0.5">
                           <button
+                            v-for="choice in approvalChoices(appr)"
+                            :key="choice.decision"
                             type="button"
-                            class="btn-primary btn-xs"
+                            class="btn-xs"
+                            :class="choice.style"
                             :disabled="submittingApprovalId === appr.approval_id"
-                            @click="respondApproval(task.id, appr.approval_id, 'accept')"
+                            @click="respondApproval(task.id, appr.approval_id, choice.decision)"
                           >
-                            <Check class="w-3.5 h-3.5" />
-                            <span>{{ t('agents.approveOnce') }}</span>
-                          </button>
-                          <button
-                            type="button"
-                            class="btn-soft btn-xs"
-                            :disabled="submittingApprovalId === appr.approval_id"
-                            @click="respondApproval(task.id, appr.approval_id, 'acceptForSession')"
-                          >
-                            <span>{{ t('agents.approveSession') }}</span>
-                          </button>
-                          <button
-                            type="button"
-                            class="btn-danger btn-xs"
-                            :disabled="submittingApprovalId === appr.approval_id"
-                            @click="respondApproval(task.id, appr.approval_id, 'decline')"
-                          >
-                            <X class="w-3.5 h-3.5" />
-                            <span>{{ t('agents.decline') }}</span>
+                            {{ choice.name }}
                           </button>
                         </div>
                       </div>
@@ -2191,7 +2161,6 @@ import {
   ArchiveRestore,
   ArrowLeft,
   Bot,
-  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -3323,6 +3292,24 @@ async function dispatchLatestToAgent(agentSlug: string) {
   } finally {
     dispatchingLatest.value = false
   }
+}
+
+function approvalChoices(request: ApprovalRequest) {
+  if (request.options?.length) {
+    return [
+      ...request.options.map((option) => ({
+        decision: 'acp:' + option.optionId,
+        name: option.name,
+        style: option.kind.startsWith('reject') ? 'btn-danger' : option.kind === 'allow_once' ? 'btn-primary' : 'btn-soft',
+      })),
+      { decision: 'cancel', name: t('common.cancel'), style: 'btn-soft' },
+    ]
+  }
+  return [
+    { decision: 'accept', name: t('agents.approveOnce'), style: 'btn-primary' },
+    { decision: 'acceptForSession', name: t('agents.approveSession'), style: 'btn-soft' },
+    { decision: 'decline', name: t('agents.decline'), style: 'btn-danger' },
+  ]
 }
 
 async function respondApproval(taskId: number, approvalId: string, decision: string) {

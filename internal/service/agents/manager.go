@@ -347,15 +347,9 @@ func (m *Manager) PendingApprovals(taskID int64) []ApprovalRequest {
 	return out
 }
 
-// SubmitApproval delivers a user's decision ("accept", "acceptForSession", "decline", "cancel") to a waiting run.
+// SubmitApproval resolves only choices offered for this request.
 func (m *Manager) SubmitApproval(ctx context.Context, taskID int64, approvalID string, decision string) error {
 	decision = strings.TrimSpace(decision)
-	switch decision {
-	case "accept", "acceptForSession", "decline", "cancel":
-	default:
-		return errors.New("不支持的审批决策，仅允许 accept / acceptForSession / decline / cancel")
-	}
-
 	m.mu.RLock()
 	run := m.activeByID[taskID]
 	m.mu.RUnlock()
@@ -368,6 +362,15 @@ func (m *Manager) SubmitApproval(ctx context.Context, taskID int64, approvalID s
 	if !ok || run.finished {
 		run.mu.Unlock()
 		return errors.New("该审批请求已失效或已处理")
+	}
+	if len(pa.req.Options) > 0 {
+		if decision != "cancel" && mapACPDecisionToOutcome(decision, pa.req.Options)["outcome"] != "selected" {
+			run.mu.Unlock()
+			return errors.New("该审批选项不可用，请刷新后重新选择")
+		}
+	} else if decision != "accept" && decision != "acceptForSession" && decision != "decline" && decision != "cancel" {
+		run.mu.Unlock()
+		return errors.New("不支持的审批决策")
 	}
 	// Do not wake a fast CLI until the final waiting -> running transition is durable.
 	last := len(run.pending) == 1

@@ -3082,6 +3082,11 @@ export interface components {
             title_zh?: string;
             version?: string;
         };
+        ApprovalOption: {
+            kind: string;
+            name: string;
+            optionId: string;
+        };
         ApprovalRequest: {
             approval_id: string;
             command?: string;
@@ -3091,6 +3096,7 @@ export interface components {
             /** Format: int64 */
             entry_id?: number;
             kind: string;
+            options?: components["schemas"]["ApprovalOption"][] | null;
             /** Format: int64 */
             task_id?: number;
             title: string;

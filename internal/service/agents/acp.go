@@ -111,11 +111,7 @@ func (a *ACPAdapter) Detect(ctx context.Context, cfg store.AgentSettings) AgentI
 	return info
 }
 
-type acpPermissionOption struct {
-	OptionID string `json:"optionId"`
-	Name     string `json:"name"`
-	Kind     string `json:"kind"`
-}
+type acpPermissionOption = ApprovalOption
 
 type acpConfigOption struct {
 	ID       string `json:"id"`
@@ -281,6 +277,11 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 			}
 		}
 
+		options = validACPOptions(options)
+		decisions := []string{"cancel"}
+		for _, opt := range options {
+			decisions = append(decisions, "acp:"+opt.OptionID)
+		}
 		approvalID := fmt.Sprintf("appr-%d-%d", req.EntryID, approvalSeq.Add(1))
 		apprReq := ApprovalRequest{
 			ApprovalID: approvalID,
@@ -291,11 +292,18 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 			Command:    command,
 			Cwd:        cwd,
 			Diff:       diff,
-			Decisions:  []string{"accept", "acceptForSession", "decline"},
+			Decisions:  decisions,
+			Options:    options,
 		}
 
-		decision := "accept"
-		if req.ApprovalMode == store.AgentApprovalModeUnattended {
+		decision := "cancel"
+		if len(options) > 0 && req.ApprovalMode == store.AgentApprovalModeUnattended {
+			for _, opt := range options {
+				if opt.Kind == "allow_once" {
+					decision = "acp:" + opt.OptionID
+					break
+				}
+			}
 			emit(Event{
 				Type:     EventTypeApprovalResolved,
 				Title:    title,
@@ -303,7 +311,7 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 				Decision: decision,
 				Approval: &apprReq,
 			})
-		} else if req.WaitApproval != nil {
+		} else if len(options) > 0 && req.WaitApproval != nil {
 			d, err := req.WaitApproval(ctx, apprReq)
 			if err != nil {
 				decision = "cancel"
@@ -737,43 +745,33 @@ func findACPConfigID(opts []acpConfigOption, target string) string {
 	return ""
 }
 
-func mapACPDecisionToOutcome(decision string, options []acpPermissionOption) map[string]any {
-	findByKinds := func(kinds ...string) string {
-		for _, k := range kinds {
-			for _, opt := range options {
-				if strings.EqualFold(opt.Kind, k) && strings.TrimSpace(opt.OptionID) != "" {
-					return opt.OptionID
-				}
-			}
-		}
-		return ""
+func validACPOptions(options []ApprovalOption) []ApprovalOption {
+	counts := make(map[string]int)
+	for _, opt := range options {
+		counts[opt.OptionID]++
 	}
+	var out []ApprovalOption
+	for _, opt := range options {
+		if counts[opt.OptionID] != 1 || strings.TrimSpace(opt.Name) == "" || strings.TrimSpace(opt.OptionID) == "" || strings.TrimSpace(opt.OptionID) != opt.OptionID {
+			continue
+		}
+		switch opt.Kind {
+		case "allow_once", "allow_always", "reject_once", "reject_always":
+			out = append(out, opt)
+		}
+	}
+	return out
+}
 
-	switch decision {
-	case "cancel":
-		return map[string]any{"outcome": "cancelled"}
-	case "acceptForSession":
-		if id := findByKinds("allow_always", "allow_once"); id != "" {
-			return map[string]any{"outcome": "selected", "optionId": id}
+func mapACPDecisionToOutcome(decision string, options []ApprovalOption) map[string]any {
+	// Legacy clients can only express one-shot choices. A remembered ACP
+	// decision has agent-defined scope, so it requires an explicit option ID.
+	for _, opt := range validACPOptions(options) {
+		if decision == "acp:"+opt.OptionID || (decision == "accept" && opt.Kind == "allow_once") || (decision == "decline" && opt.Kind == "reject_once") {
+			return map[string]any{"outcome": "selected", "optionId": opt.OptionID}
 		}
-		if len(options) > 0 && strings.TrimSpace(options[0].OptionID) != "" {
-			return map[string]any{"outcome": "selected", "optionId": options[0].OptionID}
-		}
-		return map[string]any{"outcome": "selected", "optionId": "allow_always"}
-	case "decline":
-		if id := findByKinds("reject_once", "reject_always"); id != "" {
-			return map[string]any{"outcome": "selected", "optionId": id}
-		}
-		return map[string]any{"outcome": "cancelled"}
-	default: // "accept"
-		if id := findByKinds("allow_once", "allow_always"); id != "" {
-			return map[string]any{"outcome": "selected", "optionId": id}
-		}
-		if len(options) > 0 && strings.TrimSpace(options[0].OptionID) != "" {
-			return map[string]any{"outcome": "selected", "optionId": options[0].OptionID}
-		}
-		return map[string]any{"outcome": "selected", "optionId": "allow_once"}
 	}
+	return map[string]any{"outcome": "cancelled"}
 }
 
 func extractACPContentText(update map[string]any) string {

@@ -1,0 +1,95 @@
+import { expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { apiClient } from '@/api/client'
+import Agents from './AgentsPage.vue'
+import { setup, gate } from './pageTestHarness'
+it('late task detail does not reopen after leaving', async () => {
+  const { s, get } = await setup(Agents)
+  const slow = gate()
+  get.mockReturnValueOnce(slow.promise)
+  const p = s.openTaskDetail(10)
+  s.selectScope('project', 20)
+  slow.resolve({ data: { task: { id: 10, project_id: 1, status: 'open', title: 'test' } } })
+  await p
+  expect(s.activeTaskDetail?.task.id).toBeUndefined()
+})
+it('leaving task A while comment is pending keeps draft B', async () => {
+  const { s, get } = await setup(Agents)
+  const slow = gate()
+  const task = (id) => ({ data: { task: { id, project_id: 1, status: 'open', title: 'test' } } })
+  get.mockImplementation(async (p, o) => (p.endsWith('{id}') ? task(o.params.path.id) : { data: null }))
+  await s.openTaskDetail(1)
+  vi.spyOn(apiClient, 'POST').mockReturnValue(slow.promise)
+  s.commentText = 'comment for A'
+  const submit = s.submitComment()
+  s.closeTaskDetail()
+  await s.openTaskDetail(2)
+  s.commentText = 'draft B'
+  slow.resolve({ data: {} })
+  await submit
+  expect(s.commentText).toBe('draft B')
+})
+it('agent submit event is single-flight even while the send button is disabled', async () => {
+  const { s, get, w } = await setup(Agents)
+  get.mockImplementation(async (p) =>
+    p.endsWith('{id}')
+      ? { data: { task: { id: 1, project_id: 1, status: 'open', title: 'test' } } }
+      : { data: null },
+  )
+  await s.openTaskDetail(1)
+  s.commentText = 'note'
+  await flushPromises()
+  const slow = gate()
+  const post = vi.spyOn(apiClient, 'POST').mockReturnValue(slow.promise)
+  const editor = w.findComponent({ name: 'AgentMentionEditor' })
+  expect(editor.exists()).toBe(true)
+  await editor.get('[role=textbox]').trigger('keydown', { ctrlKey: true, key: 'Enter' })
+  await flushPromises()
+  await editor.get('[role=textbox]').trigger('keydown', { ctrlKey: true, key: 'Enter' })
+  const count = post.mock.calls.length
+  slow.resolve({ data: {} })
+  await flushPromises()
+  expect(count).toBe(1)
+})
+
+it('keeps new text and attachments on the same task and lets a failed comment retry', async () => {
+  const { s, get } = await setup(Agents)
+  get.mockImplementation(async (p) =>
+    p.endsWith('{id}')
+      ? { data: { task: { id: 8, project_id: 1, status: 'open', title: 'test' } } }
+      : { data: null },
+  )
+  await s.openTaskDetail(8)
+  const slow = gate()
+  const post = vi
+    .spyOn(apiClient, 'POST')
+    .mockResolvedValueOnce({ error: {} })
+    .mockReturnValueOnce(slow.promise)
+  s.commentText = 'first'
+  await s.submitComment()
+  expect(s.commentText).toBe('first')
+  const retry = s.submitComment()
+  s.commentText = 'second'
+  s.commentAttachments = [{ id: 3 }]
+  slow.resolve({ data: {} })
+  await retry
+  expect(s.commentText).toBe('second')
+  expect(s.commentAttachments.map((a) => a.id)).toEqual([3])
+  s.activeTaskDetail.task.status = 'running'
+  s.commentText = '@{agent:codex} test'
+  await s.submitComment()
+  expect(post).toHaveBeenCalledTimes(2)
+})
+it('does not reopen a closed task when its comment completes', async () => {
+  const { s, get } = await setup(Agents)
+  get.mockResolvedValueOnce({ data: { task: { id: 8, project_id: 1, status: 'open', title: 'test' } } })
+  await s.openTaskDetail(8)
+  const slow = gate()
+  vi.spyOn(apiClient, 'POST').mockReturnValueOnce(slow.promise)
+  s.commentText = 'first'
+  const pending = s.submitComment()
+  s.closeTaskDetail()
+  slow.resolve({ data: {} })
+  await pending
+  expect(s.activeTaskDetail).toBeNull()
+})

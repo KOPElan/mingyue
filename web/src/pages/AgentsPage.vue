@@ -1093,11 +1093,7 @@
                       <button
                         type="button"
                         class="btn-primary btn-sm shrink-0"
-                        :disabled="
-                          submittingComment ||
-                          (!commentText.trim() && commentAttachments.length === 0) ||
-                          (Boolean(commentDetectedMention) && isTaskBusy(activeTaskDetail.task.status))
-                        "
+                        :disabled="!canSubmitComment"
                         @click="submitComment()"
                       >
                         <Send class="w-3.5 h-3.5" />
@@ -2364,7 +2360,10 @@ const commentText = ref('')
 const commentApprovalMode = ref('')
 const commentAttachments = ref<AgentAttachment[]>([])
 const uploadingCommentAtts = ref(false)
-const submittingComment = ref(false)
+const pendingComments = reactive(new Set<number>())
+let detailRequest = 0
+let detailTarget = 0
+let tasksRequest = 0
 const submittingApprovalId = ref('')
 const dispatchingLatest = ref(false)
 const assignMenuOpen = ref(false)
@@ -2460,6 +2459,13 @@ function handleDocumentKeydown(ev: KeyboardEvent) {
 const commentDetectedMention = computed(() => {
   const m = commentText.value.match(structuredMentionRe)
   return m ? m[1] : ''
+})
+
+const canSubmitComment = computed(() => {
+  const task = activeTaskDetail.value?.task
+  return !!task && !pendingComments.has(task.id) && !uploadingCommentAtts.value &&
+    (!!commentText.value.trim() || commentAttachments.value.length > 0) &&
+    !(commentDetectedMention.value && isTaskBusy(task.status))
 })
 
 const inboxCount = computed(
@@ -2707,6 +2713,7 @@ async function loadPendingApprovalDetails(list: AgentTask[]) {
 }
 
 async function loadTasks() {
+  const request = ++tasksRequest
   const query: { project_id?: number; status?: string; inbox?: boolean } = {}
   if (activeView.value === 'overview') {
     query.inbox = true
@@ -2714,7 +2721,7 @@ async function loadTasks() {
     query.project_id = selectedProjectId.value
   }
   const { data } = await apiClient.GET('/api/v1/agents/tasks', { params: { query } })
-  if (data) {
+  if (data && request === tasksRequest) {
     tasks.value = data.tasks ?? []
     if (data.summary) summary.value = data.summary
     if (activeView.value === 'overview') {
@@ -2755,6 +2762,7 @@ function resolveRequestedTaskId(): number {
 }
 
 async function loadAll(restoreWorkspace = false) {
+  const request = detailRequest
   await loadStatus()
   if (featureEnabled.value) {
     await loadProjects()
@@ -2768,7 +2776,7 @@ async function loadAll(restoreWorkspace = false) {
       workspace.setScope('overview', 0)
     }
     await loadTasks()
-    const targetTaskId = restoreWorkspace ? resolveRequestedTaskId() : 0
+    const targetTaskId = restoreWorkspace && request === detailRequest ? resolveRequestedTaskId() : 0
     if (targetTaskId > 0) {
       const fromQuery = !inAppModal && Number(route.query.task || 0) === targetTaskId
       workspace.setActiveTask(targetTaskId)
@@ -2905,6 +2913,9 @@ async function openTaskDetail(
   taskId: number,
   options?: { keepStream?: boolean; scrollMode?: 'top' | 'preserve' | 'bottom' | 'restore' },
 ) {
+  if (options?.keepStream && detailTarget !== taskId) return
+  const request = ++detailRequest
+  detailTarget = taskId
   const isSameTask = activeTaskDetail.value?.task.id === taskId
   const keepStream = options?.keepStream ?? false
   const scrollMode = options?.scrollMode ?? (isSameTask ? 'preserve' : 'top')
@@ -2933,7 +2944,9 @@ async function openTaskDetail(
   const { data, error } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
     params: { path: { id: taskId } },
   })
+  if (request !== detailRequest) return
   if (error || !data) {
+    detailTarget = activeTaskDetail.value?.task.id ?? 0
     if (scrollMode === 'restore') {
       workspace.setActiveTask(0)
     } else {
@@ -2941,6 +2954,7 @@ async function openTaskDetail(
     }
     return
   }
+  if (!isSameTask) saveActiveCommentDraft()
   activeTaskDetail.value = {
     task: data.task,
     entries: data.entries ?? [],
@@ -2970,6 +2984,7 @@ async function openTaskDetail(
 
   if (scrollMode === 'bottom') {
     await nextTick()
+    if (request !== detailRequest) return
     if (taskPaneRef.value) {
       taskPaneRef.value.scrollTo({
         top: taskPaneRef.value.scrollHeight,
@@ -2979,6 +2994,7 @@ async function openTaskDetail(
     }
   } else if (scrollMode === 'restore' || scrollMode === 'preserve') {
     await nextTick()
+    if (request !== detailRequest) return
     if (taskPaneRef.value) {
       taskPaneRef.value.scrollTop = savedScrollTop
       handleTaskPaneScroll()
@@ -2987,6 +3003,8 @@ async function openTaskDetail(
 }
 
 function closeTaskDetail() {
+  ++detailRequest
+  detailTarget = 0
   closeAssignMenu()
   saveActiveCommentDraft()
   disconnectTaskStream()
@@ -3007,6 +3025,7 @@ function connectTaskStream(taskId: number, entryId: number) {
   taskStream = src
 
   src.addEventListener('agent.event', (rawEv) => {
+    if (taskStream !== src || detailTarget !== taskId) return
     try {
       const ev = JSON.parse((rawEv as MessageEvent).data) as AgentEvent
       if (ev.entry_id && liveState.entryId && ev.entry_id !== liveState.entryId) {
@@ -3234,6 +3253,7 @@ function startEditTaskBody() {
 
 async function saveTaskBodyEdit() {
   if (!activeTaskDetail.value) return
+  const taskId = activeTaskDetail.value.task.id
   savingTaskEdit.value = true
   try {
     const { error } = await apiClient.PUT('/api/v1/agents/tasks/{id}', {
@@ -3249,6 +3269,7 @@ async function saveTaskBodyEdit() {
       toast.error((error as { detail?: string })?.detail || '更新任务失败')
       return
     }
+    if (detailTarget !== taskId || activeTaskDetail.value?.task.id !== taskId) return
     editingTaskBody.value = false
     editTaskAttachments.value = []
     toast.success('任务内容已更新')
@@ -3260,33 +3281,38 @@ async function saveTaskBodyEdit() {
 }
 
 async function submitComment() {
-  if (!activeTaskDetail.value) return
-  if (!commentText.value.trim() && commentAttachments.value.length === 0) return
-  if (!canDispatch(commentDetectedMention.value)) return
-  submittingComment.value = true
+  const taskId = activeTaskDetail.value?.task.id
+  if (!taskId || taskId !== detailTarget || !canSubmitComment.value || !canDispatch(commentDetectedMention.value)) return
+  const text = commentText.value
+  const mode = commentApprovalMode.value
+  const ids = commentAttachments.value.map((a) => a.id)
+  const unchanged = (draft: string, approval: string, attachments: AgentAttachment[]) =>
+    draft === text && approval === mode && ids.length === attachments.length &&
+    attachments.every((a, i) => a.id === ids[i])
+
+  pendingComments.add(taskId)
   try {
     const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/comments', {
-      params: { path: { id: activeTaskDetail.value.task.id } },
-      body: {
-        content: commentText.value.trim(),
-        approval_mode: commentApprovalMode.value || undefined,
-        attachment_ids: commentAttachments.value.map((a) => a.id),
-      },
+      params: { path: { id: taskId } },
+      body: { content: text.trim(), approval_mode: mode || undefined, attachment_ids: ids },
     })
     if (error || !data) {
       toast.error((error as { detail?: string })?.detail || '提交评论失败')
       return
     }
-    commentText.value = ''
-    commentAttachments.value = []
-    workspace.clearDraft(activeTaskDetail.value.task.id)
-    if (data.dispatch_error) {
-      toast.error(`评论已保存，但派发失败：${data.dispatch_error}`)
+    const stored = workspace.getDraft(taskId)
+    if (stored && unchanged(stored.text, stored.approvalMode, stored.attachments)) workspace.clearDraft(taskId)
+    if (data.dispatch_error) toast.error(`评论已保存，但派发失败：${data.dispatch_error}`)
+    if (activeTaskDetail.value?.task.id === taskId) {
+      if (unchanged(commentText.value, commentApprovalMode.value, commentAttachments.value)) {
+        commentText.value = ''
+        commentAttachments.value = []
+      }
+      if (detailTarget === taskId) await openTaskDetail(taskId, { scrollMode: 'bottom' })
     }
-    await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: false, scrollMode: 'bottom' })
     await loadTasks()
   } finally {
-    submittingComment.value = false
+    pendingComments.delete(taskId)
   }
 }
 
@@ -3308,7 +3334,7 @@ async function dispatchLatestToAgent(agentSlug: string) {
       return
     }
     toast.success(`已指派给 ${profileDisplayName(agentSlug)} 开始处理`)
-    await openTaskDetail(taskId, { keepStream: false, scrollMode: 'bottom' })
+    if (detailTarget === taskId) await openTaskDetail(taskId, { keepStream: false, scrollMode: 'bottom' })
     await loadTasks()
   } finally {
     dispatchingLatest.value = false
@@ -3394,8 +3420,8 @@ async function confirmDeleteTask(task: AgentTask) {
     toast.error('删除任务失败')
     return
   }
+  if (detailTarget === task.id) closeTaskDetail()
   workspace.clearDraft(task.id)
-  closeTaskDetail()
   await Promise.all([loadProjects(), loadTasks()])
 }
 
@@ -3654,6 +3680,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  ++detailRequest
+  ++tasksRequest
+  detailTarget = 0
   persistCurrentWorkspaceState()
   disconnectTaskStream()
   document.removeEventListener('mousedown', handleDocumentPointerDown)

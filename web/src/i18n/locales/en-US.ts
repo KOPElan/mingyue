@@ -1153,7 +1153,7 @@ const enUS: Record<MessageKey, string> = {
   'agents.decline': 'Decline',
   'agents.stepsCount': 'Steps ({count})',
   'agents.viewLog': 'Inspect Logs',
-  'agents.commentPlaceholder': 'Add review feedback or next instructions. Include @codex to resume (Ctrl+Enter to submit)...',
+  'agents.commentPlaceholder': 'Add review feedback or next instructions. Mention @Agent to dispatch, otherwise saved as a note (Ctrl+Enter to submit)...',
   'agents.sendAndDispatch': 'Send',
   'agents.sendNoteOnly': 'Send',
   'agents.archiveProject': 'Archive Project',

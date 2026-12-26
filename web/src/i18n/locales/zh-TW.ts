@@ -1153,7 +1153,7 @@ const zhTW: Record<MessageKey, string> = {
   'agents.decline': '拒絕',
   'agents.stepsCount': '執行步驟（{count}）',
   'agents.viewLog': '檢視詳細日誌',
-  'agents.commentPlaceholder': '輸入驗收意見或下一步需求，輸入 @codex 可觸發繼續處理（支援 Ctrl+Enter 提交）...',
+  'agents.commentPlaceholder': '輸入驗收意見或下一步需求，@Agent 可觸發繼續處理，未 @ 則僅作為補充紀錄（Ctrl+Enter 提交）...',
   'agents.sendAndDispatch': '發送',
   'agents.sendNoteOnly': '發送',
   'agents.archiveProject': '封存專案',

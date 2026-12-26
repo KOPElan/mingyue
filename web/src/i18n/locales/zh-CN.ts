@@ -1151,7 +1151,7 @@ const zhCN = {
   'agents.decline': '拒绝',
   'agents.stepsCount': '执行步骤（{count}）',
   'agents.viewLog': '查看详细日志',
-  'agents.commentPlaceholder': '输入验收意见或下一步需求，输入 @codex 可触发继续处理（支持 Ctrl+Enter 提交）...',
+  'agents.commentPlaceholder': '输入验收意见或下一步需求，@Agent 可触发继续处理，未 @ 则仅作为补充记录（Ctrl+Enter 提交）...',
   'agents.sendAndDispatch': '发送',
   'agents.sendNoteOnly': '发送',
   'agents.archiveProject': '归档项目',

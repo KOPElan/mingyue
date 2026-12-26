@@ -1093,24 +1093,21 @@
                       @remove-attachment="removeAttachmentFrom(commentAttachments, $event)"
                     />
 
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <select v-model="commentApprovalMode" class="ui-input ui-input-sm !py-1 !text-xs !w-auto">
+                    <div class="flex items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 text-xs min-w-0 flex-1">
+                        <select v-model="commentApprovalMode" class="ui-input ui-input-sm !py-1 !text-xs !w-auto shrink-0">
                           <option value="">沿用任务策略</option>
                           <option value="approval">{{ t('agents.modeApproval') }}</option>
                           <option value="unattended">{{ t('agents.modeUnattended') }}</option>
                         </select>
-                        <span v-if="commentDetectedMention" class="text-violet-400 text-xs">
+                        <span v-if="commentDetectedMention" class="text-violet-400 text-xs truncate">
                           将触发 <strong>{{ profileDisplayName(commentDetectedMention) }}</strong> 处理
-                        </span>
-                        <span v-else class="text-zinc-500 text-xs">
-                          未选中 @Agent，提交后仅作为任务补充记录
                         </span>
                       </div>
 
                       <button
                         type="button"
-                        class="btn-primary btn-sm"
+                        class="btn-primary btn-sm shrink-0"
                         :disabled="
                           submittingComment ||
                           (!commentText.trim() && commentAttachments.length === 0) ||

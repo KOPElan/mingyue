@@ -30,6 +30,7 @@ type activeRun struct {
 	workDir   string
 	cancel    context.CancelFunc
 	mu        sync.Mutex
+	finished  bool
 	pending   map[string]*pendingApproval
 	steps     []ToolStepSummary
 	stepIndex map[string]int
@@ -364,24 +365,22 @@ func (m *Manager) SubmitApproval(ctx context.Context, taskID int64, approvalID s
 
 	run.mu.Lock()
 	pa, ok := run.pending[approvalID]
-	if ok {
-		delete(run.pending, approvalID)
-	}
-	remaining := len(run.pending)
-	run.mu.Unlock()
-
-	if !ok {
+	if !ok || run.finished {
+		run.mu.Unlock()
 		return errors.New("该审批请求已失效或已处理")
 	}
-
-	select {
-	case pa.ch <- decision:
-	default:
+	// Do not wake a fast CLI until the final waiting -> running transition is durable.
+	last := len(run.pending) == 1
+	if last {
+		if err := m.store.TransitionAgentRun(ctx, taskID, run.entryID, store.AgentRunStatusRunning, "", ""); err != nil {
+			run.mu.Unlock()
+			return err
+		}
 	}
-
-	if remaining == 0 {
-		_, _ = m.store.UpdateAgentTaskStatus(ctx, taskID, store.AgentTaskStatusRunning, run.agentID, "")
-		_, _ = m.store.UpdateAgentTaskEntry(ctx, run.entryID, "", store.AgentRunStatusRunning, "", "")
+	delete(run.pending, approvalID)
+	pa.ch <- decision
+	run.mu.Unlock()
+	if last {
 		m.broadcastTaskSummary(ctx, taskID)
 	}
 	return nil
@@ -489,12 +488,16 @@ func (m *Manager) dispatchLocked(ctx context.Context, task *store.AgentTask, pro
 	m.mu.Unlock()
 
 	release := func() {
+		cancel()
 		m.mu.Lock()
+		defer m.mu.Unlock()
+		if m.activeByID[task.ID] != run {
+			return
+		}
 		delete(m.activeByID, task.ID)
 		if m.activeDirs[cleanDir] == task.ID {
 			delete(m.activeDirs, cleanDir)
 		}
-		m.mu.Unlock()
 	}
 
 	if err := os.MkdirAll(m.runsDir, 0o750); err != nil {
@@ -612,13 +615,20 @@ func (m *Manager) executeRun(
 			req: req,
 			ch:  make(chan string, 1),
 		}
+		bgCtx := context.Background()
 		run.mu.Lock()
+		if run.finished || wctx.Err() != nil {
+			run.mu.Unlock()
+			return "cancel", context.Canceled
+		}
+		if len(run.pending) == 0 {
+			if err := m.store.TransitionAgentRun(bgCtx, task.ID, entry.ID, store.AgentRunStatusWaitingApproval, "", ""); err != nil {
+				run.mu.Unlock()
+				return "cancel", err
+			}
+		}
 		run.pending[req.ApprovalID] = pa
 		run.mu.Unlock()
-
-		bgCtx := context.Background()
-		_, _ = m.store.UpdateAgentTaskStatus(bgCtx, task.ID, store.AgentTaskStatusWaitingApproval, profile.Slug, "")
-		_, _ = m.store.UpdateAgentTaskEntry(bgCtx, entry.ID, "", store.AgentRunStatusWaitingApproval, "", "")
 		emit(Event{
 			Type:     EventTypeApprovalRequest,
 			Title:    req.Title,
@@ -717,6 +727,8 @@ func (m *Manager) executeRun(
 	}
 
 	run.mu.Lock()
+	run.finished = true
+	clear(run.pending)
 	stepsCopy := append([]ToolStepSummary(nil), run.steps...)
 	run.mu.Unlock()
 
@@ -731,8 +743,6 @@ func (m *Manager) executeRun(
 		Error:           errMsg,
 	})
 
-	_, _ = m.store.UpdateAgentTaskEntry(bgCtx, entry.ID, finalText, finalStatus, string(sumBytes), logPath)
-
 	if sessionID != "" {
 		syncID := entry.ID
 		if lastSyncedID > syncID {
@@ -741,12 +751,17 @@ func (m *Manager) executeRun(
 		_, _ = m.store.UpsertAgentTaskSession(bgCtx, task.ID, profile.Slug, sessionID, syncID)
 	}
 
-	nextTaskStatus := store.AgentTaskStatusInReview
-	if finalStatus == store.AgentRunStatusFailed || finalStatus == store.AgentRunStatusCancelled {
-		nextTaskStatus = store.AgentTaskStatusOpen
+	// A client observing completion can immediately dispatch a follow-up.
+	// Keep the registry and the terminal database transition in sync.
+	m.mu.Lock()
+	finishErr := m.store.TransitionAgentRun(bgCtx, task.ID, entry.ID, finalStatus, finalText, string(sumBytes))
+	delete(m.activeByID, task.ID)
+	delete(m.activeDirs, run.workDir)
+	m.mu.Unlock()
+	if finishErr != nil {
+		finalStatus = store.AgentRunStatusFailed
+		errMsg = "保存执行结果失败：" + finishErr.Error()
 	}
-	_, _ = m.store.UpdateAgentTaskStatus(bgCtx, task.ID, nextTaskStatus, profile.Slug, "")
-
 	emit(Event{
 		Type:   EventTypeStatus,
 		Status: finalStatus,

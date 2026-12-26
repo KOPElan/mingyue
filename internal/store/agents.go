@@ -855,6 +855,54 @@ func (s *Store) UpdateAgentTaskEntry(ctx context.Context, id int64, content, run
 	return s.GetAgentTaskEntry(ctx, id)
 }
 
+// TransitionAgentRun updates both rows atomically. Approval transitions are
+// status-only, and cannot reopen a terminal entry even if a callback is late.
+func (s *Store) TransitionAgentRun(ctx context.Context, taskID, entryID int64, status, text, summary string) error {
+	var taskStatus string
+	switch status {
+	case AgentRunStatusWaitingApproval:
+		taskStatus = AgentTaskStatusWaitingApproval
+	case AgentRunStatusRunning:
+		taskStatus = AgentTaskStatusRunning
+	case AgentRunStatusCompleted:
+		taskStatus = AgentTaskStatusInReview
+	case AgentRunStatusCancelled, AgentRunStatusFailed:
+		taskStatus = AgentTaskStatusOpen
+	default:
+		return errors.New("无效的执行状态")
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	now := time.Now().UTC().Format(time.RFC3339)
+	var result sql.Result
+	if status == AgentRunStatusRunning || status == AgentRunStatusWaitingApproval {
+		from := AgentRunStatusRunning
+		if status == AgentRunStatusRunning {
+			from = AgentRunStatusWaitingApproval
+		}
+		result, err = tx.ExecContext(ctx, `UPDATE agent_task_entries SET run_status=?, updated_at=?
+   WHERE id=? AND task_id=? AND run_status=?`, status, now, entryID, taskID, from)
+	} else {
+		result, err = tx.ExecContext(ctx, `UPDATE agent_task_entries SET run_status=?, content=?, summary_json=?, updated_at=?
+   WHERE id=? AND task_id=? AND run_status IN ('running','waiting_approval')`, status, text, summary, now, entryID, taskID)
+	}
+	if err != nil {
+		return err
+	}
+	if n, err := result.RowsAffected(); err != nil {
+		return err
+	} else if n != 1 {
+		return errors.New("执行状态已变化")
+	}
+	if _, err = tx.ExecContext(ctx, `UPDATE agent_tasks SET status=?,updated_at=? WHERE id=?`, taskStatus, now, taskID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
 // GetAgentTaskSession returns the persisted external CLI session for (taskID, agentID).
 func (s *Store) GetAgentTaskSession(ctx context.Context, taskID int64, agentID string) (*AgentTaskSession, error) {
 	var sess AgentTaskSession

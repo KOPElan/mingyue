@@ -250,3 +250,49 @@ func TestAgentProjectsTasksEntriesSessions(t *testing.T) {
 		t.Fatalf("unarchive project failed: %+v err=%v", restoredProj, err)
 	}
 }
+
+func TestAgentLateApprovalCannotReopenReply(t *testing.T) {
+	st, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	ctx := context.Background()
+	project, err := st.CreateAgentProject(ctx, AgentProjectInput{Name: "approval", WorkDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	task, err := st.CreateAgentTask(ctx, AgentTaskInput{ProjectID: project.ID, Title: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := st.CreateAgentTaskEntry(ctx, AgentTaskEntryInput{TaskID: task.ID, Kind: AgentEntryKindAgentReply, Author: "copilot", RunStatus: AgentRunStatusRunning, Content: "partial"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	change := func(status string) error { return st.TransitionAgentRun(ctx, task.ID, e.ID, status, "", "") }
+	for _, state := range []string{AgentRunStatusWaitingApproval, AgentRunStatusRunning, AgentRunStatusWaitingApproval} {
+		if err := change(state); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got, err := st.GetAgentTaskEntry(ctx, e.ID); err != nil || got.Content != "partial" {
+		t.Fatalf("partial reply lost: %+v %v", got, err)
+	}
+	finished := make(chan struct{})
+	late := make(chan error, 1)
+	go func() { <-finished; late <- change(AgentRunStatusRunning) }()
+	err = st.TransitionAgentRun(ctx, task.ID, e.ID, AgentRunStatusCompleted, "answer", `{"ok":true}`)
+	close(finished)
+	if <-late == nil || err != nil {
+		t.Fatalf("late transition accepted or finish failed: %v", err)
+	}
+	got, err := st.GetAgentTaskEntry(ctx, e.ID)
+	if err != nil || got.Content != "answer" || got.RunStatus != AgentRunStatusCompleted || got.SummaryJSON != `{"ok":true}` {
+		t.Fatalf("lost reply: %+v %v", got, err)
+	}
+	now, err := st.GetAgentTask(ctx, task.ID)
+	if err != nil || now.Status != AgentTaskStatusInReview {
+		t.Fatalf("incorrect task: %+v %v", now, err)
+	}
+}

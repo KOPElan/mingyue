@@ -103,6 +103,28 @@ func TestAgentsAPILifecycle(t *testing.T) {
 	if err := bootstrap.SetFeatureEnabled(paths.FeaturesFile, "agents", true, "test"); err != nil {
 		t.Fatal(err)
 	}
+	saveSettings := func(body map[string]any) store.AgentSettings {
+		t.Helper()
+		rec := doJSON(http.MethodPut, "/api/v1/agents/settings", body)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("settings: HTTP %d", rec.Code)
+		}
+		cfg, err := st.GetAgentSettings(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return cfg
+	}
+	saveSettings(map[string]any{"copilot_bin": "/test/copilot", "antigravity_bin": "/test/agy", "custom_env": map[string]string{"LABEL": "test"}})
+	cfg := saveSettings(map[string]any{"codex_bin": "codex"})
+	if cfg.CustomEnv["LABEL"] != "test" || cfg.AntigravityBin != "/test/agy" || cfg.CopilotBin != "/test/copilot" {
+		t.Fatal("partial save erased omitted settings")
+	}
+	cfg = saveSettings(map[string]any{"custom_env": map[string]string{}, "antigravity_bin": ""})
+	if len(cfg.CustomEnv) != 0 || cfg.AntigravityBin != "" || cfg.CopilotBin != "/test/copilot" {
+		t.Fatal("explicit reset not respected")
+	}
+
 	rec = doJSON(http.MethodPost, "/api/v1/agents/projects", map[string]any{
 		"name":                  "Project A",
 		"work_dir":              workDir,

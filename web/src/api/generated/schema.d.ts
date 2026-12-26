@@ -2583,12 +2583,6 @@ export interface components {
             projects: components["schemas"]["AgentProject"][] | null;
         };
         AgentSettings: {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/AgentSettings.json
-             */
-            readonly $schema?: string;
             antigravity_bin: string;
             codex_bin: string;
             copilot_bin: string;
@@ -2598,6 +2592,23 @@ export interface components {
             default_approval_mode: string;
             default_projects_dir: string;
             extra_paths: string[] | null;
+        };
+        AgentSettingsUpdate: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentSettingsUpdate.json
+             */
+            readonly $schema?: string;
+            antigravity_bin?: string;
+            codex_bin?: string;
+            copilot_bin?: string;
+            custom_env?: {
+                [key: string]: string;
+            };
+            default_approval_mode?: string;
+            default_projects_dir?: string;
+            extra_paths?: string[] | null;
         };
         AgentSummary: {
             /** Format: int64 */
@@ -5340,7 +5351,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AgentSettings"];
+                "application/json": components["schemas"]["AgentSettingsUpdate"];
             };
         };
         responses: {

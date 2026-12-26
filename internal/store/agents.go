@@ -324,6 +324,15 @@ func (s *Store) SaveAgentSettings(ctx context.Context, cfg AgentSettings) (Agent
 	}
 	cfg.ExtraPaths = cleanPaths
 
+	// Nil means the caller did not edit the environment. An explicit
+	// empty object clears it.
+	if cfg.CustomEnv == nil {
+		current, err := s.GetAgentSettings(ctx)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.CustomEnv = current.CustomEnv
+	}
 	cleanEnv := make(map[string]string)
 	for k, v := range cfg.CustomEnv {
 		k = strings.TrimSpace(k)

@@ -51,8 +51,19 @@ type AgentProfileOutput struct {
 	Body store.AgentProfile
 }
 
+// Pointer fields distinguish older clients omitting a setting from an explicit reset.
+type AgentSettingsUpdate struct {
+	CodexBin            *string           `json:"codex_bin,omitempty"`
+	AntigravityBin      *string           `json:"antigravity_bin,omitempty"`
+	CopilotBin          *string           `json:"copilot_bin,omitempty"`
+	ExtraPaths          []string          `json:"extra_paths,omitempty"`
+	DefaultProjectsDir  *string           `json:"default_projects_dir,omitempty"`
+	DefaultApprovalMode *string           `json:"default_approval_mode,omitempty"`
+	CustomEnv           map[string]string `json:"custom_env,omitempty"`
+}
+
 type AgentSettingsInput struct {
-	Body store.AgentSettings
+	Body AgentSettingsUpdate
 }
 
 type AgentsSummaryOutput struct {
@@ -369,7 +380,33 @@ func (s *Server) registerAgentRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		saved, err := s.deps.Store.SaveAgentSettings(ctx, in.Body)
+		cfg, err := s.deps.Store.GetAgentSettings(ctx)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(err.Error())
+		}
+		patch := in.Body
+		if patch.CodexBin != nil {
+			cfg.CodexBin = *patch.CodexBin
+		}
+		if patch.AntigravityBin != nil {
+			cfg.AntigravityBin = *patch.AntigravityBin
+		}
+		if patch.CopilotBin != nil {
+			cfg.CopilotBin = *patch.CopilotBin
+		}
+		if patch.DefaultProjectsDir != nil {
+			cfg.DefaultProjectsDir = *patch.DefaultProjectsDir
+		}
+		if patch.DefaultApprovalMode != nil {
+			cfg.DefaultApprovalMode = *patch.DefaultApprovalMode
+		}
+		if patch.ExtraPaths != nil {
+			cfg.ExtraPaths = patch.ExtraPaths
+		}
+		if patch.CustomEnv != nil {
+			cfg.CustomEnv = patch.CustomEnv
+		}
+		saved, err := s.deps.Store.SaveAgentSettings(ctx, cfg)
 		if err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}

@@ -257,48 +257,135 @@
     </div>
 
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
-    <div class="app-panel rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-[224px_1fr] flex-1 min-h-[420px] md:min-h-0">
+    <div class="app-panel rounded-2xl overflow-hidden flex flex-col lg:flex-row flex-1 min-h-[420px] md:min-h-0">
       <!-- 快捷位置与收藏夹 -->
-      <aside class="app-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--canvas-border)] lg:overflow-y-auto lg:min-h-0">
+      <aside
+        class="app-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--canvas-border)] lg:overflow-y-auto lg:min-h-0 lg:transition-[width] lg:duration-200 lg:ease-out shrink-0"
+        :class="sidebarCollapsed ? 'lg:w-[60px] lg:px-2' : 'lg:w-56'"
+        @scroll="hideSidebarHover"
+      >
         <div class="space-y-1.5 lg:space-y-1">
-          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-            {{ t('files.quickRoots') }}
+          <!-- 标题与桌面端折叠/展开按钮 -->
+          <div
+            class="flex items-center px-2"
+            :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:pb-1' : 'justify-between'"
+          >
+            <div
+              class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 truncate"
+              :class="sidebarCollapsed ? 'lg:hidden' : ''"
+            >
+              {{ t('files.quickRoots') }}
+            </div>
+            <button
+              type="button"
+              class="hidden lg:inline-flex btn-ghost btn-icon-xs shrink-0"
+              :title="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
+              :aria-label="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: t('common.expandSidebar'),
+                  icon: PanelLeftOpen,
+                  iconClass: 'text-zinc-300',
+                })
+              "
+              @focus="
+                showSidebarHover($event, {
+                  label: t('common.expandSidebar'),
+                  icon: PanelLeftOpen,
+                  iconClass: 'text-zinc-300',
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              @click="toggleSidebarCollapsed"
+            >
+              <PanelLeftOpen v-if="sidebarCollapsed" class="w-3.5 h-3.5" />
+              <PanelLeftClose v-else class="w-3.5 h-3.5" />
+            </button>
           </div>
           <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
             <button
               v-for="r in quickRoots"
               :key="r.path"
               type="button"
-              class="app-nav-item lg:w-full flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
-              :class="currentPath === r.path ? 'app-nav-item-active' : ''"
-              @click="loadDir(r.path)"
+              class="app-nav-item flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
+              :class="[
+                currentPath === r.path ? 'app-nav-item-active' : '',
+                sidebarCollapsed
+                  ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
+                  : 'lg:w-full',
+              ]"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: r.name,
+                  subtitle: r.path,
+                  icon: quickRootMeta(r).icon,
+                  iconClass: quickRootMeta(r).iconClass,
+                  iconWrapClass: quickRootMeta(r).iconWrapClass,
+                })
+              "
+              @focus="
+                showSidebarHover($event, {
+                  label: r.name,
+                  subtitle: r.path,
+                  icon: quickRootMeta(r).icon,
+                  iconClass: quickRootMeta(r).iconClass,
+                  iconWrapClass: quickRootMeta(r).iconWrapClass,
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              @click="hideSidebarHover(); loadDir(r.path)"
             >
-              <Folder class="w-4 h-4 text-amber-400 fill-amber-400/20 shrink-0" />
-              <span class="truncate">{{ r.name }}</span>
+              <component
+                :is="quickRootMeta(r).icon"
+                class="w-4 h-4 shrink-0"
+                :class="quickRootMeta(r).iconClass"
+              />
+              <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ r.name }}</span>
             </button>
           </div>
         </div>
 
         <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--canvas-border)]">
-          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+          <div
+            class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
+            :class="sidebarCollapsed ? 'lg:hidden' : ''"
+          >
             {{ t('files.bookmarks', { count: bookmarks.length }) }}
           </div>
           <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
             <div
               v-for="bm in bookmarks"
               :key="bm.id"
-              class="app-nav-item group flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
-              :class="currentPath === bm.path ? 'app-nav-item-active' : ''"
-              @click="loadDir(bm.path)"
+              class="app-nav-item group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
+              :class="[
+                currentPath === bm.path ? 'app-nav-item-active' : '',
+                sidebarCollapsed
+                  ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
+                  : 'justify-between',
+              ]"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: bm.name,
+                  subtitle: bm.path,
+                  icon: Star,
+                  iconClass: 'text-amber-400 fill-amber-400/25',
+                  iconWrapClass: 'bg-amber-500/15',
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @click="hideSidebarHover(); loadDir(bm.path)"
             >
               <div class="flex items-center gap-2 min-w-0">
                 <Star class="w-3.5 h-3.5 text-amber-400 fill-amber-400/25 shrink-0" />
-                <span class="truncate">{{ bm.name }}</span>
+                <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ bm.name }}</span>
               </div>
               <button
                 type="button"
                 title="移除收藏"
                 class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 btn-ghost btn-icon-xs hover:!text-rose-400"
+                :class="sidebarCollapsed ? 'lg:hidden' : ''"
                 @click.stop="removeBookmark(bm.id)"
               >
                 <X class="w-3.5 h-3.5" />
@@ -306,7 +393,11 @@
             </div>
           </div>
         </div>
-        <div v-else class="hidden lg:block space-y-1 pt-2 border-t border-[var(--canvas-border)]">
+        <div
+          v-else
+          class="hidden space-y-1 pt-2 border-t border-[var(--canvas-border)]"
+          :class="sidebarCollapsed ? '' : 'lg:block'"
+        >
           <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
             {{ t('files.bookmarks', { count: 0 }) }}
           </div>
@@ -317,7 +408,7 @@
       </aside>
 
       <!-- 右侧文件列表 -->
-      <section class="min-w-0 min-h-0 flex flex-col overflow-hidden">
+      <section class="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
         <div class="flex-1 min-h-0 overflow-auto">
           <div v-if="errorMsg" class="p-6 text-sm text-rose-300">{{ errorMsg }}</div>
           <div v-else-if="loading && entries.length === 0" class="p-8 text-center text-sm text-zinc-400">
@@ -833,6 +924,8 @@
         </form>
       </div>
     </Teleport>
+
+    <SidebarHoverPill :state="sidebarHover" />
   </div>
 </template>
 
@@ -845,6 +938,7 @@ import {
   ArrowUp,
   Cloud,
   Copy,
+  Disc,
   Download,
   FileArchive,
   FileCode,
@@ -854,12 +948,19 @@ import {
   FolderInput,
   FolderOpen,
   FolderPlus,
+  FolderRoot,
+  HardDrive,
+  Home,
   Image as ImageIcon,
   LayoutGrid,
   List,
   Music,
   PackagePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
+  Send,
+  Server,
   Star,
   Trash2,
   Upload,
@@ -868,7 +969,9 @@ import {
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
+import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import {
   apiClient,
   extractApiError,
@@ -890,6 +993,36 @@ const router = useRouter()
 const portal = usePortalStore()
 const toast = useToastStore()
 const inAppModal = inject<boolean>('inAppModal', false)
+
+const {
+  collapsed: sidebarCollapsed,
+  hover: sidebarHover,
+  showHover: showSidebarHover,
+  hideHover: hideSidebarHover,
+  toggleCollapsed: toggleSidebarCollapsed,
+} = useCollapsibleSidebar('mingyue.sidebar.collapsed.files', { minDesktopWidth: 1024 })
+
+function quickRootMeta(r: QuickRoot) {
+  if (r.name.includes('Anydrop')) {
+    return { icon: Send, iconClass: 'text-violet-400', iconWrapClass: 'bg-violet-500/15' }
+  }
+  if (r.path === '/') {
+    return { icon: FolderRoot, iconClass: 'text-amber-400', iconWrapClass: 'bg-amber-500/15' }
+  }
+  if (r.path === '/mnt') {
+    return { icon: HardDrive, iconClass: 'text-emerald-400', iconWrapClass: 'bg-emerald-500/15' }
+  }
+  if (r.path === '/media') {
+    return { icon: Disc, iconClass: 'text-cyan-400', iconWrapClass: 'bg-cyan-500/15' }
+  }
+  if (r.path === '/srv') {
+    return { icon: Server, iconClass: 'text-indigo-400', iconWrapClass: 'bg-indigo-500/15' }
+  }
+  if (r.name.includes('~') || r.path.startsWith('/home/') || r.path === '/root') {
+    return { icon: Home, iconClass: 'text-sky-400', iconWrapClass: 'bg-sky-500/15' }
+  }
+  return { icon: Folder, iconClass: 'text-amber-400 fill-amber-400/20', iconWrapClass: 'bg-amber-500/15' }
+}
 
 const returnContext = computed(() => portal.filesReturnContext)
 

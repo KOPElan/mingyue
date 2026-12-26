@@ -68,39 +68,137 @@
     <div class="app-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative">
     <!-- 左侧主题列表轨道 -->
     <aside
-      class="app-sidebar-rail w-56 lg:w-60 shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)]"
-      :class="
+      class="app-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)] transition-[width] duration-200 ease-out"
+      :class="[
         mobileSidebarOpen
-          ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl'
-          : 'hidden md:flex'
-      "
+          ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl w-56 lg:w-60'
+          : [
+              'hidden md:flex',
+              isSidebarCompact ? 'md:w-[60px]' : 'w-56 lg:w-60',
+            ],
+      ]"
     >
-      <!-- 侧边栏头 + 新建主题 -->
-      <div class="px-3.5 py-2.5 flex items-center justify-between border-b border-[var(--canvas-border)] shrink-0">
-        <span class="text-[11px] font-medium text-zinc-400">
+      <!-- 侧边栏头 + 新建主题 + 折叠按钮 -->
+      <div
+        class="border-b border-[var(--canvas-border)] shrink-0"
+        :class="
+          isSidebarCompact
+            ? 'py-2 px-1.5 flex flex-col items-center gap-1.5'
+            : 'px-3.5 py-2.5 flex items-center justify-between gap-2'
+        "
+      >
+        <span v-if="!isSidebarCompact" class="text-[11px] font-medium text-zinc-400 truncate">
           {{ t('anydrop.topics', { count: activeTopics.length }) }}
         </span>
-        <button
-          type="button"
-          :title="t('anydrop.createTopicTitle')"
-          :aria-label="t('anydrop.createTopicTitle')"
-          class="btn-ghost btn-icon-xs"
-          @click="openCreateTopicModal"
+        <div
+          class="flex items-center gap-0.5 shrink-0"
+          :class="isSidebarCompact ? 'flex-col gap-1.5' : ''"
         >
-          <Plus class="w-3.5 h-3.5" />
-        </button>
+          <button
+            v-if="isSidebarCompact"
+            type="button"
+            class="hidden md:inline-flex btn-ghost btn-icon-xs"
+            :title="t('common.expandSidebar')"
+            :aria-label="t('common.expandSidebar')"
+            @mouseenter="
+              showSidebarHover($event, {
+                label: t('common.expandSidebar'),
+                icon: PanelLeftOpen,
+                iconClass: 'text-zinc-300',
+              })
+            "
+            @focus="
+              showSidebarHover($event, {
+                label: t('common.expandSidebar'),
+                icon: PanelLeftOpen,
+                iconClass: 'text-zinc-300',
+              })
+            "
+            @mouseleave="hideSidebarHover"
+            @blur="hideSidebarHover"
+            @click="toggleSidebarCollapsed"
+          >
+            <PanelLeftOpen class="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            :title="t('anydrop.createTopicTitle')"
+            :aria-label="t('anydrop.createTopicTitle')"
+            class="btn-ghost btn-icon-xs"
+            @mouseenter="
+              showSidebarHover($event, {
+                label: t('anydrop.createTopicTitle'),
+                icon: Plus,
+                iconClass: 'text-sky-400',
+                iconWrapClass: 'bg-sky-500/15',
+              })
+            "
+            @focus="
+              showSidebarHover($event, {
+                label: t('anydrop.createTopicTitle'),
+                icon: Plus,
+                iconClass: 'text-sky-400',
+                iconWrapClass: 'bg-sky-500/15',
+              })
+            "
+            @mouseleave="hideSidebarHover"
+            @blur="hideSidebarHover"
+            @click="hideSidebarHover(); openCreateTopicModal()"
+          >
+            <Plus class="w-3.5 h-3.5" />
+          </button>
+          <button
+            v-if="!isSidebarCompact"
+            type="button"
+            class="hidden md:inline-flex btn-ghost btn-icon-xs"
+            :title="t('common.collapseSidebar')"
+            :aria-label="t('common.collapseSidebar')"
+            @click="toggleSidebarCollapsed"
+          >
+            <PanelLeftClose class="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       <!-- 活跃主题列表 -->
-      <div class="flex-1 overflow-y-auto p-2.5 space-y-3">
+      <div
+        class="flex-1 overflow-y-auto space-y-3"
+        :class="isSidebarCompact ? 'p-2 no-scrollbar' : 'p-2.5'"
+        @scroll="hideSidebarHover"
+      >
         <div class="space-y-1">
           <button
             v-for="tp in activeTopics"
             :key="tp.id"
             type="button"
-            class="app-nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left cursor-pointer"
-            :class="tp.id === activeTopicId ? 'app-nav-item-active' : ''"
-            @click="selectTopic(tp.id)"
+            class="app-nav-item flex items-center rounded-xl text-left cursor-pointer"
+            :class="[
+              tp.id === activeTopicId ? 'app-nav-item-active' : '',
+              isSidebarCompact
+                ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                : 'w-full gap-2.5 px-2.5 py-2',
+            ]"
+            @mouseenter="
+              showSidebarHover($event, {
+                label: localizeTopicName(tp.name),
+                subtitle: tp.last_preview || t('anydrop.noMessages'),
+                icon: topicIconComponent(tp.icon),
+                iconClass: tp.id === activeTopicId ? 'ui-accent-text' : 'text-zinc-300',
+                iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
+              })
+            "
+            @focus="
+              showSidebarHover($event, {
+                label: localizeTopicName(tp.name),
+                subtitle: tp.last_preview || t('anydrop.noMessages'),
+                icon: topicIconComponent(tp.icon),
+                iconClass: tp.id === activeTopicId ? 'ui-accent-text' : 'text-zinc-300',
+                iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
+              })
+            "
+            @mouseleave="hideSidebarHover"
+            @blur="hideSidebarHover"
+            @click="hideSidebarHover(); selectTopic(tp.id)"
           >
             <div
               class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
@@ -113,7 +211,7 @@
               <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5" />
             </div>
 
-            <div class="min-w-0 flex-1">
+            <div v-if="!isSidebarCompact" class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1.5">
                 <span
                   class="text-[13px] truncate"
@@ -136,14 +234,36 @@
         <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--canvas-border)]">
           <button
             type="button"
-            class="app-nav-item w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs cursor-pointer"
+            class="app-nav-item flex items-center rounded-xl text-xs cursor-pointer"
+            :class="
+              isSidebarCompact
+                ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                : 'w-full justify-between px-2.5 py-1.5'
+            "
+            @mouseenter="
+              showSidebarHover($event, {
+                label: t('anydrop.archived', { count: archivedTopics.length }),
+                icon: Archive,
+                iconClass: 'text-zinc-300',
+              })
+            "
+            @focus="
+              showSidebarHover($event, {
+                label: t('anydrop.archived', { count: archivedTopics.length }),
+                icon: Archive,
+                iconClass: 'text-zinc-300',
+              })
+            "
+            @mouseleave="hideSidebarHover"
+            @blur="hideSidebarHover"
             @click="showArchived = !showArchived"
           >
             <span class="inline-flex items-center gap-2">
               <Archive class="w-3.5 h-3.5" />
-              <span>{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
+              <span v-if="!isSidebarCompact">{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
             </span>
             <ChevronDown
+              v-if="!isSidebarCompact"
               class="w-3.5 h-3.5 transition-transform"
               :class="showArchived ? 'rotate-180' : ''"
             />
@@ -154,22 +274,59 @@
               v-for="tp in archivedTopics"
               :key="tp.id"
               type="button"
-              class="app-nav-item w-full flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs cursor-pointer"
-              :class="tp.id === activeTopicId ? 'app-nav-item-active' : ''"
-              @click="selectTopic(tp.id)"
+              class="app-nav-item flex items-center rounded-xl text-left text-xs cursor-pointer"
+              :class="[
+                tp.id === activeTopicId ? 'app-nav-item-active' : '',
+                isSidebarCompact
+                  ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                  : 'w-full gap-2.5 px-2.5 py-2',
+              ]"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: localizeTopicName(tp.name),
+                  subtitle: tp.last_preview || t('anydrop.noMessages'),
+                  icon: topicIconComponent(tp.icon),
+                  iconClass: 'text-zinc-300',
+                  badge: tp.message_count,
+                })
+              "
+              @focus="
+                showSidebarHover($event, {
+                  label: localizeTopicName(tp.name),
+                  subtitle: tp.last_preview || t('anydrop.noMessages'),
+                  icon: topicIconComponent(tp.icon),
+                  iconClass: 'text-zinc-300',
+                  badge: tp.message_count,
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              @click="hideSidebarHover(); selectTopic(tp.id)"
             >
               <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
-              <span class="truncate flex-1">{{ localizeTopicName(tp.name) }}</span>
-              <span class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
+              <span v-if="!isSidebarCompact" class="truncate flex-1">{{ localizeTopicName(tp.name) }}</span>
+              <span v-if="!isSidebarCompact" class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
             </button>
           </div>
         </div>
       </div>
 
       <!-- 底部存储路径提示 -->
-      <div class="px-3.5 py-2 border-t border-[var(--canvas-border)] text-[11px] text-zinc-500 flex items-center gap-2 shrink-0">
+      <div
+        class="border-t border-[var(--canvas-border)] text-[11px] text-zinc-500 flex items-center shrink-0"
+        :class="isSidebarCompact ? 'py-2.5 justify-center' : 'px-3.5 py-2 gap-2'"
+        @mouseenter="
+          showSidebarHover($event, {
+            label: storageDir || '~/Anydrop',
+            icon: FolderOpen,
+            iconClass: 'text-amber-400',
+            iconWrapClass: 'bg-amber-500/15',
+          })
+        "
+        @mouseleave="hideSidebarHover"
+      >
         <FolderOpen class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-        <span class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
+        <span v-if="!isSidebarCompact" class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
       </div>
     </aside>
 
@@ -995,6 +1152,8 @@
         </div>
       </div>
     </Teleport>
+
+    <SidebarHoverPill :state="sidebarHover" />
   </div>
 </template>
 
@@ -1021,6 +1180,8 @@ import {
   Menu,
   MessageSquare,
   MoreVertical,
+  PanelLeftClose,
+  PanelLeftOpen,
   Paperclip,
   Pencil,
   Pin,
@@ -1042,7 +1203,9 @@ import {
 import { useRoute, useRouter } from 'vue-router'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
+import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { localizeTopicName, useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -1062,6 +1225,14 @@ const activeTopicId = ref<number>(1)
 const storageDir = ref('')
 const showArchived = ref(false)
 const mobileSidebarOpen = ref(false)
+const {
+  collapsed: sidebarCollapsed,
+  hover: sidebarHover,
+  showHover: showSidebarHover,
+  hideHover: hideSidebarHover,
+  toggleCollapsed: toggleSidebarCollapsed,
+} = useCollapsibleSidebar('mingyue.sidebar.collapsed.anydrop', { minDesktopWidth: 768 })
+const isSidebarCompact = computed(() => sidebarCollapsed.value && !mobileSidebarOpen.value)
 const topicMenuOpen = ref(false)
 const topicMenuBtnRef = ref<HTMLElement | null>(null)
 const topicMenuPos = reactive({ top: 0, right: 16 })

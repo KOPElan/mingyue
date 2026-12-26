@@ -6,6 +6,8 @@ const enUS: Record<MessageKey, string> = {
   'common.saving': 'Saving...',
   'common.cancel': 'Cancel',
   'common.close': 'Close',
+  'common.collapseSidebar': 'Collapse sidebar',
+  'common.expandSidebar': 'Expand sidebar',
   'common.confirm': 'Confirm',
   'common.delete': 'Delete',
   'common.deleting': 'Deleting...',

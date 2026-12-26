@@ -4,6 +4,8 @@ const zhCN = {
   'common.saving': '保存中...',
   'common.cancel': '取消',
   'common.close': '关闭',
+  'common.collapseSidebar': '收起侧栏',
+  'common.expandSidebar': '展开侧栏',
   'common.confirm': '确认',
   'common.delete': '删除',
   'common.deleting': '正在删除...',

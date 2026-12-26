@@ -6,6 +6,8 @@ const zhTW: Record<MessageKey, string> = {
   'common.saving': '儲存中...',
   'common.cancel': '取消',
   'common.close': '關閉',
+  'common.collapseSidebar': '收合側欄',
+  'common.expandSidebar': '展開側欄',
   'common.confirm': '確認',
   'common.delete': '刪除',
   'common.deleting': '正在刪除...',

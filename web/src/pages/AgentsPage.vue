@@ -82,27 +82,117 @@
     >
       <!-- 左侧导航轨道 -->
       <aside
-        class="app-sidebar-rail w-56 lg:w-64 shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)]"
-        :class="
+        class="app-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)] transition-[width] duration-200 ease-out"
+        :class="[
           mobileSidebarOpen
-            ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl'
-            : 'hidden md:flex'
-        "
+            ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl w-56 lg:w-64'
+            : [
+                'hidden md:flex',
+                isSidebarCompact ? 'md:w-[60px]' : 'w-56 lg:w-64',
+              ],
+        ]"
       >
-        <!-- 顶部主导航：概览 / 全部任务 -->
-        <nav class="p-2.5 space-y-1 border-b border-[var(--canvas-border)] shrink-0">
+        <!-- 顶部折叠/展开控制条 -->
+        <div
+          class="border-b border-[var(--canvas-border)] shrink-0 flex items-center"
+          :class="isSidebarCompact ? 'py-2 justify-center' : 'px-3.5 py-2 justify-between gap-2'"
+        >
+          <span v-if="!isSidebarCompact" class="text-[11px] font-semibold tracking-wide text-zinc-400 truncate">
+            AI Agents
+          </span>
           <button
             type="button"
-            class="app-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] cursor-pointer"
-            :class="activeView === 'overview' && !activeTaskDetail ? 'app-nav-item-active' : ''"
-            @click="selectScope('overview', 0)"
+            class="hidden md:inline-flex btn-ghost btn-icon-xs shrink-0"
+            :title="isSidebarCompact ? t('common.expandSidebar') : t('common.collapseSidebar')"
+            :aria-label="isSidebarCompact ? t('common.expandSidebar') : t('common.collapseSidebar')"
+            @mouseenter="
+              showSidebarHover($event, {
+                label: t('common.expandSidebar'),
+                icon: PanelLeftOpen,
+                iconClass: 'text-zinc-300',
+              })
+            "
+            @focus="
+              showSidebarHover($event, {
+                label: t('common.expandSidebar'),
+                icon: PanelLeftOpen,
+                iconClass: 'text-zinc-300',
+              })
+            "
+            @mouseleave="hideSidebarHover"
+            @blur="hideSidebarHover"
+            @click="toggleSidebarCollapsed"
+          >
+            <PanelLeftOpen v-if="isSidebarCompact" class="w-3.5 h-3.5" />
+            <PanelLeftClose v-else class="w-3.5 h-3.5" />
+          </button>
+        </div>
+
+        <!-- 顶部主导航：概览 / 全部任务 -->
+        <nav
+          class="space-y-1 border-b border-[var(--canvas-border)] shrink-0"
+          :class="isSidebarCompact ? 'p-2' : 'p-2.5'"
+        >
+          <button
+            type="button"
+            class="app-nav-item relative flex items-center rounded-xl text-[13px] cursor-pointer"
+            :class="[
+              activeView === 'overview' && !activeTaskDetail ? 'app-nav-item-active' : '',
+              isSidebarCompact
+                ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                : 'w-full justify-between gap-2 px-3 py-2',
+            ]"
+            @mouseenter="
+              showSidebarHover($event, {
+                label: t('agents.overview'),
+                icon: LayoutDashboard,
+                iconClass: 'text-violet-400',
+                iconWrapClass: 'bg-violet-500/15',
+                badge:
+                  summary.waiting_approval_count > 0 || inboxCount > 0
+                    ? summary.waiting_approval_count > 0
+                      ? summary.waiting_approval_count
+                      : inboxCount
+                    : '',
+                badgeClass:
+                  summary.waiting_approval_count > 0
+                    ? 'bg-amber-500/20 text-amber-400'
+                    : 'bg-violet-500/18 text-violet-400',
+              })
+            "
+            @focus="
+              showSidebarHover($event, {
+                label: t('agents.overview'),
+                icon: LayoutDashboard,
+                iconClass: 'text-violet-400',
+                iconWrapClass: 'bg-violet-500/15',
+                badge:
+                  summary.waiting_approval_count > 0 || inboxCount > 0
+                    ? summary.waiting_approval_count > 0
+                      ? summary.waiting_approval_count
+                      : inboxCount
+                    : '',
+                badgeClass:
+                  summary.waiting_approval_count > 0
+                    ? 'bg-amber-500/20 text-amber-400'
+                    : 'bg-violet-500/18 text-violet-400',
+              })
+            "
+            @mouseleave="hideSidebarHover"
+            @blur="hideSidebarHover"
+            @click="hideSidebarHover(); selectScope('overview', 0)"
           >
             <span class="inline-flex items-center gap-2.5 min-w-0">
               <LayoutDashboard class="w-4 h-4 text-violet-400 shrink-0" />
-              <span class="truncate">{{ t('agents.overview') }}</span>
+              <span v-if="!isSidebarCompact" class="truncate">{{ t('agents.overview') }}</span>
             </span>
             <span
-              v-if="summary.waiting_approval_count > 0 || inboxCount > 0"
+              v-if="isSidebarCompact && (summary.waiting_approval_count > 0 || inboxCount > 0)"
+              class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full"
+              :class="summary.waiting_approval_count > 0 ? 'bg-amber-400 animate-pulse' : 'bg-violet-400'"
+            />
+            <span
+              v-else-if="!isSidebarCompact && (summary.waiting_approval_count > 0 || inboxCount > 0)"
               class="min-w-[24px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[11px] font-mono font-medium tabular-nums shrink-0"
               :class="
                 summary.waiting_approval_count > 0
@@ -116,21 +206,51 @@
 
           <button
             type="button"
-            class="app-nav-item w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-[13px] cursor-pointer"
-            :class="activeView === 'all' && !activeTaskDetail ? 'app-nav-item-active' : ''"
-            @click="selectScope('all', 0)"
+            class="app-nav-item flex items-center rounded-xl text-[13px] cursor-pointer"
+            :class="[
+              activeView === 'all' && !activeTaskDetail ? 'app-nav-item-active' : '',
+              isSidebarCompact
+                ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                : 'w-full justify-between gap-2 px-3 py-2',
+            ]"
+            @mouseenter="
+              showSidebarHover($event, {
+                label: t('agents.allTasks'),
+                icon: ListTodo,
+                iconClass: 'text-sky-400',
+                iconWrapClass: 'bg-sky-500/15',
+              })
+            "
+            @focus="
+              showSidebarHover($event, {
+                label: t('agents.allTasks'),
+                icon: ListTodo,
+                iconClass: 'text-sky-400',
+                iconWrapClass: 'bg-sky-500/15',
+              })
+            "
+            @mouseleave="hideSidebarHover"
+            @blur="hideSidebarHover"
+            @click="hideSidebarHover(); selectScope('all', 0)"
           >
             <span class="inline-flex items-center gap-2.5 min-w-0">
               <ListTodo class="w-4 h-4 text-sky-400 shrink-0" />
-              <span class="truncate">{{ t('agents.allTasks') }}</span>
+              <span v-if="!isSidebarCompact" class="truncate">{{ t('agents.allTasks') }}</span>
             </span>
           </button>
         </nav>
 
         <!-- 项目工作区列表 -->
-        <div class="flex-1 overflow-y-auto p-2.5 space-y-2 no-scrollbar">
-          <div class="flex items-center justify-between px-1.5 pt-0.5">
-            <span class="text-[11px] font-medium text-zinc-400">
+        <div
+          class="flex-1 overflow-y-auto space-y-2 no-scrollbar"
+          :class="isSidebarCompact ? 'p-2' : 'p-2.5'"
+          @scroll="hideSidebarHover"
+        >
+          <div
+            class="flex items-center pt-0.5"
+            :class="isSidebarCompact ? 'justify-center' : 'justify-between px-1.5'"
+          >
+            <span v-if="!isSidebarCompact" class="text-[11px] font-medium text-zinc-400">
               {{ t('agents.projects') }}
             </span>
             <button
@@ -138,29 +258,69 @@
               class="btn-ghost btn-icon-xs"
               :title="t('agents.newProject')"
               :aria-label="t('agents.newProject')"
-              @click="openProjectModal()"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: t('agents.newProject'),
+                  icon: Plus,
+                  iconClass: 'text-amber-400',
+                  iconWrapClass: 'bg-amber-500/15',
+                })
+              "
+              @focus="
+                showSidebarHover($event, {
+                  label: t('agents.newProject'),
+                  icon: Plus,
+                  iconClass: 'text-amber-400',
+                  iconWrapClass: 'bg-amber-500/15',
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              @click="hideSidebarHover(); openProjectModal()"
             >
               <Plus class="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div v-if="projects.length === 0" class="app-subpanel rounded-xl p-3 text-xs text-zinc-400 leading-relaxed">
+          <div
+            v-if="projects.length === 0 && !isSidebarCompact"
+            class="app-subpanel rounded-xl p-3 text-xs text-zinc-400 leading-relaxed"
+          >
             {{ t('agents.emptyProjects') }}
           </div>
 
-          <div v-else class="space-y-1">
+          <div v-else-if="projects.length > 0" class="space-y-1">
             <div
               v-for="proj in activeProjects"
               :key="proj.id"
-              class="app-nav-item group flex items-center justify-between gap-1.5 px-2 py-2 rounded-xl text-sm cursor-pointer"
-              :class="activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'app-nav-item-active' : ''"
-              @click="selectScope('project', proj.id)"
+              class="app-nav-item group relative flex items-center rounded-xl text-sm cursor-pointer"
+              :class="[
+                activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'app-nav-item-active' : '',
+                isSidebarCompact
+                  ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                  : 'justify-between gap-1.5 px-2 py-2',
+              ]"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: proj.name,
+                  subtitle: proj.work_dir,
+                  icon: FolderGit2,
+                  iconClass: 'text-amber-400',
+                  iconWrapClass: 'bg-amber-500/15',
+                  badge: proj.open_task_count,
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @click="hideSidebarHover(); selectScope('project', proj.id)"
             >
-              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <div
+                class="flex items-center min-w-0"
+                :class="isSidebarCompact ? 'justify-center' : 'gap-2.5 flex-1'"
+              >
                 <div class="w-7 h-7 rounded-lg bg-amber-500/12 text-amber-400 flex items-center justify-center shrink-0">
                   <FolderGit2 class="w-3.5 h-3.5" />
                 </div>
-                <div class="min-w-0 flex-1">
+                <div v-if="!isSidebarCompact" class="min-w-0 flex-1">
                   <div class="text-[13px] font-medium truncate">{{ proj.name }}</div>
                   <div class="text-[10px] font-mono text-zinc-500 truncate" :title="proj.work_dir">
                     {{ proj.work_dir }}
@@ -168,7 +328,12 @@
                 </div>
               </div>
 
-              <div class="flex items-center gap-0.5 shrink-0">
+              <span
+                v-if="isSidebarCompact && proj.running_task_count > 0"
+                class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-violet-400 animate-pulse"
+              />
+
+              <div v-if="!isSidebarCompact" class="flex items-center gap-0.5 shrink-0">
                 <span
                   v-if="proj.running_task_count > 0"
                   class="w-2 h-2 rounded-full bg-violet-400 animate-pulse mr-0.5"
@@ -208,14 +373,36 @@
             <div v-if="archivedProjects.length > 0" class="pt-2 mt-2 border-t border-[var(--canvas-border)] space-y-1">
               <button
                 type="button"
-                class="app-nav-item w-full flex items-center justify-between px-2 py-1.5 rounded-xl text-[11px] cursor-pointer"
+                class="app-nav-item flex items-center rounded-xl text-[11px] cursor-pointer"
+                :class="
+                  isSidebarCompact
+                    ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                    : 'w-full justify-between px-2 py-1.5'
+                "
+                @mouseenter="
+                  showSidebarHover($event, {
+                    label: t('agents.archivedProjects', { count: archivedProjects.length }),
+                    icon: Archive,
+                    iconClass: 'text-zinc-300',
+                  })
+                "
+                @focus="
+                  showSidebarHover($event, {
+                    label: t('agents.archivedProjects', { count: archivedProjects.length }),
+                    icon: Archive,
+                    iconClass: 'text-zinc-300',
+                  })
+                "
+                @mouseleave="hideSidebarHover"
+                @blur="hideSidebarHover"
                 @click="showArchivedProjects = !showArchivedProjects"
               >
                 <span class="inline-flex items-center gap-1.5">
                   <Archive class="w-3 h-3 text-zinc-500" />
-                  <span>{{ t('agents.archivedProjects', { count: archivedProjects.length }) }}</span>
+                  <span v-if="!isSidebarCompact">{{ t('agents.archivedProjects', { count: archivedProjects.length }) }}</span>
                 </span>
                 <ChevronDown
+                  v-if="!isSidebarCompact"
                   class="w-3.5 h-3.5 transition-transform"
                   :class="showArchivedProjects ? 'rotate-180' : ''"
                 />
@@ -225,15 +412,32 @@
                 <div
                   v-for="proj in archivedProjects"
                   :key="proj.id"
-                  class="app-nav-item group flex items-center justify-between gap-1.5 px-2 py-2 rounded-xl text-sm cursor-pointer opacity-75 hover:opacity-100"
-                  :class="activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'app-nav-item-active' : ''"
-                  @click="selectScope('project', proj.id)"
+                  class="app-nav-item group flex items-center rounded-xl text-sm cursor-pointer opacity-75 hover:opacity-100"
+                  :class="[
+                    activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'app-nav-item-active' : '',
+                    isSidebarCompact
+                      ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                      : 'justify-between gap-1.5 px-2 py-2',
+                  ]"
+                  @mouseenter="
+                    showSidebarHover($event, {
+                      label: proj.name,
+                      subtitle: proj.work_dir,
+                      icon: FolderGit2,
+                      iconClass: 'text-zinc-400',
+                    })
+                  "
+                  @mouseleave="hideSidebarHover"
+                  @click="hideSidebarHover(); selectScope('project', proj.id)"
                 >
-                  <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                  <div
+                    class="flex items-center min-w-0"
+                    :class="isSidebarCompact ? 'justify-center' : 'gap-2.5 flex-1'"
+                  >
                     <div class="w-7 h-7 rounded-lg bg-zinc-500/10 text-zinc-400 flex items-center justify-center shrink-0">
                       <FolderGit2 class="w-3.5 h-3.5" />
                     </div>
-                    <div class="min-w-0 flex-1">
+                    <div v-if="!isSidebarCompact" class="min-w-0 flex-1">
                       <div class="text-[13px] font-medium truncate">{{ proj.name }}</div>
                       <div class="text-[10px] font-mono text-zinc-500 truncate" :title="proj.work_dir">
                         {{ proj.work_dir }}
@@ -241,7 +445,7 @@
                     </div>
                   </div>
 
-                  <div class="flex items-center gap-0.5 shrink-0">
+                  <div v-if="!isSidebarCompact" class="flex items-center gap-0.5 shrink-0">
                     <button
                       type="button"
                       class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!text-emerald-400"
@@ -274,8 +478,11 @@
         </div>
 
         <!-- 侧栏底部 Agent 状态摘要 -->
-        <div class="px-3 py-2 border-t border-[var(--canvas-border)] text-[11px] text-zinc-400 flex items-center justify-between shrink-0">
-          <span class="inline-flex items-center gap-1.5 truncate">
+        <div
+          class="border-t border-[var(--canvas-border)] text-[11px] text-zinc-400 flex items-center shrink-0"
+          :class="isSidebarCompact ? 'py-2 justify-center' : 'px-3 py-2 justify-between'"
+        >
+          <span v-if="!isSidebarCompact" class="inline-flex items-center gap-1.5 truncate">
             <span
               class="w-1.5 h-1.5 rounded-full shrink-0"
               :class="enabledProfiles.length > 0 ? 'bg-emerald-400' : 'bg-zinc-500'"
@@ -284,11 +491,34 @@
           </span>
           <button
             type="button"
-            class="btn-ghost btn-icon-xs shrink-0"
+            class="btn-ghost btn-icon-xs relative shrink-0"
             :title="t('layout.navAgents')"
-            @click="router.push('/system/agents')"
+            @mouseenter="
+              showSidebarHover($event, {
+                label: t('layout.navAgents'),
+                subtitle: `${enabledProfiles.length} ${t('agents.activeAgents')}`,
+                icon: Settings2,
+                iconClass: 'text-zinc-300',
+              })
+            "
+            @focus="
+              showSidebarHover($event, {
+                label: t('layout.navAgents'),
+                subtitle: `${enabledProfiles.length} ${t('agents.activeAgents')}`,
+                icon: Settings2,
+                iconClass: 'text-zinc-300',
+              })
+            "
+            @mouseleave="hideSidebarHover"
+            @blur="hideSidebarHover"
+            @click="hideSidebarHover(); router.push('/system/agents')"
           >
             <Settings2 class="w-3.5 h-3.5" />
+            <span
+              v-if="isSidebarCompact"
+              class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full"
+              :class="enabledProfiles.length > 0 ? 'bg-emerald-400' : 'bg-zinc-500'"
+            />
           </button>
         </div>
       </aside>
@@ -1951,6 +2181,8 @@
         </div>
       </div>
     </Teleport>
+
+    <SidebarHoverPill :state="sidebarHover" />
   </div>
 </template>
 
@@ -1979,6 +2211,8 @@ import {
   Loader2,
   Menu,
   MessageSquare,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   Paperclip,
   Pencil,
@@ -2000,7 +2234,9 @@ import AgentRichText from '@/components/AgentRichText.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
+import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { useI18n } from '@/i18n'
 import {
   useAgentsWorkspaceStore,
@@ -2067,6 +2303,14 @@ const activeView = ref<AgentWorkspaceView>(workspace.activeView)
 const selectedProjectId = ref(workspace.selectedProjectId)
 const showArchivedProjects = ref(false)
 const mobileSidebarOpen = ref(false)
+const {
+  collapsed: sidebarCollapsed,
+  hover: sidebarHover,
+  showHover: showSidebarHover,
+  hideHover: hideSidebarHover,
+  toggleCollapsed: toggleSidebarCollapsed,
+} = useCollapsibleSidebar('mingyue.sidebar.collapsed.agents', { minDesktopWidth: 768 })
+const isSidebarCompact = computed(() => sidebarCollapsed.value && !mobileSidebarOpen.value)
 const refreshing = ref(false)
 const taskPaneRef = ref<HTMLElement | null>(null)
 const prSidebarCollapsed = ref(false)

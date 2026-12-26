@@ -499,7 +499,7 @@
                 showSidebarHover($event, {
                   label: t('agents.engineStatusTitle'),
                   subtitle: `${enabledProfiles.length} ${t('agents.activeAgents')}`,
-                  icon: Settings2,
+                  icon: Info,
                   iconClass: 'text-zinc-300',
                 })
             "
@@ -508,7 +508,7 @@
                 showSidebarHover($event, {
                   label: t('agents.engineStatusTitle'),
                   subtitle: `${enabledProfiles.length} ${t('agents.activeAgents')}`,
-                  icon: Settings2,
+                  icon: Info,
                   iconClass: 'text-zinc-300',
                 })
             "
@@ -516,7 +516,7 @@
             @blur="hideSidebarHover"
             @click.stop="hideSidebarHover(); toggleAgentStatusPopover($event)"
           >
-            <Settings2 class="w-3.5 h-3.5" />
+            <Info class="w-3.5 h-3.5" />
             <span
               v-if="isSidebarCompact"
               class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full"
@@ -2253,6 +2253,7 @@ import {
   FolderGit2,
   FolderOpen,
   GitPullRequest,
+  Info,
   LayoutDashboard,
   LayoutList,
   ListTodo,

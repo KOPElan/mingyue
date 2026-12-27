@@ -206,7 +206,24 @@
 
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm font-semibold text-white truncate">{{ displayTitle(item) }}</h3>
+              <div class="flex items-center gap-1.5 min-w-0">
+                <h3 class="text-sm font-semibold text-white truncate">{{ displayTitle(item) }}</h3>
+                <span
+                  v-if="getInstalledInfo(item)"
+                  class="px-1.5 py-0.5 rounded-full text-[10px] font-medium inline-flex items-center gap-1 shrink-0"
+                  :class="
+                    getInstalledInfo(item)?.status === 'running'
+                      ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25'
+                      : 'bg-white/8 text-zinc-300 ring-1 ring-white/12'
+                  "
+                >
+                  <span
+                    class="w-1.5 h-1.5 rounded-full"
+                    :class="getInstalledInfo(item)?.status === 'running' ? 'bg-emerald-400' : 'bg-zinc-400'"
+                  />
+                  <span>{{ getInstalledInfo(item)?.status === 'running' ? '已安装' : '已停止' }}</span>
+                </span>
+              </div>
               <span v-if="item.version" class="text-[10px] font-mono text-zinc-400 shrink-0">{{ item.version }}</span>
             </div>
             <p class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
@@ -226,6 +243,18 @@
             </span>
           </div>
           <button
+            v-if="getInstalledInfo(item)"
+            type="button"
+            class="btn-xs shrink-0 inline-flex items-center gap-1"
+            :class="getInstalledInfo(item)?.portalApp?.url ? 'btn-soft' : 'btn-secondary'"
+            @click.stop="openInstalledApp(getInstalledInfo(item)!)"
+          >
+            <ExternalLink v-if="getInstalledInfo(item)?.portalApp?.url" class="w-3 h-3" />
+            <Wrench v-else class="w-3 h-3" />
+            <span>{{ getInstalledInfo(item)?.portalApp?.url ? '打开' : '管理' }}</span>
+          </button>
+          <button
+            v-else
             type="button"
             class="btn-soft btn-xs shrink-0"
             @click.stop="openDetail(item, 'install')"
@@ -327,26 +356,64 @@
                 <Box v-else class="w-7 h-7 text-slate-500" />
               </div>
               <div class="min-w-0">
-                <h3
-                  class="font-semibold text-white truncate"
-                  :class="detailStep === 'info' ? 'text-xl' : 'text-lg'"
-                >
-                  {{ displayTitle(selectedDetail) }}
-                </h3>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3
+                    class="font-semibold text-white truncate"
+                    :class="detailStep === 'info' ? 'text-xl' : 'text-lg'"
+                  >
+                    {{ displayTitle(selectedDetail) }}
+                  </h3>
+                  <span
+                    v-if="selectedInstalledInfo"
+                    class="px-2 py-0.5 rounded-full text-[10px] font-medium inline-flex items-center gap-1 shrink-0"
+                    :class="
+                      selectedInstalledInfo.status === 'running'
+                        ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25'
+                        : 'bg-white/8 text-zinc-300 ring-1 ring-white/12'
+                    "
+                  >
+                    <span
+                      class="w-1.5 h-1.5 rounded-full"
+                      :class="selectedInstalledInfo.status === 'running' ? 'bg-emerald-400' : 'bg-zinc-400'"
+                    />
+                    <span>{{ selectedInstalledInfo.status === 'running' ? '运行中' : '已停止' }}</span>
+                    <span class="font-mono opacity-75">· {{ selectedInstalledInfo.stackName }}</span>
+                  </span>
+                </div>
                 <p class="text-xs sm:text-sm text-zinc-400 mt-0.5 line-clamp-2">
                   {{ displayTagline(selectedDetail) }}
                 </p>
               </div>
             </div>
 
-            <button
-              v-if="detailStep === 'info'"
-              type="button"
-              class="btn-primary btn-sm !rounded-full px-5 shrink-0"
-              @click="detailStep = 'install'"
-            >
-              {{ t('store.installBtn') }}
-            </button>
+            <div v-if="detailStep === 'info'" class="flex items-center gap-2 shrink-0">
+              <template v-if="selectedInstalledInfo">
+                <button
+                  type="button"
+                  class="btn-secondary btn-sm !rounded-full px-4"
+                  @click="detailStep = 'install'"
+                >
+                  重新安装
+                </button>
+                <button
+                  type="button"
+                  class="btn-primary btn-sm !rounded-full px-5 inline-flex items-center gap-1.5"
+                  @click="detailOpen = false; openInstalledApp(selectedInstalledInfo)"
+                >
+                  <ExternalLink v-if="selectedInstalledInfo.portalApp?.url" class="w-3.5 h-3.5" />
+                  <Wrench v-else class="w-3.5 h-3.5" />
+                  <span>{{ selectedInstalledInfo.portalApp?.url ? '打开' : '管理' }}</span>
+                </button>
+              </template>
+              <button
+                v-else
+                type="button"
+                class="btn-primary btn-sm !rounded-full px-5"
+                @click="detailStep = 'install'"
+              >
+                {{ t('store.installBtn') }}
+              </button>
+            </div>
           </div>
 
           <!-- 第一步：可滚动应用详情（元数据、截屏、简介） -->
@@ -422,6 +489,16 @@
                     class="ui-input ui-input-sm font-mono opacity-75 cursor-not-allowed"
                   />
                 </div>
+              </div>
+
+              <div
+                v-if="targetStackExists"
+                class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2 leading-relaxed"
+              >
+                <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <span>
+                  栈「<code class="font-mono text-amber-100">{{ installForm.app_id.trim() }}</code>」已存在：继续部署将覆盖其 <code class="font-mono text-amber-100">compose.yml</code> 并原地重建容器（原数据目录内容保留）。如需多开，请修改上方的栈名称和端口。
+                </span>
               </div>
 
               <!-- 应用自定义配置项（来自 app.json fields） -->
@@ -750,9 +827,9 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, Loader2, RefreshCw, Settings2, ShoppingBag, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
-import { apiClient, extractApiError } from '@/api/client'
+import { apiClient, extractApiError, type PortalApp } from '@/api/client'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import SearchInput from '@/components/SearchInput.vue'
@@ -832,6 +909,7 @@ interface StoreAppDetail extends StoreApp {
 
 const initialized = ref(false)
 const appsLoading = ref(false)
+const installedStacks = ref<Record<string, 'running' | 'stopped'>>({})
 const sources = ref<StoreSource[]>([])
 const apps = ref<StoreApp[]>([])
 const categories = ref<string[]>([])
@@ -908,6 +986,79 @@ const overflowCategories = computed(() => orderedCategories.value.slice(visibleC
 const dockerEnabled = computed(() =>
   telemetry.features.some((f) => f.id === 'docker' && f.enabled),
 )
+
+interface InstalledAppInfo {
+  status: 'running' | 'stopped'
+  stackName: string
+  portalApp?: PortalApp
+}
+
+async function loadInstalledStacks() {
+  if (!dockerEnabled.value) {
+    installedStacks.value = {}
+    return
+  }
+  try {
+    const { data } = await apiClient.GET('/api/v1/portal/apps/status')
+    const next: Record<string, 'running' | 'stopped'> = {}
+    if (data?.statuses) {
+      for (const [name, status] of Object.entries(data.statuses)) {
+        next[name.toLowerCase()] = status === 'running' ? 'running' : 'stopped'
+      }
+    }
+    installedStacks.value = next
+  } catch {
+    // Keep last known status map on transient error.
+  }
+}
+
+function getInstalledInfo(item: StoreApp): InstalledAppInfo | null {
+  const stacks = installedStacks.value
+  const linked = portal.apps.find((a) => {
+    if (a.store_app_id !== item.id || !a.compose_stack) return false
+    return Boolean(stacks[a.compose_stack.toLowerCase()])
+  })
+  if (linked && linked.compose_stack) {
+    return {
+      status: stacks[linked.compose_stack.toLowerCase()] ?? 'stopped',
+      stackName: linked.compose_stack,
+      portalApp: linked,
+    }
+  }
+  const candidates = [item.app_id, item.slug]
+    .map((s) => (s || '').trim().toLowerCase())
+    .filter(Boolean)
+  for (const name of candidates) {
+    const status = stacks[name]
+    if (!status) continue
+    const matchedPortal = portal.apps.find(
+      (a) => a.compose_stack && a.compose_stack.toLowerCase() === name,
+    )
+    return {
+      status,
+      stackName: matchedPortal?.compose_stack || item.app_id || item.slug,
+      portalApp: matchedPortal,
+    }
+  }
+  return null
+}
+
+function openInstalledApp(info: InstalledAppInfo) {
+  if (info.portalApp?.url) {
+    portal.launchApp(info.portalApp, router)
+    return
+  }
+  void router.push('/apps/docker')
+}
+
+const selectedInstalledInfo = computed(() =>
+  selectedDetail.value ? getInstalledInfo(selectedDetail.value) : null,
+)
+
+const targetStackExists = computed(() => {
+  const name = installForm.app_id.trim().toLowerCase()
+  return Boolean(name && installedStacks.value[name])
+})
 
 const enabledSources = computed(() => sources.value.filter((s) => s.enabled))
 const hasAnyCachedApps = computed(() => enabledSources.value.some((s) => s.app_count > 0))
@@ -1508,9 +1659,7 @@ async function executeDeploy(
     }
     toast.success(t('store.deployed', { name: displayTitle(selectedDetail.value) }))
     detailOpen.value = false
-    if (installForm.add_to_home || installForm.add_to_dock) {
-      await portal.fetchHome()
-    }
+    await Promise.all([loadInstalledStacks(), portal.fetchHome()])
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Deploy failed'
     deployError.value = msg
@@ -1534,11 +1683,22 @@ watch(categoryBarRef, (el) => {
   }
 })
 
+watch(
+  () => [dockerEnabled.value, telemetry.featuresTick] as const,
+  () => {
+    void loadInstalledStacks()
+  },
+)
+
 onMounted(async () => {
   window.addEventListener('keydown', handleGlobalKeydown)
   document.addEventListener('mousedown', handleDocumentClick)
   if (telemetry.features.length === 0) {
-    void telemetry.fetchFeatures()
+    await telemetry.fetchFeatures()
+  }
+  void loadInstalledStacks()
+  if (portal.apps.length === 0) {
+    void portal.fetchHome()
   }
   const { data: appSet } = await apiClient.GET('/api/v1/settings/apps')
   if (appSet?.apps_data_root) {

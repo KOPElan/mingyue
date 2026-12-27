@@ -116,7 +116,7 @@ import { usePortalStore } from '@/stores/portal'
 import {
   BUILTIN_ACCENT_OPTIONS,
   LIBRARY_ACCENT_OPTIONS,
-  isLibraryIcon,
+  isImageIcon,
   normalizeAccentForIcon,
 } from '@/utils/icons'
 
@@ -161,7 +161,7 @@ const form = reactive<PortalAppInput>({
 })
 
 const accentOptions = computed(() =>
-  isLibraryIcon(form.icon) ? LIBRARY_ACCENT_OPTIONS : BUILTIN_ACCENT_OPTIONS,
+  isImageIcon(form.icon) ? LIBRARY_ACCENT_OPTIONS : BUILTIN_ACCENT_OPTIONS,
 )
 
 watch(

@@ -68,7 +68,7 @@ import {
   Terminal,
   Tv,
 } from 'lucide-vue-next'
-import { isLibraryIcon, libraryIconURL } from '@/utils/icons'
+import { isImageIcon, resolveIconImageURL } from '@/utils/icons'
 
 const props = withDefaults(
   defineProps<{
@@ -94,8 +94,8 @@ watch(
   },
 )
 
-const showLibraryImg = computed(() => isLibraryIcon(props.icon) && !imgFailed.value)
-const librarySrc = computed(() => (isLibraryIcon(props.icon) ? libraryIconURL(props.icon) : ''))
+const showLibraryImg = computed(() => isImageIcon(props.icon) && !imgFailed.value)
+const librarySrc = computed(() => resolveIconImageURL(props.icon))
 
 const iconMap: Record<string, Component> = {
   activity: Activity,

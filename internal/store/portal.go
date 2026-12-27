@@ -213,6 +213,80 @@ func (s *Store) CreateApp(ctx context.Context, in PortalAppInput) (*PortalApp, e
 	return s.GetApp(ctx, id)
 }
 
+// FindAppByComposeStack returns the earliest portal shortcut linked to composeStack (case-insensitive).
+func (s *Store) FindAppByComposeStack(ctx context.Context, composeStack string) (*PortalApp, error) {
+	stack := strings.TrimSpace(composeStack)
+	if stack == "" {
+		return nil, nil
+	}
+	var a PortalApp
+	var isHomeInt, isDockInt int
+	var createdStr, updatedStr string
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, title, subtitle, url, icon, accent, category, open_mode, is_home, is_dock, sort_order, dock_order, compose_stack, store_app_id, created_at, updated_at
+		 FROM portal_apps
+		 WHERE LOWER(compose_stack) = LOWER(?) AND compose_stack != ''
+		 ORDER BY id ASC
+		 LIMIT 1`,
+		stack,
+	).Scan(
+		&a.ID, &a.Title, &a.Subtitle, &a.URL, &a.Icon, &a.Accent,
+		&a.Category, &a.OpenMode, &isHomeInt, &isDockInt, &a.SortOrder, &a.DockOrder, &a.ComposeStack, &a.StoreAppID, &createdStr, &updatedStr,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	a.IsHome = isHomeInt != 0
+	a.IsDock = isDockInt != 0
+	a.IsSystem = IsSystemAppURL(a.URL)
+	a.CreatedAt, _ = time.Parse(time.RFC3339, createdStr)
+	a.UpdatedAt, _ = time.Parse(time.RFC3339, updatedStr)
+	return &a, nil
+}
+
+// UpsertAppByComposeStack creates a shortcut or updates the existing shortcut for the same Compose stack
+// (merging home/dock visibility instead of creating duplicate entries on reinstall).
+func (s *Store) UpsertAppByComposeStack(ctx context.Context, in PortalAppInput) (*PortalApp, error) {
+	existing, err := s.FindAppByComposeStack(ctx, in.ComposeStack)
+	if err != nil {
+		return nil, err
+	}
+	if existing == nil {
+		return s.CreateApp(ctx, in)
+	}
+	normalized, err := normalizeAppInput(in)
+	if err != nil {
+		return nil, err
+	}
+	wantHome := normalized.IsHome == nil || *normalized.IsHome
+	isHome := 0
+	if existing.IsHome || wantHome {
+		isHome = 1
+	}
+	isDock := 0
+	if existing.IsDock || normalized.IsDock {
+		isDock = 1
+	}
+	storeAppID := strings.TrimSpace(in.StoreAppID)
+	if storeAppID == "" {
+		storeAppID = existing.StoreAppID
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	if _, err := s.db.ExecContext(ctx,
+		`UPDATE portal_apps
+		 SET title = ?, subtitle = ?, url = ?, icon = ?, accent = ?, category = ?, open_mode = ?, is_home = ?, is_dock = ?, store_app_id = ?, updated_at = ?
+		 WHERE id = ?`,
+		normalized.Title, normalized.Subtitle, normalized.URL, normalized.Icon, normalized.Accent,
+		normalized.Category, normalized.OpenMode, isHome, isDock, storeAppID, now, existing.ID,
+	); err != nil {
+		return nil, err
+	}
+	return s.GetApp(ctx, existing.ID)
+}
+
 // GetApp returns a single portal app by ID.
 func (s *Store) GetApp(ctx context.Context, id int64) (*PortalApp, error) {
 	var a PortalApp

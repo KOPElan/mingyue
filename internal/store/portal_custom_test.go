@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"path/filepath"
 	"testing"
 )
 
@@ -122,5 +123,79 @@ func TestPortalWidgetsAndBatchApps(t *testing.T) {
 	}
 	if _, err := s.GetApp(ctx, customApp.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("custom app should be deleted, got err=%v", err)
+	}
+}
+
+func TestUpsertAppByComposeStack(t *testing.T) {
+	s, err := Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("Open: %v", err)
+	}
+	defer s.Close()
+	ctx := context.Background()
+
+	isHome := true
+	first, err := s.UpsertAppByComposeStack(ctx, PortalAppInput{
+		Title:        "Nginx Proxy Manager",
+		Subtitle:     "Reverse Proxy",
+		URL:          "http://192.168.100.200:81",
+		Icon:         "di:nginx-proxy-manager",
+		Accent:       "white",
+		Category:     "Network",
+		OpenMode:     "new_tab",
+		IsHome:       &isHome,
+		IsDock:       false,
+		ComposeStack: "nginx-proxy-manager",
+		StoreAppID:   "casaos-community:nginx-proxy-manager",
+	})
+	if err != nil {
+		t.Fatalf("first upsert: %v", err)
+	}
+
+	noHome := false
+	second, err := s.UpsertAppByComposeStack(ctx, PortalAppInput{
+		Title:        "Nginx Proxy Manager",
+		Subtitle:     "Updated",
+		URL:          "http://192.168.100.200:8181",
+		Icon:         "/api/v1/appstore/assets/casaos-community/nginx-proxy-manager/icon.png",
+		Accent:       "white",
+		Category:     "Network",
+		OpenMode:     "new_tab",
+		IsHome:       &noHome,
+		IsDock:       true,
+		ComposeStack: "Nginx-Proxy-Manager",
+		StoreAppID:   "",
+	})
+	if err != nil {
+		t.Fatalf("second upsert: %v", err)
+	}
+	if second.ID != first.ID {
+		t.Fatalf("expected upsert to update existing id=%d, got id=%d", first.ID, second.ID)
+	}
+	if !second.IsHome || !second.IsDock {
+		t.Fatalf("expected merged visibility is_home=true is_dock=true, got is_home=%v is_dock=%v", second.IsHome, second.IsDock)
+	}
+	if second.URL != "http://192.168.100.200:8181" {
+		t.Fatalf("unexpected updated URL: %s", second.URL)
+	}
+	if second.Icon != "/api/v1/appstore/assets/casaos-community/nginx-proxy-manager/icon.png" {
+		t.Fatalf("unexpected updated icon: %s", second.Icon)
+	}
+	if second.StoreAppID != "casaos-community:nginx-proxy-manager" {
+		t.Fatalf("expected existing store_app_id to be preserved, got %q", second.StoreAppID)
+	}
+
+	apps, err := s.ListApps(ctx)
+	if err != nil {
+		t.Fatalf("ListApps: %v", err)
+	}
+	count := 0
+	for _, a := range apps {
+		if a.ComposeStack == "nginx-proxy-manager" {
+			count++
+		}
+	}
+	if count != 1 {
+		t.Fatalf("expected exactly 1 shortcut for stack, got %d", count)
 	}
 }

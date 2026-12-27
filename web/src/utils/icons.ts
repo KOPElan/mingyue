@@ -34,6 +34,28 @@ export function isLibraryIcon(icon?: string | null): boolean {
   return Boolean(icon && icon.startsWith(DASHBOARD_ICON_PREFIX) && icon.length > DASHBOARD_ICON_PREFIX.length)
 }
 
+export function isImageURLIcon(icon?: string | null): boolean {
+  if (!icon) return false
+  const trimmed = icon.trim()
+  return (
+    trimmed.startsWith('/api/v1/') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://')
+  )
+}
+
+export function isImageIcon(icon?: string | null): boolean {
+  return isLibraryIcon(icon) || isImageURLIcon(icon)
+}
+
+export function resolveIconImageURL(icon?: string | null): string {
+  if (!icon) return ''
+  const trimmed = icon.trim()
+  if (isImageURLIcon(trimmed)) return trimmed
+  if (isLibraryIcon(trimmed)) return libraryIconURL(trimmed)
+  return ''
+}
+
 export function libraryIconSlug(icon: string): string {
   return icon.startsWith(DASHBOARD_ICON_PREFIX)
     ? icon.slice(DASHBOARD_ICON_PREFIX.length).trim().toLowerCase()
@@ -116,7 +138,7 @@ const MUTED_TO_BRIGHT: Record<string, string> = {
 }
 
 export function normalizeAccentForIcon(icon: string, accent: string): string {
-  if (isLibraryIcon(icon)) {
+  if (isImageIcon(icon)) {
     if (LIBRARY_ACCENT_OPTIONS.some((o) => o.value === accent)) return accent
     return BRIGHT_TO_MUTED[accent] ?? 'white'
   }

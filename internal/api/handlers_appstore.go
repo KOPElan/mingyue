@@ -1430,9 +1430,9 @@ func (s *Server) registerAppStoreRoutes() {
 			if sub == "" {
 				sub = meta.Tagline
 			}
-			icon := "di:" + strings.ToLower(meta.Slug)
+			icon := resolveStorePortalIcon(meta)
 			isHome := input.Body.AddToHome
-			_, _ = s.deps.Store.CreateApp(ctx, store.PortalAppInput{
+			_, _ = s.deps.Store.UpsertAppByComposeStack(ctx, store.PortalAppInput{
 				Title:        title,
 				Subtitle:     sub,
 				URL:          out.Body.PortalURL,
@@ -1738,6 +1738,17 @@ func (s *Server) handleLocalAppScreenshotDelete(w http.ResponseWriter, r *http.R
 	s.refreshLocalStoreCatalog(src)
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write([]byte(`{"ok":true}`))
+}
+
+func resolveStorePortalIcon(meta *appstore.AppSummary) string {
+	raw := strings.TrimSpace(meta.IconURL)
+	if strings.HasPrefix(raw, "/api/v1/") ||
+		strings.HasPrefix(raw, "https://") ||
+		strings.HasPrefix(raw, "http://") ||
+		strings.HasPrefix(raw, "di:") {
+		return raw
+	}
+	return "di:" + strings.ToLower(meta.Slug)
 }
 
 func (s *Server) renderAppStoreCompose(ctx context.Context, id, appID, hostPort, dataRoot, composeYAML string, vars map[string]string) (*appstore.AppSummary, string, string, error) {

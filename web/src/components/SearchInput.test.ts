@@ -10,14 +10,9 @@ describe('SearchInput', () => {
         placeholder: 'Search apps',
         shortcut: '/',
       },
-      global: {
-        directives: {
-          'liquid-glass': {},
-        },
-      },
     })
 
-    expect(wrapper.classes()).toContain('ui-search-surface')
+    expect(wrapper.classes()).toContain('my-search')
     expect(wrapper.find('kbd').text()).toBe('/')
     expect(wrapper.find('button').exists()).toBe(false)
 
@@ -34,7 +29,7 @@ describe('SearchInput', () => {
     expect(wrapper.emitted('clear')).toHaveLength(1)
   })
 
-  it('renders glass variant with liquid-glass pill classes and suffix slot', () => {
+  it('renders glass variant with my-glass pill classes and suffix slot', () => {
     const wrapper = mount(SearchInput, {
       props: {
         modelValue: '',
@@ -43,15 +38,10 @@ describe('SearchInput', () => {
       slots: {
         suffix: '<span class="test-suffix">Sort</span>',
       },
-      global: {
-        directives: {
-          'liquid-glass': {},
-        },
-      },
     })
 
-    expect(wrapper.classes()).toContain('liquid-glass')
-    expect(wrapper.classes()).toContain('liquid-pill')
+    expect(wrapper.classes()).toContain('my-glass')
+    expect(wrapper.classes()).toContain('my-pill')
     expect(wrapper.find('.test-suffix').text()).toBe('Sort')
     expect(typeof wrapper.vm.focus).toBe('function')
   })

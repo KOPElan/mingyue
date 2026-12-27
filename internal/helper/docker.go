@@ -419,18 +419,125 @@ func resolveComposeRoot(root string) string {
 	return filepath.Clean(r)
 }
 
-func runDockerCompose(ctx context.Context, args ...string) ([]byte, error) {
+type dockerComposeCmd struct {
+	bin    string
+	prefix []string
+	isV2   bool
+}
+
+var (
+	dockerComposeResolver = resolveDockerCompose
+	dockerComposeRunner   = func(ctx context.Context, bin string, args ...string) ([]byte, error) {
+		return exec.CommandContext(ctx, bin, args...).CombinedOutput()
+	}
+)
+
+var dockerComposeFallbackPaths = []string{
+	"/usr/libexec/docker/cli-plugins/docker-compose",
+	"/usr/local/lib/docker/cli-plugins/docker-compose",
+	"/usr/lib/docker/cli-plugins/docker-compose",
+	"/usr/local/libexec/docker/cli-plugins/docker-compose",
+	"/usr/local/bin/docker-compose",
+}
+
+func isExecutableFile(path string) bool {
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		return false
+	}
+	return info.Mode().Perm()&0o111 != 0
+}
+
+func resolveDockerCompose(ctx context.Context) (dockerComposeCmd, error) {
 	if bootstrap.CommandExists("docker") {
-		fullArgs := append([]string{"compose"}, args...)
-		out, err := exec.CommandContext(ctx, "docker", fullArgs...).CombinedOutput()
-		if err == nil || !strings.Contains(string(out), "is not a docker command") {
-			return out, err
+		pctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		_, err := dockerComposeRunner(pctx, "docker", "compose", "version")
+		cancel()
+		if err == nil {
+			return dockerComposeCmd{bin: "docker", prefix: []string{"compose"}, isV2: true}, nil
 		}
 	}
-	if bootstrap.CommandExists("docker-compose") {
-		return exec.CommandContext(ctx, "docker-compose", args...).CombinedOutput()
+
+	var candidates []string
+	if p, err := exec.LookPath("docker-compose"); err == nil && p != "" {
+		candidates = append(candidates, p)
 	}
-	return nil, errors.New("宿主机未安装 docker compose 插件或 docker-compose")
+	for _, p := range dockerComposeFallbackPaths {
+		if isExecutableFile(p) {
+			candidates = append(candidates, p)
+		}
+	}
+
+	for _, bin := range candidates {
+		pctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+		out, err := dockerComposeRunner(pctx, bin, "--version")
+		cancel()
+		if err == nil {
+			ver := strings.ToLower(string(out))
+			isV2 := strings.Contains(ver, "v2.") || strings.Contains(ver, "version 2.")
+			return dockerComposeCmd{bin: bin, isV2: isV2}, nil
+		}
+	}
+
+	return dockerComposeCmd{}, errors.New("宿主机未安装 Docker Compose 插件（docker compose / docker-compose）。请在服务器安装：Ubuntu/Debian 可执行 sudo apt install -y docker-compose-plugin 或 sudo apt install -y docker-compose-v2")
+}
+
+func stripComposePullAlways(args []string) ([]string, bool) {
+	filtered := make([]string, 0, len(args))
+	stripped := false
+	for i := 0; i < len(args); i++ {
+		if args[i] == "--pull" && i+1 < len(args) && args[i+1] == "always" {
+			stripped = true
+			i++
+			continue
+		}
+		filtered = append(filtered, args[i])
+	}
+	return filtered, stripped
+}
+
+func composeSubcommandPrefix(args []string) ([]string, bool) {
+	for i, a := range args {
+		if a == "up" {
+			return append([]string(nil), args[:i]...), true
+		}
+	}
+	return nil, false
+}
+
+func runDockerCompose(ctx context.Context, args ...string) ([]byte, error) {
+	cmd, err := dockerComposeResolver(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	execArgs := args
+	if !cmd.isV2 {
+		var hadPullAlways bool
+		execArgs, hadPullAlways = stripComposePullAlways(args)
+		if hadPullAlways {
+			if prefixArgs, hasUp := composeSubcommandPrefix(execArgs); hasUp {
+				pullArgs := append(append([]string(nil), cmd.prefix...), prefixArgs...)
+				pullArgs = append(pullArgs, "pull")
+				if out, err := dockerComposeRunner(ctx, cmd.bin, pullArgs...); err != nil {
+					return out, err
+				}
+			}
+		}
+	}
+
+	fullArgs := append(append([]string(nil), cmd.prefix...), execArgs...)
+	return dockerComposeRunner(ctx, cmd.bin, fullArgs...)
+}
+
+func formatCmdFailure(out []byte, err error) string {
+	if msg := strings.TrimSpace(string(out)); msg != "" {
+		return msg
+	}
+	if err != nil {
+		return err.Error()
+	}
+	return "未知错误"
 }
 
 func handleDockerStats(ctx context.Context, _ json.RawMessage) (any, error) {
@@ -652,7 +759,7 @@ func handleDockerComposeDeploy(ctx context.Context, raw json.RawMessage) (any, e
 	defer cancel()
 	out, err := runDockerCompose(cctx, args...)
 	if err != nil {
-		return nil, fmt.Errorf("部署 Compose 栈 %s 失败: %s", name, strings.TrimSpace(string(out)))
+		return nil, fmt.Errorf("部署 Compose 栈 %s 失败: %s", name, formatCmdFailure(out, err))
 	}
 	return DockerCommandOutput{OK: true, Output: strings.TrimSpace(string(out))}, nil
 }
@@ -693,7 +800,7 @@ func handleDockerComposeAction(ctx context.Context, raw json.RawMessage) (any, e
 	defer cancel()
 	out, err := runDockerCompose(cctx, args...)
 	if err != nil {
-		return nil, fmt.Errorf("执行 compose %s 失败: %s", act, strings.TrimSpace(string(out)))
+		return nil, fmt.Errorf("执行 compose %s 失败: %s", act, formatCmdFailure(out, err))
 	}
 	return DockerCommandOutput{OK: true, Output: strings.TrimSpace(string(out))}, nil
 }

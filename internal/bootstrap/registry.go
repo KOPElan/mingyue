@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+	"time"
 )
 
 // FeatureSpec defines a pluggable privileged system module managed via `sudo mingyue feature`.
@@ -48,9 +49,9 @@ func Registry() []FeatureSpec {
 			Category:     "容器与应用",
 			RequiredBins: []string{"docker"},
 			PackagesByMgr: map[PackageManager][]string{
-				PkgMgrApt:    {"docker.io"},
-				PkgMgrDnf:    {"docker"},
-				PkgMgrPacman: {"docker"},
+				PkgMgrApt:    {"docker.io", "docker-compose-v2"},
+				PkgMgrDnf:    {"docker", "docker-compose"},
+				PkgMgrPacman: {"docker", "docker-compose"},
 			},
 			ConfigNotes: "无需将 Web 运行账号粗暴加入等同 root 的 docker 组，由 mingyue-helper 受控代理 Docker API。",
 		},
@@ -150,6 +151,144 @@ func FindSpec(id string) (FeatureSpec, bool) {
 	return FeatureSpec{}, false
 }
 
+var dockerComposeFallbackPaths = []string{
+	"/usr/libexec/docker/cli-plugins/docker-compose",
+	"/usr/local/lib/docker/cli-plugins/docker-compose",
+	"/usr/lib/docker/cli-plugins/docker-compose",
+	"/usr/local/libexec/docker/cli-plugins/docker-compose",
+	"/usr/local/bin/docker-compose",
+}
+
+var hasDockerComposeFunc = HasDockerCompose
+
+// HasDockerCompose reports whether either `docker compose` (v2 plugin) or standalone `docker-compose` is available.
+func HasDockerCompose() bool {
+	if CommandExists("docker") {
+		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		err := exec.CommandContext(ctx, "docker", "compose", "version").Run()
+		cancel()
+		if err == nil {
+			return true
+		}
+	}
+	if CommandExists("docker-compose") {
+		return true
+	}
+	for _, p := range dockerComposeFallbackPaths {
+		info, err := os.Stat(p)
+		if err == nil && !info.IsDir() && info.Mode().Perm()&0o111 != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+func missingFeatureBins(spec FeatureSpec) []string {
+	var missing []string
+	for _, bin := range spec.RequiredBins {
+		if !CommandExists(bin) {
+			missing = append(missing, bin)
+		}
+	}
+	if spec.ID == "docker" && !hasDockerComposeFunc() {
+		missing = append(missing, "docker-compose")
+	}
+	return missing
+}
+
+func containsString(list []string, target string) bool {
+	for _, item := range list {
+		if item == target {
+			return true
+		}
+	}
+	return false
+}
+
+func parseAptPolicyHasCandidate(output string) bool {
+	scanner := bufio.NewScanner(strings.NewReader(output))
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if !strings.HasPrefix(line, "Candidate:") {
+			continue
+		}
+		val := strings.TrimSpace(strings.TrimPrefix(line, "Candidate:"))
+		return val != "" && val != "(none)"
+	}
+	return false
+}
+
+func packageAvailable(ctx context.Context, pm PackageManager, pkg string) bool {
+	switch pm {
+	case PkgMgrApt:
+		pctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+		defer cancel()
+		out, err := exec.CommandContext(pctx, "apt-cache", "policy", pkg).Output()
+		if err != nil {
+			return false
+		}
+		return parseAptPolicyHasCandidate(string(out))
+	case PkgMgrDnf:
+		pctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		return exec.CommandContext(pctx, "dnf", "-q", "list", "--available", pkg).Run() == nil
+	case PkgMgrPacman:
+		return true
+	default:
+		return false
+	}
+}
+
+func resolveDockerInstallPackages(pm PackageManager, missing []string, hasPkg func(string) bool) []string {
+	needDocker := containsString(missing, "docker")
+	needCompose := containsString(missing, "docker-compose")
+	var pkgs []string
+
+	if needDocker {
+		switch pm {
+		case PkgMgrApt:
+			pkgs = append(pkgs, "docker.io")
+		case PkgMgrDnf, PkgMgrPacman:
+			pkgs = append(pkgs, "docker")
+		}
+	}
+
+	if needCompose {
+		switch pm {
+		case PkgMgrApt:
+			candidates := []string{"docker-compose-plugin", "docker-compose-v2", "docker-compose"}
+			picked := ""
+			for _, c := range candidates {
+				if hasPkg != nil && hasPkg(c) {
+					picked = c
+					break
+				}
+			}
+			if picked == "" {
+				picked = "docker-compose-v2"
+			}
+			pkgs = append(pkgs, picked)
+		case PkgMgrDnf:
+			candidates := []string{"docker-compose-plugin", "docker-compose"}
+			picked := ""
+			for _, c := range candidates {
+				if hasPkg != nil && hasPkg(c) {
+					picked = c
+					break
+				}
+			}
+			if picked == "" {
+				picked = "docker-compose"
+			}
+			pkgs = append(pkgs, picked)
+		case PkgMgrPacman:
+			pkgs = append(pkgs, "docker-compose")
+		}
+	}
+
+	return pkgs
+}
+
 // InspectAll evaluates every registered feature against the current OS binaries and lockfile.
 func InspectAll(lockFilePath string) ([]FeatureStatus, DistroInfo, error) {
 	distro := DetectDistro()
@@ -162,10 +301,8 @@ func InspectAll(lockFilePath string) ([]FeatureStatus, DistroInfo, error) {
 	out := make([]FeatureStatus, 0, len(specs))
 	for _, sp := range specs {
 		var missing []string
-		for _, bin := range sp.RequiredBins {
-			if runtime.GOOS == "linux" && !CommandExists(bin) {
-				missing = append(missing, bin)
-			}
+		if runtime.GOOS == "linux" {
+			missing = missingFeatureBins(sp)
 		}
 		lockEntry, hasEntry := lf.Features[sp.ID]
 		updatedAt := ""
@@ -232,18 +369,17 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 	fmt.Fprintf(opts.Out, "▶ 正在检查模块 [%s] (%s)...\n", spec.ID, spec.Title)
 
 	if runtime.GOOS == "linux" && !opts.DevSimulate {
-		var missing []string
-		for _, bin := range spec.RequiredBins {
-			if !CommandExists(bin) {
-				missing = append(missing, bin)
-			}
-		}
+		missing := missingFeatureBins(spec)
 
 		if len(missing) > 0 {
 			pkgs := spec.PackagesByMgr[distro.PackageManager]
+			if spec.ID == "docker" {
+				pkgs = resolveDockerInstallPackages(distro.PackageManager, missing, func(pkg string) bool {
+					return packageAvailable(ctx, distro.PackageManager, pkg)
+				})
+			}
 			fmt.Fprintf(opts.Out, "  发现缺失依赖命令: %s\n", strings.Join(missing, ", "))
-			cmdName, cmdArgs, err := BuildInstallArgs(distro.PackageManager, pkgs)
-			if err != nil {
+			if _, _, err := BuildInstallArgs(distro.PackageManager, pkgs); err != nil {
 				return err
 			}
 
@@ -266,6 +402,16 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 				if err := upd.Run(); err != nil {
 					return fmt.Errorf("apt-get update 失败: %w", err)
 				}
+			}
+
+			if spec.ID == "docker" {
+				pkgs = resolveDockerInstallPackages(distro.PackageManager, missing, func(pkg string) bool {
+					return packageAvailable(ctx, distro.PackageManager, pkg)
+				})
+			}
+			cmdName, cmdArgs, err := BuildInstallArgs(distro.PackageManager, pkgs)
+			if err != nil {
+				return err
 			}
 
 			fmt.Fprintf(opts.Out, "  正在安装依赖: %s %s\n", cmdName, strings.Join(cmdArgs, " "))

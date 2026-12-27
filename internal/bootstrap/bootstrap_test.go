@@ -5,6 +5,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -152,5 +153,100 @@ func TestTerminalSudoDropInAndProcNoNewPrivs(t *testing.T) {
 	}
 	if nnp, ok := ParseProcNoNewPrivs("Name:\tmingyue\nNoNewPrivs:\t0\n"); !ok || nnp {
 		t.Fatalf("expected NoNewPrivs=0 -> false, got nnp=%v ok=%v", nnp, ok)
+	}
+}
+
+func TestResolveDockerInstallPackages(t *testing.T) {
+	cases := []struct {
+		name      string
+		pm        PackageManager
+		missing   []string
+		available map[string]bool
+		want      []string
+	}{
+		{
+			name:      "ubuntu fresh prefers v2 when plugin absent",
+			pm:        PkgMgrApt,
+			missing:   []string{"docker", "docker-compose"},
+			available: map[string]bool{"docker-compose-v2": true, "docker-compose": true},
+			want:      []string{"docker.io", "docker-compose-v2"},
+		},
+		{
+			name:      "docker official repo prefers compose plugin",
+			pm:        PkgMgrApt,
+			missing:   []string{"docker", "docker-compose"},
+			available: map[string]bool{"docker-compose-plugin": true, "docker-compose-v2": true},
+			want:      []string{"docker.io", "docker-compose-plugin"},
+		},
+		{
+			name:      "debian fallback to docker-compose",
+			pm:        PkgMgrApt,
+			missing:   []string{"docker", "docker-compose"},
+			available: map[string]bool{"docker-compose": true},
+			want:      []string{"docker.io", "docker-compose"},
+		},
+		{
+			name:      "only compose missing does not reinstall docker.io",
+			pm:        PkgMgrApt,
+			missing:   []string{"docker-compose"},
+			available: map[string]bool{"docker-compose-v2": true},
+			want:      []string{"docker-compose-v2"},
+		},
+		{
+			name:      "dnf prefers compose plugin",
+			pm:        PkgMgrDnf,
+			missing:   []string{"docker", "docker-compose"},
+			available: map[string]bool{"docker-compose-plugin": true, "docker-compose": true},
+			want:      []string{"docker", "docker-compose-plugin"},
+		},
+		{
+			name:      "dnf fallback to docker-compose",
+			pm:        PkgMgrDnf,
+			missing:   []string{"docker-compose"},
+			available: map[string]bool{"docker-compose": true},
+			want:      []string{"docker-compose"},
+		},
+		{
+			name:      "pacman installs both docker and docker-compose",
+			pm:        PkgMgrPacman,
+			missing:   []string{"docker", "docker-compose"},
+			available: map[string]bool{},
+			want:      []string{"docker", "docker-compose"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := resolveDockerInstallPackages(tc.pm, tc.missing, func(pkg string) bool {
+				return tc.available[pkg]
+			})
+			if !reflect.DeepEqual(got, tc.want) {
+				t.Fatalf("resolveDockerInstallPackages = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestParseAptPolicyHasCandidate(t *testing.T) {
+	valid := `docker-compose-v2:
+  Installed: (none)
+  Candidate: 2.27.1+ds1-0ubuntu1~24.04.1
+  Version table:
+`
+	if !parseAptPolicyHasCandidate(valid) {
+		t.Fatalf("expected valid candidate to return true")
+	}
+
+	none := `docker-compose-plugin:
+  Installed: (none)
+  Candidate: (none)
+  Version table:
+`
+	if parseAptPolicyHasCandidate(none) {
+		t.Fatalf("expected (none) candidate to return false")
+	}
+
+	if parseAptPolicyHasCandidate("") {
+		t.Fatalf("expected empty output to return false")
 	}
 }

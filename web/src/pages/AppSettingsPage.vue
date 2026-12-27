@@ -87,9 +87,10 @@
 
         <MySwitch
           v-model="appCfg.files_allow_system_dirs"
+          :label="t('appSet.filesAllowSys')"
           :disabled="savingCfg"
           @update:model-value="saveAppSettings('文件管理目录访问策略已更新')"
-          class="shrink-0"
+          class="shrink-0 [&>span:last-child]:sr-only"
         />
       </div>
     </section>
@@ -273,9 +274,10 @@
           </div>
           <MySwitch
             v-model="appCfg.shares_include_external"
+            :label="t('appSet.sharesInclude')"
             :disabled="savingCfg"
             @update:model-value="onIncludeExternalChanged"
-            class="shrink-0"
+            class="shrink-0 [&>span:last-child]:sr-only"
           />
         </div>
 
@@ -298,9 +300,10 @@
           </div>
           <MySwitch
             v-model="appCfg.shares_manage_external"
+            :label="t('appSet.sharesManage')"
             :disabled="savingCfg || !appCfg.shares_include_external"
             @update:model-value="saveAppSettings('外部共享纳管策略已更新')"
-            class="shrink-0"
+            class="shrink-0 [&>span:last-child]:sr-only"
           />
         </div>
       </div>
@@ -318,7 +321,11 @@
 
       <div class="my-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
         <span class="text-sm font-medium text-white">{{ t('alerts.enabled') }}</span>
-        <MySwitch v-model="alertCfg.enabled" class="shrink-0" />
+        <MySwitch
+          v-model="alertCfg.enabled"
+          :label="t('alerts.enabled')"
+          class="shrink-0 [&>span:last-child]:sr-only"
+        />
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -342,7 +349,11 @@
 
       <div class="my-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
         <span class="text-xs sm:text-sm text-zinc-200">{{ t('alerts.notifyCronFailure') }}</span>
-        <MySwitch v-model="alertCfg.notify_cron_failure" class="shrink-0" />
+        <MySwitch
+          v-model="alertCfg.notify_cron_failure"
+          :label="t('alerts.notifyCronFailure')"
+          class="shrink-0 [&>span:last-child]:sr-only"
+        />
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">

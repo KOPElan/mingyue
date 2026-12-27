@@ -98,7 +98,12 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <MySwitch :model-value="task.enabled" @update:model-value="toggleCronTask(task)" class="shrink-0" />
+              <MySwitch
+                :model-value="task.enabled"
+                :label="task.name"
+                @update:model-value="toggleCronTask(task)"
+                class="shrink-0 [&>span:last-child]:sr-only"
+              />
 
               <MyButton
                 variant="soft" size="xs"
@@ -256,7 +261,11 @@
 
             <div class="flex items-center justify-between pt-3 sm:pt-5">
               <span class="text-xs text-zinc-300">{{ t('ops.cronFieldEnabled') }}</span>
-              <MySwitch v-model="cronForm.enabled" class="shrink-0" />
+              <MySwitch
+                v-model="cronForm.enabled"
+                :label="t('ops.cronFieldEnabled')"
+                class="shrink-0 [&>span:last-child]:sr-only"
+              />
             </div>
           </div>
 

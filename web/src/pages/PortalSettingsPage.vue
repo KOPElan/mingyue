@@ -43,7 +43,11 @@
               {{ t('weather.settingsDesc') }}
             </p>
           </div>
-          <MySwitch v-model="portalForm.weather_enabled" class="shrink-0" />
+          <MySwitch
+            v-model="portalForm.weather_enabled"
+            :label="t('weather.settingsTitle')"
+            class="shrink-0 [&>span:last-child]:sr-only"
+          />
         </div>
 
         <div class="space-y-2 pt-1">
@@ -161,7 +165,12 @@
               {{ t('portalSet.dockAutoHideDesc') }}
             </p>
           </div>
-          <MySwitch v-model="portalForm.dock_auto_hide" @update:model-value="syncLiveWallpaperPreview" class="shrink-0" />
+          <MySwitch
+            v-model="portalForm.dock_auto_hide"
+            :label="t('portalSet.dockAutoHide')"
+            @update:model-value="syncLiveWallpaperPreview"
+            class="shrink-0 [&>span:last-child]:sr-only"
+          />
         </div>
       </div>
 
@@ -254,7 +263,7 @@
                 <span class="font-mono my-accent-text">{{ portalForm.glass_refraction }}</span>
               </div>
               <MyRange v-model="portalForm.glass_refraction" :min="0" :max="44" :step="1"
-                class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
+                :aria-label="t('portalSet.glassRefraction')" class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
             </div>
 
             <div class="space-y-1.5">
@@ -263,7 +272,7 @@
                 <span class="font-mono my-accent-text">{{ portalForm.glass_chroma }}%</span>
               </div>
               <MyRange v-model="portalForm.glass_chroma" :min="0" :max="100" :step="5"
-                class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
+                :aria-label="t('portalSet.glassChroma')" class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
             </div>
 
             <div class="space-y-1.5">
@@ -272,7 +281,7 @@
                 <span class="font-mono my-accent-text">{{ portalForm.glass_blur }} px</span>
               </div>
               <MyRange v-model="portalForm.glass_blur" :min="0" :max="24" :step="1"
-                class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
+                :aria-label="t('portalSet.glassBlur')" class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
             </div>
 
             <div class="space-y-1.5">
@@ -281,7 +290,7 @@
                 <span class="font-mono my-accent-text">{{ portalForm.glass_opacity }}%</span>
               </div>
               <MyRange v-model="portalForm.glass_opacity" :min="0" :max="60" :step="1"
-                class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
+                :aria-label="t('portalSet.glassOpacity')" class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
             </div>
           </div>
 
@@ -346,7 +355,7 @@
               <span class="font-mono my-accent-text">{{ portalForm.wallpaper_blur }} px</span>
             </div>
             <MyRange v-model="portalForm.wallpaper_blur" :min="0" :max="24" :step="1"
-              class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
+              :aria-label="t('portalSet.wallpaperBlur')" class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
           </div>
 
           <div class="space-y-1.5">
@@ -355,7 +364,7 @@
               <span class="font-mono my-accent-text">{{ portalForm.wallpaper_dim }}%</span>
             </div>
             <MyRange v-model="portalForm.wallpaper_dim" :min="0" :max="80" :step="5"
-              class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
+              :aria-label="t('portalSet.wallpaperDim')" class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
           </div>
         </div>
       </div>

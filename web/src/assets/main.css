@@ -170,7 +170,14 @@ html.light .app-modal-backdrop {
 }
 
 /* Light-mode readable ink tokens (while preserving white text on colored tiles/buttons & dark code boxes) */
-html.light .text-white:not(.app-icon-tile *):not(.keep-light-text):not(.keep-light-text *):not(.my-btn-primary, .my-btn-danger-solid, .my-btn[data-variant="primary"], .my-btn[data-variant="danger-solid"], .my-chip[data-active="true"], .my-chip.is-active):not(.my-btn-primary *, .my-btn-danger-solid *, .my-btn[data-variant="primary"] *, .my-btn[data-variant="danger-solid"] *, .my-chip[data-active="true"] *):not(.bg-rose-500):not(.bg-blue-600) {
+html.light .text-white:not(
+  .app-icon-tile *, .keep-light-text, .keep-light-text *,
+  .my-btn-primary, .my-btn-danger-solid, .my-btn-primary *, .my-btn-danger-solid *,
+  .my-btn[data-variant="primary"], .my-btn[data-variant="danger-solid"],
+  .my-btn[data-variant="primary"] *, .my-btn[data-variant="danger-solid"] *,
+  .my-chip[data-active="true"], .my-chip[data-active="true"] *, .my-chip.is-active,
+  .bg-rose-500, .bg-blue-600
+) {
   color: #0f172a;
 }
 html.light .text-zinc-100:not(.keep-light-text):not(.keep-light-text *) {
@@ -362,22 +369,6 @@ html.light .bg-black\/35,
 html.light .bg-black\/40 {
   background-color: rgba(15, 23, 42, 0.045);
 }
-html.light .bg-\[\#151824\] {
-  background-color: #ffffff;
-  color: #0f172a;
-}
-html.light .bg-\[\#0c0f18\]\/92 {
-  background-color: rgba(255, 255, 255, 0.58);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  backdrop-filter: blur(28px) saturate(180%);
-}
-html.light .bg-\[\#0d1018\]\/92 {
-  background-color: rgba(255, 255, 255, 0.68);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
-  backdrop-filter: blur(24px) saturate(180%);
-  color: #0f172a;
-  border-color: rgba(255, 255, 255, 0.72);
-}
 
 /* Light-mode dark code & CLI command strips keep dark aesthetic with crisp light text */
 html.light .bg-\[\#090c14\],
@@ -418,31 +409,4 @@ html.light .divide-white\/10 > :not(:last-child) {
 /* Hero clock readability in light mode (unless over a dark photo wallpaper) */
 html.light .hero-clock-text {
   background-image: linear-gradient(to bottom, #0f172a, #1e293b, #475569);
-}
-
-/* Custom sleek scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.16);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-html.light ::-webkit-scrollbar-thumb {
-  background: rgba(15, 23, 42, 0.18);
-}
-
-html.light ::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 23, 42, 0.32);
 }

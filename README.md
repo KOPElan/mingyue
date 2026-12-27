@@ -42,7 +42,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
 > - 指定版本安装：追加 `--version v3.0.0`
-> - 如果当前直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：追加 `--user <你的用户名>`
+> - 首次安装时如果直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：追加 `--user <你的用户名>`
 
 <details>
 <summary>手动下载单二进制安装</summary>
@@ -93,11 +93,13 @@ sudo mingyue feature disable <模块名>
 
 ### 4. 升级与卸载
 
-**平滑升级**（保留所有数据、门户配置与已解锁的特权状态）：
+**平滑升级**（保留所有数据、门户配置、已解锁的特权状态、服务运行账号及监听地址）：
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash
 ```
+
+升级可以由任意具有 sudo 权限的账号或 root 执行；服务仍以首次安装时绑定的普通用户运行。已有安装会从原 systemd 服务迁移身份和监听地址，并保存到 root 管理的 `/etc/mingyue/install.json`（卸载时保留）。需要修改监听地址时显式传入 `--listen`；升级时不允许通过 `--user` 静默切换服务身份。若旧安装已发生权限错配，请先备份数据并检查服务账号、数据目录及数据库文件的属主；安装器不会递归修改已有文件。对于旧版本已卸载且未保存监听地址的安装，恢复时需显式指定原自定义地址。
 
 **卸载服务**（默认保留 `/var/lib/mingyue` 数据目录与 `/etc/mingyue` 配置目录）：
 

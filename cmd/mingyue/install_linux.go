@@ -7,8 +7,6 @@ import (
 	"io"
 	"os"
 	"os/exec"
-	"os/user"
-	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -28,24 +26,52 @@ func newInstallCmd() *cobra.Command {
 				return fmt.Errorf("请使用 sudo 执行安装: sudo ./mingyue install")
 			}
 
-			if runUser == "" {
-				runUser = os.Getenv("SUDO_USER")
+			// Resolve and validate all existing identity/data information before
+			// replacing the binary, units or changing directory permissions.
+			if err := ensureInstallConfigDir("/etc/mingyue"); err != nil {
+				return err
 			}
-			if runUser == "" || runUser == "root" {
-				return fmt.Errorf("为了保证最小权限与日常文件属主一致，请通过普通账号 sudo ./mingyue install 或显式指定 --user <你的常用用户名>")
-			}
-
-			u, err := user.Lookup(runUser)
+			saved, err := readInstallSettings(installStatePath)
 			if err != nil {
-				return fmt.Errorf("未找到系统用户 %q: %w", runUser, err)
+				return err
 			}
-			uid, _ := strconv.Atoi(u.Uid)
-			gid, _ := strconv.Atoi(u.Gid)
-			grp, err := user.LookupGroupId(u.Gid)
-			groupName := runUser
-			if err == nil && grp != nil {
-				groupName = grp.Name
+			unit, err := readLegacyInstallUnit(installWebUnitPath)
+			if err != nil {
+				return err
 			}
+			owner, err := inspectInstallDataDir(installDataDir)
+			if err != nil {
+				return err
+			}
+			if cmd.Flags().Changed("user") && runUser == "" {
+				return fmt.Errorf("--user 不能为空")
+			}
+			if cmd.Flags().Changed("listen") && listenAddr == "" {
+				return fmt.Errorf("--listen 不能为空")
+			}
+			requestedListen := ""
+			if cmd.Flags().Changed("listen") {
+				requestedListen = listenAddr
+			}
+			settings, err := resolveInstallSettings(systemInstallAccounts, saved, unit, owner, runUser, requestedListen, os.Getenv("SUDO_USER"))
+			if err != nil {
+				return err
+			}
+			if err := validateInstallDatabase(installDataDir, settings.UID); err != nil {
+				return err
+			}
+			if err := ensureInstallDataDir(installDataDir, owner, settings); err != nil {
+				return err
+			}
+			// Persist even on a fresh install, so an interrupted install or
+			// uninstall can be retried with a different administrative account.
+			if err := writeInstallSettings(installStatePath, settings); err != nil {
+				return err
+			}
+			if err := ensureInstallAudit("/var/log/mingyue", settings.UID, settings.GID); err != nil {
+				return err
+			}
+			runUser, groupName, listenAddr := settings.User, settings.Group, settings.Listen
 
 			exePath, err := os.Executable()
 			if err != nil {
@@ -58,34 +84,42 @@ func newInstallCmd() *cobra.Command {
 				}
 			}
 
-			// Create FHS directories with strict ownership separation:
-			// - /etc/mingyue: owned by root:root (unprivileged web server can read features.json, cannot modify!)
-			// - /var/lib/mingyue: owned by <runUser>:<groupName> (SQLite & user state)
-			// - /var/log/mingyue: owned by root:<groupName> 0770 (audit log writable by both helper and server)
-			if err := os.MkdirAll("/etc/mingyue", 0o755); err != nil {
-				return err
+			units := renderInstallUnits(settings, targetBin)
+			for path, content := range units {
+				if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+					return fmt.Errorf("写入 %s 失败: %w", path, err)
+				}
 			}
-			if err := os.MkdirAll("/var/lib/mingyue", 0o750); err != nil {
-				return err
-			}
-			if err := os.Chown("/var/lib/mingyue", uid, gid); err != nil {
-				return err
-			}
-			if err := os.MkdirAll("/var/log/mingyue", 0o770); err != nil {
-				return err
-			}
-			_ = os.Chown("/var/log/mingyue", 0, gid)
-			// Set setgid bit (2770) so files created by root helper/CLI inherit the server's group.
-			_ = os.Chmod("/var/log/mingyue", os.ModeSetgid|0o770)
-			// Ensure privileged-audit.log exists and is group-readable/writable by both root helper and unprivileged server.
-			auditFile := "/var/log/mingyue/privileged-audit.log"
-			if af, err := os.OpenFile(auditFile, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o660); err == nil {
-				_ = af.Close()
-			}
-			_ = os.Chown(auditFile, 0, gid)
-			_ = os.Chmod(auditFile, 0o660)
 
-			webUnit := fmt.Sprintf(`[Unit]
+			if cmd.Flags().Changed("allow-terminal-sudo") {
+				if _, err := bootstrap.SetTerminalSudoDropIn(bootstrap.TerminalSudoDropInPath, allowTerminalSudo); err != nil {
+					return err
+				}
+			}
+
+			for _, args := range installSystemctlCommands() {
+				if out, err := exec.Command("systemctl", args...).CombinedOutput(); err != nil {
+					return fmt.Errorf("systemctl %v 失败: %v\n%s", args, err, string(out))
+				}
+			}
+
+			fmt.Println("✔ MingYue 安装成功！(双进程特权分离架构已就绪)")
+			fmt.Printf("  • Web 主服务运行身份 : %s:%s (NoNewPrivileges=true，文件属主与日常账号天然一致)\n", runUser, groupName)
+			fmt.Printf("  • 特权 Helper 监听   : /run/mingyue/helper.sock (systemd 按需唤醒，空闲 0 内存占用)\n")
+			fmt.Printf("  • Web 监听地址       : %s\n", listenAddr)
+			fmt.Println("  • 按需解锁特权模块   : sudo mingyue feature list")
+			return nil
+		},
+	}
+
+	cmd.Flags().StringVar(&runUser, "user", "", "首次安装指定非特权 Web 服务用户（默认 SUDO_USER；升级沿用已绑定用户）")
+	cmd.Flags().StringVar(&listenAddr, "listen", defaultInstallListen, "Web 服务监听地址（首次默认 :7070，升级默认保留现有地址）")
+	cmd.Flags().BoolVar(&allowTerminalSudo, "allow-terminal-sudo", false, "显式允许网页终端内手输系统密码执行 sudo (默认关闭，保持 NoNewPrivileges=true)")
+	return cmd
+}
+
+func renderInstallUnits(settings installSettings, targetBin string) map[string]string {
+	webUnit := fmt.Sprintf(`[Unit]
 Description=MingYue Private Server Portal (Unprivileged Web & API)
 After=network-online.target mingyue-helper.socket
 Wants=network-online.target mingyue-helper.socket
@@ -105,9 +139,9 @@ SyslogIdentifier=mingyue
 
 [Install]
 WantedBy=multi-user.target
-`, runUser, groupName, targetBin, listenAddr)
+`, settings.User, settings.Group, targetBin, settings.Listen)
 
-			helperSocketUnit := fmt.Sprintf(`[Unit]
+	helperSocketUnit := fmt.Sprintf(`[Unit]
 Description=MingYue Privileged Helper UNIX Socket (On-Demand Activation)
 
 [Socket]
@@ -119,9 +153,9 @@ SocketMode=0660
 
 [Install]
 WantedBy=sockets.target
-`, groupName)
+`, settings.Group)
 
-			helperServiceUnit := fmt.Sprintf(`[Unit]
+	helperServiceUnit := fmt.Sprintf(`[Unit]
 Description=MingYue Privileged Root Helper (Whitelisted Operations Only)
 Requires=mingyue-helper.socket
 
@@ -137,48 +171,23 @@ StandardError=journal
 SyslogIdentifier=mingyue-helper
 `, targetBin)
 
-			units := map[string]string{
-				"/etc/systemd/system/mingyue.service":        webUnit,
-				"/etc/systemd/system/mingyue-helper.socket":  helperSocketUnit,
-				"/etc/systemd/system/mingyue-helper.service": helperServiceUnit,
-			}
-			for path, content := range units {
-				if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-					return fmt.Errorf("写入 %s 失败: %w", path, err)
-				}
-			}
-
-			if cmd.Flags().Changed("allow-terminal-sudo") {
-				if _, err := bootstrap.SetTerminalSudoDropIn(bootstrap.TerminalSudoDropInPath, allowTerminalSudo); err != nil {
-					return err
-				}
-			}
-
-			for _, args := range [][]string{
-				{"daemon-reload"},
-				{"enable", "--now", "mingyue-helper.socket"},
-				{"enable", "mingyue.service"},
-				{"restart", "mingyue.service"},
-			} {
-				if out, err := exec.Command("systemctl", args...).CombinedOutput(); err != nil {
-					return fmt.Errorf("systemctl %v 失败: %v\n%s", args, err, string(out))
-				}
-			}
-			_ = exec.Command("systemctl", "try-restart", "mingyue-helper.service").Run()
-
-			fmt.Println("✔ MingYue 安装成功！(双进程特权分离架构已就绪)")
-			fmt.Printf("  • Web 主服务运行身份 : %s:%s (NoNewPrivileges=true，文件属主与日常账号天然一致)\n", runUser, groupName)
-			fmt.Printf("  • 特权 Helper 监听   : /run/mingyue/helper.sock (systemd 按需唤醒，空闲 0 内存占用)\n")
-			fmt.Printf("  • 门户访问地址       : http://<服务器IP>%s\n", listenAddr)
-			fmt.Println("  • 按需解锁特权模块   : sudo mingyue feature list")
-			return nil
-		},
+	return map[string]string{
+		installWebUnitPath:                           webUnit,
+		"/etc/systemd/system/mingyue-helper.socket":  helperSocketUnit,
+		"/etc/systemd/system/mingyue-helper.service": helperServiceUnit,
 	}
+}
 
-	cmd.Flags().StringVar(&runUser, "user", "", "指定运行非特权 Web 服务的日常宿主用户名 (默认自动取 SUDO_USER)")
-	cmd.Flags().StringVar(&listenAddr, "listen", ":7070", "Web 服务监听地址")
-	cmd.Flags().BoolVar(&allowTerminalSudo, "allow-terminal-sudo", false, "显式允许网页终端内手输系统密码执行 sudo (默认关闭，保持 NoNewPrivileges=true)")
-	return cmd
+func installSystemctlCommands() [][]string {
+	return [][]string{
+		{"daemon-reload"},
+		// Stop both endpoints to rebind the Socket with current
+		// permissions and prevent a stale privileged helper binary.
+		{"stop", "mingyue.service", "mingyue-helper.socket", "mingyue-helper.service"},
+		{"enable", "--now", "mingyue-helper.socket"},
+		{"enable", "mingyue.service"},
+		{"restart", "mingyue.service"},
+	}
 }
 
 func newUninstallCmd() *cobra.Command {

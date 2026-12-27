@@ -3,7 +3,6 @@ set -euo pipefail
 
 REPO="KOPElan/mingyue"
 VERSION="${MINGYUE_VERSION:-latest}"
-LISTEN_ARG=""
 INSTALL_ARGS=()
 
 usage() {
@@ -16,8 +15,8 @@ MingYue 一键安装 / 升级脚本
 
 选项:
   --version <tag>          指定安装版本（例如 v3.0.0），默认安装 latest
-  --listen <addr>          自定义监听地址（默认 :7070）
-  --user <username>        指定 Web 服务绑定的普通宿主用户（root 登录时推荐使用）
+  --listen <addr>          自定义监听地址（首次默认 :7070，升级保留）
+  --user <username>        首次安装指定 Web 服务宿主用户（升级沿用已绑定用户）
   --allow-terminal-sudo    允许网页终端内手输系统密码执行 sudo（默认关闭）
   -h, --help               显示帮助信息
 EOF
@@ -32,7 +31,6 @@ while [[ $# -gt 0 ]]; do
       ;;
     --listen)
       [[ $# -ge 2 ]] || { echo "错误: --listen 缺少参数" >&2; exit 1; }
-      LISTEN_ARG="$2"
       INSTALL_ARGS+=("$1" "$2")
       shift 2
       ;;
@@ -99,13 +97,7 @@ else
   sudo "${TMP_DIR}/${ASSET}" install "${INSTALL_ARGS[@]}"
 fi
 
-PORT="${LISTEN_ARG##*:}"
-if [[ -z "$PORT" || "$PORT" == "$LISTEN_ARG" && "$LISTEN_ARG" != *:* ]]; then
-  PORT="7070"
-fi
-
 echo ""
 echo "✔ MingYue 安装/升级完成！"
-echo "  访问地址: http://<服务器IP>:${PORT}"
 echo "  体检命令: mingyue doctor"
 echo "  特权模块: sudo mingyue feature list"

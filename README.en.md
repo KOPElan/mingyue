@@ -33,7 +33,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
 > - Pin a specific release tag: `--version v3.0.0`
-> - Installing directly as `root`? Specify the unprivileged web service user: `--user <your-username>`
+> - Installing directly as `root` for the first time? Specify the unprivileged web service user: `--user <your-username>`
 
 <details>
 <summary>Manual single-binary install</summary>
@@ -84,11 +84,13 @@ sudo mingyue feature disable <module>
 
 ### 4. Upgrade & Uninstall
 
-**In-place Upgrade** (preserves all data, portal layout, and unlocked features):
+**In-place Upgrade** (preserves all data, portal layout, unlocked features, service identity, and listen address):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash
 ```
+
+Upgrades can be run by any administrator with sudo privileges or by root; the web service keeps its original unprivileged account. Existing installations migrate the identity and listen address from their managed systemd unit to root-managed `/etc/mingyue/install.json`, retained on uninstall. Pass `--listen` to change the address explicitly; upgrades refuse silent identity changes via `--user`. If a previous install already changed file ownership, back up the data and inspect the service account, data directory, and database ownership before retrying. The installer never recursively changes retained file ownership. Legacy uninstalls that did not retain an address require the previous custom address to be specified explicitly.
 
 **Uninstall** (keeps `/var/lib/mingyue` and `/etc/mingyue` by default):
 

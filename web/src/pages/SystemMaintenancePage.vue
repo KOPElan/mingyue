@@ -122,6 +122,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton } from '@mingyue-ui/vue'
 import { onMounted, reactive, ref } from 'vue'
 import { Copy, Download, ExternalLink, RefreshCw, Upload } from 'lucide-vue-next'
@@ -198,7 +199,7 @@ async function handleRestoreFile(ev: Event) {
   input.value = ''
   if (!file) return
 
-  if (!window.confirm(t('maint.confirmRestore'))) return
+  if (!(await confirmAction(t('maint.confirmRestore')))) return
 
   restoring.value = true
   try {

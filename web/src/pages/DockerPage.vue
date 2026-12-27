@@ -572,6 +572,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyCheckbox } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
@@ -830,7 +831,7 @@ async function runComposeAction(name: string, action: 'up' | 'down' | 'restart' 
 }
 
 async function deleteComposeStack(name: string) {
-  if (!window.confirm(t('docker.composeConfirmDelete', { name }))) return
+  if (!(await confirmAction(t('docker.composeConfirmDelete', { name })))) return
   busyCompose.value = name
   busyComposeAction.value = 'delete'
   try {
@@ -857,7 +858,7 @@ async function deleteComposeStack(name: string) {
 }
 
 async function runAction(c: DockerContainer, action: 'start' | 'stop' | 'restart' | 'remove') {
-  if (action === 'remove' && !window.confirm(`确认强制删除容器「${c.name}」吗？此操作不可撤销。`)) {
+  if (action === 'remove' && !(await confirmAction(`确认强制删除容器「${c.name}」吗？此操作不可撤销。`))) {
     return
   }
   busyId.value = c.id
@@ -899,7 +900,7 @@ async function fetchLogs(containerId: string) {
 
 async function removeImage(img: DockerImage) {
   const label = `${img.repository}:${img.tag}`
-  if (!window.confirm(`确认删除本地镜像「${label}」吗？`)) return
+  if (!(await confirmAction(`确认删除本地镜像「${label}」吗？`))) return
   const { error } = await apiClient.DELETE('/api/v1/docker/images/{id}', {
     params: { path: { id: img.id }, query: { force: false } },
   })

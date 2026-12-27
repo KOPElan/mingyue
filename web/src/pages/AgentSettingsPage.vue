@@ -319,6 +319,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyCheckbox, MySelect } from '@mingyue-ui/vue'
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -490,7 +491,7 @@ async function saveProfile() {
 }
 
 async function deleteProfile(prof: AgentProfile) {
-  if (!window.confirm(t('agentSet.deleteProfileConfirm', { name: prof.name, slug: prof.slug }))) return
+  if (!(await confirmAction(t('agentSet.deleteProfileConfirm', { name: prof.name, slug: prof.slug })))) return
   const { error } = await apiClient.DELETE('/api/v1/agents/profiles/{id}', {
     params: { path: { id: prof.id } },
   })

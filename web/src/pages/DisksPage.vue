@@ -454,6 +454,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyCheckbox, MyInput } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus, X } from 'lucide-vue-next'
@@ -579,7 +580,7 @@ async function submitMount() {
 }
 
 async function handleUmount(mp: string, removeFstab: boolean) {
-  if (!window.confirm(`确认安全卸载 ${mp}${removeFstab ? ' 并从 fstab 托管块中移除' : ''} 吗？`)) return
+  if (!(await confirmAction(`确认安全卸载 ${mp}${removeFstab ? ' 并从 fstab 托管块中移除' : ''} 吗？`))) return
   const { error } = await apiClient.POST('/api/v1/storage/umount', {
     body: { mount_point: mp, remove_fstab: removeFstab },
   })

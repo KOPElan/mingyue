@@ -666,6 +666,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyChip } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
@@ -939,7 +940,7 @@ function canSignalProcess(proc: ProcessInfo): boolean {
 }
 
 async function sendProcessSignal(proc: ProcessInfo, signal: 'TERM' | 'KILL') {
-  if (!window.confirm(t('ops.confirmSignal', { name: proc.name, pid: proc.pid, signal }))) {
+  if (!(await confirmAction(t('ops.confirmSignal', { name: proc.name, pid: proc.pid, signal })))) {
     return
   }
   signalingPid.value = proc.pid
@@ -978,7 +979,7 @@ async function runServiceAction(
   svc: SystemdServiceInfo,
   action: 'start' | 'stop' | 'restart' | 'enable' | 'disable',
 ) {
-  if (action === 'stop' && !window.confirm(t('ops.confirmSvcStop', { unit: svc.unit }))) {
+  if (action === 'stop' && !(await confirmAction(t('ops.confirmSvcStop', { unit: svc.unit })))) {
     return
   }
   busyServiceUnit.value = svc.unit
@@ -1028,7 +1029,7 @@ async function fetchServiceLogs() {
 
 // ── Network actions & 60s rollback ──
 async function runIfaceAction(ifaceName: string, action: 'up' | 'down' | 'renew_dhcp') {
-  if (action === 'down' && !window.confirm(t('ops.confirmIfaceDown', { iface: ifaceName }))) {
+  if (action === 'down' && !(await confirmAction(t('ops.confirmIfaceDown', { iface: ifaceName })))) {
     return
   }
   busyIface.value = ifaceName

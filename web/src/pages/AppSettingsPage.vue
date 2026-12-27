@@ -380,6 +380,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyInput, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
@@ -527,7 +528,7 @@ async function runAnydropMigrate() {
   const confirmMsg = anydropMoveFiles.value
     ? `确认将 Anydrop 存储目录迁移至「${target}」并移动所有历史附件吗？`
     : `确认将 Anydrop 新上传附件目录切换至「${target}」吗？（旧文件将保留在原目录）`
-  if (!window.confirm(confirmMsg)) return
+  if (!(await confirmAction(confirmMsg))) return
 
   migratingAnydrop.value = true
   lastMigrateResult.value = null

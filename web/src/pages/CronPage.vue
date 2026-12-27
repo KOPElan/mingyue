@@ -344,6 +344,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyChip, MyInput, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
@@ -532,7 +533,7 @@ async function toggleCronTask(task: CronTask) {
 }
 
 async function deleteCronTask(task: CronTask) {
-  if (!window.confirm(t('ops.cronConfirmDelete', { name: task.name }))) {
+  if (!(await confirmAction(t('ops.cronConfirmDelete', { name: task.name })))) {
     return
   }
   const { error } = await apiClient.DELETE('/api/v1/ops/cron/{id}', {

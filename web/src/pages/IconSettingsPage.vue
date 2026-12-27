@@ -118,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton } from '@mingyue-ui/vue'
 import { computed, onMounted, onUnmounted, reactive } from 'vue'
 import { RefreshCw, Trash2 } from 'lucide-vue-next'
@@ -218,7 +219,7 @@ async function syncLibrary() {
 }
 
 async function clearLibrary() {
-  if (!window.confirm(t('icons.confirmClear'))) return
+  if (!(await confirmAction(t('icons.confirmClear')))) return
   try {
     const { data, error } = await apiClient.DELETE('/api/v1/icons')
     if (error) {

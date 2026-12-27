@@ -1141,6 +1141,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyChip } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
@@ -1561,7 +1562,7 @@ function toggleSelectAllMessages() {
 async function batchDeleteSelected() {
   const ids = Array.from(selectedIds.value)
   if (ids.length === 0) return
-  if (!window.confirm(`确认批量删除已选中的 ${ids.length} 条消息及关联附件吗？`)) return
+  if (!(await confirmAction(`确认批量删除已选中的 ${ids.length} 条消息及关联附件吗？`))) return
 
   const { data, error } = await apiClient.POST('/api/v1/anydrop/messages/batch/delete', {
     body: { ids, delete_files: true },
@@ -1703,7 +1704,7 @@ async function togglePin(msg: AnydropMessage) {
 }
 
 async function deleteSingleMessage(msg: AnydropMessage) {
-  if (!window.confirm('确认删除这条消息及关联附件吗？')) return
+  if (!(await confirmAction('确认删除这条消息及关联附件吗？'))) return
   const { error } = await apiClient.DELETE('/api/v1/anydrop/messages/{id}', {
     params: { path: { id: msg.id }, query: { delete_file: true } },
   })

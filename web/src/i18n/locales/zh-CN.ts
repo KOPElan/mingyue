@@ -398,6 +398,8 @@ const zhCN = {
   'files.listView': '列表视图',
   'files.gridView': '网格视图',
   'files.bookmark': '收藏',
+  'files.folderName': '新文件夹名称',
+  'files.newPath': '新路径或名称（支持跨目录移动）',
   'files.newFolder': '新建文件夹',
   'files.streamUpload': '流式上传',
   'files.webdavOn': '已开',

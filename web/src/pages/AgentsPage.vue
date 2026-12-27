@@ -2194,6 +2194,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyChip, MySelect } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -3276,7 +3277,7 @@ async function toggleArchiveProject(proj: AgentProject, archived: boolean) {
 }
 
 async function confirmDeleteProject(proj: AgentProject) {
-  if (!window.confirm(t('agents.deleteProjectConfirm', { name: proj.name }))) return
+  if (!(await confirmAction(t('agents.deleteProjectConfirm', { name: proj.name })))) return
   const { error } = await apiClient.DELETE('/api/v1/agents/projects/{id}', {
     params: { path: { id: proj.id } },
   })
@@ -3511,7 +3512,7 @@ async function toggleCloseTask(task: AgentTask, nextStatus: 'closed' | 'open') {
 }
 
 async function confirmDeleteTask(task: AgentTask) {
-  if (!window.confirm(t('agents.deleteTaskConfirm', { seq: task.seq_no, title: task.title }))) return
+  if (!(await confirmAction(t('agents.deleteTaskConfirm', { seq: task.seq_no, title: task.title })))) return
   const { error } = await apiClient.DELETE('/api/v1/agents/tasks/{id}', {
     params: { path: { id: task.id } },
   })

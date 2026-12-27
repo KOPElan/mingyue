@@ -168,6 +168,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyInput, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
@@ -226,7 +227,7 @@ async function createToken() {
 }
 
 async function revokeToken(tok: APIToken) {
-  if (!window.confirm(t('pat.confirmRevoke', { name: tok.name }))) return
+  if (!(await confirmAction(t('pat.confirmRevoke', { name: tok.name })))) return
   const { error } = await apiClient.DELETE('/api/v1/auth/tokens/{id}', {
     params: { path: { id: tok.id } },
   })

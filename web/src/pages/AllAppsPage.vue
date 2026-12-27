@@ -204,6 +204,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyChip } from '@mingyue-ui/vue'
 import { computed, ref } from 'vue'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-vue-next'
@@ -385,7 +386,7 @@ async function deleteSingleApp(app: PortalApp) {
     toast.info(t('allApps.coreProtectedHint'))
     return
   }
-  if (!window.confirm(t('home.confirmRemove', { title: localizeAppTitle(app) }))) return
+  if (!(await confirmAction(t('home.confirmRemove', { title: localizeAppTitle(app) })))) return
   try {
     await portal.deleteApp(app.id)
     const next = new Set(selectedIds.value)
@@ -400,7 +401,7 @@ async function deleteSingleApp(app: PortalApp) {
 async function runBatchDelete() {
   const ids = Array.from(selectedIds.value)
   if (ids.length === 0 || selectedDeletableCount.value === 0) return
-  if (!window.confirm(t('allApps.confirmBatchDelete', { count: selectedDeletableCount.value }))) {
+  if (!(await confirmAction(t('allApps.confirmBatchDelete', { count: selectedDeletableCount.value })))) {
     return
   }
   batchBusy.value = true

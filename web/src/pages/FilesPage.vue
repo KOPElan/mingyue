@@ -950,6 +950,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction, promptText } from '@/composables/useAppDialog'
 import { MyButton, MyCheckbox } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -1305,7 +1306,7 @@ async function confirmBatchTransfer() {
 async function runBatchDelete() {
   const paths = Array.from(selectedPaths.value)
   if (paths.length === 0) return
-  if (!window.confirm(`确认批量删除已选中的 ${paths.length} 个文件/文件夹吗？此操作不可撤销！`)) {
+  if (!(await confirmAction(`确认批量删除已选中的 ${paths.length} 个文件/文件夹吗？此操作不可撤销！`))) {
     return
   }
 
@@ -1489,7 +1490,7 @@ function handleDropFiles(e: DragEvent) {
 }
 
 async function promptMkdir() {
-  const name = window.prompt('请输入新文件夹名称：')
+  const name = await promptText(t('files.folderName'))
   if (!name || !name.trim()) return
   const sep = currentPath.value.includes('\\') ? '\\' : '/'
   const target = currentPath.value.endsWith(sep)
@@ -1508,7 +1509,7 @@ async function promptMkdir() {
 }
 
 async function promptRename(item: FileEntry) {
-  const nextPath = window.prompt('请输入新路径或新名称（支持跨目录移动）：', item.path)
+  const nextPath = await promptText(t('files.newPath'), item.path)
   if (!nextPath || nextPath.trim() === '' || nextPath.trim() === item.path) return
   const { error } = await apiClient.POST('/api/v1/files/rename', {
     body: { src: item.path, dst: nextPath.trim() },
@@ -1525,7 +1526,7 @@ async function removeEntry(item: FileEntry) {
   const warn = item.is_dir
     ? `确认递归删除整个文件夹「${item.name}」吗？此操作不可撤销！`
     : `确认删除文件「${item.name}」吗？此操作不可撤销！`
-  if (!window.confirm(warn)) return
+  if (!(await confirmAction(warn))) return
 
   const { error } = await apiClient.DELETE('/api/v1/files', {
     params: { query: { path: item.path } },
@@ -1641,7 +1642,7 @@ async function confirmCreateArchive() {
 }
 
 async function extractArchiveFile(item: FileEntry) {
-  if (!window.confirm(t('files.extractConfirm', { name: item.name }))) return
+  if (!(await confirmAction(t('files.extractConfirm', { name: item.name }), 'primary'))) return
   const { data, error } = await apiClient.POST('/api/v1/files/extract', {
     body: {
       archive_path: item.path,

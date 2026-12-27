@@ -448,6 +448,7 @@
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyCheckbox, MyInput } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2, X } from 'lucide-vue-next'
@@ -655,7 +656,7 @@ async function removeSambaShare(sh: SambaShare) {
   const tip = sh.managed
     ? `确认移除 Samba 共享 [${sh.name}] 吗？（不会删除目录内文件）`
     : `确认从外部配置文件 (${sh.source_file}) 中移除共享 [${sh.name}] 吗？（首次修改前会自动生成 .mingyue.bak 备份）`
-  if (!window.confirm(tip)) return
+  if (!(await confirmAction(tip))) return
   const { error } = await apiClient.DELETE('/api/v1/storage/samba/shares/{name}', {
     params: {
       path: { name: sh.name },
@@ -690,7 +691,7 @@ async function submitSambaUser() {
 }
 
 async function removeSambaUser(username: string) {
-  if (!window.confirm(`确认移除 Samba 访问账号 [${username}] 吗？`)) return
+  if (!(await confirmAction(`确认移除 Samba 访问账号 [${username}] 吗？`))) return
   const { error } = await apiClient.DELETE('/api/v1/storage/samba/users/{username}', {
     params: { path: { username } },
   })
@@ -749,7 +750,7 @@ async function removeNFSExport(ex: NFSExport) {
   const tip = ex.managed
     ? `确认删除 NFS 导出 [${ex.name}] 吗？`
     : `确认从外部配置文件 (${ex.source_file}) 中移除导出 [${ex.path} -> ${ex.hosts}] 吗？（首次修改前会自动备份 .mingyue.bak）`
-  if (!window.confirm(tip)) return
+  if (!(await confirmAction(tip))) return
   const { error } = await apiClient.DELETE('/api/v1/storage/nfs/exports/{name}', {
     params: {
       path: { name: ex.name },

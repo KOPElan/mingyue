@@ -8,6 +8,7 @@
     <StoreAppStatusModal v-if="session.authenticated" />
     <PortalDock v-if="session.authenticated" />
     <CommandPalette v-if="session.authenticated" />
+    <AppDialog :key="$route.fullPath" />
     <ToastContainer />
   </div>
 </template>
@@ -15,6 +16,7 @@
 <script setup lang="ts">
 import { watch } from 'vue'
 import AmbientBackground from '@/components/AmbientBackground.vue'
+import AppDialog from '@/components/AppDialog.vue'
 import AppWindowModal from '@/components/AppWindowModal.vue'
 import CommandPalette from '@/components/CommandPalette.vue'
 import PortalDock from '@/components/PortalDock.vue'

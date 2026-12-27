@@ -36,4 +36,27 @@ describe('i18n engine', () => {
     expect(document.documentElement.lang).toBe('zh-CN')
     expect(t('portalSet.title')).toBe('门户设置')
   })
+
+  it('localizes canonical store category IDs and English aliases while keeping custom labels', () => {
+    applyLocaleToDOM('zh-CN')
+    expect(localizeCategory('network')).toBe('网络工具')
+    expect(localizeCategory('home-automation')).toBe('智能家居')
+    expect(localizeCategory('Networking')).toBe('网络工具')
+    expect(localizeCategory('Media Server')).toBe('影音媒体')
+    expect(localizeCategory('Utilities')).toBe('实用工具')
+    expect(localizeCategory('我的自定义分类')).toBe('我的自定义分类')
+
+    applyLocaleToDOM('zh-TW')
+    expect(localizeCategory('network')).toBe('網路工具')
+    expect(localizeCategory('Networking')).toBe('網路工具')
+
+    applyLocaleToDOM('en-US')
+    expect(localizeCategory('network')).toBe('Network')
+    expect(localizeCategory('home-automation')).toBe('Home Automation')
+    expect(localizeCategory('Networking')).toBe('Network')
+    expect(localizeCategory('Media Server')).toBe('Media')
+    expect(localizeCategory('Utilities')).toBe('Utilities')
+
+    applyLocaleToDOM('zh-CN')
+  })
 })

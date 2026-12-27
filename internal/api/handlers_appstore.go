@@ -1431,6 +1431,7 @@ func (s *Server) registerAppStoreRoutes() {
 				sub = meta.Tagline
 			}
 			icon := resolveStorePortalIcon(meta)
+			category := appstore.NormalizeCategory(meta.Category, s.activeStoreCategories(s.loadStoreSources(ctx)))
 			isHome := input.Body.AddToHome
 			_, _ = s.deps.Store.UpsertAppByComposeStack(ctx, store.PortalAppInput{
 				Title:        title,
@@ -1438,7 +1439,7 @@ func (s *Server) registerAppStoreRoutes() {
 				URL:          out.Body.PortalURL,
 				Icon:         icon,
 				Accent:       "white",
-				Category:     meta.Category,
+				Category:     category,
 				OpenMode:     "new_tab",
 				IsHome:       &isHome,
 				IsDock:       input.Body.AddToDock,

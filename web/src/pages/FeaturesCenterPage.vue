@@ -85,61 +85,35 @@
         <span class="text-xs text-zinc-400">{{ t('features.auditRecent', { count: auditEntries.length }) }}</span>
       </div>
 
-      <div v-if="auditEntries.length === 0" class="py-8 text-center text-sm text-zinc-500">
-        {{ t('features.auditEmpty') }}
-      </div>
-
-      <div v-else class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead class="text-zinc-400 border-b border-white/10">
-            <tr>
-              <th class="py-2.5 pr-4 font-medium">{{ t('features.colTime') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('features.colActor') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('features.colSource') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('features.colAction') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('features.colStatus') }}</th>
-              <th class="py-2.5 pl-3 font-medium">{{ t('features.colDetail') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-white/6 text-zinc-200">
-            <tr v-for="(item, idx) in auditEntries" :key="idx" class="hover:bg-white/4">
-              <td class="py-2.5 pr-4 font-mono text-zinc-400 whitespace-nowrap">
-                {{ formatTime(item.timestamp) }}
-              </td>
-              <td class="py-2.5 px-3 font-medium">{{ item.actor }}</td>
-              <td class="py-2.5 px-3">
-                <span class="px-2 py-0.5 rounded bg-white/8 text-zinc-300 font-mono">
-                  {{ item.source }}
-                </span>
-              </td>
-              <td class="py-2.5 px-3 font-mono text-sky-300">
-                {{ item.feature ? `[${item.feature}] ` : '' }}{{ item.action }}
-              </td>
-              <td class="py-2.5 px-3">
-                <span
-                  class="px-2 py-0.5 rounded-full text-[11px] font-medium"
-                  :class="{
-                    'bg-emerald-500/15 text-emerald-300': item.status === 'success',
-                    'bg-amber-500/15 text-amber-300': item.status === 'denied',
-                    'bg-rose-500/15 text-rose-300': item.status === 'error',
-                  }"
-                >
-                  {{ item.status }}
-                </span>
-              </td>
-              <td class="py-2.5 pl-3 text-zinc-400 max-w-xs truncate">
-                {{ item.detail || item.target || '-' }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <MyDataTable
+        :columns="auditColumns"
+        :rows="auditEntries"
+        :loading="loading && !auditEntries.length"
+        :empty-title="t('features.auditEmpty')"
+        class="text-xs"
+      >
+        <template #cell-timestamp="{ value }">
+          <span class="font-mono text-zinc-400 whitespace-nowrap">{{ formatTime(value) }}</span>
+        </template>
+        <template #cell-source="{ value }">
+          <code class="px-2 py-0.5 rounded bg-white/8 text-zinc-300">{{ value }}</code>
+        </template>
+        <template #cell-action="{ row }">
+          <span class="font-mono text-sky-300">{{ row.feature ? `[${row.feature}] ` : '' }}{{ row.action }}</span>
+        </template>
+        <template #cell-status="{ value }">
+          <MyBadge :tone="auditTone(value)">{{ value }}</MyBadge>
+        </template>
+        <template #cell-detail="{ row }">
+          <div class="text-zinc-400 max-w-xs truncate">{{ row.detail || row.target || '-' }}</div>
+        </template>
+      </MyDataTable>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { MyButton } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyDataTable } from '@mingyue-ui/vue'
 import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import { apiClient, type AuditEntry } from '@/api/client'
@@ -151,6 +125,24 @@ const { t, locale } = useI18n()
 const telemetry = useTelemetryStore()
 const auditEntries = ref<AuditEntry[]>([])
 const loading = ref(false)
+
+const auditColumns = computed(() => [
+  { key: 'timestamp', label: t('features.colTime') },
+  { key: 'actor', label: t('features.colActor') },
+  { key: 'source', label: t('features.colSource') },
+  { key: 'action', label: t('features.colAction') },
+  { key: 'status', label: t('features.colStatus') },
+  { key: 'detail', label: t('features.colDetail') },
+])
+
+function auditTone(status: string) {
+  switch (status) {
+    case 'success': return 'success'
+    case 'denied': return 'warning'
+    case 'error': return 'danger'
+    default: return 'neutral'
+  }
+}
 
 const enabledCount = computed(() => telemetry.features.filter((f) => f.enabled).length)
 

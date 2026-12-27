@@ -54,9 +54,7 @@
         <span class="text-xs text-zinc-400">{{ t('disks.topDevices', { count: devices.length }) }}</span>
       </div>
 
-      <div v-if="devices.length === 0" class="py-10 text-center text-sm text-zinc-500">
-        {{ t('disks.emptyDevices') }}
-      </div>
+      <MyEmptyState v-if="devices.length === 0" title="" :description="t('disks.emptyDevices')" />
 
       <div v-else class="space-y-3">
         <div
@@ -121,7 +119,7 @@
 
           <!-- 子分区表格 -->
           <div v-if="(dev.children ?? []).length > 0" class="overflow-x-auto pt-1">
-            <table class="w-full text-left text-xs">
+            <table class="my-table text-left text-xs">
               <thead class="text-zinc-500 border-b border-[var(--my-canvas-border)]">
                 <tr>
                   <th class="py-2 pr-3 font-medium">{{ t('disks.colPartition') }}</th>
@@ -186,7 +184,7 @@
       </div>
 
       <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
+        <table class="my-table text-left text-xs">
           <thead class="text-zinc-400 border-b border-[var(--my-canvas-border)]">
             <tr>
               <th class="py-2.5 pr-3 font-medium">{{ t('disks.colType') }}</th>
@@ -256,18 +254,15 @@
             </MyButton>
           </div>
 
-          <div class="my-segmented w-full grid grid-cols-3">
-            <button
-              v-for="k in (['local', 'cifs', 'nfs'] as const)"
-              :key="k"
-              type="button"
-              class="my-tab"
-              :class="mountForm.kind === k ? 'is-active' : ''"
-              @click="mountForm.kind = k"
-            >
-              {{ k === 'local' ? t('disks.kindLocal') : k === 'cifs' ? t('disks.kindCifs') : t('disks.kindNfs') }}
-            </button>
-          </div>
+          <MySegmented
+            v-model="mountForm.kind"
+            class="w-full grid grid-cols-3"
+            :options="[
+              { value: 'local', label: t('disks.kindLocal') },
+              { value: 'cifs', label: t('disks.kindCifs') },
+              { value: 'nfs', label: t('disks.kindNfs') },
+            ]"
+          />
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">
@@ -387,26 +382,19 @@
                 </div>
               </div>
 
-              <div v-if="(smartData.attributes ?? []).length > 0" class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead class="text-zinc-400 border-b border-white/10">
-                    <tr>
-                      <th class="py-2 pr-3">ID</th>
-                      <th class="py-2 px-3">指标名称</th>
-                      <th class="py-2 px-3">当前值</th>
-                      <th class="py-2 pl-3">原始值 (Raw)</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-white/6 text-zinc-200 font-mono">
-                    <tr v-for="attr in smartData.attributes ?? []" :key="attr.id + attr.name">
-                      <td class="py-2 pr-3 text-zinc-400">{{ attr.id }}</td>
-                      <td class="py-2 px-3">{{ attr.name }}</td>
-                      <td class="py-2 px-3">{{ attr.value }}</td>
-                      <td class="py-2 pl-3 text-sky-300">{{ attr.raw }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
+              <MyDataTable
+                v-if="smartData.attributes?.length"
+                :rows="smartData.attributes"
+                :columns="[
+                  { key: 'id', label: 'ID' },
+                  { key: 'name', label: '指标名称' },
+                  { key: 'value', label: '当前值' },
+                  { key: 'raw', label: '原始值 (Raw)' },
+                ]"
+                class="[&_tbody]:font-mono"
+              >
+                <template #cell-raw="{ value }"><span class="text-sky-300">{{ value }}</span></template>
+              </MyDataTable>
             </template>
           </div>
         </div>
@@ -455,7 +443,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyInput } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MySegmented } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus, X } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'

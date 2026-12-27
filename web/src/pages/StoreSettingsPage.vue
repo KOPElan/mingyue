@@ -104,9 +104,7 @@
         </div>
       </div>
 
-      <div v-if="localSources.length === 0" class="my-subpanel rounded-xl p-6 text-center text-xs text-zinc-400">
-        {{ t('storeSettings.localEmpty') }}
-      </div>
+      <MyEmptyState v-if="localSources.length === 0" title="" :description="t('storeSettings.localEmpty')" class="my-subpanel rounded-xl" compact />
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
         <div
@@ -376,7 +374,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyChip, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyEmptyState, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

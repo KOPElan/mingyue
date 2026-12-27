@@ -36,14 +36,15 @@
         <span class="text-xs sm:text-sm text-zinc-400">{{ t('common.loading') }}</span>
       </div>
 
-      <div v-else-if="filteredCronTasks.length === 0" class="py-12 text-center space-y-3">
-        <Clock class="w-10 h-10 text-zinc-500 mx-auto" />
-        <p class="text-sm text-zinc-400">{{ t('ops.cronEmpty') }}</p>
-        <MyButton variant="primary" size="sm" @click="openCronModal()">
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('ops.cronNew') }}</span>
-        </MyButton>
-      </div>
+      <MyEmptyState v-else-if="filteredCronTasks.length === 0" title="" :description="t('ops.cronEmpty')">
+        <template #icon><Clock class="w-6 h-6" /></template>
+        <template #actions>
+          <MyButton variant="primary" size="sm" @click="openCronModal()">
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('ops.cronNew') }}</span>
+          </MyButton>
+        </template>
+      </MyEmptyState>
 
       <div v-else class="space-y-3">
         <div
@@ -188,24 +189,13 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1.5">{{ t('ops.cronFieldKind') }}</label>
-            <div class="my-segmented">
-              <button
-                type="button"
-                class="my-tab !text-xs"
-                :class="cronForm.kind === 'shell' ? 'is-active' : ''"
-                @click="cronForm.kind = 'shell'"
-              >
-                {{ t('ops.cronKindShell') }}
-              </button>
-              <button
-                type="button"
-                class="my-tab !text-xs"
-                :class="cronForm.kind === 'webhook' ? 'is-active' : ''"
-                @click="cronForm.kind = 'webhook'"
-              >
-                {{ t('ops.cronKindWebhook') }}
-              </button>
-            </div>
+            <MySegmented
+              v-model="cronForm.kind"
+              :options="[
+                { value: 'shell', label: t('ops.cronKindShell') },
+                { value: 'webhook', label: t('ops.cronKindWebhook') },
+              ]"
+            />
           </div>
 
           <template v-if="cronForm.kind === 'shell'">
@@ -308,9 +298,7 @@
           </div>
 
           <div class="flex-1 overflow-auto p-4 space-y-3">
-            <div v-if="cronRuns.length === 0" class="py-10 text-center text-sm text-zinc-500">
-              {{ t('ops.cronHistoryEmpty') }}
-            </div>
+            <MyEmptyState v-if="cronRuns.length === 0" title="" :description="t('ops.cronHistoryEmpty')" />
 
             <div
               v-for="run in cronRuns"
@@ -345,7 +333,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput, MySelect, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyEmptyState, MyInput, MySegmented, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'

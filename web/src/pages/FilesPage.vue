@@ -400,10 +400,9 @@
           <div v-else-if="loading && entries.length === 0" class="p-8 text-center text-sm text-zinc-400">
             {{ t('files.readingDir') }}
           </div>
-          <div v-else-if="filteredEntries.length === 0" class="p-12 text-center space-y-2">
-            <FolderOpen class="w-10 h-10 text-zinc-600 mx-auto" />
-            <p class="text-sm text-zinc-400">{{ t('files.emptyDir') }}</p>
-          </div>
+          <MyEmptyState v-else-if="filteredEntries.length === 0" :title="t('files.emptyDir')">
+            <template #icon><FolderOpen class="w-6 h-6" /></template>
+          </MyEmptyState>
 
           <!-- 网格视图（macOS Finder 无边框呼吸感 + iOS Squircle 图标 + 胶囊悬停操作） -->
           <div
@@ -528,7 +527,7 @@
           </div>
 
         <!-- 列表视图 -->
-        <table v-else class="w-full text-left text-xs">
+        <table v-else class="my-table text-left text-xs">
           <thead class="sticky top-0 z-10 text-[11px] font-medium text-zinc-400 bg-[var(--my-canvas-sticky-bg)] border-b border-[var(--my-canvas-border)]">
             <tr>
               <th class="py-3 pl-4 pr-2 w-10">
@@ -913,24 +912,13 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveFormat') }}</label>
-            <div class="my-segmented">
-              <button
-                type="button"
-                class="my-tab !text-xs"
-                :class="archiveForm.format === 'zip' ? 'is-active' : ''"
-                @click="archiveForm.format = 'zip'"
-              >
-                .zip
-              </button>
-              <button
-                type="button"
-                class="my-tab !text-xs"
-                :class="archiveForm.format === 'tar.gz' ? 'is-active' : ''"
-                @click="archiveForm.format = 'tar.gz'"
-              >
-                .tar.gz
-              </button>
-            </div>
+            <MySegmented
+              v-model="archiveForm.format"
+              :options="[
+                { value: 'zip', label: '.zip' },
+                { value: 'tar.gz', label: '.tar.gz' },
+              ]"
+            />
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
@@ -951,7 +939,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyEmptyState, MySegmented } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

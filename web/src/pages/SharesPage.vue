@@ -72,9 +72,7 @@
               {{ sambaError }}
             </div>
 
-            <div v-if="sambaShares.length === 0" class="py-12 text-center text-sm text-zinc-500">
-              {{ t('shares.sambaEmpty') }}
-            </div>
+            <MyEmptyState v-if="sambaShares.length === 0" title="" :description="t('shares.sambaEmpty')" />
 
             <div v-else class="space-y-3">
               <div
@@ -253,9 +251,7 @@
           {{ nfsError }}
         </div>
 
-        <div v-if="nfsExports.length === 0" class="py-12 text-center text-sm text-zinc-500">
-          {{ t('shares.nfsEmpty') }}
-        </div>
+        <MyEmptyState v-if="nfsExports.length === 0" title="" :description="t('shares.nfsEmpty')" />
 
         <div v-else class="space-y-3">
           <div
@@ -449,7 +445,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyInput } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyEmptyState, MyInput } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2, X } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'

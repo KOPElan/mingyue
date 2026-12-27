@@ -117,9 +117,7 @@
 
       <!-- 容器列表 -->
       <section v-if="activeTab === 'containers'" class="space-y-3">
-        <div v-if="containers.length === 0" class="my-panel rounded-2xl p-10 text-center text-sm text-zinc-400">
-          {{ t('docker.emptyContainers') }}
-        </div>
+        <MyEmptyState v-if="containers.length === 0" title="" :description="t('docker.emptyContainers')" class="my-panel rounded-2xl" />
 
         <div
           v-for="c in containers"
@@ -235,13 +233,14 @@
       <!-- Compose 栈列表 -->
       <section v-else-if="activeTab === 'compose'" class="space-y-3">
         <AppLoadingState v-if="loadingCompose && composeStacks.length === 0" />
-        <div v-else-if="composeStacks.length === 0" class="my-panel rounded-2xl p-10 text-center space-y-3">
-          <p class="text-sm text-zinc-400">{{ t('docker.emptyCompose') }}</p>
-          <MyButton variant="primary" size="sm" @click="openComposeModal()">
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ t('docker.newCompose') }}</span>
-          </MyButton>
-        </div>
+        <MyEmptyState v-else-if="composeStacks.length === 0" title="" :description="t('docker.emptyCompose')" class="my-panel rounded-2xl">
+          <template #actions>
+            <MyButton variant="primary" size="sm" @click="openComposeModal()">
+              <Plus class="w-3.5 h-3.5" />
+              <span>{{ t('docker.newCompose') }}</span>
+            </MyButton>
+          </template>
+        </MyEmptyState>
 
         <div
           v-for="st in composeStacks"
@@ -432,11 +431,9 @@
 
       <!-- 镜像列表 -->
       <section v-else class="my-panel rounded-2xl overflow-hidden">
-        <div v-if="images.length === 0" class="p-10 text-center text-sm text-zinc-400">
-          {{ t('docker.emptyImages') }}
-        </div>
+        <MyEmptyState v-if="images.length === 0" title="" :description="t('docker.emptyImages')" />
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+          <table class="my-table text-left text-xs">
             <thead class="text-zinc-400 bg-[var(--my-canvas-sub)] border-b border-[var(--my-canvas-border)]">
               <tr>
                 <th class="py-3 pl-4 pr-3 font-medium">{{ t('docker.colRepo') }}</th>
@@ -573,7 +570,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyEmptyState } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,

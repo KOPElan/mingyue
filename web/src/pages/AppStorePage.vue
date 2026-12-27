@@ -155,16 +155,15 @@
     <!-- 应用网格 -->
     <AppLoadingState v-if="!initialized || (appsLoading && apps.length === 0)" />
 
-    <section v-else-if="apps.length === 0" class="my-panel rounded-2xl p-12 text-center space-y-3">
-      <ShoppingBag class="w-10 h-10 text-zinc-500 mx-auto" />
-      <p class="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
-        {{ hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint') }}
-      </p>
-      <MyButton v-if="!hasAnyCachedApps" :disabled="syncing" variant="primary" size="sm" @click="syncAllSources">
-        <RefreshCw class="w-3.5 h-3.5" :class="syncing ? 'animate-spin' : ''" />
-        <span>{{ syncing ? t('store.syncing') : t('store.syncBtn') }}</span>
-      </MyButton>
-    </section>
+    <MyEmptyState v-else-if="apps.length === 0" title="" :description="hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint')" class="my-panel rounded-2xl">
+      <template #icon><ShoppingBag class="w-6 h-6" /></template>
+      <template #actions>
+        <MyButton v-if="!hasAnyCachedApps" :disabled="syncing" variant="primary" size="sm" @click="syncAllSources">
+          <RefreshCw class="w-3.5 h-3.5" :class="syncing ? 'animate-spin' : ''" />
+          <span>{{ syncing ? t('store.syncing') : t('store.syncBtn') }}</span>
+        </MyButton>
+      </template>
+    </MyEmptyState>
 
     <section v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
       <div
@@ -739,7 +738,7 @@
       >
         <div
           v-if="lightboxIndex !== null && lightboxScreenshots.length > 0"
-          class="fixed inset-0 z-[60] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 sm:p-8"
+          class="ui-modal-backdrop my-modal-backdrop z-[60] bg-black/85 p-4 sm:p-8"
           @click.self="closeLightbox"
         >
           <button
@@ -787,7 +786,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyChip, MyPopover } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyPopover } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'

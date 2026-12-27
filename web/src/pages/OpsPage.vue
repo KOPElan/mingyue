@@ -161,44 +161,25 @@
             </MyButton>
           </div>
 
-          <div class="my-segmented">
-            <button
-              type="button"
-              class="my-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'cpu' ? 'is-active' : ''"
-              @click="procSortBy = 'cpu'"
-            >
-              {{ t('ops.sortCpu') }}
-            </button>
-            <button
-              type="button"
-              class="my-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'mem' ? 'is-active' : ''"
-              @click="procSortBy = 'mem'"
-            >
-              {{ t('ops.sortMem') }}
-            </button>
-            <button
-              type="button"
-              class="my-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'pid' ? 'is-active' : ''"
-              @click="procSortBy = 'pid'"
-            >
-              {{ t('ops.sortPid') }}
-            </button>
-          </div>
+          <MySegmented
+            v-model="procSortBy"
+            size="sm"
+            :options="[
+              { value: 'cpu', label: t('ops.sortCpu') },
+              { value: 'mem', label: t('ops.sortMem') },
+              { value: 'pid', label: t('ops.sortPid') },
+            ]"
+          />
         </div>
 
         <div v-if="!opsFeatureEnabled && showOpsGate && opsFeature" class="max-w-3xl">
           <FeatureGateCard :feature="opsFeature" @probed="loadProcesses" />
         </div>
 
-        <div v-if="filteredProcesses.length === 0" class="py-10 text-center text-sm text-zinc-500">
-          {{ t('ops.emptyProcesses') }}
-        </div>
+        <MyEmptyState v-if="filteredProcesses.length === 0" title="" :description="t('ops.emptyProcesses')" />
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="my-table text-left text-xs">
             <thead>
               <tr class="border-b border-[var(--my-canvas-border)] text-zinc-400">
                 <th class="py-2.5 pr-3 font-medium">{{ t('ops.colPid') }}</th>
@@ -336,9 +317,7 @@
           <FeatureGateCard :feature="opsFeature" @probed="loadServices" />
         </div>
 
-        <div v-if="filteredServices.length === 0" class="py-10 text-center text-sm text-zinc-500">
-          {{ t('ops.emptyServices') }}
-        </div>
+        <MyEmptyState v-if="filteredServices.length === 0" title="" :description="t('ops.emptyServices')" />
 
         <div v-else class="space-y-2">
           <div
@@ -555,12 +534,10 @@
           {{ t('ops.portsTitle', { count: filteredPorts.length }) }}
         </h3>
 
-        <div v-if="filteredPorts.length === 0" class="py-8 text-center text-sm text-zinc-500">
-          {{ t('ops.emptyPorts') }}
-        </div>
+        <MyEmptyState v-if="filteredPorts.length === 0" title="" :description="t('ops.emptyPorts')" />
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="my-table text-left text-xs">
             <thead>
               <tr class="border-b border-[var(--my-canvas-border)] text-zinc-400">
                 <th class="py-2 pr-3 font-medium">{{ t('ops.colProto') }}</th>
@@ -667,7 +644,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyEmptyState, MySegmented } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,

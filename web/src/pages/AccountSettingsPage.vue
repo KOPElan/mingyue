@@ -118,9 +118,7 @@
         </div>
       </form>
 
-      <div v-if="tokens.length === 0" class="py-4 text-center text-xs text-zinc-500">
-        {{ t('pat.empty') }}
-      </div>
+      <MyEmptyState v-if="tokens.length === 0" title="" :description="t('pat.empty')" />
 
       <div v-else class="space-y-2 pt-1">
         <div
@@ -169,7 +167,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyInput, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyEmptyState, MyInput, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
 import { apiClient, extractApiError, type APIToken } from '@/api/client'

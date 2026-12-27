@@ -24,10 +24,10 @@
   <!-- 移动端自动隐藏模式：底部轻巧浮起唤醒胶囊 -->
   <button
     v-if="portal.isMobile && !isDockVisible"
-    v-liquid-glass
+    v-my-glass
     type="button"
     :aria-label="t('dock.expandAria')"
-    class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 liquid-glass rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
+    class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 my-glass rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
     @click="expandDock"
   >
     <ChevronUp class="w-3.5 h-3.5 ui-accent-text" />
@@ -72,9 +72,9 @@
 
     <nav
       ref="dockNavRef"
-      v-liquid-glass
+      v-my-glass
       aria-label="明月快捷 Dock"
-      class="liquid-glass rounded-[26px] px-3 sm:px-3.5 py-2.5 flex items-center gap-2 sm:gap-2.5 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
+      class="my-glass rounded-[26px] px-3 sm:px-3.5 py-2.5 flex items-center gap-2 sm:gap-2.5 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
       :class="draggingId !== null && dragOutside ? 'ring-1 ring-rose-400/45' : ''"
     >
       <!-- 门户桌面主页按钮 -->
@@ -228,8 +228,8 @@
             <div
               v-if="overflowMenuOpen"
               ref="overflowMenuRef"
-              v-liquid-glass
-              class="liquid-glass liquid-glass-popover fixed w-56 max-h-[60dvh] overflow-y-auto rounded-2xl p-2 space-y-1 z-50"
+              v-my-glass
+              class="my-glass my-popover fixed w-56 max-h-[60dvh] overflow-y-auto rounded-2xl p-2 space-y-1 z-50"
               :style="overflowMenuStyle"
             >
               <button
@@ -315,8 +315,8 @@
           :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
         >
           <div
-            v-liquid-glass
-            class="liquid-glass liquid-glass-popover rounded-full px-3 py-1 text-xs font-medium text-white whitespace-nowrap"
+            v-my-glass
+            class="my-glass my-popover rounded-full px-3 py-1 text-xs font-medium text-white whitespace-nowrap"
           >
             {{ tooltip.label }}
           </div>
@@ -329,6 +329,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ChevronUp, Home, LayoutGrid, MoreHorizontal, Search, Trash2, X } from 'lucide-vue-next'
+import { vMyGlass } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'

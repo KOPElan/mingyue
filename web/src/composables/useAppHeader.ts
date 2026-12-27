@@ -1,138 +1,94 @@
-import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, shallowRef, unref, type Component, type ComputedRef, type MaybeRef } from 'vue'
+import {
+  computed,
+  onBeforeUnmount,
+  shallowRef,
+  unref,
+  type Component,
+  type MaybeRef,
+} from 'vue'
+import {
+  getAppHeaderCenterTargetId,
+  getAppHeaderTargetId,
+  isAppHeaderTargetMounted,
+  registerAppHeaderTarget,
+  useAppHeader as useMyAppHeader,
+  useAppHeaderSlot as useMyAppHeaderSlot,
+  type AppHeaderRefreshConfig as MyAppHeaderRefreshConfig,
+  type AppHeaderTarget,
+  type UseAppHeaderReturn,
+} from '@mingyue-ui/vue'
 
-export type AppHeaderTarget = 'modal' | 'page'
+export type { AppHeaderTarget, UseAppHeaderReturn }
+export {
+  getAppHeaderCenterTargetId,
+  getAppHeaderTargetId,
+  isAppHeaderTargetMounted,
+  registerAppHeaderTarget,
+}
 
-export interface AppHeaderRefreshConfig {
-  /** 刷新回调，支持返回 Promise 自动驱动转圈状态 */
-  handler: () => unknown | Promise<unknown>
+export interface AppHeaderRefreshConfig extends MyAppHeaderRefreshConfig {
   /** 可选按钮文字，默认使用 i18n common.refresh */
   label?: MaybeRef<string | undefined>
-  /** 可选 tooltip 提示 */
-  title?: MaybeRef<string | undefined>
   /** 可选图标组件，默认使用 RefreshCw */
   icon?: Component
-  /** 可选外部 loading 状态（会与内部 Promise 状态合并） */
-  loading?: MaybeRef<boolean | undefined>
-  /** 可选禁用状态 */
-  disabled?: MaybeRef<boolean | undefined>
 }
 
-interface RefreshSlotState {
+interface RefreshMetaState {
   id: symbol
-  config: AppHeaderRefreshConfig
+  label?: MaybeRef<string | undefined>
+  icon?: Component
 }
 
-const slotStates = {
-  modal: shallowRef<RefreshSlotState | null>(null),
-  page: shallowRef<RefreshSlotState | null>(null),
-}
-
-const slotSpinning = reactive<Record<AppHeaderTarget, boolean>>({
-  modal: false,
-  page: false,
-})
-
-const mountedTargets = reactive<Record<AppHeaderTarget, boolean>>({
-  modal: false,
-  page: false,
-})
-
-export function registerAppHeaderTarget(target: AppHeaderTarget) {
-  onMounted(() => {
-    mountedTargets[target] = true
-  })
-  onBeforeUnmount(() => {
-    mountedTargets[target] = false
-  })
-}
-
-export function isAppHeaderTargetMounted(target: AppHeaderTarget): boolean {
-  return mountedTargets[target]
-}
-
-export function getAppHeaderTargetId(target: AppHeaderTarget): string {
-  return target === 'modal' ? 'app-header-extra-modal' : 'app-header-extra-page'
-}
-
-export function getAppHeaderCenterTargetId(target: AppHeaderTarget): string {
-  return target === 'modal' ? 'app-header-center-modal' : 'app-header-center-page'
+const metaStates = {
+  modal: shallowRef<RefreshMetaState | null>(null),
+  page: shallowRef<RefreshMetaState | null>(null),
 }
 
 export function useAppHeaderSlot(target: AppHeaderTarget) {
-  const active = computed(() => slotStates[target].value?.config ?? null)
-  const label = computed(() => unref(active.value?.label))
-  const title = computed(() => unref(active.value?.title))
-  const icon = computed(() => active.value?.icon)
-  const loading = computed(() => Boolean(slotSpinning[target] || unref(active.value?.loading)))
-  const disabled = computed(() => Boolean(loading.value || unref(active.value?.disabled)))
-
-  async function triggerRefresh() {
-    const cfg = slotStates[target].value?.config
-    if (!cfg || loading.value || unref(cfg.disabled)) return
-    slotSpinning[target] = true
-    try {
-      await cfg.handler()
-    } finally {
-      slotSpinning[target] = false
-    }
-  }
+  const slot = useMyAppHeaderSlot(target)
+  const meta = computed(() => metaStates[target].value)
+  const label = computed(() => unref(meta.value?.label))
+  const icon = computed(() => meta.value?.icon)
 
   return {
-    active,
+    ...slot,
     label,
-    title,
     icon,
-    loading,
-    disabled,
-    triggerRefresh,
   }
-}
-
-export interface UseAppHeaderReturn {
-  target: AppHeaderTarget
-  isTargetMounted: ComputedRef<boolean>
-  triggerRefresh: () => Promise<void>
-  refreshing: ComputedRef<boolean>
 }
 
 /**
  * 供核心应用声明公共标题栏能力（刷新按钮等）。
- * 自动识别当前是弹窗 Modal 模式还是独立全屏页模式，并在组件卸载时自动清理。
+ * 基于 @mingyue-ui/vue 的 useAppHeader，并保留可选 label/icon 扩展元数据。
  */
 export function useAppHeader(options: { refresh?: AppHeaderRefreshConfig }): UseAppHeaderReturn {
-  const inModal = inject<boolean>('inAppModal', false)
-  const target: AppHeaderTarget = inModal ? 'modal' : 'page'
-  const ownerId = Symbol('app-header-owner')
-  const localSpinning = ref(false)
+  const refreshConfig = options.refresh
+  const ownerId = Symbol('app-header-meta-owner')
 
-  if (options.refresh) {
-    slotStates[target].value = { id: ownerId, config: options.refresh }
+  const ret = useMyAppHeader({
+    refresh: refreshConfig
+      ? {
+          handler: refreshConfig.handler,
+          title: computed(() => unref(refreshConfig.title) ?? unref(refreshConfig.label)),
+          loading: refreshConfig.loading,
+          disabled: refreshConfig.disabled,
+        }
+      : undefined,
+  })
+
+  if (refreshConfig) {
+    metaStates[ret.target].value = {
+      id: ownerId,
+      label: refreshConfig.label,
+      icon: refreshConfig.icon,
+    }
   }
 
   onBeforeUnmount(() => {
-    if (slotStates[target].value?.id === ownerId) {
-      slotStates[target].value = null
-      slotSpinning[target] = false
+    if (metaStates[ret.target].value?.id === ownerId) {
+      metaStates[ret.target].value = null
     }
   })
 
-  async function triggerRefresh() {
-    const cfg = options.refresh
-    if (!cfg || localSpinning.value || unref(cfg.disabled)) return
-    localSpinning.value = true
-    slotSpinning[target] = true
-    try {
-      await cfg.handler()
-    } finally {
-      localSpinning.value = false
-      slotSpinning[target] = false
-    }
-  }
-
-  return {
-    target,
-    isTargetMounted: computed(() => mountedTargets[target]),
-    triggerRefresh,
-    refreshing: computed(() => Boolean(localSpinning.value || slotSpinning[target])),
-  }
+  return ret
 }

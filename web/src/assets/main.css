@@ -500,6 +500,10 @@ html.light .app-canvas-page {
   --canvas-surface-hover: rgba(255, 255, 255, 0.08);
   --canvas-sub: rgba(8, 11, 18, 0.24);
   --canvas-border: rgba(255, 255, 255, 0.1);
+  --my-canvas-surface: rgba(18, 22, 34, 0.48);
+  --my-canvas-surface-hover: rgba(255, 255, 255, 0.08);
+  --my-canvas-sub: rgba(8, 11, 18, 0.24);
+  --my-canvas-border: rgba(255, 255, 255, 0.1);
 }
 
 html.light .system-mica-page {
@@ -507,6 +511,10 @@ html.light .system-mica-page {
   --canvas-surface-hover: rgba(255, 255, 255, 0.78);
   --canvas-sub: rgba(255, 255, 255, 0.36);
   --canvas-border: rgba(15, 23, 42, 0.09);
+  --my-canvas-surface: rgba(255, 255, 255, 0.58);
+  --my-canvas-surface-hover: rgba(255, 255, 255, 0.78);
+  --my-canvas-sub: rgba(255, 255, 255, 0.36);
+  --my-canvas-border: rgba(15, 23, 42, 0.09);
 }
 
 @layer components {

@@ -10,8 +10,9 @@
     <button
       v-if="slot.active.value"
       type="button"
-      class="btn-secondary shrink-0"
-      :class="showText ? 'btn-sm' : 'btn-icon-sm'"
+      class="my-btn shrink-0"
+      data-variant="ghost"
+      :data-size="showText ? 'sm' : 'icon-sm'"
       :disabled="slot.disabled.value"
       :title="slot.title.value || slot.label.value || t('common.refresh')"
       :aria-label="slot.title.value || slot.label.value || t('common.refresh')"

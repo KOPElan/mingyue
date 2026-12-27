@@ -7,7 +7,7 @@
       @click.self="onBackdropClick"
     >
       <div
-        class="app-window-shell app-canvas-shell rounded-[24px] relative flex flex-col overflow-hidden transition-[width,height] duration-200"
+        class="my-window-shell app-window-shell app-canvas-shell rounded-[24px] relative flex flex-col overflow-hidden transition-[width,height] duration-200"
         :class="
           maximized
             ? 'w-[98vw] max-w-none h-[calc(100vh-28px)]'
@@ -16,43 +16,42 @@
       >
         <!-- 窗口底层毛玻璃背景（与悬浮顶栏同级 sibling，避免嵌套 backdrop-filter） -->
         <div
-          class="app-window-glass-bg pointer-events-none absolute inset-0 rounded-[inherit] z-0"
+          class="my-window-glass-bg pointer-events-none absolute inset-0 rounded-[inherit] z-0"
           aria-hidden="true"
         />
 
         <!-- 顶部柔和渐隐遮罩（位于悬浮液态玻璃胶囊下方，避免滚动文字硬切） -->
         <div
-          class="app-window-top-scrim pointer-events-none absolute top-0 inset-x-0 h-[66px] z-20"
+          class="my-window-top-scrim pointer-events-none absolute top-0 inset-x-0 h-[66px] z-20"
           aria-hidden="true"
         />
 
         <!-- 悬浮液态玻璃胶囊顶栏（内容在顶栏下方滚动穿越） -->
-        <header
-          class="absolute top-3 left-3.5 right-3.5 sm:left-4 sm:right-4 z-30 flex items-center justify-between gap-2.5 pointer-events-none select-none"
+        <MyNavbar
+          variant="split"
+          :sticky="false"
+          :container="false"
+          :title="t(currentApp.titleKey)"
+          class="absolute top-3 left-3.5 right-3.5 sm:left-4 sm:right-4 z-30 pointer-events-none select-none [&_.my-navbar-segment]:pointer-events-auto [&_.my-navbar-center>*]:pointer-events-auto"
         >
-          <div
-            v-liquid-glass
-            class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-2 px-3.5 min-w-0 shrink-0"
-          >
+          <template #icon>
             <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" bare />
-            <div class="min-w-0">
-              <h2 class="text-sm font-semibold text-white truncate">{{ t(currentApp.titleKey) }}</h2>
-            </div>
-          </div>
+          </template>
 
-          <div
-            id="app-header-center-modal"
-            class="flex-1 flex items-center justify-center min-w-0 px-1 pointer-events-none [&>*]:pointer-events-auto"
-          />
+          <template #center>
+            <div
+              :id="centerTargetId"
+              class="w-full flex items-center justify-center min-w-0 px-1 pointer-events-none [&>*]:pointer-events-auto"
+            />
+          </template>
 
-          <div
-            v-liquid-glass
-            class="liquid-glass liquid-pill pointer-events-auto h-[44px] flex items-center gap-1 px-1.5 shrink-0"
-          >
+          <template #actions>
             <AppHeaderActions target="modal" />
             <button
               type="button"
-              class="btn-secondary btn-icon-sm"
+              class="my-btn"
+              data-variant="ghost"
+              data-size="icon-sm"
               :title="t('window.fullscreenTitle')"
               :aria-label="t('window.fullscreenTitle')"
               @click="openFullscreenPage"
@@ -62,7 +61,9 @@
 
             <button
               type="button"
-              class="btn-secondary btn-icon-sm"
+              class="my-btn"
+              data-variant="ghost"
+              data-size="icon-sm"
               :title="maximized ? t('window.restore') : t('window.maximize')"
               @click="maximized = !maximized"
             >
@@ -72,14 +73,16 @@
 
             <button
               type="button"
-              class="btn-secondary btn-icon-sm hover:!bg-rose-500/20 hover:!text-rose-400"
+              class="my-btn hover:!bg-rose-500/20 hover:!text-rose-400"
+              data-variant="ghost"
+              data-size="icon-sm"
               :title="t('window.close')"
               @click="closeWindow"
             >
               <X class="w-3.5 h-3.5" />
             </button>
-          </div>
-        </header>
+          </template>
+        </MyNavbar>
 
         <!-- 应用主体纯净实心画布（向上延伸至悬浮顶栏下方） -->
         <div
@@ -104,13 +107,17 @@
 import { computed, onMounted, onUnmounted, provide, watch } from 'vue'
 import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
+import { MyNavbar } from '@mingyue-ui/vue'
 import AppHeaderActions from '@/components/AppHeaderActions.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { getAppHeaderCenterTargetId } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { getCoreApp } from '@/utils/coreApps'
 
 provide('inAppModal', true)
+provide('myInAppModal', true)
+const centerTargetId = getAppHeaderCenterTargetId('modal')
 
 const { t } = useI18n()
 const portal = usePortalStore()

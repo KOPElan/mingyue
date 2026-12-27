@@ -32,10 +32,10 @@
       <div class="flex items-center gap-2 shrink-0">
         <!-- 胶囊 1：快速搜索 -->
         <button
-          v-liquid-glass
+          v-my-glass
           type="button"
           :aria-label="t('home.quickSearch')"
-          class="liquid-glass liquid-btn h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
+          class="my-glass my-glass-hover my-pill inline-flex items-center justify-center cursor-pointer h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
           @click="portal.paletteOpen = true"
         >
           <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
@@ -45,8 +45,8 @@
 
         <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
         <div
-          v-liquid-glass
-          class="liquid-glass liquid-pill h-9 px-1 flex items-center gap-0.5 shrink-0"
+          v-my-glass
+          class="my-glass my-pill h-9 px-1 flex items-center gap-0.5 shrink-0"
         >
           <NotificationBell compact />
 
@@ -103,8 +103,8 @@
     <!-- 定制模式统一顶部提示条 -->
     <section
       v-if="portal.customizeMode"
-      v-liquid-glass
-      class="liquid-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ring-1 ring-sky-400/35"
+      v-my-glass
+      class="my-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ring-1 ring-sky-400/35"
     >
       <div class="flex items-center gap-2 text-xs text-zinc-200">
         <SlidersHorizontal class="w-4 h-4 ui-accent-text shrink-0" />
@@ -152,8 +152,8 @@
     <section v-if="widgets.length > 0 || portal.customizeMode" class="space-y-3">
       <div
         v-if="widgets.length === 0 && portal.customizeMode"
-        v-liquid-glass
-        class="liquid-glass rounded-2xl p-6 border border-dashed border-white/20 flex flex-col items-center justify-center text-center gap-3"
+        v-my-glass
+        class="my-glass rounded-2xl p-6 border border-dashed border-white/20 flex flex-col items-center justify-center text-center gap-3"
       >
         <p class="text-xs text-zinc-400">{{ t('home.widgetEmptyCustomize') }}</p>
         <button type="button" class="btn-soft btn-sm" @click="widgetModalOpen = true">
@@ -163,14 +163,16 @@
       </div>
 
       <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-        <div
+        <MyCard
           v-for="w in widgets"
           :key="w.id"
-          v-liquid-glass
+          as="div"
+          glass
+          :padding="w.span === 2 ? 'md' : 'sm'"
           :draggable="portal.customizeMode && !portal.isMobile"
-          class="liquid-glass home-widget-card rounded-[22px] relative overflow-hidden transition-all duration-150"
+          class="home-widget-card relative overflow-hidden transition-all duration-150"
           :class="[
-            w.span === 2 ? 'col-span-2 p-5' : 'col-span-1 p-4',
+            w.span === 2 ? 'col-span-2' : 'col-span-1',
             portal.customizeMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/12' : '',
             draggingWidgetId === w.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',
             dragOverWidgetId === w.id && draggingWidgetId !== w.id ? 'ring-2 ring-sky-400/70 scale-[1.01]' : '',
@@ -193,7 +195,7 @@
           </button>
 
           <PortalWidgetCard :type="w.type" />
-        </div>
+        </MyCard>
       </div>
     </section>
 
@@ -227,8 +229,8 @@
 
         <!-- 紧凑双按钮胶囊：添加 + 全部应用 -->
         <div
-          v-liquid-glass
-          class="liquid-glass liquid-pill h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
+          v-my-glass
+          class="my-glass my-pill h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
         >
           <button
             type="button"
@@ -569,6 +571,7 @@ import {
   Sun,
   X,
 } from 'lucide-vue-next'
+import { MyCard, vMyGlass } from '@mingyue-ui/vue'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput, PortalWidget } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'

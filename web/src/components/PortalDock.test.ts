@@ -61,7 +61,7 @@ async function setup(path = '/apps/docker', mobile = false) {
   }
   const leave = () => root.dispatchEvent(new MouseEvent('mouseleave'))
   const more = () => nav.get('div.relative > button')
-  const menu = () => document.querySelector('.liquid-glass-popover button')
+  const menu = () => document.querySelector('.my-popover button')
   return { portal, router, wrapper, nav, root, visible, hover, leave, more, menu }
 }
 

@@ -1,4 +1,16 @@
 @import "tailwindcss";
+@import "@mingyue-ui/core/css" layer(components);
+@import "@mingyue-ui/vue/css" layer(components);
+
+@layer components {
+  /* Temporary guard for @mingyue-ui/core@0.2.0: keep .keep-light-text as a pure light-text/token marker
+     so it never overwrites colored badges, gradient tiles, or buttons in MingYue. */
+  .keep-light-text:not(.my-code-block) {
+    background-color: initial;
+    border: initial;
+    color: inherit;
+  }
+}
 
 @layer base {
   :root {

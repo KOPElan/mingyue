@@ -1,3 +1,7 @@
+import {
+  applyLiquidGlassParams as applyCoreLiquidGlassParams,
+  refreshAllLiquidGlass as refreshCoreLiquidGlass,
+} from '@mingyue-ui/core'
 import { applyLiquidGlassParams, refreshAllLiquidGlass } from './liquidGlass'
 
 export type ThemeMode = 'dark' | 'light' | 'system'
@@ -320,6 +324,19 @@ export function applyAccentColorToDOM(accent: AccentColor, resolvedTheme: Resolv
     root.setProperty('--accent-soft-border', t.softBorder)
     root.setProperty('--accent-soft-text', t.softText)
     root.setProperty('--accent-dot', t.dot)
+
+    // Dual-write @mingyue-ui/core tokens for progressive Phase 1–3 migration
+    root.setProperty('--my-accent-top', t.top)
+    root.setProperty('--my-accent-bottom', t.bottom)
+    root.setProperty('--my-accent-hover-top', t.hoverTop)
+    root.setProperty('--my-accent-hover-bottom', t.hoverBottom)
+    root.setProperty('--my-accent-ring', t.ring)
+    root.setProperty('--my-accent-shadow', t.shadow)
+    root.setProperty('--my-accent-soft-bg', t.softBg)
+    root.setProperty('--my-accent-soft-bg-hover', t.softBgHover)
+    root.setProperty('--my-accent-soft-border', t.softBorder)
+    root.setProperty('--my-accent-soft-text', t.softText)
+    root.setProperty('--my-accent-dot', t.dot)
   }
   try {
     localStorage.setItem(ACCENT_STORAGE_KEY, palette.id)
@@ -399,7 +416,9 @@ export function applyThemeToDOM(mode: ThemeMode): ResolvedTheme {
     html.classList.toggle('dark', resolved === 'dark')
     html.classList.toggle('light', resolved === 'light')
     html.dataset.theme = resolved
+    html.dataset.myTheme = resolved
     refreshAllLiquidGlass()
+    refreshCoreLiquidGlass()
   }
   try {
     localStorage.setItem(STORAGE_KEY, mode)
@@ -428,6 +447,12 @@ export function applyGlassVarsToDOM(
     root.setProperty('--lg-tint-alpha', alpha.toFixed(3))
     root.setProperty('--lg-popover-alpha', Math.min(0.86, alpha + 0.34).toFixed(3))
 
+    // Dual-write @mingyue-ui/core optical tokens
+    root.setProperty('--my-lg-blur', `${blur}px`)
+    root.setProperty('--my-lg-tint-alpha', alpha.toFixed(3))
+    root.setProperty('--my-lg-popover-alpha', Math.min(0.86, alpha + 0.34).toFixed(3))
+    root.setProperty('--my-window-blur', `${Math.max(blur, 36)}px`)
+
     // Coherent legacy --glass-* tokens for any remaining secondary surfaces
     root.setProperty('--glass-blur', `${blur}px`)
     root.setProperty('--glass-card-blur', `${blur}px`)
@@ -450,6 +475,7 @@ export function applyGlassVarsToDOM(
     root.setProperty('--glass-dark-popover', Math.min(0.92, alpha + 0.42).toFixed(3))
   }
   applyLiquidGlassParams({ blur, opacity: pct, refraction, chroma })
+  applyCoreLiquidGlassParams({ blur, opacity: pct, refraction, chroma })
   try {
     localStorage.setItem(
       GLASS_STORAGE_KEY,

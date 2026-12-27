@@ -100,3 +100,25 @@ func TestParsePublishedPorts(t *testing.T) {
 		t.Fatalf("unexpected ports parsed: %+v", ports)
 	}
 }
+
+func TestClientDefaultCallTimeout(t *testing.T) {
+	c := NewClient("/tmp/unused.sock")
+	cases := []struct {
+		method string
+		want   time.Duration
+	}{
+		{"docker.compose.deploy", 10 * time.Minute},
+		{"docker.compose.action", 10 * time.Minute},
+		{"docker.image.pull", 10 * time.Minute},
+		{"docker.compose.delete", 45 * time.Second},
+		{"docker.container.action", 45 * time.Second},
+		{"docker.image.prune", 45 * time.Second},
+		{"docker.image.remove", 45 * time.Second},
+		{"helper.ping", 5 * time.Second},
+	}
+	for _, tc := range cases {
+		if got := c.defaultCallTimeout(tc.method); got != tc.want {
+			t.Errorf("defaultCallTimeout(%q) = %v, want %v", tc.method, got, tc.want)
+		}
+	}
+}

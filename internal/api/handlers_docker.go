@@ -114,8 +114,10 @@ func (s *Server) registerDockerRoutes() {
 			return out, nil
 		}
 
+		cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
 		var summary helper.DockerSummary
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "docker.summary", nil, &summary); err != nil {
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.summary", nil, &summary); err != nil {
 			var rpcErr *helper.RPCError
 			if errors.As(err, &rpcErr) {
 				out.Body.HelperReachable = true
@@ -150,8 +152,10 @@ func (s *Server) registerDockerRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
+		cctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+		defer cancel()
 		var res map[string]any
-		err = s.deps.HelperClient.Call(ctx, u.Username, "docker.container.action", helper.DockerActionParams{
+		err = s.deps.HelperClient.Call(cctx, u.Username, "docker.container.action", helper.DockerActionParams{
 			ContainerID: in.ID,
 			Action:      in.Action,
 		}, &res)
@@ -177,8 +181,10 @@ func (s *Server) registerDockerRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
+		cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
 		var res helper.DockerLogsResult
-		err = s.deps.HelperClient.Call(ctx, u.Username, "docker.container.logs", helper.DockerLogsParams{
+		err = s.deps.HelperClient.Call(cctx, u.Username, "docker.container.logs", helper.DockerLogsParams{
 			ContainerID: in.ID,
 			Tail:        in.Tail,
 		}, &res)
@@ -202,8 +208,10 @@ func (s *Server) registerDockerRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
+		cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
 		var res map[string]any
-		err = s.deps.HelperClient.Call(ctx, u.Username, "docker.image.remove", helper.DockerImageRemoveParams{
+		err = s.deps.HelperClient.Call(cctx, u.Username, "docker.image.remove", helper.DockerImageRemoveParams{
 			ImageID: in.ID,
 			Force:   in.Force,
 		}, &res)
@@ -257,7 +265,7 @@ func (s *Server) registerDockerRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
-		cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 		var res helper.DockerCommandOutput
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.image.pull", helper.DockerImagePullParams{
@@ -359,7 +367,7 @@ func (s *Server) registerDockerRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
-		cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 		var res helper.DockerCommandOutput
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.deploy", helper.DockerComposeDeployParams{
@@ -388,7 +396,7 @@ func (s *Server) registerDockerRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 不可用")
 		}
-		cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
 		var res helper.DockerCommandOutput
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.action", helper.DockerComposeActionParams{

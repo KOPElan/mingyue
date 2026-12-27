@@ -597,7 +597,7 @@ func handleDockerImagePull(ctx context.Context, raw json.RawMessage) (any, error
 	if !safeDockerIDRe.MatchString(img) || strings.HasPrefix(img, "-") {
 		return nil, fmt.Errorf("非法的镜像名称: %q", p.Image)
 	}
-	cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	out, err := exec.CommandContext(cctx, "docker", "pull", img).CombinedOutput()
 	if err != nil {
@@ -755,7 +755,7 @@ func handleDockerComposeDeploy(ctx context.Context, raw json.RawMessage) (any, e
 	if p.Pull {
 		args = append(args, "--pull", "always")
 	}
-	cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	out, err := runDockerCompose(cctx, args...)
 	if err != nil {
@@ -796,7 +796,7 @@ func handleDockerComposeAction(ctx context.Context, raw json.RawMessage) (any, e
 		return nil, fmt.Errorf("不支持的 Compose 操作: %q", p.Action)
 	}
 
-	cctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+	cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	out, err := runDockerCompose(cctx, args...)
 	if err != nil {

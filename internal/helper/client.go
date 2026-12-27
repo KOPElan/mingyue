@@ -39,6 +39,18 @@ func (c *Client) Ping(ctx context.Context) (*PingResult, error) {
 	return &out, nil
 }
 
+// defaultCallTimeout returns the fallback per-RPC deadline when callers omit a context deadline.
+func (c *Client) defaultCallTimeout(method string) time.Duration {
+	switch method {
+	case "docker.compose.deploy", "docker.compose.action", "docker.image.pull":
+		return 10 * time.Minute
+	case "docker.compose.delete", "docker.container.action", "docker.image.prune", "docker.image.remove":
+		return 45 * time.Second
+	default:
+		return c.timeout
+	}
+}
+
 // Call invokes a whitelisted method on mingyue-helper and decodes the result into out.
 func (c *Client) Call(ctx context.Context, actor, method string, params any, out any) error {
 	if c == nil || c.socketPath == "" {
@@ -63,7 +75,7 @@ func (c *Client) Call(ctx context.Context, actor, method string, params any, out
 	if deadline, ok := ctx.Deadline(); ok {
 		_ = conn.SetDeadline(deadline)
 	} else {
-		_ = conn.SetDeadline(time.Now().Add(c.timeout))
+		_ = conn.SetDeadline(time.Now().Add(c.defaultCallTimeout(method)))
 	}
 
 	req := Request{

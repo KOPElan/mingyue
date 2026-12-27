@@ -1349,7 +1349,9 @@ func (s *Server) registerAppStoreRoutes() {
 			ComposeRoot: dataRoot,
 			Deploy:      true,
 		}
-		if err := s.deps.HelperClient.Call(ctx, u.Username, "docker.compose.deploy", params, &cmdResp); err != nil {
+		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+		defer cancel()
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.deploy", params, &cmdResp); err != nil {
 			return nil, huma.Error500InternalServerError("部署 Compose 失败: " + err.Error())
 		}
 

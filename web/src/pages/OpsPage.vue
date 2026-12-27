@@ -31,24 +31,22 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
+        <MyButton
           :disabled="rollbackBusy"
-          class="btn-primary btn-sm"
+          variant="primary" size="sm"
           @click="confirmNetworkRollback"
         >
           <Check class="w-3.5 h-3.5" />
           <span>{{ t('ops.rollbackConfirm') }}</span>
-        </button>
-        <button
-          type="button"
+        </MyButton>
+        <MyButton
           :disabled="rollbackBusy"
-          class="btn-danger-solid btn-sm"
+          variant="danger-solid" size="sm"
           @click="revertNetworkRollback"
         >
           <RotateCcw class="w-3.5 h-3.5" />
           <span>{{ t('ops.rollbackRevert') }}</span>
-        </button>
+        </MyButton>
       </div>
     </section>
 
@@ -99,11 +97,11 @@
 
     <!-- 顶部悬浮液态水晶导航栏 -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="ui-segmented overflow-x-auto max-w-full">
+      <div class="my-segmented overflow-x-auto max-w-full">
         <button
           type="button"
-          class="ui-tab"
-          :class="activeTab === 'processes' ? 'ui-tab-active' : ''"
+          class="my-tab"
+          :class="activeTab === 'processes' ? 'is-active' : ''"
           @click="switchTab('processes')"
         >
           <Cpu class="w-3.5 h-3.5" />
@@ -111,8 +109,8 @@
         </button>
         <button
           type="button"
-          class="ui-tab"
-          :class="activeTab === 'services' ? 'ui-tab-active' : ''"
+          class="my-tab"
+          :class="activeTab === 'services' ? 'is-active' : ''"
           @click="switchTab('services')"
         >
           <Server class="w-3.5 h-3.5" />
@@ -120,8 +118,8 @@
         </button>
         <button
           type="button"
-          class="ui-tab"
-          :class="activeTab === 'network' ? 'ui-tab-active' : ''"
+          class="my-tab"
+          :class="activeTab === 'network' ? 'is-active' : ''"
           @click="switchTab('network')"
         >
           <Network class="w-3.5 h-3.5" />
@@ -153,38 +151,37 @@
             >
               {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
             </span>
-            <button
+            <MyButton
               v-if="!opsFeatureEnabled && opsFeature"
-              type="button"
-              class="btn-ghost btn-xs"
+              variant="ghost" size="xs"
               @click="showOpsGate = !showOpsGate"
             >
               <Shield class="w-3 h-3" />
               <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </button>
+            </MyButton>
           </div>
 
-          <div class="ui-segmented">
+          <div class="my-segmented">
             <button
               type="button"
-              class="ui-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'cpu' ? 'ui-tab-active' : ''"
+              class="my-tab !py-1 !px-2.5 !text-xs"
+              :class="procSortBy === 'cpu' ? 'is-active' : ''"
               @click="procSortBy = 'cpu'"
             >
               {{ t('ops.sortCpu') }}
             </button>
             <button
               type="button"
-              class="ui-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'mem' ? 'ui-tab-active' : ''"
+              class="my-tab !py-1 !px-2.5 !text-xs"
+              :class="procSortBy === 'mem' ? 'is-active' : ''"
               @click="procSortBy = 'mem'"
             >
               {{ t('ops.sortMem') }}
             </button>
             <button
               type="button"
-              class="ui-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'pid' ? 'ui-tab-active' : ''"
+              class="my-tab !py-1 !px-2.5 !text-xs"
+              :class="procSortBy === 'pid' ? 'is-active' : ''"
               @click="procSortBy = 'pid'"
             >
               {{ t('ops.sortPid') }}
@@ -249,24 +246,22 @@
                 </td>
                 <td class="py-2.5 pl-3 text-right whitespace-nowrap">
                   <div class="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      class="btn-secondary btn-xs"
+                    <MyButton
+                      variant="secondary" size="xs"
                       :disabled="!canSignalProcess(proc) || signalingPid === proc.pid"
                       :title="canSignalProcess(proc) ? 'SIGTERM' : t('ops.needServiceFeature')"
                       @click="sendProcessSignal(proc, 'TERM')"
                     >
                       {{ t('ops.signalTerm') }}
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-danger btn-xs"
+                    </MyButton>
+                    <MyButton
+                      variant="danger" size="xs"
                       :disabled="!canSignalProcess(proc) || signalingPid === proc.pid"
                       :title="canSignalProcess(proc) ? 'SIGKILL' : t('ops.needServiceFeature')"
                       @click="sendProcessSignal(proc, 'KILL')"
                     >
                       {{ t('ops.signalKill') }}
-                    </button>
+                    </MyButton>
                   </div>
                 </td>
               </tr>
@@ -289,38 +284,30 @@
       <section v-else class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="ui-pill"
-              :class="svcFilter === 'all' ? 'ui-pill-active' : ''"
+            <MyChip
+              :active="svcFilter === 'all'"
               @click="svcFilter = 'all'"
             >
               {{ t('ops.filterAll', { count: services.length }) }}
-            </button>
-            <button
-              type="button"
-              class="ui-pill"
-              :class="svcFilter === 'active' ? 'ui-pill-active' : ''"
+            </MyChip>
+            <MyChip
+              :active="svcFilter === 'active'"
               @click="svcFilter = 'active'"
             >
               {{ t('ops.filterActive', { count: svcCounts.active }) }}
-            </button>
-            <button
-              type="button"
-              class="ui-pill"
-              :class="svcFilter === 'failed' ? 'ui-pill-active' : ''"
+            </MyChip>
+            <MyChip
+              :active="svcFilter === 'failed'"
               @click="svcFilter = 'failed'"
             >
               {{ t('ops.filterFailed', { count: svcCounts.failed }) }}
-            </button>
-            <button
-              type="button"
-              class="ui-pill"
-              :class="svcFilter === 'inactive' ? 'ui-pill-active' : ''"
+            </MyChip>
+            <MyChip
+              :active="svcFilter === 'inactive'"
               @click="svcFilter = 'inactive'"
             >
               {{ t('ops.filterInactive', { count: svcCounts.inactive }) }}
-            </button>
+            </MyChip>
           </div>
 
           <div class="flex items-center gap-2 text-xs">
@@ -334,15 +321,14 @@
             >
               {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
             </span>
-            <button
+            <MyButton
               v-if="!opsFeatureEnabled && opsFeature"
-              type="button"
-              class="btn-ghost btn-xs"
+              variant="ghost" size="xs"
               @click="showOpsGate = !showOpsGate"
             >
               <Shield class="w-3 h-3" />
               <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </button>
+            </MyButton>
           </div>
         </div>
 
@@ -386,54 +372,49 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                class="btn-secondary btn-xs"
+              <MyButton
+                variant="secondary" size="xs"
                 @click="openServiceLogs(svc.unit)"
               >
                 <FileText class="w-3 h-3" />
                 <span>{{ t('ops.svcLogs') }}</span>
-              </button>
+              </MyButton>
 
               <template v-if="opsFeatureEnabled">
-                <button
+                <MyButton
                   v-if="svc.active_state !== 'active'"
-                  type="button"
-                  class="btn-soft btn-xs"
+                  variant="soft" size="xs"
                   :disabled="busyServiceUnit === svc.unit"
                   @click="runServiceAction(svc, 'start')"
                 >
                   <Play class="w-3 h-3" />
                   <span>{{ t('ops.svcStart') }}</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs"
+                </MyButton>
+                <MyButton
+                  variant="secondary" size="xs"
                   :disabled="busyServiceUnit === svc.unit"
                   @click="runServiceAction(svc, 'restart')"
                 >
                   <RotateCw class="w-3 h-3" />
                   <span>{{ t('ops.svcRestart') }}</span>
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-if="svc.active_state === 'active' && !svc.protected"
-                  type="button"
-                  class="btn-danger btn-xs"
+                  variant="danger" size="xs"
                   :disabled="busyServiceUnit === svc.unit"
                   @click="runServiceAction(svc, 'stop')"
                 >
                   <Square class="w-3 h-3" />
                   <span>{{ t('ops.svcStop') }}</span>
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-if="!svc.protected && (svc.unit_file_state === 'enabled' || svc.unit_file_state === 'disabled')"
-                  type="button"
-                  class="btn-ghost btn-xs"
+                  variant="ghost" size="xs"
                   :disabled="busyServiceUnit === svc.unit"
                   @click="runServiceAction(svc, svc.unit_file_state === 'enabled' ? 'disable' : 'enable')"
                 >
                   {{ svc.unit_file_state === 'enabled' ? t('ops.svcDisable') : t('ops.svcEnable') }}
-                </button>
+                </MyButton>
               </template>
             </div>
           </div>
@@ -462,15 +443,14 @@
             >
               {{ networkFeatureEnabled ? t('ops.networkUnlocked') : t('ops.networkReadOnly') }}
             </span>
-            <button
+            <MyButton
               v-if="!networkFeatureEnabled && networkFeature"
-              type="button"
-              class="btn-ghost btn-xs"
+              variant="ghost" size="xs"
               @click="showNetworkGate = !showNetworkGate"
             >
               <Shield class="w-3 h-3" />
               <span>{{ showNetworkGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </button>
+            </MyButton>
           </div>
         </div>
 
@@ -512,32 +492,29 @@
               </div>
 
               <div v-if="networkFeatureEnabled && !ifa.is_loopback" class="flex items-center gap-1.5 shrink-0">
-                <button
+                <MyButton
                   v-if="!ifa.is_up"
-                  type="button"
-                  class="btn-soft btn-xs"
+                  variant="soft" size="xs"
                   :disabled="busyIface === ifa.name"
                   @click="runIfaceAction(ifa.name, 'up')"
                 >
                   {{ t('ops.ifaceUp') }}
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-else
-                  type="button"
-                  class="btn-danger btn-xs"
+                  variant="danger" size="xs"
                   :disabled="busyIface === ifa.name || rollback.active"
                   @click="runIfaceAction(ifa.name, 'down')"
                 >
                   {{ t('ops.ifaceDown') }}
-                </button>
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs"
+                </MyButton>
+                <MyButton
+                  variant="secondary" size="xs"
                   :disabled="busyIface === ifa.name"
                   @click="runIfaceAction(ifa.name, 'renew_dhcp')"
                 >
                   {{ t('ops.ifaceRenewDhcp') }}
-                </button>
+                </MyButton>
               </div>
             </div>
 
@@ -657,19 +634,19 @@
             <div class="flex items-center gap-2">
               <select
                 v-model.number="logsLines"
-                class="ui-select !py-1 !text-xs !w-auto"
+                data-size="sm" class="my-select !w-auto"
                 @change="fetchServiceLogs"
               >
                 <option :value="80">{{ t('ops.logsLines', { n: 80 }) }}</option>
                 <option :value="120">{{ t('ops.logsLines', { n: 120 }) }}</option>
                 <option :value="300">{{ t('ops.logsLines', { n: 300 }) }}</option>
               </select>
-              <button type="button" class="btn-secondary btn-icon-sm" @click="fetchServiceLogs">
+              <MyButton variant="secondary" size="icon-sm" @click="fetchServiceLogs">
                 <RefreshCw class="w-3.5 h-3.5" :class="logsLoading ? 'animate-spin' : ''" />
-              </button>
-              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="logsModalOpen = false">
+              </MyButton>
+              <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="logsModalOpen = false">
                 <X class="w-4 h-4" />
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -689,6 +666,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyChip } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,

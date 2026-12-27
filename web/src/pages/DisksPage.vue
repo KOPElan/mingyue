@@ -27,15 +27,14 @@
         </span>
       </div>
 
-      <button
+      <MyButton
         v-if="diskFeatureEnabled"
-        type="button"
-        class="btn-primary h-[38px] px-4 shrink-0"
+        variant="primary" class="h-[38px] px-4 shrink-0"
         @click="openMountModal()"
       >
         <Plus class="w-3.5 h-3.5" />
         <span>{{ t('disks.newMount') }}</span>
-      </button>
+      </MyButton>
     </div>
 
     <!-- 若 disk 特权未解锁，保留只读查看的同时提示如何解锁挂载/SMART/休眠 -->
@@ -94,32 +93,29 @@
             </div>
 
             <div class="flex items-center gap-2">
-              <button
+              <MyButton
                 v-if="diskFeatureEnabled && dev.type === 'disk'"
-                type="button"
-                class="btn-secondary btn-sm"
+                variant="secondary" size="sm"
                 @click="openSmartModal(dev.path)"
               >
                 <Activity class="w-3.5 h-3.5 text-sky-400" />
                 <span>{{ t('disks.smartBtn') }}</span>
-              </button>
-              <button
+              </MyButton>
+              <MyButton
                 v-if="diskFeatureEnabled && dev.type === 'disk'"
-                type="button"
-                class="btn-secondary btn-sm"
+                variant="secondary" size="sm"
                 @click="openPowerModal(dev.path)"
               >
                 <Moon class="w-3.5 h-3.5 text-amber-400" />
                 <span>{{ t('disks.powerBtn') }}</span>
-              </button>
-              <button
+              </MyButton>
+              <MyButton
                 v-if="diskFeatureEnabled && !dev.mount_point && (dev.children ?? []).length === 0"
-                type="button"
-                class="btn-soft btn-sm"
+                variant="soft" size="sm"
                 @click="openMountModal(dev.path, dev.fs_type)"
               >
                 {{ t('disks.mount') }}
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -158,22 +154,20 @@
                   </td>
                   <td class="py-2.5 px-3 font-mono text-sky-300">{{ part.mount_point || t('disks.unmounted') }}</td>
                   <td class="py-2.5 pl-3 text-right">
-                    <button
+                    <MyButton
                       v-if="diskFeatureEnabled && !part.mount_point && part.fs_type"
-                      type="button"
-                      class="btn-soft btn-sm"
+                      variant="soft" size="sm"
                       @click="openMountModal(part.path, part.fs_type)"
                     >
                       {{ t('disks.mount') }}
-                    </button>
-                    <button
+                    </MyButton>
+                    <MyButton
                       v-else-if="diskFeatureEnabled && part.mount_point && isRemovableMount(part.mount_point)"
-                      type="button"
-                      class="btn-danger btn-sm"
+                      variant="danger" size="sm"
                       @click="handleUmount(part.mount_point, true)"
                     >
                       {{ t('disks.unmount') }}
-                    </button>
+                    </MyButton>
                     <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.sysPart') }}</span>
                   </td>
                 </tr>
@@ -228,14 +222,13 @@
                 </span>
               </td>
               <td class="py-2.5 pl-3 text-right">
-                <button
+                <MyButton
                   v-if="diskFeatureEnabled && isRemovableMount(m.mount_point)"
-                  type="button"
-                  class="btn-danger btn-sm"
+                  variant="danger" size="sm"
                   @click="handleUmount(m.mount_point, m.persistent)"
                 >
                   {{ t('disks.unmount') }}
-                </button>
+                </MyButton>
                 <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.protected') }}</span>
               </td>
             </tr>
@@ -258,18 +251,18 @@
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('disks.mountModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="mountModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="mountModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
-          <div class="ui-segmented w-full grid grid-cols-3">
+          <div class="my-segmented w-full grid grid-cols-3">
             <button
               v-for="k in (['local', 'cifs', 'nfs'] as const)"
               :key="k"
               type="button"
-              class="ui-tab"
-              :class="mountForm.kind === k ? 'ui-tab-active' : ''"
+              class="my-tab"
+              :class="mountForm.kind === k ? 'is-active' : ''"
               @click="mountForm.kind = k"
             >
               {{ k === 'local' ? t('disks.kindLocal') : k === 'cifs' ? t('disks.kindCifs') : t('disks.kindNfs') }}
@@ -290,7 +283,7 @@
                     ? '//192.168.100.10/media'
                     : '192.168.100.10:/srv/media'
               "
-              class="ui-input font-mono"
+              class="my-input font-mono"
             />
           </div>
 
@@ -308,7 +301,7 @@
               <input
                 v-model="mountForm.fs_type"
                 placeholder="ext4 / xfs / btrfs / ntfs3"
-                class="ui-input font-mono"
+                class="my-input font-mono"
               />
             </div>
           </div>
@@ -318,45 +311,35 @@
               <label class="block text-xs text-zinc-400 mb-1">SMB 用户名 (留空访客)</label>
               <input
                 v-model="mountForm.username"
-                class="ui-input"
+                class="my-input"
               />
             </div>
             <div>
               <label class="block text-xs text-zinc-400 mb-1">SMB 密码 (安全写入 0600 文件)</label>
-              <input
+              <MyInput
                 v-model="mountForm.password"
                 type="password"
-                class="ui-input"
               />
             </div>
           </div>
 
           <div class="space-y-2 pt-1 text-xs text-zinc-300">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.persistent" type="checkbox" class="ui-checkbox" />
-              <span>开机自动挂载（安全写入 <code>/etc/fstab</code> MingYue 隔离托管块）</span>
-            </label>
-            <label v-if="currentOSUser" class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.alignOwner" type="checkbox" class="ui-checkbox" />
-              <span>自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.read_only" type="checkbox" class="ui-checkbox" />
-              <span>以只读模式 (ro) 挂载</span>
-            </label>
+            <MyCheckbox v-model="mountForm.persistent">开机自动挂载（安全写入 <code>/etc/fstab</code> MingYue 隔离托管块）</MyCheckbox>
+            <MyCheckbox v-model="mountForm.alignOwner" v-if="currentOSUser">自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</MyCheckbox>
+            <MyCheckbox v-model="mountForm.read_only">以只读模式 (ro) 挂载</MyCheckbox>
           </div>
 
           <div class="flex justify-end gap-2 pt-3 border-t border-[var(--my-canvas-border)]">
-            <button type="button" class="btn-ghost" @click="mountModalOpen = false">
+            <MyButton variant="ghost" @click="mountModalOpen = false">
               {{ t('common.cancel') }}
-            </button>
-            <button
+            </MyButton>
+            <MyButton
               type="submit"
               :disabled="submittingMount"
-              class="btn-primary px-5"
+              variant="primary" class="px-5"
             >
               {{ submittingMount ? t('disks.mounting') : t('disks.confirmMount') }}
-            </button>
+            </MyButton>
           </div>
         </form>
       </div>
@@ -372,9 +355,9 @@
         <div class="fluent-popover my-popover w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
             <h3 class="text-sm font-semibold text-white">SMART 健康检测 · {{ smartDevice }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="smartModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="smartModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div class="flex-1 overflow-auto p-5 space-y-4">
@@ -440,9 +423,9 @@
         <div class="fluent-popover my-popover w-full max-w-sm rounded-2xl p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">磁盘电源管理 · {{ powerDevice }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="powerModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="powerModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div class="my-subpanel rounded-xl p-4 text-center space-y-1">
@@ -451,20 +434,18 @@
           </div>
 
           <div class="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              class="btn-soft"
+            <MyButton
+              variant="soft"
               @click="triggerPowerAction('standby')"
             >
               {{ t('disks.standby') }}
-            </button>
-            <button
-              type="button"
-              class="btn-secondary"
+            </MyButton>
+            <MyButton
+              variant="secondary"
               @click="triggerPowerAction('sleep')"
             >
               {{ t('disks.sleep') }}
-            </button>
+            </MyButton>
           </div>
         </div>
       </div>
@@ -473,6 +454,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyCheckbox, MyInput } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus, X } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'

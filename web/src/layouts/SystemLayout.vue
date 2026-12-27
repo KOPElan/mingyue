@@ -13,7 +13,7 @@
           <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium ui-accent-text hover:opacity-85 transition-opacity cursor-pointer"
+              class="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium my-accent-text hover:opacity-85 transition-opacity cursor-pointer"
               @click="router.push('/')"
             >
               <ArrowLeft class="w-4 h-4" />
@@ -31,7 +31,7 @@
               class="flex items-center justify-between px-3 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 transition-colors"
               :class="
                 route.path === item.to
-                  ? 'ui-accent-active font-medium'
+                  ? 'my-accent-active font-medium'
                   : 'my-nav-item w-auto'
               "
             >

@@ -21,15 +21,14 @@
     </AppHeaderPortal>
 
     <AppHeaderPortal>
-      <button
-        type="button"
-        class="btn-secondary btn-icon-sm shrink-0"
+      <MyButton
+        variant="secondary" size="icon-sm" class="shrink-0"
         :title="t('layout.navAgents')"
         :aria-label="t('layout.navAgents')"
         @click="router.push('/system/agents')"
       >
         <Settings2 class="w-4 h-4" />
-      </button>
+      </MyButton>
     </AppHeaderPortal>
 
     <!-- 移动端左侧导航抽屉遮罩（无 backdrop-filter，遵循零嵌套约束） -->
@@ -57,24 +56,23 @@
       </div>
       <div class="keep-light-text flex items-center justify-between gap-2 rounded-xl bg-[#0b0d14] border border-white/10 px-4 py-2.5 text-left">
         <code class="text-xs sm:text-sm font-mono text-sky-300 truncate">{{ enableCommand }}</code>
-        <button
-          type="button"
-          class="btn-secondary btn-xs shrink-0"
+        <MyButton
+          variant="secondary" size="xs" class="shrink-0"
           @click="copyText(enableCommand)"
         >
           <Copy class="w-3.5 h-3.5" />
           <span>{{ t('common.copy') }}</span>
-        </button>
+        </MyButton>
       </div>
       <div class="pt-1 flex justify-center gap-2">
-        <button type="button" class="btn-secondary btn-sm" @click="loadAll()">
+        <MyButton variant="secondary" size="sm" @click="loadAll()">
           <RefreshCw class="w-3.5 h-3.5" />
           <span>{{ t('common.refresh') }}</span>
-        </button>
-        <button type="button" class="btn-secondary btn-sm" @click="router.push('/system/agents')">
+        </MyButton>
+        <MyButton variant="secondary" size="sm" @click="router.push('/system/agents')">
           <Settings2 class="w-3.5 h-3.5" />
           <span>{{ t('layout.navAgents') }}</span>
-        </button>
+        </MyButton>
       </div>
     </section>
 
@@ -103,9 +101,8 @@
           <span v-if="!isSidebarCompact" class="text-[11px] font-semibold tracking-wide text-zinc-400 truncate">
             AI Agents
           </span>
-          <button
-            type="button"
-            class="hidden md:inline-flex btn-ghost btn-icon-xs shrink-0"
+          <MyButton
+            variant="ghost" size="icon-xs" class="hidden md:inline-flex shrink-0"
             :title="isSidebarCompact ? t('common.expandSidebar') : t('common.collapseSidebar')"
             :aria-label="isSidebarCompact ? t('common.expandSidebar') : t('common.collapseSidebar')"
             @mouseenter="
@@ -128,7 +125,7 @@
           >
             <PanelLeftOpen v-if="isSidebarCompact" class="w-3.5 h-3.5" />
             <PanelLeftClose v-else class="w-3.5 h-3.5" />
-          </button>
+          </MyButton>
         </div>
 
         <!-- 顶部主导航：概览 / 全部任务 -->
@@ -256,9 +253,8 @@
             <span v-if="!isSidebarCompact" class="text-[11px] font-medium text-zinc-400">
               {{ t('agents.projects') }}
             </span>
-            <button
-              type="button"
-              class="btn-ghost btn-icon-xs"
+            <MyButton
+              variant="ghost" size="icon-xs"
               :title="t('agents.newProject')"
               :aria-label="t('agents.newProject')"
               @mouseenter="
@@ -282,7 +278,7 @@
               @click="hideSidebarHover(); openProjectModal()"
             >
               <Plus class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </div>
 
           <div
@@ -345,30 +341,27 @@
                 <span class="text-[11px] font-mono text-zinc-400 px-1 group-hover:hidden">
                   {{ proj.open_task_count }}
                 </span>
-                <button
-                  type="button"
-                  class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!text-amber-400"
+                <MyButton
+                  variant="ghost" size="icon-xs" class="hidden group-hover:inline-flex hover:!text-amber-400"
                   :title="t('agents.archiveProject')"
                   @click.stop="toggleArchiveProject(proj, true)"
                 >
                   <Archive class="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  class="btn-ghost btn-icon-xs hidden group-hover:inline-flex"
+                </MyButton>
+                <MyButton
+                  variant="ghost" size="icon-xs" class="hidden group-hover:inline-flex"
                   :title="t('common.edit')"
                   @click.stop="openProjectModal(proj)"
                 >
                   <Pencil class="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
-                  class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!bg-rose-500/18 hover:!text-rose-400"
+                </MyButton>
+                <MyButton
+                  variant="ghost" size="icon-xs" class="hidden group-hover:inline-flex hover:!bg-rose-500/18 hover:!text-rose-400"
                   :title="t('common.delete')"
                   @click.stop="confirmDeleteProject(proj)"
                 >
                   <Trash2 class="w-3 h-3" />
-                </button>
+                </MyButton>
               </div>
             </div>
 
@@ -449,30 +442,27 @@
                   </div>
 
                   <div v-if="!isSidebarCompact" class="flex items-center gap-0.5 shrink-0">
-                    <button
-                      type="button"
-                      class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!text-emerald-400"
+                    <MyButton
+                      variant="ghost" size="icon-xs" class="hidden group-hover:inline-flex hover:!text-emerald-400"
                       :title="t('agents.unarchiveProject')"
                       @click.stop="toggleArchiveProject(proj, false)"
                     >
                       <ArchiveRestore class="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-ghost btn-icon-xs hidden group-hover:inline-flex"
+                    </MyButton>
+                    <MyButton
+                      variant="ghost" size="icon-xs" class="hidden group-hover:inline-flex"
                       :title="t('common.edit')"
                       @click.stop="openProjectModal(proj)"
                     >
                       <Pencil class="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-ghost btn-icon-xs hidden group-hover:inline-flex hover:!bg-rose-500/18 hover:!text-rose-400"
+                    </MyButton>
+                    <MyButton
+                      variant="ghost" size="icon-xs" class="hidden group-hover:inline-flex hover:!bg-rose-500/18 hover:!text-rose-400"
                       :title="t('common.delete')"
                       @click.stop="confirmDeleteProject(proj)"
                     >
                       <Trash2 class="w-3 h-3" />
-                    </button>
+                    </MyButton>
                   </div>
                 </div>
               </template>
@@ -492,9 +482,8 @@
             />
             <span class="truncate">{{ enabledProfiles.length }} {{ t('agents.activeAgents') }}</span>
           </span>
-          <button
-            type="button"
-            class="btn-ghost btn-icon-xs relative shrink-0"
+          <MyButton
+            variant="ghost" size="icon-xs" class="relative shrink-0"
             :class="agentStatusPopoverOpen ? 'bg-white/12 text-white' : ''"
             :title="t('agents.engineStatusTitle')"
             @mouseenter="
@@ -525,7 +514,7 @@
               class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full"
               :class="enabledProfiles.length > 0 ? 'bg-emerald-400' : 'bg-zinc-500'"
             />
-          </button>
+          </MyButton>
         </div>
       </aside>
 
@@ -543,77 +532,70 @@
           "
           :aria-hidden="!prSidebarCollapsed && taskPaneScrolled"
         >
-          <button
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0"
+          <MyButton
+            variant="ghost" size="icon-sm" class="shrink-0"
             title="摘要"
             aria-label="摘要"
             @click="prSidebarCollapsed = !prSidebarCollapsed"
           >
             <LayoutList
               class="w-4 h-4"
-              :class="prSidebarCollapsed ? 'text-sky-400' : 'ui-accent-text'"
+              :class="prSidebarCollapsed ? 'text-sky-400' : 'my-accent-text'"
             />
-          </button>
+          </MyButton>
           <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-0.5 shrink-0" />
-          <button
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0"
+          <MyButton
+            variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('agents.viewDiff')"
             :aria-label="t('agents.viewDiff')"
             @click="openDiffModal(activeTaskDetail.task.id)"
           >
             <FileDiff class="w-4 h-4 text-emerald-400" />
-          </button>
-          <button
+          </MyButton>
+          <MyButton
             v-if="activeTaskDetail.task.work_dir"
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0"
+            variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('agents.openProjectDir')"
             :aria-label="t('agents.openProjectDir')"
             @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
           >
             <FolderOpen class="w-4 h-4 text-amber-400" />
-          </button>
-          <button
+          </MyButton>
+          <MyButton
             v-if="isTaskBusy(activeTaskDetail.task.status)"
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
+            variant="ghost" size="icon-sm" class="shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
             :title="t('agents.stopRun')"
             :aria-label="t('agents.stopRun')"
             @click="cancelActiveRun(activeTaskDetail.task.id)"
           >
             <Square class="w-4 h-4 text-rose-400" />
-          </button>
-          <button
+          </MyButton>
+          <MyButton
             v-if="activeTaskDetail.task.status !== 'closed'"
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0"
+            variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('agents.closeTask')"
             :aria-label="t('agents.closeTask')"
             @click="toggleCloseTask(activeTaskDetail.task, 'closed')"
           >
             <CheckCircle2 class="w-4 h-4 text-emerald-400" />
-          </button>
-          <button
+          </MyButton>
+          <MyButton
             v-else
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0"
+            variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('agents.reopenTask')"
             :aria-label="t('agents.reopenTask')"
             @click="toggleCloseTask(activeTaskDetail.task, 'open')"
           >
             <RotateCcw class="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
+          </MyButton>
+          <MyButton
+            variant="ghost" size="icon-sm" class="shrink-0 hover:!bg-rose-500/18 hover:!text-rose-400"
             :title="t('common.delete')"
             :aria-label="t('common.delete')"
             @click="confirmDeleteTask(activeTaskDetail.task)"
           >
             <Trash2 class="w-4 h-4" />
-          </button>
+          </MyButton>
         </div>
 
         <section
@@ -631,22 +613,20 @@
               <!-- 面包屑（右侧预留统一悬浮操作胶囊空间） -->
               <div class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px] pr-48 sm:pr-56">
                 <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
-                  <button
-                    type="button"
-                    class="md:hidden btn-ghost btn-icon-sm shrink-0"
+                  <MyButton
+                    variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                     @click="mobileSidebarOpen = !mobileSidebarOpen"
                   >
                     <Menu class="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm shrink-0"
+                  </MyButton>
+                  <MyButton
+                    variant="ghost" size="icon-sm" class="shrink-0"
                     :title="t('common.back')"
                     :aria-label="t('common.back')"
                     @click="closeTaskDetail()"
                   >
                     <ArrowLeft class="w-4 h-4" />
-                  </button>
+                  </MyButton>
                   <button
                     type="button"
                     class="inline-flex items-center gap-1.5 hover:text-sky-400 transition-colors cursor-pointer truncate"
@@ -723,26 +703,24 @@
                         <span class="text-zinc-400">{{ formatTime(activeTaskDetail.task.created_at) }}</span>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
-                        <button
+                        <MyButton
                           v-if="canAssignFloor1"
-                          type="button"
-                          class="btn-soft btn-xs"
+                          variant="soft" size="xs"
                           :disabled="dispatchingLatest"
                           @click.stop="toggleAssignMenu($event)"
                         >
                           <Bot class="w-3 h-3" />
                           <span>{{ t('agents.assignAgent') }}</span>
                           <ChevronDown class="w-3 h-3 opacity-80" />
-                        </button>
-                        <button
+                        </MyButton>
+                        <MyButton
                           v-if="!editingTaskBody"
-                          type="button"
-                          class="btn-ghost btn-xs"
+                          variant="ghost" size="xs"
                           @click="startEditTaskBody"
                         >
                           <Pencil class="w-3 h-3" />
                           <span>{{ t('common.edit') }}</span>
-                        </button>
+                        </MyButton>
                       </div>
                     </div>
 
@@ -753,7 +731,7 @@
                           v-model="editTaskForm.title"
                           type="text"
                           required
-                          class="ui-input w-full text-sm font-medium"
+                          class="my-input w-full text-sm font-medium"
                           :placeholder="t('agents.taskTitle')"
                         />
                         <AgentMentionEditor
@@ -766,17 +744,17 @@
                           @remove-attachment="removeAttachmentFrom(editTaskAttachments, $event)"
                         />
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                          <select v-model="editTaskForm.approval_mode" class="ui-input ui-input-sm !w-auto !text-xs">
+                          <MySelect v-model="editTaskForm.approval_mode" data-size="sm" class="!w-auto">
                             <option value="approval">{{ t('agents.modeApproval') }}</option>
                             <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-                          </select>
+                          </MySelect>
                           <div class="flex items-center gap-2">
-                            <button type="button" class="btn-ghost btn-xs" @click="editingTaskBody = false">
+                            <MyButton variant="ghost" size="xs" @click="editingTaskBody = false">
                               {{ t('common.cancel') }}
-                            </button>
-                            <button type="submit" class="btn-primary btn-xs" :disabled="savingTaskEdit">
+                            </MyButton>
+                            <MyButton type="submit" variant="primary" size="xs" :disabled="savingTaskEdit">
                               {{ savingTaskEdit ? t('common.saving') : t('common.save') }}
-                            </button>
+                            </MyButton>
                           </div>
                         </div>
                       </form>
@@ -891,26 +869,24 @@
                       </div>
 
                       <div class="flex items-center gap-2 text-zinc-400 shrink-0">
-                        <button
+                        <MyButton
                           v-if="canAssignEntry(entry, idx)"
-                          type="button"
-                          class="btn-soft btn-xs"
+                          variant="soft" size="xs"
                           :disabled="dispatchingLatest"
                           @click.stop="toggleAssignMenu($event)"
                         >
                           <Bot class="w-3 h-3" />
                           <span>{{ t('agents.assignAgent') }}</span>
                           <ChevronDown class="w-3 h-3 opacity-80" />
-                        </button>
-                        <button
+                        </MyButton>
+                        <MyButton
                           v-if="entry.kind === 'agent_reply' && entry.content && !isEntryRunning(entry)"
-                          type="button"
-                          class="btn-ghost btn-icon-xs"
+                          variant="ghost" size="icon-xs"
                           :title="t('common.copy')"
                           @click="copyText(entry.content)"
                         >
                           <Copy class="w-3 h-3" />
-                        </button>
+                        </MyButton>
                         <button
                           v-if="entry.kind === 'agent_reply' && entry.log_path"
                           type="button"
@@ -953,7 +929,7 @@
                               v-for="choice in approvalChoices(appr)"
                               :key="choice.decision"
                               type="button"
-                              class="btn-xs"
+                              class="my-btn-xs"
                               :class="choice.style"
                               :disabled="submittingApprovalId === appr.approval_id"
                               @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, choice.decision)"
@@ -1086,19 +1062,18 @@
 
                     <div class="flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2 text-xs min-w-0 flex-1">
-                        <select v-model="commentApprovalMode" class="ui-input ui-input-sm !py-1 !text-xs !w-auto shrink-0">
+                        <MySelect v-model="commentApprovalMode" data-size="sm" class="!w-auto shrink-0">
                           <option value="">沿用任务策略</option>
                           <option value="approval">{{ t('agents.modeApproval') }}</option>
                           <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-                        </select>
+                        </MySelect>
                         <span v-if="commentDetectedMention" class="text-violet-400 text-xs truncate">
                           将触发 <strong>{{ profileDisplayName(commentDetectedMention) }}</strong> 处理
                         </span>
                       </div>
 
-                      <button
-                        type="button"
-                        class="btn-primary btn-sm shrink-0"
+                      <MyButton
+                        variant="primary" size="sm" class="shrink-0"
                         :disabled="!canSubmitComment"
                         @click="submitComment()"
                       >
@@ -1110,7 +1085,7 @@
                               : t('agents.sendNoteOnly')
                           }}
                         </span>
-                      </button>
+                      </MyButton>
                     </div>
                   </section>
                 </div>
@@ -1124,15 +1099,14 @@
                 <div class="pb-3.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-semibold text-zinc-400">{{ t('agents.projects') }}</span>
-                    <button
-                      type="button"
-                      class="btn-ghost btn-icon-xs"
+                    <MyButton
+                      variant="ghost" size="icon-xs"
                       title="隐藏摘要"
                       aria-label="隐藏摘要"
                       @click="prSidebarCollapsed = true"
                     >
                       <PanelRightClose class="w-3.5 h-3.5" />
-                    </button>
+                    </MyButton>
                   </div>
                   <button
                     type="button"
@@ -1159,7 +1133,7 @@
                     <button
                       v-if="canAssignFloor1 || (activeTaskDetail.entries.length > 0 && canAssignEntry(activeTaskDetail.entries[activeTaskDetail.entries.length - 1]!, activeTaskDetail.entries.length - 1))"
                       type="button"
-                      class="text-[11px] ui-accent-text hover:opacity-80 cursor-pointer"
+                      class="text-[11px] my-accent-text hover:opacity-80 cursor-pointer"
                       @click.stop="toggleAssignMenu($event)"
                     >
                       {{ t('agents.assignAgent') }}
@@ -1194,23 +1168,21 @@
 
                 <div class="pt-3.5 space-y-2">
                   <div class="text-[11px] font-semibold text-zinc-400">{{ t('agents.prSidebarMeta') }}</div>
-                  <button
-                    type="button"
-                    class="btn-secondary btn-xs w-full justify-start"
+                  <MyButton
+                    variant="secondary" size="xs" class="w-full justify-start"
                     @click="openDiffModal(activeTaskDetail.task.id)"
                   >
                     <FileDiff class="w-3.5 h-3.5 text-emerald-400" />
                     <span>{{ t('agents.viewDiff') }}</span>
-                  </button>
-                  <button
+                  </MyButton>
+                  <MyButton
                     v-if="activeTaskDetail.task.work_dir"
-                    type="button"
-                    class="btn-secondary btn-xs w-full justify-start"
+                    variant="secondary" size="xs" class="w-full justify-start"
                     @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
                   >
                     <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
                     <span>{{ t('agents.openProjectDir') }}</span>
-                  </button>
+                  </MyButton>
                 </div>
               </aside>
             </div>
@@ -1220,13 +1192,12 @@
           <template v-else-if="activeView === 'overview'">
             <header class="px-5 sm:px-6 pt-5 pb-1 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-2.5 min-w-0">
-                <button
-                  type="button"
-                  class="md:hidden btn-ghost btn-icon-sm shrink-0"
+                <MyButton
+                  variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                   @click="mobileSidebarOpen = !mobileSidebarOpen"
                 >
                   <Menu class="w-4 h-4" />
-                </button>
+                </MyButton>
                 <div class="min-w-0">
                   <h2 class="text-base sm:text-lg font-semibold text-white truncate">
                     Agent Hub {{ t('agents.overview') }}
@@ -1238,19 +1209,18 @@
               </div>
 
               <div class="flex items-center gap-2 shrink-0">
-                <button type="button" class="btn-secondary btn-sm" @click="openProjectModal()">
+                <MyButton variant="secondary" size="sm" @click="openProjectModal()">
                   <Plus class="w-3.5 h-3.5" />
                   <span>{{ t('agents.newProject') }}</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn-primary btn-sm"
+                </MyButton>
+                <MyButton
+                  variant="primary" size="sm"
                   :disabled="projects.length === 0"
                   @click="openTaskModal()"
                 >
                   <Plus class="w-3.5 h-3.5" />
                   <span>{{ t('agents.newTask') }}</span>
-                </button>
+                </MyButton>
               </div>
             </header>
 
@@ -1367,14 +1337,13 @@
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        class="btn-secondary btn-xs shrink-0"
+                      <MyButton
+                        variant="secondary" size="xs" class="shrink-0"
                         @click="openTaskDetail(task.id)"
                       >
                         <span>{{ t('agents.openTaskDetail') }}</span>
                         <ChevronRight class="w-3.5 h-3.5" />
-                      </button>
+                      </MyButton>
                     </div>
 
                     <!-- 内联待审批操作项 -->
@@ -1402,7 +1371,7 @@
                             v-for="choice in approvalChoices(appr)"
                             :key="choice.decision"
                             type="button"
-                            class="btn-xs"
+                            class="my-btn-xs"
                             :class="choice.style"
                             :disabled="submittingApprovalId === appr.approval_id"
                             @click="respondApproval(task.id, appr.approval_id, choice.decision)"
@@ -1467,13 +1436,12 @@
             <header class="px-5 sm:px-6 pt-5 pb-2 space-y-4">
               <div class="flex flex-wrap items-start justify-between gap-3">
                 <div class="flex items-start gap-3 min-w-0 flex-1">
-                  <button
-                    type="button"
-                    class="md:hidden btn-ghost btn-icon-sm shrink-0 mt-0.5"
+                  <MyButton
+                    variant="ghost" size="icon-sm" class="md:hidden shrink-0 mt-0.5"
                     @click="mobileSidebarOpen = !mobileSidebarOpen"
                   >
                     <Menu class="w-4 h-4" />
-                  </button>
+                  </MyButton>
                   <div class="w-10 h-10 rounded-xl bg-amber-500/12 text-amber-400 flex items-center justify-center shrink-0">
                     <FolderGit2 class="w-5 h-5" />
                   </div>
@@ -1508,43 +1476,39 @@
                 </div>
 
                 <div class="my-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0">
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm"
+                  <MyButton
+                    variant="ghost" size="icon-sm"
                     :title="t('common.edit')"
                     :aria-label="t('common.edit')"
                     @click="openProjectModal(currentProject)"
                   >
                     <Pencil class="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm"
+                  </MyButton>
+                  <MyButton
+                    variant="ghost" size="icon-sm"
                     :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
                     :aria-label="t('agents.openProjectDir')"
                     @click="openProjectInFiles(currentProject.work_dir)"
                   >
                     <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm"
+                  </MyButton>
+                  <MyButton
+                    variant="ghost" size="icon-sm"
                     :title="currentProject.archived ? t('agents.unarchiveProject') : t('agents.archiveProject')"
                     :aria-label="currentProject.archived ? t('agents.unarchiveProject') : t('agents.archiveProject')"
                     @click="toggleArchiveProject(currentProject, !currentProject.archived)"
                   >
                     <ArchiveRestore v-if="currentProject.archived" class="w-3.5 h-3.5 text-emerald-400" />
                     <Archive v-else class="w-3.5 h-3.5 text-amber-400" />
-                  </button>
+                  </MyButton>
                   <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-0.5 shrink-0" />
-                  <button
-                    type="button"
-                    class="btn-primary !h-[28px] !px-3"
+                  <MyButton
+                    variant="primary" class="!h-[28px] !px-3"
                     @click="openTaskModal()"
                   >
                     <Plus class="w-3.5 h-3.5" />
                     <span>{{ t('agents.newTask') }}</span>
-                  </button>
+                  </MyButton>
                 </div>
               </div>
 
@@ -1590,26 +1554,25 @@
             <!-- 下半部分：项目任务列表 -->
             <div class="px-5 sm:px-6 pt-3 pb-6 space-y-3">
               <div class="flex flex-wrap items-center gap-1.5">
-                <button
+                <MyChip
                   v-for="tab in statusFilterTabs"
                   :key="tab.value"
-                  type="button"
-                  class="ui-pill ui-pill-sm"
-                  :class="statusFilter === tab.value ? 'ui-pill-active' : ''"
+                  class="h-7 px-2.5 text-[11px]"
+                  :active="statusFilter === tab.value"
                   @click="setStatusFilter(tab.value)"
                 >
                   <span>{{ tab.label }}</span>
                   <span class="font-mono text-[10px] opacity-80">{{ tab.count }}</span>
-                </button>
+                </MyChip>
               </div>
 
               <div v-if="filteredTasks.length === 0" class="my-subpanel rounded-2xl py-12 text-center space-y-3">
                 <Bot class="w-9 h-9 text-zinc-500 mx-auto" />
                 <p class="text-xs text-zinc-400">{{ t('agents.emptyTasks') }}</p>
-                <button type="button" class="btn-primary btn-sm" @click="openTaskModal()">
+                <MyButton variant="primary" size="sm" @click="openTaskModal()">
                   <Plus class="w-3.5 h-3.5" />
                   <span>{{ t('agents.newTask') }}</span>
-                </button>
+                </MyButton>
               </div>
 
               <div v-else class="my-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
@@ -1651,13 +1614,12 @@
             <header class="px-5 sm:px-6 pt-5 pb-1 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <button
-                    type="button"
-                    class="md:hidden btn-ghost btn-icon-sm shrink-0"
+                  <MyButton
+                    variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                     @click="mobileSidebarOpen = !mobileSidebarOpen"
                   >
                     <Menu class="w-4 h-4" />
-                  </button>
+                  </MyButton>
                   <h2 class="text-base sm:text-lg font-semibold text-white truncate">
                     {{ t('agents.allTasks') }}
                   </h2>
@@ -1666,29 +1628,27 @@
                   </span>
                 </div>
 
-                <button
-                  type="button"
-                  class="btn-primary btn-sm shrink-0"
+                <MyButton
+                  variant="primary" size="sm" class="shrink-0"
                   :disabled="projects.length === 0"
                   @click="openTaskModal()"
                 >
                   <Plus class="w-3.5 h-3.5" />
                   <span>{{ t('agents.newTask') }}</span>
-                </button>
+                </MyButton>
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5">
-                <button
+                <MyChip
                   v-for="tab in statusFilterTabs"
                   :key="tab.value"
-                  type="button"
-                  class="ui-pill ui-pill-sm"
-                  :class="statusFilter === tab.value ? 'ui-pill-active' : ''"
+                  class="h-7 px-2.5 text-[11px]"
+                  :active="statusFilter === tab.value"
                   @click="setStatusFilter(tab.value)"
                 >
                   <span>{{ tab.label }}</span>
                   <span class="font-mono text-[10px] opacity-80">{{ tab.count }}</span>
-                </button>
+                </MyChip>
               </div>
             </header>
 
@@ -1698,24 +1658,22 @@
                 <p class="text-xs text-zinc-400">
                   {{ projects.length === 0 ? t('agents.emptyProjects') : t('agents.emptyTasks') }}
                 </p>
-                <button
+                <MyButton
                   v-if="projects.length === 0"
-                  type="button"
-                  class="btn-primary btn-sm"
+                  variant="primary" size="sm"
                   @click="openProjectModal()"
                 >
                   <Plus class="w-3.5 h-3.5" />
                   <span>{{ t('agents.newProject') }}</span>
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-else
-                  type="button"
-                  class="btn-primary btn-sm"
+                  variant="primary" size="sm"
                   @click="openTaskModal()"
                 >
                   <Plus class="w-3.5 h-3.5" />
                   <span>{{ t('agents.newTask') }}</span>
-                </button>
+                </MyButton>
               </div>
 
               <div v-else class="my-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
@@ -1768,9 +1726,9 @@
             <h3 class="text-base font-semibold text-white">
               {{ editingProjectId ? t('agents.editProject') : t('agents.newProject') }}
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="projectModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" @click="projectModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <form class="space-y-3.5" @submit.prevent="saveProject">
@@ -1780,7 +1738,7 @@
                 v-model="projectForm.name"
                 type="text"
                 required
-                class="ui-input w-full"
+                class="my-input w-full"
                 placeholder="例如：mingyue"
                 @input="onProjectNameInput"
               />
@@ -1799,24 +1757,24 @@
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.projectDesc') }}</label>
-              <input v-model="projectForm.description" type="text" class="ui-input w-full" />
+              <input v-model="projectForm.description" type="text" class="my-input w-full" />
             </div>
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-              <select v-model="projectForm.default_approval_mode" class="ui-input w-full">
+              <MySelect v-model="projectForm.default_approval_mode" class="w-full">
                 <option value="approval">{{ t('agents.modeApproval') }}</option>
                 <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-              </select>
+              </MySelect>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
-              <button type="button" class="btn-secondary btn-sm" @click="projectModalOpen = false">
+              <MyButton variant="secondary" size="sm" @click="projectModalOpen = false">
                 {{ t('common.cancel') }}
-              </button>
-              <button type="submit" class="btn-primary btn-sm" :disabled="savingProject">
+              </MyButton>
+              <MyButton type="submit" variant="primary" size="sm" :disabled="savingProject">
                 {{ savingProject ? t('common.saving') : t('common.save') }}
-              </button>
+              </MyButton>
             </div>
           </form>
         </div>
@@ -1833,16 +1791,16 @@
         <div class="fluent-popover my-popover rounded-2xl w-full max-w-2xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('agents.newTask') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="taskModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" @click="taskModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <form class="space-y-3.5" @submit.prevent="submitNewTask">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
-                <select v-model.number="taskForm.project_id" required class="ui-input w-full">
+                <select v-model.number="taskForm.project_id" required class="my-select w-full">
                   <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
                   <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
                     {{ p.name }} (已归档)
@@ -1851,18 +1809,18 @@
               </div>
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agents.dispatchTarget') }}</label>
-                <select v-model="taskForm.dispatch_agent" class="ui-input w-full">
+                <MySelect v-model="taskForm.dispatch_agent" class="w-full">
                   <option value="">{{ t('agents.dispatchNone') }}</option>
                   <option v-for="prof in enabledProfiles" :key="prof.slug" :value="prof.slug">
                     @{{ prof.slug }} · {{ prof.name }}
                   </option>
-                </select>
+                </MySelect>
               </div>
             </div>
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
-              <input v-model="taskForm.title" type="text" required class="ui-input w-full" placeholder="清晰描述本次要完成的目标" />
+              <input v-model="taskForm.title" type="text" required class="my-input w-full" placeholder="清晰描述本次要完成的目标" />
             </div>
 
             <div class="space-y-1">
@@ -1882,21 +1840,21 @@
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-              <select v-model="taskForm.approval_mode" class="ui-input w-full">
+              <MySelect v-model="taskForm.approval_mode" class="w-full">
                 <option value="">沿用项目默认策略</option>
                 <option value="approval">{{ t('agents.modeApproval') }}</option>
                 <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-              </select>
+              </MySelect>
             </div>
 
             <div class="flex justify-end gap-2 pt-2">
-              <button type="button" class="btn-secondary btn-sm" @click="taskModalOpen = false">
+              <MyButton variant="secondary" size="sm" @click="taskModalOpen = false">
                 {{ t('common.cancel') }}
-              </button>
-              <button type="submit" class="btn-primary btn-sm" :disabled="creatingTask || uploadingNewTaskAtts">
+              </MyButton>
+              <MyButton type="submit" variant="primary" size="sm" :disabled="creatingTask || uploadingNewTaskAtts">
                 <Send class="w-3.5 h-3.5" />
                 <span>{{ creatingTask ? t('common.submitting') : t('common.create') }}</span>
-              </button>
+              </MyButton>
             </div>
           </form>
         </div>
@@ -1919,9 +1877,9 @@
                 {{ diffData.branch }}
               </span>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="diffModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" @click="diffModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div class="p-4 overflow-y-auto space-y-4 flex-1">
@@ -1972,9 +1930,9 @@
         <div class="fluent-popover my-popover rounded-2xl w-full max-w-3xl max-h-[82dvh] flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
             <h3 class="text-sm sm:text-base font-semibold text-white">{{ t('agents.viewLog') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="logModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" @click="logModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
           <div class="p-4 overflow-y-auto space-y-2 flex-1 font-mono text-xs">
             <div v-if="loadingLog" class="py-8 text-center text-zinc-400">{{ t('common.loading') }}</div>
@@ -2009,14 +1967,13 @@
             <span class="text-xs font-semibold text-zinc-300">
               {{ t('agents.engineStatusTitle') }}
             </span>
-            <button
-              type="button"
-              class="btn-ghost btn-xs shrink-0 text-zinc-400 hover:text-white"
+            <MyButton
+              variant="ghost" size="xs" class="shrink-0 text-zinc-400 hover:text-white"
               @click="closeAgentStatusPopover(); router.push('/system/agents')"
             >
               <Settings2 class="w-3.5 h-3.5" />
               <span>{{ t('layout.navAgents') }}</span>
-            </button>
+            </MyButton>
           </div>
 
           <div class="space-y-1.5">
@@ -2149,33 +2106,31 @@
               </p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                class="btn-soft btn-xs"
+              <MyButton
+                variant="soft" size="xs"
                 @click="openFileInFiles(filePreviewModal.path)"
               >
                 <FolderOpen class="w-3.5 h-3.5" />
                 <span>{{ t('agents.openInFiles') }}</span>
-              </button>
-              <button
+              </MyButton>
+              <MyButton
                 v-if="filePreviewModal.content"
-                type="button"
-                class="btn-secondary btn-xs"
+                variant="secondary" size="xs"
                 @click="copyText(filePreviewModal.content)"
               >
                 <Copy class="w-3.5 h-3.5" />
                 <span>{{ t('common.copy') }}</span>
-              </button>
+              </MyButton>
               <a
                 :href="`/api/v1/files/raw?path=${encodeURIComponent(filePreviewModal.path)}&download=1`"
-                class="btn-secondary btn-xs"
+                class="my-btn-secondary my-btn-xs"
               >
                 <Download class="w-3.5 h-3.5" />
                 <span>{{ t('common.download') }}</span>
               </a>
-              <button type="button" class="btn-ghost btn-icon-sm" @click="filePreviewModal.open = false">
+              <MyButton variant="ghost" size="icon-sm" @click="filePreviewModal.open = false">
                 <X class="w-4 h-4" />
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -2226,9 +2181,9 @@
           <div class="flex items-center gap-3 text-xs text-zinc-300">
             <span class="font-mono">{{ lightboxImage.filename }}</span>
             <a :href="lightboxImage.url" target="_blank" class="text-sky-300 hover:underline">原图打开</a>
-            <button type="button" class="btn-secondary btn-xs" @click="lightboxImage = null">
+            <MyButton variant="secondary" size="xs" @click="lightboxImage = null">
               {{ t('common.close') }}
-            </button>
+            </MyButton>
           </div>
         </div>
       </div>
@@ -2239,6 +2194,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyChip, MySelect } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -3490,15 +3446,15 @@ function approvalChoices(request: ApprovalRequest) {
       ...request.options.map((option) => ({
         decision: 'acp:' + option.optionId,
         name: option.name,
-        style: option.kind.startsWith('reject') ? 'btn-danger' : option.kind === 'allow_once' ? 'btn-primary' : 'btn-soft',
+        style: option.kind.startsWith('reject') ? 'my-btn-danger' : option.kind === 'allow_once' ? 'my-btn-primary' : 'my-btn-soft',
       })),
-      { decision: 'cancel', name: t('common.cancel'), style: 'btn-soft' },
+      { decision: 'cancel', name: t('common.cancel'), style: 'my-btn-soft' },
     ]
   }
   return [
-    { decision: 'accept', name: t('agents.approveOnce'), style: 'btn-primary' },
-    { decision: 'acceptForSession', name: t('agents.approveSession'), style: 'btn-soft' },
-    { decision: 'decline', name: t('agents.decline'), style: 'btn-danger' },
+    { decision: 'accept', name: t('agents.approveOnce'), style: 'my-btn-primary' },
+    { decision: 'acceptForSession', name: t('agents.approveSession'), style: 'my-btn-soft' },
+    { decision: 'decline', name: t('agents.decline'), style: 'my-btn-danger' },
   ]
 }
 

@@ -30,7 +30,7 @@
     class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 my-glass rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
     @click="expandDock"
   >
-    <ChevronUp class="w-3.5 h-3.5 ui-accent-text" />
+    <ChevronUp class="w-3.5 h-3.5 my-accent-text" />
     <span>Dock</span>
   </button>
 
@@ -250,7 +250,7 @@
                 </div>
                 <span
                   v-if="isItemActive(item) && !portal.customizeMode"
-                  class="w-1.5 h-1.5 rounded-full ui-accent-dot shrink-0"
+                  class="w-1.5 h-1.5 rounded-full my-accent-dot shrink-0"
                 />
                 <span
                   v-if="portal.customizeMode"

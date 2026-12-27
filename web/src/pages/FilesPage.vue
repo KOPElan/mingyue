@@ -44,25 +44,23 @@
       >
         <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
         <div class="my-capsule h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
-          <button
+          <MyButton
             v-if="returnContext"
-            type="button"
-            class="btn-soft btn-xs shrink-0"
+            variant="soft" size="xs" class="shrink-0"
             @click="handleReturnToSource"
           >
             <ArrowLeft class="w-3.5 h-3.5" />
             <span>{{ returnContext.label }}</span>
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :disabled="!parentPath"
             :title="t('files.parentDir')"
-            class="btn-ghost btn-icon-sm shrink-0"
+            variant="ghost" size="icon-sm" class="shrink-0"
             @click="parentPath && loadDir(parentPath)"
           >
             <ArrowUp class="w-4 h-4" />
-          </button>
+          </MyButton>
 
           <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
@@ -78,7 +76,7 @@
               @click="loadDir(crumb.path)"
             >
               <span v-if="idx > 0" class="text-zinc-500">/</span>
-              <span :class="idx === breadcrumbs.length - 1 ? 'ui-accent-text font-semibold' : ''">
+              <span :class="idx === breadcrumbs.length - 1 ? 'my-accent-text font-semibold' : ''">
                 {{ crumb.label }}
               </span>
             </button>
@@ -86,15 +84,14 @@
 
           <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-          <button
-            type="button"
+          <MyButton
             :title="t('files.bookmark')"
             :aria-label="t('files.bookmark')"
-            class="btn-ghost btn-icon-sm shrink-0 hover:!text-amber-400"
+            variant="ghost" size="icon-sm" class="shrink-0 hover:!text-amber-400"
             @click="bookmarkCurrentDir"
           >
             <Star class="w-3.5 h-3.5 text-amber-400" />
-          </button>
+          </MyButton>
         </div>
 
         <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
@@ -123,20 +120,18 @@
           </div>
 
           <div class="my-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              class="btn-ghost btn-sm"
+            <MyButton
+              variant="ghost" size="sm"
               @click="promptMkdir"
             >
               <FolderPlus class="w-3.5 h-3.5 text-sky-400" />
               <span>{{ t('files.newFolder') }}</span>
-            </button>
+            </MyButton>
 
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-            <button
-              type="button"
-              class="btn-ghost btn-sm"
+            <MyButton
+              variant="ghost" size="sm"
               @click="webdavModalOpen = true"
             >
               <Cloud class="w-3.5 h-3.5" :class="webdav.enabled ? 'text-emerald-400' : ''" />
@@ -145,17 +140,16 @@
                 v-if="webdav.enabled"
                 class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]"
               />
-            </button>
+            </MyButton>
           </div>
 
-          <button
-            type="button"
-            class="btn-primary h-[40px] px-4 shrink-0"
+          <MyButton
+            variant="primary" class="h-[40px] px-4 shrink-0"
             @click="fileInputRef?.click()"
           >
             <Upload class="w-3.5 h-3.5" />
             <span>{{ t('files.streamUpload') }}</span>
-          </button>
+          </MyButton>
         </div>
       </div>
 
@@ -165,17 +159,16 @@
         class="my-capsule h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
       >
         <div class="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0"
+          <MyButton
+            variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('files.clearSelect')"
             :aria-label="t('files.clearSelect')"
             @click="clearSelection"
           >
             <X class="w-4 h-4" />
-          </button>
+          </MyButton>
           <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold my-chip is-active h-auto shrink-0">
             {{ t('files.selectedCount', { count: selectedCount }) }}
           </span>
           <span v-if="selectedFileBytes > 0" class="text-xs font-mono text-zinc-300 shrink-0">
@@ -187,57 +180,52 @@
         </div>
 
         <div class="flex items-center gap-0.5 shrink-0 overflow-x-auto no-scrollbar">
-          <button
-            type="button"
+          <MyButton
             :disabled="batchBusy"
-            class="btn-ghost btn-sm"
+            variant="ghost" size="sm"
             @click="openArchiveModal"
           >
             <PackagePlus class="w-3.5 h-3.5 text-amber-400" />
             <span>{{ t('files.batchArchive') }}</span>
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :disabled="batchBusy"
-            class="btn-ghost btn-sm"
+            variant="ghost" size="sm"
             @click="openBatchDestModal('move')"
           >
             <FolderInput class="w-3.5 h-3.5 text-sky-400" />
             <span>{{ t('files.batchMove') }}</span>
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :disabled="batchBusy"
-            class="btn-ghost btn-sm"
+            variant="ghost" size="sm"
             @click="openBatchDestModal('copy')"
           >
             <Copy class="w-3.5 h-3.5 text-emerald-400" />
             <span>{{ t('files.batchCopy') }}</span>
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :disabled="batchBusy"
-            class="btn-ghost btn-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+            variant="ghost" size="sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
             @click="runBatchDelete"
           >
             <Trash2 class="w-3.5 h-3.5 text-rose-400" />
             <span>{{ t('files.batchDelete') }}</span>
-          </button>
+          </MyButton>
 
           <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
 
-          <button
-            type="button"
+          <MyButton
             :disabled="batchBusy"
-            class="btn-primary h-[32px] px-3.5 shrink-0"
+            variant="primary" class="h-[32px] px-3.5 shrink-0"
             @click="triggerBatchZipDownload"
           >
             <FileArchive class="w-3.5 h-3.5" />
             <span>{{ t('files.batchZip') }}</span>
-          </button>
+          </MyButton>
         </div>
       </div>
 
@@ -276,9 +264,8 @@
             >
               {{ t('files.quickRoots') }}
             </div>
-            <button
-              type="button"
-              class="hidden lg:inline-flex btn-ghost btn-icon-xs shrink-0"
+            <MyButton
+              variant="ghost" size="icon-xs" class="hidden lg:inline-flex shrink-0"
               :title="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
               :aria-label="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
               @mouseenter="
@@ -301,7 +288,7 @@
             >
               <PanelLeftOpen v-if="sidebarCollapsed" class="w-3.5 h-3.5" />
               <PanelLeftClose v-else class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </div>
           <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
             <button
@@ -381,15 +368,14 @@
                 <Star class="w-3.5 h-3.5 text-amber-400 fill-amber-400/25 shrink-0" />
                 <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ bm.name }}</span>
               </div>
-              <button
-                type="button"
+              <MyButton
                 title="移除收藏"
-                class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 btn-ghost btn-icon-xs hover:!text-rose-400"
+                variant="ghost" size="icon-xs" class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 hover:!text-rose-400"
                 :class="sidebarCollapsed ? 'lg:hidden' : ''"
                 @click.stop="removeBookmark(bm.id)"
               >
                 <X class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
             </div>
           </div>
         </div>
@@ -440,7 +426,7 @@
                 type="checkbox"
                 :checked="selectedPaths.has(item.path)"
                 :aria-label="`选择 ${item.name}`"
-                class="ui-checkbox absolute top-2 left-2 z-10 transition-opacity duration-150"
+                class="my-checkbox absolute top-2 left-2 z-10 transition-opacity duration-150"
                 :class="
                   selectedPaths.has(item.path) || selectedCount > 0
                     ? 'opacity-100'
@@ -453,39 +439,36 @@
                 class="absolute top-1.5 right-1.5 z-10 my-capsule h-7 px-0.5 inline-flex items-center gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150"
                 @click.stop
               >
-                <button
+                <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
-                  type="button"
                   :title="t('files.extract')"
-                  class="btn-ghost btn-icon-xs hover:!text-amber-300"
+                  variant="ghost" size="icon-xs" class="hover:!text-amber-300"
                   @click="extractArchiveFile(item)"
                 >
                   <ArchiveRestore class="w-3 h-3" />
-                </button>
+                </MyButton>
                 <a
                   v-if="!item.is_dir"
                   :href="rawUrl(item.path, true)"
                   title="下载原文件"
-                  class="btn-ghost btn-icon-xs hover:!text-sky-300"
+                  class="my-btn-ghost my-btn-icon-xs hover:!text-sky-300"
                 >
                   <Download class="w-3 h-3" />
                 </a>
-                <button
-                  type="button"
+                <MyButton
                   title="重命名 / 移动"
-                  class="btn-ghost btn-icon-xs"
+                  variant="ghost" size="icon-xs"
                   @click="promptRename(item)"
                 >
                   <Pencil class="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   title="删除"
-                  class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
+                  variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                   @click="removeEntry(item)"
                 >
                   <Trash2 class="w-3 h-3" />
-                </button>
+                </MyButton>
               </div>
 
               <!-- 统一高度视觉舞台：图片为相框缩略图，文件夹与其他文件为 Squircle 图标 -->
@@ -554,7 +537,7 @@
                   :checked="allVisibleSelected"
                   :indeterminate="someVisibleSelected && !allVisibleSelected"
                   aria-label="全选当前目录"
-                  class="ui-checkbox align-middle transition-opacity duration-150"
+                  class="my-checkbox align-middle transition-opacity duration-150"
                   :class="selectedCount > 0 ? 'opacity-100' : 'opacity-45 hover:opacity-100'"
                   @change="toggleSelectAll"
                 />
@@ -583,7 +566,7 @@
                     type="checkbox"
                     :checked="selectedPaths.has(item.path)"
                     :aria-label="`选择 ${item.name}`"
-                    class="ui-checkbox align-middle transition-opacity duration-150"
+                    class="my-checkbox align-middle transition-opacity duration-150"
                     :class="selectedPaths.has(item.path) || selectedCount > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
                     @click="toggleRowSelection(item, idx, $event)"
                   />
@@ -618,39 +601,36 @@
                 </td>
                 <td class="py-2.5 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>
                   <div class="inline-flex items-center gap-0.5 opacity-80 sm:opacity-25 sm:group-hover:opacity-100 transition-opacity duration-150">
-                    <button
+                    <MyButton
                       v-if="!item.is_dir && isExtractableArchive(item.name)"
-                      type="button"
                       :title="t('files.extract')"
-                      class="btn-ghost btn-icon-xs hover:!text-amber-300"
+                      variant="ghost" size="icon-xs" class="hover:!text-amber-300"
                       @click="extractArchiveFile(item)"
                     >
                       <ArchiveRestore class="w-3.5 h-3.5" />
-                    </button>
+                    </MyButton>
                     <a
                       v-if="!item.is_dir"
                       :href="rawUrl(item.path, true)"
                       title="下载原文件"
-                      class="btn-ghost btn-icon-xs hover:!text-sky-300"
+                      class="my-btn-ghost my-btn-icon-xs hover:!text-sky-300"
                     >
                       <Download class="w-3.5 h-3.5" />
                     </a>
-                    <button
-                      type="button"
+                    <MyButton
                       title="重命名 / 移动"
-                      class="btn-ghost btn-icon-xs"
+                      variant="ghost" size="icon-xs"
                       @click="promptRename(item)"
                     >
                       <Pencil class="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
+                    </MyButton>
+                    <MyButton
                       title="删除"
-                      class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
+                      variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                       @click="removeEntry(item)"
                     >
                       <Trash2 class="w-3.5 h-3.5" />
-                    </button>
+                    </MyButton>
                   </div>
                 </td>
               </tr>
@@ -691,11 +671,11 @@
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
               {{ batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle') }}
-              <span class="text-xs font-normal ui-accent-text ml-1">({{ selectedCount }})</span>
+              <span class="text-xs font-normal my-accent-text ml-1">({{ selectedCount }})</span>
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="batchModalMode = null">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="batchModalMode = null">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div>
@@ -715,8 +695,8 @@
                 v-for="cand in destSuggestions"
                 :key="cand.path"
                 type="button"
-                class="btn-sm"
-                :class="batchDestDir === cand.path ? 'btn-soft' : 'btn-secondary'"
+                class="my-btn-sm"
+                :class="batchDestDir === cand.path ? 'my-btn-soft' : 'my-btn-secondary'"
                 @click="batchDestDir = cand.path"
               >
                 <Folder class="w-3 h-3 text-amber-400" />
@@ -726,20 +706,19 @@
           </div>
 
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-            <button
-              type="button"
-              class="btn-ghost"
+            <MyButton
+              variant="ghost"
               @click="batchModalMode = null"
             >
               {{ t('common.cancel') }}
-            </button>
-            <button
+            </MyButton>
+            <MyButton
               type="submit"
               :disabled="batchBusy"
-              class="btn-primary px-5"
+              variant="primary" class="px-5"
             >
               {{ batchBusy ? t('common.loading') : batchModalMode === 'move' ? t('files.confirmMove') : t('files.confirmCopy') }}
-            </button>
+            </MyButton>
           </div>
         </form>
       </div>
@@ -763,29 +742,27 @@
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <button
+              <MyButton
                 v-if="previewEntry.category === 'text'"
-                type="button"
                 :disabled="savingText"
-                class="btn-primary btn-sm"
+                variant="primary" size="sm"
                 @click="saveEditorText"
               >
                 {{ savingText ? t('common.saving') : t('files.saveChanges') }}
-              </button>
+              </MyButton>
               <a
                 :href="rawUrl(previewEntry.path, true)"
-                class="btn-secondary btn-sm"
+                class="my-btn-secondary my-btn-sm"
               >
                 {{ t('common.download') }}
               </a>
-              <button
-                type="button"
-                class="btn-ghost btn-icon-sm"
+              <MyButton
+                variant="ghost" size="icon-sm"
                 :aria-label="t('common.close')"
                 @click="previewEntry = null"
               >
                 <X class="w-4 h-4" />
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -825,7 +802,7 @@
               <p class="text-sm text-zinc-300">{{ t('files.noPreview') }}</p>
               <a
                 :href="rawUrl(previewEntry.path, true)"
-                class="btn-primary"
+                class="my-btn-primary"
               >
                 {{ t('files.downloadNow', { size: formatBytes(previewEntry.size) }) }}
               </a>
@@ -848,29 +825,26 @@
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <Cloud class="w-4 h-4 ui-accent-text" />
+              <Cloud class="w-4 h-4 my-accent-text" />
               <span>{{ t('files.webdavTitle') }}</span>
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="webdavModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="webdavModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <p class="text-xs text-zinc-400 leading-relaxed">
             {{ t('files.webdavDesc') }}
           </p>
 
-          <label class="flex items-center gap-2.5 text-sm text-zinc-200 cursor-pointer">
-            <input v-model="webdavForm.enabled" type="checkbox" class="ui-checkbox" />
-            <span>{{ t('files.webdavEnable') }} (<code class="text-sky-300">/dav/</code>)</span>
-          </label>
+          <MyCheckbox v-model="webdavForm.enabled" class="gap-2.5 text-sm text-zinc-200">{{ t('files.webdavEnable') }} (<code class="text-sky-300">/dav/</code>)</MyCheckbox>
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('files.webdavRoot') }}</label>
             <input
               v-model="webdavForm.root_dir"
               required
-              class="ui-input font-mono"
+              class="my-input font-mono"
             />
           </div>
 
@@ -881,31 +855,29 @@
             <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
             <div class="flex items-center justify-between gap-2">
               <code class="text-emerald-300 font-mono truncate">{{ webdavEndpoint }}</code>
-              <button
-                type="button"
-                class="btn-secondary btn-sm shrink-0"
+              <MyButton
+                variant="secondary" size="sm" class="shrink-0"
                 @click="copyWebDAVUrl"
               >
                 {{ t('common.copy') }}
-              </button>
+              </MyButton>
             </div>
           </div>
 
           <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-            <button
-              type="button"
-              class="btn-ghost"
+            <MyButton
+              variant="ghost"
               @click="webdavModalOpen = false"
             >
               {{ t('common.close') }}
-            </button>
-            <button
+            </MyButton>
+            <MyButton
               type="submit"
               :disabled="savingWebDAV"
-              class="btn-primary px-5"
+              variant="primary" class="px-5"
             >
               {{ savingWebDAV ? t('common.saving') : t('files.webdavSave') }}
-            </button>
+            </MyButton>
           </div>
         </form>
       </div>
@@ -924,9 +896,9 @@
         >
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('files.archiveModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="archiveModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="archiveModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div>
@@ -935,25 +907,25 @@
               v-model="archiveForm.name"
               required
               placeholder="backup"
-              class="ui-input ui-input-md font-mono"
+              class="my-input font-mono"
             />
           </div>
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveFormat') }}</label>
-            <div class="ui-segmented">
+            <div class="my-segmented">
               <button
                 type="button"
-                class="ui-tab !text-xs"
-                :class="archiveForm.format === 'zip' ? 'ui-tab-active' : ''"
+                class="my-tab !text-xs"
+                :class="archiveForm.format === 'zip' ? 'is-active' : ''"
                 @click="archiveForm.format = 'zip'"
               >
                 .zip
               </button>
               <button
                 type="button"
-                class="ui-tab !text-xs"
-                :class="archiveForm.format === 'tar.gz' ? 'ui-tab-active' : ''"
+                class="my-tab !text-xs"
+                :class="archiveForm.format === 'tar.gz' ? 'is-active' : ''"
                 @click="archiveForm.format = 'tar.gz'"
               >
                 .tar.gz
@@ -962,12 +934,12 @@
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="btn-secondary btn-sm" @click="archiveModalOpen = false">
+            <MyButton variant="secondary" size="sm" @click="archiveModalOpen = false">
               {{ t('common.cancel') }}
-            </button>
-            <button type="submit" :disabled="archiving" class="btn-primary btn-sm">
+            </MyButton>
+            <MyButton type="submit" :disabled="archiving" variant="primary" size="sm">
               {{ archiving ? t('files.archiveCreating') : t('files.archiveConfirm') }}
-            </button>
+            </MyButton>
           </div>
         </form>
       </div>
@@ -978,6 +950,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyCheckbox } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

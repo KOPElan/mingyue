@@ -13,15 +13,14 @@
           <p class="text-xs text-zinc-400">{{ t('maint.versionSub') }}</p>
         </div>
 
-        <button
-          type="button"
+        <MyButton
           :disabled="checkingUpdate"
-          class="btn-primary btn-sm shrink-0"
+          variant="primary" size="sm" class="shrink-0"
           @click="checkUpdate"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="checkingUpdate ? 'animate-spin' : ''" />
           <span>{{ checkingUpdate ? t('maint.checking') : t('maint.checkUpdateBtn') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <!-- 检测结果 -->
@@ -64,10 +63,10 @@
           <div class="text-[11px] text-zinc-300">{{ t('maint.upgradeCmdLabel') }}</div>
           <div class="keep-light-text flex items-center gap-2 rounded-lg bg-[#0b0d14] border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
             <span class="truncate flex-1 select-all">{{ upgradeCommand }}</span>
-            <button type="button" class="btn-ghost btn-xs shrink-0" @click="copyCmd">
+            <MyButton variant="ghost" size="xs" class="shrink-0" @click="copyCmd">
               <Copy class="w-3 h-3" />
               <span>{{ t('common.copy') }}</span>
-            </button>
+            </MyButton>
           </div>
         </div>
       </div>
@@ -87,10 +86,10 @@
             <div class="text-sm font-medium text-white">{{ t('maint.exportTitle') }}</div>
             <p class="text-xs text-zinc-400">{{ t('maint.exportDesc') }}</p>
           </div>
-          <button type="button" class="btn-soft btn-sm self-start" @click="exportBackup">
+          <MyButton variant="soft" size="sm" class="self-start" @click="exportBackup">
             <Download class="w-3.5 h-3.5" />
             <span>{{ t('maint.exportBtn') }}</span>
-          </button>
+          </MyButton>
         </div>
 
         <!-- 恢复备份 -->
@@ -107,15 +106,14 @@
               class="hidden"
               @change="handleRestoreFile"
             />
-            <button
-              type="button"
+            <MyButton
               :disabled="restoring"
-              class="btn-secondary btn-sm"
+              variant="secondary" size="sm"
               @click="triggerRestore"
             >
               <Upload class="w-3.5 h-3.5" />
               <span>{{ restoring ? t('common.saving') : t('maint.restoreBtn') }}</span>
-            </button>
+            </MyButton>
           </div>
         </div>
       </div>
@@ -124,6 +122,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { onMounted, reactive, ref } from 'vue'
 import { Copy, Download, ExternalLink, RefreshCw, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'

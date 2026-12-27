@@ -22,18 +22,18 @@
     </div>
 
     <div class="pt-2">
-      <button
-        type="button"
-        class="btn-primary"
+      <MyButton
+        variant="primary"
         @click="router.push('/system/features')"
       >
         前往「特权与系统中心」查看模块底座状态
-      </button>
+      </MyButton>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/AppIcon.vue'

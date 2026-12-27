@@ -1,16 +1,15 @@
 <template>
   <MyPopover v-model:open="open" placement="bottom-end">
     <template #trigger>
-      <button
-        type="button"
+      <MyButton
         :title="t('common.language')"
         :aria-label="t('common.language')"
-        class="btn-secondary btn-sm inline-flex items-center gap-1.5"
+        variant="secondary" size="sm" class="inline-flex items-center gap-1.5"
         :aria-expanded="open"
       >
         <Languages class="w-4 h-4" />
         <span class="hidden sm:inline font-medium">{{ currentShort }}</span>
-      </button>
+      </MyButton>
     </template>
     <div class="w-32 rounded-xl p-1 space-y-0.5">
       <button
@@ -18,7 +17,7 @@
         :key="opt.id"
         type="button"
         class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors"
-        :class="locale === opt.id ? 'ui-accent-active font-medium' : 'text-zinc-300 hover:bg-white/10'"
+        :class="locale === opt.id ? 'my-accent-active font-medium' : 'text-zinc-300 hover:bg-white/10'"
         @click="pick(opt.id)"
       >
         <span>{{ opt.nativeLabel }}</span>
@@ -29,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyPopover } from '@mingyue-ui/vue'
+import { MyButton, MyPopover } from '@mingyue-ui/vue'
 import { computed, ref } from 'vue'
 import { Check, Languages } from 'lucide-vue-next'
 import { useI18n, type Locale } from '@/i18n'

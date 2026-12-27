@@ -9,14 +9,14 @@
         </p>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" class="btn-secondary btn-sm" @click="router.push('/apps/agents')">
+        <MyButton variant="secondary" size="sm" @click="router.push('/apps/agents')">
           <Bot class="w-3.5 h-3.5" />
           <span>打开 Agent Hub</span>
-        </button>
-        <button type="button" class="btn-secondary btn-sm" @click="loadAll">
+        </MyButton>
+        <MyButton variant="secondary" size="sm" @click="loadAll">
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
           <span>{{ t('common.refresh') }}</span>
-        </button>
+        </MyButton>
       </div>
     </section>
 
@@ -30,10 +30,10 @@
             <p class="text-xs text-zinc-400">{{ t('agentSet.profilesSub') }}</p>
           </div>
         </div>
-        <button type="button" class="btn-primary btn-sm" @click="openProfileModal()">
+        <MyButton variant="primary" size="sm" @click="openProfileModal()">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('agentSet.newProfile') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -66,23 +66,21 @@
             </div>
 
             <div class="flex items-center gap-1 shrink-0">
-              <button
-                type="button"
-                class="btn-secondary btn-xs"
+              <MyButton
+                variant="secondary" size="xs"
                 @click="openProfileModal(prof)"
               >
                 <Pencil class="w-3 h-3" />
                 <span>{{ t('common.edit') }}</span>
-              </button>
-              <button
+              </MyButton>
+              <MyButton
                 v-if="!prof.is_default"
-                type="button"
-                class="btn-secondary btn-icon-sm text-zinc-400 hover:text-rose-300"
+                variant="secondary" size="icon-sm" class="text-zinc-400 hover:text-rose-300"
                 :title="t('common.delete')"
                 @click="deleteProfile(prof)"
               >
                 <Trash2 class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -103,14 +101,13 @@
             <p class="text-xs text-zinc-400">{{ t('agentSet.cliSub') }}</p>
           </div>
         </div>
-        <button
-          type="button"
-          class="btn-secondary btn-sm"
+        <MyButton
+          variant="secondary" size="sm"
           @click="router.push('/apps/terminal')"
         >
           <Terminal class="w-3.5 h-3.5" />
           <span>{{ t('agents.loginTerminal') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <!-- CLI 探测状态列表 -->
@@ -204,23 +201,23 @@
           <textarea
             v-model="settingsForm.extra_paths_text"
             rows="3"
-            class="ui-input font-mono text-xs w-full"
+            class="my-textarea font-mono text-xs w-full"
             :placeholder="t('agents.extraPathsHint')"
           />
         </div>
 
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-          <select v-model="settingsForm.default_approval_mode" class="ui-input w-full">
+          <MySelect v-model="settingsForm.default_approval_mode" class="w-full">
             <option value="approval">{{ t('agents.modeApproval') }}</option>
             <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-          </select>
+          </MySelect>
         </div>
 
         <div class="flex justify-end pt-1">
-          <button type="submit" class="btn-primary btn-sm" :disabled="savingSettings">
+          <MyButton type="submit" variant="primary" size="sm" :disabled="savingSettings">
             {{ savingSettings ? t('common.saving') : t('common.save') }}
-          </button>
+          </MyButton>
         </div>
       </form>
     </section>
@@ -237,16 +234,16 @@
             <h3 class="text-base font-semibold text-white">
               {{ editingProfileId ? t('agentSet.editProfile') : t('agentSet.newProfile') }}
             </h3>
-            <button type="button" class="btn-secondary btn-icon-sm" @click="profileModalOpen = false">
+            <MyButton variant="secondary" size="icon-sm" @click="profileModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <form class="space-y-3.5" @submit.prevent="saveProfile">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>
-                <input v-model="profileForm.name" type="text" required class="ui-input w-full" placeholder="例如：架构评审" />
+                <input v-model="profileForm.name" type="text" required class="my-input w-full" placeholder="例如：架构评审" />
               </div>
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agentSet.fieldSlug') }}</label>
@@ -255,7 +252,7 @@
                   type="text"
                   required
                   :disabled="editingIsDefault"
-                  class="ui-input font-mono w-full disabled:opacity-60"
+                  class="my-input font-mono w-full disabled:opacity-60"
                   placeholder="例如：codex-arch"
                 />
               </div>
@@ -264,15 +261,15 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agentSet.fieldCLI') }}</label>
-                <select v-model="profileForm.cli_type" :disabled="editingIsDefault" class="ui-input w-full disabled:opacity-60">
+                <MySelect v-model="profileForm.cli_type" :disabled="editingIsDefault" class="w-full disabled:opacity-60">
                   <option value="codex">Codex CLI</option>
                   <option value="antigravity">Antigravity CLI</option>
                   <option value="copilot">GitHub Copilot CLI</option>
-                </select>
+                </MySelect>
               </div>
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agentSet.fieldEffort') }}</label>
-                <select v-model="profileForm.reasoning_effort" class="ui-input w-full">
+                <MySelect v-model="profileForm.reasoning_effort" class="w-full">
                   <option value="">默认思考强度（由 CLI 决定）</option>
                   <option value="low">低 (low)</option>
                   <option value="medium">中 (medium)</option>
@@ -280,7 +277,7 @@
                   <option value="xhigh">极高 (xhigh)</option>
                   <option value="minimal">极简 (minimal)</option>
                   <option value="none">关闭思考 (none)</option>
-                </select>
+                </MySelect>
               </div>
             </div>
 
@@ -289,7 +286,7 @@
               <input
                 v-model="profileForm.model"
                 type="text"
-                class="ui-input font-mono w-full"
+                class="my-input font-mono w-full"
                 placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / claude-sonnet-4.5 / gemini-4-neon）"
               />
             </div>
@@ -299,23 +296,20 @@
               <textarea
                 v-model="profileForm.system_prompt"
                 rows="3"
-                class="ui-input text-xs w-full resize-y"
+                class="my-textarea text-xs w-full resize-y"
                 placeholder="可选：为该 Agent 附加固定角色偏好或审查要求..."
               />
             </div>
 
-            <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
-              <input v-model="profileForm.enabled" type="checkbox" class="ui-checkbox" />
-              <span>启用该 Agent（停用后不会出现在 @ 下拉列表中）</span>
-            </label>
+            <MyCheckbox v-model="profileForm.enabled" class="text-xs text-zinc-300 select-none">启用该 Agent（停用后不会出现在 @ 下拉列表中）</MyCheckbox>
 
             <div class="flex justify-end gap-2 pt-2">
-              <button type="button" class="btn-secondary btn-sm" @click="profileModalOpen = false">
+              <MyButton variant="secondary" size="sm" @click="profileModalOpen = false">
                 {{ t('common.cancel') }}
-              </button>
-              <button type="submit" class="btn-primary btn-sm" :disabled="savingProfile">
+              </MyButton>
+              <MyButton type="submit" variant="primary" size="sm" :disabled="savingProfile">
                 {{ savingProfile ? t('common.saving') : t('common.save') }}
-              </button>
+              </MyButton>
             </div>
           </form>
         </div>
@@ -325,6 +319,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyCheckbox, MySelect } from '@mingyue-ui/vue'
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2, X } from 'lucide-vue-next'

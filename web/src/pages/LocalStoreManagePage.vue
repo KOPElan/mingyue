@@ -6,7 +6,7 @@
         <div class="min-w-0 space-y-1">
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 text-xs ui-accent-text hover:opacity-85 transition-opacity"
+            class="inline-flex items-center gap-1.5 text-xs my-accent-text hover:opacity-85 transition-opacity"
             @click="router.push('/system/store')"
           >
             <ArrowLeft class="w-3.5 h-3.5" />
@@ -14,15 +14,14 @@
           </button>
           <div class="flex flex-wrap items-center gap-2 pt-0.5">
             <h1 class="text-lg font-semibold text-white truncate">{{ storeName || storeId }}</h1>
-            <button
-              type="button"
-              class="btn-ghost btn-icon-sm !w-6 !h-6"
+            <MyButton
+              variant="ghost" size="icon-sm" class="!w-6 !h-6"
               title="编辑商店信息"
               aria-label="编辑商店信息"
               @click="openEditStoreModal"
             >
               <Pencil class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
             <span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/15 text-emerald-300">
               local
             </span>
@@ -48,21 +47,21 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" :disabled="reindexing" class="btn-secondary btn-sm" @click="reindexStore">
+          <MyButton :disabled="reindexing" variant="secondary" size="sm" @click="reindexStore">
             <RefreshCw class="w-3.5 h-3.5" :class="reindexing ? 'animate-spin' : ''" />
             <span>{{ t('storeSettings.reindexBtn') }}</span>
-          </button>
-          <button v-if="gitStatus.initialized && gitRemote" type="button" :disabled="pulling" class="btn-secondary btn-sm" @click="pullFromGit">
+          </MyButton>
+          <MyButton v-if="gitStatus.initialized && gitRemote" :disabled="pulling" variant="secondary" size="sm" @click="pullFromGit">
             <GitPullRequestArrow class="w-3.5 h-3.5" :class="pulling ? 'animate-spin' : ''" />
             <span>{{ t('storeSettings.pullBtn') }}</span>
-          </button>
-          <button type="button" class="btn-secondary btn-sm" @click="openPublishModal">
+          </MyButton>
+          <MyButton variant="secondary" size="sm" @click="openPublishModal">
             <UploadCloud class="w-3.5 h-3.5" />
             <span>{{ t('storeSettings.publishBtn') }}</span>
-          </button>
+          </MyButton>
           <a
             :href="`/api/v1/appstore/local/${encodeURIComponent(storeId)}/export`"
-            class="btn-secondary btn-sm"
+            class="my-btn-secondary my-btn-sm"
           >
             <Download class="w-3.5 h-3.5" />
             <span>{{ t('storeSettings.exportZip') }}</span>
@@ -85,10 +84,10 @@
               placeholder="搜索名称、Slug 或分类..."
             />
           </div>
-          <button type="button" class="btn-primary btn-sm shrink-0" @click="openNewLocalApp">
+          <MyButton variant="primary" size="sm" class="shrink-0" @click="openNewLocalApp">
             <Plus class="w-3.5 h-3.5" />
             <span>{{ t('storeSettings.addAppBtn') }}</span>
-          </button>
+          </MyButton>
         </div>
       </div>
 
@@ -96,10 +95,10 @@
 
       <div v-else-if="localApps.length === 0" class="my-subpanel rounded-xl p-10 text-center space-y-3">
         <p class="text-xs text-zinc-400">{{ t('storeSettings.noLocalApps') }}</p>
-        <button type="button" class="btn-primary btn-sm" @click="openNewLocalApp">
+        <MyButton variant="primary" size="sm" @click="openNewLocalApp">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('storeSettings.addAppBtn') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <div v-else-if="filteredApps.length === 0" class="my-subpanel rounded-xl p-8 text-center text-xs text-zinc-400">
@@ -139,12 +138,12 @@
               {{ app.category }} · {{ app.port_map ? `:${app.port_map}` : 'no port' }}
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" class="btn-ghost btn-icon-sm" @click="openEditLocalApp(app)">
+              <MyButton variant="ghost" size="icon-sm" @click="openEditLocalApp(app)">
                 <Pencil class="w-3.5 h-3.5" />
-              </button>
-              <button type="button" class="btn-ghost btn-icon-sm hover:!text-rose-400" @click="deleteLocalApp(app.slug)">
+              </MyButton>
+              <MyButton variant="ghost" size="icon-sm" class="hover:!text-rose-400" @click="deleteLocalApp(app.slug)">
                 <Trash2 class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
             </div>
           </div>
         </div>
@@ -165,9 +164,9 @@
               </h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.appModalSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="appModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" @click="appModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <form class="flex flex-col flex-1 min-h-0" @submit.prevent="saveLocalApp">
@@ -185,40 +184,40 @@
                     required
                     :disabled="Boolean(editingSlug)"
                     placeholder="my-app"
-                    class="ui-input ui-input-sm font-mono disabled:opacity-65 disabled:cursor-not-allowed"
+                    data-size="sm" class="my-input font-mono disabled:opacity-65 disabled:cursor-not-allowed"
                   />
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleEN') }} *</label>
-                    <input v-model="appForm.title" required placeholder="My App" class="ui-input ui-input-sm" />
+                    <input v-model="appForm.title" required placeholder="My App" data-size="sm" class="my-input" />
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleZH') }}</label>
-                    <input v-model="appForm.title_zh" placeholder="我的应用" class="ui-input ui-input-sm" />
+                    <input v-model="appForm.title_zh" placeholder="我的应用" data-size="sm" class="my-input" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">一句话简介 (English)</label>
-                    <input v-model="appForm.tagline" placeholder="Short summary" class="ui-input ui-input-sm" />
+                    <input v-model="appForm.tagline" placeholder="Short summary" data-size="sm" class="my-input" />
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTaglineZH') }}</label>
-                    <input v-model="appForm.tagline_zh" placeholder="一句话介绍" class="ui-input ui-input-sm" />
+                    <input v-model="appForm.tagline_zh" placeholder="一句话介绍" data-size="sm" class="my-input" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">详细描述 (English)</label>
-                    <textarea v-model="appForm.description" rows="3" placeholder="Detailed description..." class="ui-input ui-input-sm resize-y" />
+                    <textarea v-model="appForm.description" rows="3" placeholder="Detailed description..." class="my-textarea resize-y text-xs" />
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">详细描述 (中文)</label>
-                    <textarea v-model="appForm.description_zh" rows="3" placeholder="应用的详细功能与说明..." class="ui-input ui-input-sm resize-y" />
+                    <textarea v-model="appForm.description_zh" rows="3" placeholder="应用的详细功能与说明..." class="my-textarea resize-y text-xs" />
                   </div>
                 </div>
               </div>
@@ -229,41 +228,41 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldCategory') }} *</label>
-                    <select v-model="appForm.category" class="ui-select !py-1.5 !text-xs">
+                    <MySelect v-model="appForm.category" data-size="sm">
                       <option v-for="c in officialCategories" :key="c.id" :value="c.id">
                         {{ categoryOptionLabel(c) }} ({{ c.id }})
                       </option>
-                    </select>
+                    </MySelect>
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldVersion') }}</label>
-                    <input v-model="appForm.version" placeholder="latest" class="ui-input ui-input-sm font-mono" />
+                    <input v-model="appForm.version" placeholder="latest" data-size="sm" class="my-input font-mono" />
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">开发者 (Developer)</label>
-                    <input v-model="appForm.developer" placeholder="Upstream project" class="ui-input ui-input-sm" />
+                    <input v-model="appForm.developer" placeholder="Upstream project" data-size="sm" class="my-input" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">作者 (Author)</label>
-                    <input v-model="appForm.author" :placeholder="storeName || 'Maintainer'" class="ui-input ui-input-sm" />
+                    <input v-model="appForm.author" :placeholder="storeName || 'Maintainer'" data-size="sm" class="my-input" />
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldScheme') }}</label>
-                    <select v-model="appForm.scheme" class="ui-select !py-1.5 !text-xs">
+                    <MySelect v-model="appForm.scheme" data-size="sm">
                       <option value="http">http</option>
                       <option value="https">https</option>
-                    </select>
+                    </MySelect>
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldPort') }}</label>
-                    <input v-model="appForm.port" placeholder="8080" class="ui-input ui-input-sm font-mono" />
+                    <input v-model="appForm.port" placeholder="8080" data-size="sm" class="my-input font-mono" />
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">Index Path</label>
-                    <input v-model="appForm.index_path" placeholder="/" class="ui-input ui-input-sm font-mono" />
+                    <input v-model="appForm.index_path" placeholder="/" data-size="sm" class="my-input font-mono" />
                   </div>
                 </div>
                 <p class="text-[11px] text-zinc-500">
@@ -279,7 +278,7 @@
                           type="checkbox"
                           :value="arch"
                           v-model="appForm.architectures"
-                          class="ui-checkbox w-3.5 h-3.5"
+                          class="my-checkbox w-3.5 h-3.5"
                         />
                         <span class="font-mono">{{ arch }}</span>
                       </label>
@@ -287,7 +286,7 @@
                   </div>
                   <div>
                     <label class="block text-[11px] text-zinc-400 mb-1">安装提示 (Tips)</label>
-                    <input v-model="appForm.tips" placeholder="可选：默认账号密码或注意事项" class="ui-input ui-input-sm" />
+                    <input v-model="appForm.tips" placeholder="可选：默认账号密码或注意事项" data-size="sm" class="my-input" />
                   </div>
                 </div>
               </div>
@@ -304,16 +303,15 @@
                       class="hidden"
                       @change="onIconFileSelected"
                     />
-                    <button
-                      type="button"
-                      class="btn-secondary btn-xs"
+                    <MyButton
+                      variant="secondary" size="xs"
                       :disabled="!editingSlug || uploadingIcon"
                       :title="editingSlug ? '上传本地图标文件' : '请先保存应用后再上传本地图标'"
                       @click="iconFileInputRef?.click()"
                     >
                       <Upload class="w-3 h-3" />
                       <span>{{ uploadingIcon ? '上传中...' : '上传图标' }}</span>
-                    </button>
+                    </MyButton>
                   </div>
                 </div>
 
@@ -326,7 +324,7 @@
                     <input
                       v-model="appForm.icon"
                       placeholder="https://... 或上传本地图标"
-                      class="ui-input ui-input-sm font-mono w-full"
+                      data-size="sm" class="my-input font-mono w-full"
                     />
                     <div class="relative space-y-2">
                       <div class="flex flex-wrap items-center gap-2">
@@ -340,13 +338,12 @@
                             @input="debouncedSearchDashboardIcons"
                           />
                         </div>
-                        <button
-                          type="button"
-                          class="btn-secondary btn-xs shrink-0"
+                        <MyButton
+                          variant="secondary" size="xs" class="shrink-0"
                           @click="toggleDashboardIconPicker"
                         >
                           {{ iconPickerOpen ? '收起图标库' : '浏览图标库' }}
-                        </button>
+                        </MyButton>
                       </div>
 
                       <div
@@ -397,16 +394,15 @@
                       class="hidden"
                       @change="onScreenshotFileSelected"
                     />
-                    <button
-                      type="button"
-                      class="btn-secondary btn-xs"
+                    <MyButton
+                      variant="secondary" size="xs"
                       :disabled="!editingSlug || uploadingScreenshot"
                       :title="editingSlug ? '上传本地截图' : '请先保存应用后再上传本地截图'"
                       @click="screenshotFileInputRef?.click()"
                     >
                       <Upload class="w-3 h-3" />
                       <span>{{ uploadingScreenshot ? '上传中...' : '上传截图' }}</span>
-                    </button>
+                    </MyButton>
                   </div>
                 </div>
 
@@ -414,12 +410,12 @@
                   <input
                     v-model="newScreenshotURL"
                     placeholder="或粘贴远程截图 URL（https://...）"
-                    class="ui-input ui-input-sm font-mono flex-1"
+                    data-size="sm" class="my-input font-mono flex-1"
                     @keydown.enter.prevent="addScreenshotURL"
                   />
-                  <button type="button" class="btn-secondary btn-xs shrink-0" @click="addScreenshotURL">
+                  <MyButton variant="secondary" size="xs" class="shrink-0" @click="addScreenshotURL">
                     添加 URL
-                  </button>
+                  </MyButton>
                 </div>
 
                 <div v-if="appForm.screenshots.length > 0" class="flex flex-wrap gap-2.5">
@@ -452,10 +448,10 @@
                       对应 docker-compose.yml 中的 <code class="font-mono">${KEY}</code> 占位符，安装向导会自动渲染输入项
                     </p>
                   </div>
-                  <button type="button" class="btn-secondary btn-xs shrink-0" @click="addConfigField">
+                  <MyButton variant="secondary" size="xs" class="shrink-0" @click="addConfigField">
                     <Plus class="w-3 h-3" />
                     <span>添加变量</span>
-                  </button>
+                  </MyButton>
                 </div>
 
                 <div v-if="appForm.fields.length === 0" class="text-[11px] text-zinc-500">
@@ -470,39 +466,38 @@
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                     <div class="sm:col-span-4">
                       <label class="block text-[10px] text-zinc-400 mb-0.5">变量名 (KEY) *</label>
-                      <input v-model="field.key" placeholder="MEDIA_DIR" class="ui-input ui-input-sm font-mono" />
+                      <input v-model="field.key" placeholder="MEDIA_DIR" data-size="sm" class="my-input font-mono" />
                     </div>
                     <div class="sm:col-span-3">
                       <label class="block text-[10px] text-zinc-400 mb-0.5">类型</label>
-                      <select v-model="field.type" class="ui-select !py-1.5 !text-xs">
+                      <MySelect v-model="field.type" data-size="sm">
                         <option value="path">目录路径 (path)</option>
                         <option value="text">文本 (text)</option>
                         <option value="password">密码 (password)</option>
                         <option value="number">数字 (number)</option>
-                      </select>
+                      </MySelect>
                     </div>
                     <div class="sm:col-span-3">
                       <label class="block text-[10px] text-zinc-400 mb-0.5">默认值</label>
-                      <input v-model="field.default" placeholder="/srv/media" class="ui-input ui-input-sm font-mono" />
+                      <input v-model="field.default" placeholder="/srv/media" data-size="sm" class="my-input font-mono" />
                     </div>
                     <div class="sm:col-span-2 flex items-center justify-end gap-2">
                       <label class="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
-                        <input v-model="field.required" type="checkbox" class="ui-checkbox w-3.5 h-3.5" />
+                        <input v-model="field.required" type="checkbox" class="my-checkbox w-3.5 h-3.5" />
                         <span>必填</span>
                       </label>
-                      <button
-                        type="button"
-                        class="btn-ghost btn-icon-sm !w-7 !h-7 hover:!text-rose-400"
+                      <MyButton
+                        variant="ghost" size="icon-sm" class="!w-7 !h-7 hover:!text-rose-400"
                         @click="removeConfigField(idx)"
                       >
                         <Trash2 class="w-3.5 h-3.5" />
-                      </button>
+                      </MyButton>
                     </div>
                   </div>
                   <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input v-model="field.label_zh" placeholder="中文标签（如 媒体目录）" class="ui-input ui-input-sm" />
-                    <input v-model="field.label_en" placeholder="English Label" class="ui-input ui-input-sm" />
-                    <input v-model="field.desc_zh" placeholder="说明（可选）" class="ui-input ui-input-sm" />
+                    <input v-model="field.label_zh" placeholder="中文标签（如 媒体目录）" data-size="sm" class="my-input" />
+                    <input v-model="field.label_en" placeholder="English Label" data-size="sm" class="my-input" />
+                    <input v-model="field.desc_zh" placeholder="说明（可选）" data-size="sm" class="my-input" />
                   </div>
                 </div>
               </div>
@@ -520,10 +515,10 @@
             </div>
 
             <div class="shrink-0 flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="appModalOpen = false">{{ t('common.cancel') }}</button>
-              <button type="submit" :disabled="savingApp" class="btn-primary btn-sm px-5">
+              <MyButton variant="ghost" size="sm" @click="appModalOpen = false">{{ t('common.cancel') }}</MyButton>
+              <MyButton type="submit" :disabled="savingApp" variant="primary" size="sm" class="px-5">
                 {{ savingApp ? t('common.saving') : t('common.save') }}
-              </button>
+              </MyButton>
             </div>
           </form>
         </div>
@@ -542,9 +537,9 @@
               <h3 class="text-base font-semibold text-white">{{ t('storeSettings.publishTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.publishSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="publishModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="publishModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <form class="space-y-3" @submit.prevent="publishToGit">
@@ -554,17 +549,17 @@
                 v-model="publishForm.git_remote"
                 required
                 placeholder="git@github.com:user/my-mingyue-store.git"
-                class="ui-input ui-input-sm font-mono"
+                data-size="sm" class="my-input font-mono"
               />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div>
                 <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
-                <input v-model="publishForm.git_branch" placeholder="main" class="ui-input ui-input-sm font-mono" />
+                <input v-model="publishForm.git_branch" placeholder="main" data-size="sm" class="my-input font-mono" />
               </div>
               <div class="sm:col-span-2">
                 <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.commitMsgLabel') }}</label>
-                <input v-model="publishForm.message" placeholder="chore: update store index" class="ui-input ui-input-sm" />
+                <input v-model="publishForm.message" placeholder="chore: update store index" data-size="sm" class="my-input" />
               </div>
             </div>
 
@@ -574,10 +569,10 @@
             >{{ publishOutput }}</pre>
 
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="publishModalOpen = false">{{ t('common.close') }}</button>
-              <button type="submit" :disabled="publishing" class="btn-primary btn-sm px-5">
+              <MyButton variant="ghost" size="sm" @click="publishModalOpen = false">{{ t('common.close') }}</MyButton>
+              <MyButton type="submit" :disabled="publishing" variant="primary" size="sm" class="px-5">
                 {{ publishing ? t('storeSettings.publishing') : t('storeSettings.publishConfirmBtn') }}
-              </button>
+              </MyButton>
             </div>
           </form>
         </div>
@@ -594,28 +589,28 @@
         <div class="fluent-popover my-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <h3 class="text-base font-semibold text-white">编辑商店信息</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="editStoreModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" @click="editStoreModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
           <form class="space-y-3" @submit.prevent="saveStoreInfo">
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">商店名称 *</label>
-              <input v-model="editStoreName" required class="ui-input ui-input-sm" />
+              <input v-model="editStoreName" required data-size="sm" class="my-input" />
             </div>
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">商店标识（只读）</label>
-              <input :value="storeId" disabled class="ui-input ui-input-sm font-mono opacity-65 cursor-not-allowed" />
+              <input :value="storeId" disabled data-size="sm" class="my-input font-mono opacity-65 cursor-not-allowed" />
             </div>
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">本地目录（只读）</label>
-              <input :value="localPath" disabled class="ui-input ui-input-sm font-mono opacity-65 cursor-not-allowed" />
+              <input :value="localPath" disabled data-size="sm" class="my-input font-mono opacity-65 cursor-not-allowed" />
             </div>
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="editStoreModalOpen = false">{{ t('common.cancel') }}</button>
-              <button type="submit" :disabled="savingStoreInfo || !editStoreName.trim()" class="btn-primary btn-sm px-5">
+              <MyButton variant="ghost" size="sm" @click="editStoreModalOpen = false">{{ t('common.cancel') }}</MyButton>
+              <MyButton type="submit" :disabled="savingStoreInfo || !editStoreName.trim()" variant="primary" size="sm" class="px-5">
                 {{ t('common.save') }}
-              </button>
+              </MyButton>
             </div>
           </form>
         </div>
@@ -625,6 +620,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
 import SearchInput from '@/components/SearchInput.vue'

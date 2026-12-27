@@ -16,15 +16,14 @@
     </AppHeaderPortal>
 
     <AppHeaderPortal>
-      <button
-        type="button"
-        class="btn-secondary btn-icon-sm shrink-0"
+      <MyButton
+        variant="secondary" size="icon-sm" class="shrink-0"
         :title="t('store.sourcesBtn')"
         :aria-label="t('store.sourcesBtn')"
         @click="router.push('/system/store')"
       >
         <Settings2 class="w-4 h-4" />
-      </button>
+      </MyButton>
     </AppHeaderPortal>
 
     <!-- 来源切换 + 分类筛选模块 -->
@@ -38,21 +37,19 @@
           class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
         >
           <span class="text-[11px] text-zinc-400 shrink-0 mr-1">{{ t('store.sourceLabel') }}</span>
-          <button
-            type="button"
-            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1.5"
-            :class="sourceFilter === '' ? 'ui-pill-active' : ''"
+          <MyChip
+            class="!py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1.5"
+            :active="sourceFilter === ''"
             @click="selectSource('')"
           >
             <span>{{ t('store.allSources') }}</span>
             <span class="text-[10px] font-mono tabular-nums opacity-70">{{ allSourcesCount }}</span>
-          </button>
-          <button
+          </MyChip>
+          <MyChip
             v-for="s in enabledSources"
             :key="s.id"
-            type="button"
-            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1.5"
-            :class="sourceFilter === s.id ? 'ui-pill-active' : ''"
+            class="!py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1.5"
+            :active="sourceFilter === s.id"
             @click="selectSource(s.id)"
           >
             <span
@@ -61,7 +58,7 @@
             />
             <span>{{ s.name }}</span>
             <span class="text-[10px] font-mono tabular-nums opacity-70">{{ s.app_count }}</span>
-          </button>
+          </MyChip>
         </div>
 
         <div
@@ -76,31 +73,29 @@
           <button
             ref="allCategoryBtnRef"
             type="button"
-            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
-            :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
+            class="my-chip !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
+            :data-active="activeCategory === 'ALL'"
             @click="selectCategory('ALL')"
           >
             <span>{{ t('store.allLabel') }}</span>
             <span class="text-[10px] font-mono tabular-nums opacity-70">{{ allCategoryCount }}</span>
           </button>
-          <button
+          <MyChip
             v-for="cat in visibleCategories"
             :key="cat"
-            type="button"
-            class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
-            :class="activeCategory === cat ? 'ui-pill-active' : ''"
+            class="!py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
+            :active="activeCategory === cat"
             @click="selectCategory(cat)"
           >
             <span>{{ categoryLabel(cat) }}</span>
             <span class="text-[10px] font-mono tabular-nums opacity-70">{{ categoryCounts[cat] ?? 0 }}</span>
-          </button>
+          </MyChip>
 
           <!-- 超出宽度的分类折叠下拉 -->
           <MyPopover v-if="overflowCategories.length" v-model:open="moreMenuOpen" placement="bottom-end">
             <template #trigger>
-              <button
-                type="button"
-                class="ui-pill !py-1 !px-2.5 !text-xs whitespace-nowrap gap-1"
+              <MyChip
+                class="!py-1 !px-2.5 !text-xs whitespace-nowrap gap-1"
                 :class="moreMenuOpen ? 'bg-white/15 border-white/25 text-white' : ''"
                 :aria-expanded="moreMenuOpen"
               >
@@ -109,7 +104,7 @@
                   class="w-3.5 h-3.5 transition-transform duration-150"
                   :class="moreMenuOpen ? 'rotate-180' : ''"
                 />
-              </button>
+              </MyChip>
             </template>
             <div class="min-w-[200px] max-w-[min(280px,calc(100vw-2rem))] max-h-72 overflow-y-auto rounded-xl p-1.5 space-y-0.5">
               <button
@@ -134,21 +129,20 @@
             aria-hidden="true"
             class="absolute left-0 top-0 invisible pointer-events-none flex items-center gap-1.5 whitespace-nowrap overflow-hidden max-w-full"
           >
-            <button
+            <MyChip
               v-for="cat in orderedCategories"
               :key="`m-${cat}`"
-              type="button"
               tabindex="-1"
-              class="ui-pill !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
+              class="!py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
             >
               <span>{{ categoryLabel(cat) }}</span>
               <span class="text-[10px] font-mono tabular-nums opacity-70">{{ categoryCounts[cat] ?? 0 }}</span>
-            </button>
+            </MyChip>
             <button
               ref="moreBtnMeasureRef"
               type="button"
               tabindex="-1"
-              class="ui-pill !py-1 !px-2.5 !text-xs whitespace-nowrap shrink-0 gap-1"
+              class="my-chip !py-1 !px-2.5 !text-xs whitespace-nowrap shrink-0 gap-1"
             >
               <span>{{ t('store.moreCategories', { count: orderedCategories.length }) }}</span>
               <ChevronDown class="w-3.5 h-3.5" />
@@ -166,10 +160,10 @@
       <p class="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
         {{ hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint') }}
       </p>
-      <button v-if="!hasAnyCachedApps" type="button" :disabled="syncing" class="btn-primary btn-sm" @click="syncAllSources">
+      <MyButton v-if="!hasAnyCachedApps" :disabled="syncing" variant="primary" size="sm" @click="syncAllSources">
         <RefreshCw class="w-3.5 h-3.5" :class="syncing ? 'animate-spin' : ''" />
         <span>{{ syncing ? t('store.syncing') : t('store.syncBtn') }}</span>
-      </button>
+      </MyButton>
     </section>
 
     <section v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -233,22 +227,21 @@
           <button
             v-if="getInstalledInfo(item)"
             type="button"
-            class="btn-xs shrink-0 inline-flex items-center gap-1"
-            :class="getInstalledInfo(item)?.portalApp?.url ? 'btn-soft' : 'btn-secondary'"
+            class="my-btn-xs shrink-0 inline-flex items-center gap-1"
+            :class="getInstalledInfo(item)?.portalApp?.url ? 'my-btn-soft' : 'my-btn-secondary'"
             @click.stop="openInstalledApp(getInstalledInfo(item)!)"
           >
             <ExternalLink v-if="getInstalledInfo(item)?.portalApp?.url" class="w-3 h-3" />
             <Wrench v-else class="w-3 h-3" />
             <span>{{ getInstalledInfo(item)?.portalApp?.url ? '打开' : '管理' }}</span>
           </button>
-          <button
+          <MyButton
             v-else
-            type="button"
-            class="btn-soft btn-xs shrink-0"
+            variant="soft" size="xs" class="shrink-0"
             @click.stop="openDetail(item, 'install')"
           >
             {{ t('store.installBtn') }}
-          </button>
+          </MyButton>
         </div>
       </div>
     </section>
@@ -263,7 +256,7 @@
         <span class="tabular-nums">{{ t('store.resultCount', { count: totalApps }) }}</span>
         <select
           v-model.number="pageSize"
-          class="ui-select !py-1 !px-2.5 !text-xs !w-auto !rounded-lg"
+          data-size="sm" class="my-select !w-auto !rounded-lg"
           @change="onPageSizeChange"
         >
           <option v-for="sz in pageSizeOptions" :key="sz" :value="sz">
@@ -273,38 +266,35 @@
       </div>
 
       <div v-if="totalPages > 1" class="flex items-center gap-1">
-        <button
-          type="button"
-          class="ui-pill !py-1 !px-2.5 !text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+        <MyChip
+          class="!py-1 !px-2.5 !text-xs disabled:opacity-40 disabled:cursor-not-allowed"
           :disabled="currentPage <= 1"
           @click="goToPage(currentPage - 1)"
         >
           <ChevronLeft class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">{{ t('store.prevPage') }}</span>
-        </button>
+        </MyChip>
 
         <template v-for="(p, idx) in paginationItems" :key="`${p}-${idx}`">
           <span v-if="p === '...'" class="px-1.5 text-zinc-500 select-none">…</span>
-          <button
+          <MyChip
             v-else
-            type="button"
-            class="ui-pill !py-1 !min-w-[28px] !px-2 !text-xs tabular-nums"
-            :class="currentPage === p ? 'ui-pill-active' : ''"
+            class="!py-1 !min-w-[28px] !px-2 !text-xs tabular-nums"
+            :active="currentPage === p"
             @click="goToPage(p)"
           >
             {{ p }}
-          </button>
+          </MyChip>
         </template>
 
-        <button
-          type="button"
-          class="ui-pill !py-1 !px-2.5 !text-xs disabled:opacity-40 disabled:cursor-not-allowed"
+        <MyChip
+          class="!py-1 !px-2.5 !text-xs disabled:opacity-40 disabled:cursor-not-allowed"
           :disabled="currentPage >= totalPages"
           @click="goToPage(currentPage + 1)"
         >
           <span class="hidden sm:inline">{{ t('store.nextPage') }}</span>
           <ChevronRight class="w-3.5 h-3.5" />
-        </button>
+        </MyChip>
       </div>
     </section>
 
@@ -321,15 +311,14 @@
         >
           <!-- 固定顶部：应用信息 + 操作按钮（不随内容滚动） -->
           <div class="relative shrink-0 flex items-center justify-between gap-4 pl-6 sm:pl-7 pr-14 sm:pr-16 pt-5 sm:pt-6 pb-4 border-b border-white/10">
-            <button
-              type="button"
+            <MyButton
               :disabled="deploying || preflighting"
-              class="btn-ghost btn-icon-sm absolute top-3 right-3 disabled:opacity-40 disabled:cursor-not-allowed"
+              variant="ghost" size="icon-sm" class="absolute top-3 right-3 disabled:opacity-40 disabled:cursor-not-allowed"
               :aria-label="t('common.close')"
               @click="!deploying && !preflighting && (detailOpen = false)"
             >
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
 
             <div class="flex items-center gap-4 min-w-0">
               <div
@@ -376,31 +365,28 @@
 
             <div v-if="detailStep === 'info'" class="flex items-center gap-2 shrink-0">
               <template v-if="selectedInstalledInfo">
-                <button
-                  type="button"
-                  class="btn-secondary btn-sm !rounded-full px-4"
+                <MyButton
+                  variant="secondary" size="sm" class="!rounded-full px-4"
                   @click="detailStep = 'install'"
                 >
                   重新安装
-                </button>
-                <button
-                  type="button"
-                  class="btn-primary btn-sm !rounded-full px-5 inline-flex items-center gap-1.5"
+                </MyButton>
+                <MyButton
+                  variant="primary" size="sm" class="!rounded-full px-5 inline-flex items-center gap-1.5"
                   @click="detailOpen = false; openInstalledApp(selectedInstalledInfo)"
                 >
                   <ExternalLink v-if="selectedInstalledInfo.portalApp?.url" class="w-3.5 h-3.5" />
                   <Wrench v-else class="w-3.5 h-3.5" />
                   <span>{{ selectedInstalledInfo.portalApp?.url ? '打开' : '管理' }}</span>
-                </button>
+                </MyButton>
               </template>
-              <button
+              <MyButton
                 v-else
-                type="button"
-                class="btn-primary btn-sm !rounded-full px-5"
+                variant="primary" size="sm" class="!rounded-full px-5"
                 @click="detailStep = 'install'"
               >
                 {{ t('store.installBtn') }}
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -453,11 +439,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
-                  <input v-model="installForm.app_id" class="ui-input ui-input-sm font-mono" />
+                  <input v-model="installForm.app_id" data-size="sm" class="my-input font-mono" />
                 </div>
                 <div>
                   <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailHostPort') }}</label>
-                  <input v-model="installForm.host_port" class="ui-input ui-input-sm font-mono" placeholder="auto" />
+                  <input v-model="installForm.host_port" data-size="sm" class="my-input font-mono" placeholder="auto" />
                 </div>
                 <div>
                   <label class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
@@ -474,7 +460,7 @@
                     :value="installForm.data_root"
                     readonly
                     disabled
-                    class="ui-input ui-input-sm font-mono opacity-75 cursor-not-allowed"
+                    data-size="sm" class="my-input font-mono opacity-75 cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -507,7 +493,7 @@
                       :type="field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'"
                       :placeholder="field.placeholder || field.default || ''"
                       :required="field.required"
-                      class="ui-input ui-input-sm"
+                      data-size="sm" class="my-input"
                       :class="field.type === 'path' ? 'font-mono' : ''"
                     />
                     <p
@@ -521,14 +507,8 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
-                <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input v-model="installForm.add_to_home" type="checkbox" class="ui-checkbox" />
-                  <span>{{ t('store.detailAddHome') }}</span>
-                </label>
-                <label class="inline-flex items-center gap-2 cursor-pointer">
-                  <input v-model="installForm.add_to_dock" type="checkbox" class="ui-checkbox" />
-                  <span>{{ t('store.detailAddDock') }}</span>
-                </label>
+                <MyCheckbox v-model="installForm.add_to_home">{{ t('store.detailAddHome') }}</MyCheckbox>
+                <MyCheckbox v-model="installForm.add_to_dock">{{ t('store.detailAddDock') }}</MyCheckbox>
               </div>
 
               <!-- 可折叠 Compose YAML 微调 -->
@@ -589,22 +569,20 @@
                     <span>部署失败</span>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      class="btn-ghost btn-xs !text-rose-200 hover:!bg-rose-400/15"
+                    <MyButton
+                      variant="ghost" size="xs" class="!text-rose-200 hover:!bg-rose-400/15"
                       @click="copyDeployError"
                     >
                       <Copy class="w-3 h-3" />
                       <span>{{ t('common.copy') }}</span>
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-ghost btn-icon-xs !text-rose-200 hover:!bg-rose-400/15"
+                    </MyButton>
+                    <MyButton
+                      variant="ghost" size="icon-xs" class="!text-rose-200 hover:!bg-rose-400/15"
                       :aria-label="t('common.close')"
                       @click="deployError = ''"
                     >
                       <X class="w-3.5 h-3.5" />
-                    </button>
+                    </MyButton>
                   </div>
                 </div>
                 <pre class="max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-rose-200/95 select-text">{{ deployError }}</pre>
@@ -612,33 +590,30 @@
             </div>
 
             <div class="shrink-0 flex items-center justify-between gap-2.5 px-6 sm:px-7 py-4 border-t border-white/10">
-              <button
-                type="button"
+              <MyButton
                 :disabled="deploying || preflighting"
-                class="btn-secondary btn-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                variant="secondary" size="sm" class="disabled:opacity-40 disabled:cursor-not-allowed"
                 @click="deployError = ''; detailStep = 'info'"
               >
                 <ArrowLeft class="w-3.5 h-3.5" />
                 <span>{{ t('common.back') }}</span>
-              </button>
+              </MyButton>
               <div class="flex items-center gap-2.5">
-                <button
-                  type="button"
+                <MyButton
                   :disabled="deploying || preflighting"
-                  class="btn-ghost btn-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  variant="ghost" size="sm" class="disabled:opacity-40 disabled:cursor-not-allowed"
                   @click="detailOpen = false"
                 >
                   {{ t('common.cancel') }}
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   :disabled="deploying || preflighting || !dockerEnabled || missingRequiredFields"
-                  class="btn-primary btn-sm px-5 inline-flex items-center gap-1.5"
+                  variant="primary" size="sm" class="px-5 inline-flex items-center gap-1.5"
                   @click="deploySelectedApp"
                 >
                   <Loader2 v-if="deploying || preflighting" class="w-3.5 h-3.5 animate-spin" />
                   <span>{{ preflighting ? '预检中...' : deploying ? (deployStageText || t('store.deploying')) : t('store.deployBtn') }}</span>
-                </button>
+                </MyButton>
               </div>
             </div>
           </template>
@@ -659,14 +634,13 @@
               <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0" />
               <span>检测到缺失的挂载目录</span>
             </div>
-            <button
-              type="button"
-              class="btn-ghost btn-icon-sm"
+            <MyButton
+              variant="ghost" size="icon-sm"
               :aria-label="t('common.close')"
               @click="preflightModalOpen = false"
             >
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
@@ -677,14 +651,13 @@
             <div class="rounded-xl bg-[#090c14] border border-white/10 p-3 space-y-2 keep-light-text">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[11px] text-zinc-400">缺失目录（{{ preflightMissingDirs.length }}）</span>
-                <button
-                  type="button"
-                  class="btn-ghost btn-xs !text-sky-300 hover:!bg-sky-400/15"
+                <MyButton
+                  variant="ghost" size="xs" class="!text-sky-300 hover:!bg-sky-400/15"
                   @click="copyMkdirCommand"
                 >
                   <Copy class="w-3 h-3" />
                   <span>复制 mkdir 命令</span>
-                </button>
+                </MyButton>
               </div>
               <ul class="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px] text-amber-200 break-all">
                 <li v-for="dir in preflightMissingDirs" :key="dir">{{ dir }}</li>
@@ -743,12 +716,12 @@
           </div>
 
           <div class="shrink-0 flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--my-canvas-border)]">
-            <button type="button" class="btn-secondary btn-sm" @click="preflightModalOpen = false">
+            <MyButton variant="secondary" size="sm" @click="preflightModalOpen = false">
               {{ t('common.cancel') }}
-            </button>
-            <button type="button" class="btn-primary btn-sm px-5" @click="confirmPreflightAndDeploy">
+            </MyButton>
+            <MyButton variant="primary" size="sm" class="px-5" @click="confirmPreflightAndDeploy">
               下一步
-            </button>
+            </MyButton>
           </div>
         </div>
       </div>
@@ -814,7 +787,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyPopover } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyChip, MyPopover } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'

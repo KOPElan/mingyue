@@ -22,7 +22,7 @@
           <input
             v-model="form.portalTitle"
             placeholder="MingYue Portal"
-            class="ui-input ui-input-md"
+            class="my-input"
           />
         </div>
 
@@ -34,7 +34,7 @@
               required
               minlength="2"
               placeholder=""
-              class="ui-input ui-input-md"
+              class="my-input"
             />
           </div>
           <div>
@@ -42,48 +42,47 @@
             <input
               v-model="form.displayName"
               placeholder=""
-              class="ui-input ui-input-md"
+              class="my-input"
             />
           </div>
         </div>
 
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.password') }}</label>
-          <input
+          <MyInput
             v-model="form.password"
             type="password"
             required
             minlength="8"
             placeholder="••••••••"
-            class="ui-input ui-input-md"
           />
         </div>
 
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.confirmPassword') }}</label>
-          <input
+          <MyInput
             v-model="form.confirmPassword"
             type="password"
             required
             minlength="8"
             placeholder="••••••••"
-            class="ui-input ui-input-md"
           />
         </div>
 
-        <button
+        <MyButton
           type="submit"
           :disabled="loading"
-          class="btn-primary btn-lg w-full font-semibold"
+          variant="primary" size="lg" class="w-full font-semibold"
         >
           {{ loading ? t('setup.submitting') : t('setup.submit') }}
-        </button>
+        </MyButton>
       </form>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyInput } from '@mingyue-ui/vue'
 import { reactive, ref } from 'vue'
 import { Sparkles } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

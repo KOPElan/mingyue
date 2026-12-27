@@ -1,5 +1,6 @@
 <template>
   <MyPathInput
+    v-input-options="{ required, inputClass, size }"
     :model-value="modelValue"
     :placeholder="placeholder"
     :disabled="disabled"
@@ -9,6 +10,7 @@
 </template>
 
 <script setup lang="ts">
+import type { Directive } from 'vue'
 import { MyPathInput, type MyPathSuggestion } from '@mingyue-ui/vue'
 import { apiClient } from '@/api/client'
 
@@ -18,6 +20,7 @@ const props = withDefaults(
     placeholder?: string
     required?: boolean
     disabled?: boolean
+    size?: 'sm' | 'md'
     inputClass?: string
     mode?: 'dir' | 'all'
   }>(),
@@ -25,6 +28,7 @@ const props = withDefaults(
     placeholder: '/path/to/dir',
     required: false,
     disabled: false,
+    size: 'md',
     inputClass: '',
     mode: 'dir',
   },
@@ -33,6 +37,18 @@ const props = withDefaults(
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
 }>()
+
+// @mingyue-ui/vue 0.2.0 forwards attributes to the wrapper, not the native input.
+// Apply validation and sizing to the field until MyPathInput supports them directly.
+const vInputOptions: Directive<HTMLElement, Pick<typeof props, 'required' | 'inputClass' | 'size'>> =
+  (el, { value, oldValue }) => {
+    const input = el.querySelector('input')
+    if (!input) return
+    input.required = value.required
+    input.dataset.size = value.size
+    input.classList.remove(...(oldValue?.inputClass ?? '').split(/\s+/).filter(Boolean))
+    input.classList.add(...value.inputClass.split(/\s+/).filter(Boolean))
+  }
 
 let cachedRoots: MyPathSuggestion[] | null = null
 

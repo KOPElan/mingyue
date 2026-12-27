@@ -12,12 +12,7 @@
       </div>
       <span class="text-xs text-zinc-400">{{ t('home.cores', { count: snap?.cpu_cores ?? '-' }) }}</span>
     </div>
-    <div class="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-      <div
-        class="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-500"
-        :style="{ width: `${Math.min(100, snap?.cpu_percent ?? 0)}%` }"
-      />
-    </div>
+    <MyProgress :value="snap?.cpu_percent ?? 0" class="h-1.5 [&_.my-progress-bar]:bg-gradient-to-r [&_.my-progress-bar]:from-sky-400 [&_.my-progress-bar]:to-cyan-300" />
     <div class="flex items-center justify-between text-[11px] text-zinc-400">
       <span>{{ t('home.arch', { os: snap?.os ?? 'linux', arch: snap?.arch ?? 'amd64' }) }}</span>
       <span v-if="snap && (snap.load1 > 0 || snap.os === 'linux')">
@@ -38,12 +33,7 @@
         <span class="text-zinc-300">{{ t('home.memory', { percent: (snap?.mem_percent ?? 0).toFixed(0) }) }}</span>
         <span class="text-zinc-400">{{ formatBytes(snap?.mem_used) }} / {{ formatBytes(snap?.mem_total) }}</span>
       </div>
-      <div class="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-        <div
-          class="h-full rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400 transition-all duration-500"
-          :style="{ width: `${Math.min(100, snap?.mem_percent ?? 0)}%` }"
-        />
-      </div>
+      <MyProgress :value="snap?.mem_percent ?? 0" class="h-1.5 [&_.my-progress-bar]:bg-gradient-to-r [&_.my-progress-bar]:from-violet-400 [&_.my-progress-bar]:to-fuchsia-400" />
     </div>
     <div class="space-y-1.5 pt-1">
       <div class="flex items-center justify-between text-xs">
@@ -52,12 +42,7 @@
         </span>
         <span class="text-zinc-400">{{ formatBytes(snap?.disk_used) }} / {{ formatBytes(snap?.disk_total) }}</span>
       </div>
-      <div class="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
-        <div
-          class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-500"
-          :style="{ width: `${Math.min(100, snap?.disk_percent ?? 0)}%` }"
-        />
-      </div>
+      <MyProgress :value="snap?.disk_percent ?? 0" class="h-1.5 [&_.my-progress-bar]:bg-gradient-to-r [&_.my-progress-bar]:from-emerald-400 [&_.my-progress-bar]:to-teal-300" />
     </div>
   </div>
 
@@ -416,9 +401,7 @@
       {{ (snap?.cpu_percent ?? 0).toFixed(1) }}<span class="text-xs text-sky-300 ml-0.5">%</span>
     </div>
     <div class="space-y-1">
-      <div class="h-1 w-full rounded-full bg-white/8 overflow-hidden">
-        <div class="h-full rounded-full bg-sky-400" :style="{ width: `${Math.min(100, snap?.cpu_percent ?? 0)}%` }" />
-      </div>
+      <MyProgress :value="snap?.cpu_percent ?? 0" class="h-1 [&_.my-progress-bar]:bg-sky-400 [&_.my-progress-bar]:bg-none" />
       <div class="text-[10px] text-zinc-400 truncate">{{ t('home.cores', { count: snap?.cpu_cores ?? '-' }) }}</div>
     </div>
   </div>
@@ -433,9 +416,7 @@
       {{ (snap?.mem_percent ?? 0).toFixed(0) }}<span class="text-xs text-violet-300 ml-0.5">%</span>
     </div>
     <div class="space-y-1">
-      <div class="h-1 w-full rounded-full bg-white/8 overflow-hidden">
-        <div class="h-full rounded-full bg-violet-400" :style="{ width: `${Math.min(100, snap?.mem_percent ?? 0)}%` }" />
-      </div>
+      <MyProgress :value="snap?.mem_percent ?? 0" class="h-1 [&_.my-progress-bar]:bg-violet-400 [&_.my-progress-bar]:bg-none" />
       <div class="text-[10px] text-zinc-400 truncate">{{ formatBytes(snap?.mem_used) }}</div>
     </div>
   </div>
@@ -450,9 +431,7 @@
       {{ (snap?.disk_percent ?? 0).toFixed(0) }}<span class="text-xs text-emerald-300 ml-0.5">%</span>
     </div>
     <div class="space-y-1">
-      <div class="h-1 w-full rounded-full bg-white/8 overflow-hidden">
-        <div class="h-full rounded-full bg-emerald-400" :style="{ width: `${Math.min(100, snap?.disk_percent ?? 0)}%` }" />
-      </div>
+      <MyProgress :value="snap?.disk_percent ?? 0" class="h-1 [&_.my-progress-bar]:bg-emerald-400 [&_.my-progress-bar]:bg-none" />
       <div class="text-[10px] text-zinc-400 truncate">{{ formatBytes(snap?.disk_used) }} / {{ formatBytes(snap?.disk_total) }}</div>
     </div>
   </div>
@@ -503,6 +482,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyProgress } from '@mingyue-ui/vue'
 import { computed, onMounted, onUnmounted } from 'vue'
 import { Activity, ArrowDown, ArrowUp, Bot, Box, Clock, Cpu, Gauge, HardDrive, ListTree, MemoryStick, ServerCog, Thermometer } from 'lucide-vue-next'
 import SparklineChart from '@/components/SparklineChart.vue'

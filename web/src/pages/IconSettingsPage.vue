@@ -16,25 +16,23 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <button
+          <MyButton
             v-if="status.installed"
-            type="button"
             :disabled="status.syncing"
-            class="btn-danger btn-sm"
+            variant="danger" size="sm"
             @click="clearLibrary"
           >
             <Trash2 class="w-3.5 h-3.5" />
             <span>{{ t('icons.clearBtn') }}</span>
-          </button>
-          <button
-            type="button"
+          </MyButton>
+          <MyButton
             :disabled="status.syncing"
-            class="btn-primary btn-sm"
+            variant="primary" size="sm"
             @click="syncLibrary"
           >
             <RefreshCw class="w-3.5 h-3.5" :class="status.syncing ? 'animate-spin' : ''" />
             <span>{{ status.syncing ? t('icons.syncing') : status.installed ? t('icons.updateBtn') : t('icons.syncBtn') }}</span>
-          </button>
+          </MyButton>
         </div>
       </div>
 
@@ -101,7 +99,7 @@
             </div>
             <select
               :value="normalizeAccentForIcon(app.icon, app.accent)"
-              class="ui-select !py-1.5 !text-xs sm:!w-40 shrink-0"
+              data-size="sm" class="my-select sm:!w-40 shrink-0"
               @change="updateAppAccent(app, ($event.target as HTMLSelectElement).value)"
             >
               <option
@@ -120,6 +118,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { computed, onMounted, onUnmounted, reactive } from 'vue'
 import { RefreshCw, Trash2 } from 'lucide-vue-next'
 import { apiClient, type PortalApp } from '@/api/client'

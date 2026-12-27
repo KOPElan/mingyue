@@ -16,9 +16,9 @@
               </p>
             </div>
           </div>
-          <button type="button" class="btn-ghost btn-icon-sm" aria-label="关闭" @click="close">
+          <MyButton variant="ghost" size="icon-sm" aria-label="关闭" @click="close">
             <X class="w-4 h-4" />
-          </button>
+          </MyButton>
         </div>
 
         <div class="my-subpanel rounded-xl p-3 text-xs text-zinc-300 space-y-1">
@@ -35,27 +35,25 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
-          <button type="button" class="btn-ghost btn-sm" @click="openRawUrl">仍要打开</button>
-          <button type="button" class="btn-secondary btn-sm" @click="goDocker">前往 Docker</button>
+          <MyButton variant="ghost" size="sm" @click="openRawUrl">仍要打开</MyButton>
+          <MyButton variant="secondary" size="sm" @click="goDocker">前往 Docker</MyButton>
 
-          <button
+          <MyButton
             v-if="pending.state === 'stopped'"
-            type="button"
             :disabled="starting"
-            class="btn-primary btn-sm"
+            variant="primary" size="sm"
             @click="startStack"
           >
             {{ starting ? '启动中…' : '启动应用' }}
-          </button>
+          </MyButton>
 
-          <button
+          <MyButton
             v-else-if="pending.app.store_app_id"
-            type="button"
-            class="btn-primary btn-sm"
+            variant="primary" size="sm"
             @click="goReinstall"
           >
             前往重装
-          </button>
+          </MyButton>
         </div>
       </div>
     </div>
@@ -63,6 +61,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { computed, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

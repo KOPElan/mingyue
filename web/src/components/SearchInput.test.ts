@@ -29,6 +29,16 @@ describe('SearchInput', () => {
     expect(wrapper.emitted('clear')).toHaveLength(1)
   })
 
+  it('applies custom classes to the current input across variant changes', async () => {
+    const wrapper = mount(SearchInput, { props: { modelValue: '', inputClass: 'font-mono' } })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('input').classes()).toContain('font-mono')
+    await wrapper.setProps({ inputClass: 'text-sm', variant: 'glass' })
+    expect(wrapper.get('input').classes()).toContain('text-sm')
+    expect(wrapper.get('input').classes()).not.toContain('font-mono')
+    wrapper.unmount()
+  })
+
   it('renders glass variant with my-glass pill classes and suffix slot', () => {
     const wrapper = mount(SearchInput, {
       props: {

@@ -85,36 +85,34 @@
             :placeholder="t('docker.pullPlaceholder')"
             class="flex-1 min-w-0 bg-transparent text-xs font-mono text-white placeholder-zinc-400 focus:outline-none"
           />
-          <button
+          <MyButton
             type="submit"
             :disabled="pullingImage || !pullImageRef.trim()"
-            class="btn-primary h-[28px] px-3 text-xs shrink-0"
+            variant="primary" class="h-[28px] px-3 text-xs shrink-0"
           >
             <Download class="w-3.5 h-3.5" />
             <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
-          </button>
+          </MyButton>
         </form>
 
-        <button
+        <MyButton
           v-if="activeTab === 'images'"
-          type="button"
           :disabled="pruningImages"
-          class="btn-secondary h-[36px] px-3.5 shrink-0 lg:justify-self-end"
+          variant="secondary" class="h-[36px] px-3.5 shrink-0 lg:justify-self-end"
           @click="pruneImages"
         >
           <Trash2 class="w-3.5 h-3.5 text-amber-400" />
           <span>{{ pruningImages ? t('docker.pruning') : t('docker.pruneBtn') }}</span>
-        </button>
+        </MyButton>
 
-        <button
+        <MyButton
           v-else-if="activeTab === 'compose'"
-          type="button"
-          class="btn-primary h-[36px] px-4 shrink-0"
+          variant="primary" class="h-[36px] px-4 shrink-0"
           @click="openComposeModal()"
         >
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('docker.newCompose') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <!-- 容器列表 -->
@@ -176,66 +174,60 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <!-- 一键上墙到门户桌面 -->
-            <button
+            <MyButton
               v-if="(c.ports ?? []).length > 0"
-              type="button"
-              class="btn-soft btn-sm"
+              variant="soft" size="sm"
               @click="openPublishModal(c)"
             >
               <Sparkles class="w-3.5 h-3.5" />
               <span>{{ t('docker.publishToPortal') }}</span>
-            </button>
+            </MyButton>
 
-            <button
+            <MyButton
               v-if="c.state !== 'running'"
-              type="button"
               :disabled="busyId === c.id"
-              class="btn-secondary btn-sm"
+              variant="secondary" size="sm"
               @click="runAction(c, 'start')"
             >
               <Play class="w-3.5 h-3.5 text-emerald-400" />
               <span>{{ t('docker.start') }}</span>
-            </button>
+            </MyButton>
 
-            <button
+            <MyButton
               v-if="c.state === 'running'"
-              type="button"
               :disabled="busyId === c.id"
-              class="btn-secondary btn-sm"
+              variant="secondary" size="sm"
               @click="runAction(c, 'stop')"
             >
               <Square class="w-3.5 h-3.5 text-amber-400" />
               <span>{{ t('docker.stop') }}</span>
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
+            <MyButton
               :disabled="busyId === c.id"
-              class="btn-secondary btn-sm"
+              variant="secondary" size="sm"
               @click="runAction(c, 'restart')"
             >
               <RotateCw class="w-3.5 h-3.5" />
               <span>{{ t('docker.restart') }}</span>
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
-              class="btn-secondary btn-sm"
+            <MyButton
+              variant="secondary" size="sm"
               @click="openLogs(c)"
             >
               <Terminal class="w-3.5 h-3.5" />
               <span>{{ t('docker.logs') }}</span>
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
+            <MyButton
               :disabled="busyId === c.id"
               title="删除容器"
-              class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+              variant="ghost" size="icon-sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
               @click="runAction(c, 'remove')"
             >
               <Trash2 class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </div>
         </div>
       </section>
@@ -245,10 +237,10 @@
         <AppLoadingState v-if="loadingCompose && composeStacks.length === 0" />
         <div v-else-if="composeStacks.length === 0" class="my-panel rounded-2xl p-10 text-center space-y-3">
           <p class="text-sm text-zinc-400">{{ t('docker.emptyCompose') }}</p>
-          <button type="button" class="btn-primary btn-sm" @click="openComposeModal()">
+          <MyButton variant="primary" size="sm" @click="openComposeModal()">
             <Plus class="w-3.5 h-3.5" />
             <span>{{ t('docker.newCompose') }}</span>
-          </button>
+          </MyButton>
         </div>
 
         <div
@@ -300,66 +292,60 @@
             </button>
 
             <div class="flex flex-wrap items-center gap-1.5">
-              <button
+              <MyButton
                 v-if="st.managed"
-                type="button"
-                class="btn-secondary btn-xs"
+                variant="secondary" size="xs"
                 @click="openComposeModal(st.name)"
               >
                 <Pencil class="w-3 h-3" />
                 <span>{{ t('common.edit') }}</span>
-              </button>
-              <button
-                type="button"
+              </MyButton>
+              <MyButton
                 :disabled="busyCompose === st.name"
-                class="btn-soft btn-xs"
+                variant="soft" size="xs"
                 @click="runComposeAction(st.name, 'up')"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'up'" class="w-3 h-3 animate-spin" />
                 <Play v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeUp') }}</span>
-              </button>
-              <button
-                type="button"
+              </MyButton>
+              <MyButton
                 :disabled="busyCompose === st.name"
-                class="btn-secondary btn-xs"
+                variant="secondary" size="xs"
                 @click="runComposeAction(st.name, 'pull')"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'pull'" class="w-3 h-3 animate-spin" />
                 <Download v-else class="w-3 h-3" />
                 <span>{{ t('docker.composePull') }}</span>
-              </button>
-              <button
-                type="button"
+              </MyButton>
+              <MyButton
                 :disabled="busyCompose === st.name"
-                class="btn-secondary btn-xs"
+                variant="secondary" size="xs"
                 @click="runComposeAction(st.name, 'restart')"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'restart'" class="w-3 h-3 animate-spin" />
                 <RotateCw v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeRestart') }}</span>
-              </button>
-              <button
-                type="button"
+              </MyButton>
+              <MyButton
                 :disabled="busyCompose === st.name"
-                class="btn-danger btn-xs"
+                variant="danger" size="xs"
                 @click="runComposeAction(st.name, 'down')"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'down'" class="w-3 h-3 animate-spin" />
                 <Square v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeDown') }}</span>
-              </button>
-              <button
+              </MyButton>
+              <MyButton
                 v-if="st.managed"
-                type="button"
                 :disabled="busyCompose === st.name"
-                class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+                variant="ghost" size="icon-sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                 :title="t('common.delete')"
                 @click="deleteComposeStack(st.name)"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'delete'" class="w-3.5 h-3.5 animate-spin" />
                 <Trash2 v-else class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -397,52 +383,47 @@
               </div>
 
               <div class="flex items-center gap-1 shrink-0">
-                <button
+                <MyButton
                   v-if="c.state !== 'running'"
-                  type="button"
                   :disabled="busyId === c.id"
-                  class="btn-ghost btn-icon-sm hover:!text-emerald-300"
+                  variant="ghost" size="icon-sm" class="hover:!text-emerald-300"
                   :title="t('docker.start')"
                   @click="runAction(c, 'start')"
                 >
                   <Play class="w-3.5 h-3.5" />
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-else
-                  type="button"
                   :disabled="busyId === c.id"
-                  class="btn-ghost btn-icon-sm hover:!text-amber-300"
+                  variant="ghost" size="icon-sm" class="hover:!text-amber-300"
                   :title="t('docker.stop')"
                   @click="runAction(c, 'stop')"
                 >
                   <Square class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   :disabled="busyId === c.id"
-                  class="btn-ghost btn-icon-sm"
+                  variant="ghost" size="icon-sm"
                   :title="t('docker.restart')"
                   @click="runAction(c, 'restart')"
                 >
                   <RotateCw class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  class="btn-ghost btn-icon-sm"
+                </MyButton>
+                <MyButton
+                  variant="ghost" size="icon-sm"
                   :title="t('docker.logs')"
                   @click="openLogs(c)"
                 >
                   <Terminal class="w-3.5 h-3.5" />
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-if="(c.ports ?? []).length > 0"
-                  type="button"
-                  class="btn-ghost btn-icon-sm hover:!text-sky-300"
+                  variant="ghost" size="icon-sm" class="hover:!text-sky-300"
                   :title="t('docker.publishToPortal')"
                   @click="openPublishModal(c)"
                 >
                   <Sparkles class="w-3.5 h-3.5" />
-                </button>
+                </MyButton>
               </div>
             </div>
           </div>
@@ -474,13 +455,12 @@
                 <td class="py-2.5 px-3 text-zinc-300">{{ img.size }}</td>
                 <td class="py-2.5 px-3 text-zinc-400">{{ img.created }}</td>
                 <td class="py-2.5 pl-3 pr-4 text-right">
-                  <button
-                    type="button"
-                    class="btn-danger btn-sm"
+                  <MyButton
+                    variant="danger" size="sm"
                     @click="removeImage(img)"
                   >
                     {{ t('common.delete') }}
-                  </button>
+                  </MyButton>
                 </td>
               </tr>
             </tbody>
@@ -502,16 +482,15 @@
               {{ t('docker.logsTitle') }} · <code class="text-sky-300">{{ logContainer.name }}</code>
             </div>
             <div class="flex items-center gap-2">
-              <button
-                type="button"
-                class="btn-secondary btn-sm"
+              <MyButton
+                variant="secondary" size="sm"
                 @click="fetchLogs(logContainer.id)"
               >
                 {{ t('docker.refreshLogs') }}
-              </button>
-              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="logContainer = null">
+              </MyButton>
+              <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="logContainer = null">
                 <X class="w-4 h-4" />
-              </button>
+              </MyButton>
             </div>
           </div>
           <pre
@@ -536,9 +515,9 @@
             <h3 class="text-base font-semibold text-white">
               {{ editingCompose ? t('docker.editCompose') : t('docker.newCompose') }}
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="composeModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="composeModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div class="p-5 space-y-4 overflow-y-auto flex-1">
@@ -549,7 +528,7 @@
                 required
                 :readonly="editingCompose"
                 placeholder="my-app"
-                class="ui-input ui-input-md font-mono"
+                class="my-input font-mono"
               />
             </div>
 
@@ -560,26 +539,23 @@
                 required
                 rows="14"
                 spellcheck="false"
-                class="ui-input ui-input-md font-mono text-xs leading-relaxed"
+                class="my-textarea font-mono text-xs leading-relaxed"
               />
             </div>
 
-            <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
-              <input v-model="composeForm.pull" type="checkbox" class="ui-checkbox" />
-              <span>{{ t('docker.composePullLatest') }}</span>
-            </label>
+            <MyCheckbox v-model="composeForm.pull" class="text-xs text-zinc-300 select-none">{{ t('docker.composePullLatest') }}</MyCheckbox>
           </div>
 
           <div class="px-5 py-3.5 border-t border-[var(--my-canvas-border)] flex flex-wrap items-center justify-end gap-2">
-            <button type="button" class="btn-secondary btn-sm" @click="composeModalOpen = false">
+            <MyButton variant="secondary" size="sm" @click="composeModalOpen = false">
               {{ t('common.cancel') }}
-            </button>
-            <button type="button" :disabled="savingCompose" class="btn-secondary btn-sm" @click="submitCompose(false)">
+            </MyButton>
+            <MyButton :disabled="savingCompose" variant="secondary" size="sm" @click="submitCompose(false)">
               {{ t('docker.composeSaveOnly') }}
-            </button>
-            <button type="submit" :disabled="savingCompose" class="btn-primary btn-sm">
+            </MyButton>
+            <MyButton type="submit" :disabled="savingCompose" variant="primary" size="sm">
               {{ savingCompose ? t('docker.composeDeploying') : t('docker.composeDeployBtn') }}
-            </button>
+            </MyButton>
           </div>
         </form>
       </div>
@@ -596,6 +572,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyCheckbox } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,

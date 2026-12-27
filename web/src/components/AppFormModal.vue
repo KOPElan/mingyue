@@ -13,9 +13,9 @@
           <h3 class="text-lg font-semibold text-white">
             {{ editingApp ? t('appForm.editTitle') : t('appForm.createTitle') }}
           </h3>
-          <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="$emit('close')">
+          <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="$emit('close')">
             <X class="w-4 h-4" />
-          </button>
+          </MyButton>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -25,7 +25,7 @@
               v-model="form.title"
               required
               :placeholder="t('appForm.namePlaceholder')"
-              class="ui-input ui-input-md"
+              class="my-input"
             />
           </div>
           <div>
@@ -34,7 +34,7 @@
               v-model="form.category"
               list="mingyue-app-categories"
               :placeholder="t('appForm.categoryPlaceholder')"
-              class="ui-input ui-input-md"
+              class="my-input"
             />
             <datalist id="mingyue-app-categories">
               <option v-for="cat in existingCategories" :key="cat" :value="cat" />
@@ -48,7 +48,7 @@
             v-model="form.url"
             required
             placeholder="http://192.168.100.200:8096 or /apps/files"
-            class="ui-input ui-input-md font-mono"
+            class="my-input font-mono"
           />
         </div>
 
@@ -57,7 +57,7 @@
           <input
             v-model="form.subtitle"
             :placeholder="t('appForm.subtitlePlaceholder')"
-            class="ui-input ui-input-md"
+            class="my-input"
           />
         </div>
 
@@ -69,37 +69,34 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.accent') }}</label>
-            <select v-model="form.accent" class="ui-select">
+            <MySelect v-model="form.accent">
               <option v-for="opt in accentOptions" :key="opt.value" :value="opt.value">
                 {{ opt.label }}
               </option>
-            </select>
+            </MySelect>
           </div>
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.openMode') }}</label>
-            <select v-model="form.open_mode" class="ui-select">
+            <MySelect v-model="form.open_mode">
               <option value="new_tab">{{ t('appForm.openNewTab') }}</option>
               <option value="same_tab">{{ t('appForm.openSameTab') }}</option>
               <option value="workspace">{{ t('appForm.openWorkspace') }}</option>
-            </select>
+            </MySelect>
           </div>
         </div>
 
         <div class="flex items-center justify-between pt-1">
-          <label class="inline-flex items-center gap-2 text-sm text-zinc-300 cursor-pointer">
-            <input v-model="form.is_dock" type="checkbox" class="ui-checkbox" />
-            <span>{{ t('appForm.pinDock') }}</span>
-          </label>
+          <MyCheckbox v-model="form.is_dock" class="text-sm text-zinc-300">{{ t('appForm.pinDock') }}</MyCheckbox>
         </div>
 
         <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--my-canvas-border)]">
-          <button type="button" class="btn-ghost" @click="$emit('close')">
+          <MyButton variant="ghost" @click="$emit('close')">
             {{ t('common.cancel') }}
-          </button>
-          <button type="submit" :disabled="submitting" class="btn-primary px-5">
+          </MyButton>
+          <MyButton type="submit" :disabled="submitting" variant="primary" class="px-5">
             {{ submitting ? t('common.saving') : t('appForm.saveBtn') }}
-          </button>
+          </MyButton>
         </div>
       </form>
     </div>
@@ -107,6 +104,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyCheckbox, MySelect } from '@mingyue-ui/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { X } from 'lucide-vue-next'
 import type { PortalApp, PortalAppInput } from '@/api/client'

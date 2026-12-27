@@ -38,17 +38,15 @@
         <template #actions>
           <AppHeaderActions target="page" />
           <NotificationBell />
-          <button
-            type="button"
-            class="my-btn"
-            data-variant="ghost"
-            data-size="icon-sm"
+          <MyButton
+            variant="ghost"
+            size="icon-sm"
             :title="t('layout.systemSettings')"
             :aria-label="t('layout.systemSettings')"
             @click="router.push('/system/features')"
           >
             <Settings class="w-4 h-4" />
-          </button>
+          </MyButton>
         </template>
       </MyNavbar>
     </div>
@@ -72,7 +70,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Settings } from 'lucide-vue-next'
-import { MyNavbar } from '@mingyue-ui/vue'
+import { MyButton, MyNavbar } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppHeaderActions from '@/components/AppHeaderActions.vue'
 import AppIcon from '@/components/AppIcon.vue'

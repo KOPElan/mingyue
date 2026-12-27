@@ -11,13 +11,12 @@
           {{ t('term.httpWarn') }}
         </span>
       </div>
-      <button
-        type="button"
-        class="btn-ghost btn-xs !text-amber-300 hover:!bg-amber-400/15 shrink-0"
+      <MyButton
+        variant="ghost" size="xs" class="!text-amber-300 hover:!bg-amber-400/15 shrink-0"
         @click="httpWarningDismissed = true"
       >
         {{ t('term.gotIt') }}
-      </button>
+      </MyButton>
     </div>
 
     <!-- 初始加载态 -->
@@ -32,7 +31,7 @@
         <section class="my-panel rounded-2xl p-5 space-y-4">
           <div class="space-y-1">
             <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <TerminalIcon class="w-4 h-4 ui-accent-text" />
+              <TerminalIcon class="w-4 h-4 my-accent-text" />
               <span>{{ t('term.boundaryTitle') }}</span>
             </h3>
             <p class="text-xs text-zinc-400 leading-relaxed">
@@ -51,14 +50,13 @@
               </p>
               <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
                 <code class="text-xs font-mono text-sky-300 truncate">{{ status.enable_command }}</code>
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs shrink-0 keep-light-text"
+                <MyButton
+                  variant="secondary" size="xs" class="shrink-0 keep-light-text"
                   @click="copyCmd(status.enable_command)"
                 >
                   <Copy class="w-3 h-3" />
                   <span>{{ t('common.copy') }}</span>
-                </button>
+                </MyButton>
               </div>
             </div>
 
@@ -72,14 +70,13 @@
               </p>
               <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
                 <code class="text-xs font-mono text-amber-200 truncate">{{ status.enable_sudo_command }}</code>
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs shrink-0 keep-light-text"
+                <MyButton
+                  variant="secondary" size="xs" class="shrink-0 keep-light-text"
                   @click="copyCmd(status.enable_sudo_command)"
                 >
                   <Copy class="w-3 h-3" />
                   <span>{{ t('common.copy') }}</span>
-                </button>
+                </MyButton>
               </div>
             </div>
           </div>
@@ -127,16 +124,15 @@
               </button>
             </div>
 
-            <button
-              type="button"
+            <MyButton
               :disabled="tabs.length >= status.max_sessions || !status.supported"
-              class="btn-secondary btn-sm shrink-0"
+              variant="secondary" size="sm" class="shrink-0"
               :title="tabs.length >= status.max_sessions ? `最多同时打开 ${status.max_sessions} 个终端` : '新建终端标签'"
               @click="createTab"
             >
               <Plus class="w-3.5 h-3.5" />
               <span>{{ t('term.newTab', { current: tabs.length, max: status.max_sessions }) }}</span>
-            </button>
+            </MyButton>
           </div>
 
           <!-- 右侧状态与快捷控制 -->
@@ -166,53 +162,48 @@
 
             <!-- 字体大小调节 -->
             <div class="inline-flex items-center gap-0.5 rounded-full bg-[var(--my-ctrl-bg)] border border-[var(--my-ctrl-border)] p-0.5">
-              <button
-                type="button"
-                class="btn-ghost btn-icon-xs text-[11px]"
+              <MyButton
+                variant="ghost" size="icon-xs" class="text-[11px]"
                 title="缩小字号"
                 @click="adjustFontSize(-1)"
               >
                 A-
-              </button>
+              </MyButton>
               <span class="px-1 text-[11px] font-mono text-zinc-400 tabular-nums">{{ fontSize }}</span>
-              <button
-                type="button"
-                class="btn-ghost btn-icon-xs text-[11px]"
+              <MyButton
+                variant="ghost" size="icon-xs" class="text-[11px]"
                 title="放大字号"
                 @click="adjustFontSize(1)"
               >
                 A+
-              </button>
+              </MyButton>
             </div>
 
-            <button
-              type="button"
-              class="btn-secondary btn-sm"
+            <MyButton
+              variant="secondary" size="sm"
               @click="clearActiveTab"
             >
               <Eraser class="w-3.5 h-3.5" />
               <span class="hidden sm:inline">{{ t('term.clearScreen') }}</span>
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
-              class="btn-secondary btn-sm"
+            <MyButton
+              variant="secondary" size="sm"
               @click="reconnectActiveTab"
             >
               <RotateCw class="w-3.5 h-3.5" />
               <span class="hidden sm:inline">{{ t('term.reconnect') }}</span>
-            </button>
+            </MyButton>
 
-            <button
+            <MyButton
               v-if="!inAppModal"
-              type="button"
-              class="btn-secondary btn-icon-sm"
+              variant="secondary" size="icon-sm"
               :title="expanded ? '恢复标准高度' : '最大化终端高度'"
               @click="toggleExpanded"
             >
               <Minimize2 v-if="expanded" class="w-3.5 h-3.5" />
               <Maximize2 v-else class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </div>
         </div>
 
@@ -236,14 +227,13 @@
         >
           <TerminalIcon class="w-10 h-10 text-zinc-600" />
           <p class="text-sm text-zinc-400">{{ t('term.noTabs') }}</p>
-          <button
-            type="button"
-            class="btn-primary"
+          <MyButton
+            variant="primary"
             @click="createTab"
           >
             <Plus class="w-4 h-4" />
             <span>{{ t('term.openNew') }}</span>
-          </button>
+          </MyButton>
         </div>
 
         <!-- xterm.js 终端渲染画布（多标签保活容器） -->
@@ -281,6 +271,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   Copy,

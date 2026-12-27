@@ -38,9 +38,9 @@
           class="my-glass my-glass-hover my-pill inline-flex items-center justify-center cursor-pointer h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
           @click="portal.paletteOpen = true"
         >
-          <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
+          <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 my-accent-text" />
           <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
-          <kbd class="ui-kbd hidden sm:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
+          <kbd class="my-kbd hidden sm:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
         </button>
 
         <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
@@ -57,8 +57,8 @@
             class="shrink-0"
             :class="
               portal.customizeMode
-                ? 'btn-primary !h-7 !px-2.5 !text-xs'
-                : 'btn-secondary btn-icon-sm !w-7 !h-7'
+                ? 'my-btn-primary !h-7 !px-2.5 !text-xs'
+                : 'my-btn-secondary my-btn-icon-sm !w-7 !h-7'
             "
             @click="portal.customizeMode = !portal.customizeMode"
           >
@@ -67,35 +67,32 @@
             <span v-if="portal.customizeMode" class="hidden sm:inline">{{ t('home.doneCustomize') }}</span>
           </button>
 
-          <button
-            type="button"
+          <MyButton
             :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
             :aria-label="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
-            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-amber-300"
+            variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-amber-300"
             @click="handleToggleTheme"
           >
             <Sun v-if="portal.resolvedTheme === 'dark'" class="w-3.5 h-3.5" />
             <Moon v-else class="w-3.5 h-3.5" />
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :title="t('home.systemSettings')"
             :aria-label="t('home.systemSettings')"
-            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-sky-300"
+            variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-sky-300"
             @click="router.push('/system/features')"
           >
             <Settings class="w-3.5 h-3.5" />
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :title="t('home.logout')"
-            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-rose-300"
+            variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-rose-300"
             @click="handleLogout"
           >
             <LogOut class="w-3.5 h-3.5" />
-          </button>
+          </MyButton>
         </div>
       </div>
     </header>
@@ -107,22 +104,22 @@
       class="my-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ring-1 ring-sky-400/35"
     >
       <div class="flex items-center gap-2 text-xs text-zinc-200">
-        <SlidersHorizontal class="w-4 h-4 ui-accent-text shrink-0" />
+        <SlidersHorizontal class="w-4 h-4 my-accent-text shrink-0" />
         <span>{{ t('home.customizeBanner') }}</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="btn-soft btn-sm" @click="widgetModalOpen = true">
+        <MyButton variant="soft" size="sm" @click="widgetModalOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('home.addWidget') }}</span>
-        </button>
-        <button type="button" class="btn-secondary btn-sm" @click="appManagerOpen = true">
+        </MyButton>
+        <MyButton variant="secondary" size="sm" @click="appManagerOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('allApps.addApp') }}</span>
-        </button>
-        <button type="button" class="btn-primary btn-sm" @click="portal.customizeMode = false">
+        </MyButton>
+        <MyButton variant="primary" size="sm" @click="portal.customizeMode = false">
           <Check class="w-3.5 h-3.5" />
           <span>{{ t('home.doneCustomize') }}</span>
-        </button>
+        </MyButton>
       </div>
     </section>
 
@@ -156,10 +153,10 @@
         class="my-glass rounded-2xl p-6 border border-dashed border-white/20 flex flex-col items-center justify-center text-center gap-3"
       >
         <p class="text-xs text-zinc-400">{{ t('home.widgetEmptyCustomize') }}</p>
-        <button type="button" class="btn-soft btn-sm" @click="widgetModalOpen = true">
+        <MyButton variant="soft" size="sm" @click="widgetModalOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('home.addWidget') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
@@ -207,24 +204,22 @@
           v-if="portal.categories.length > 1"
           class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 max-w-full"
         >
-          <button
-            type="button"
-            class="ui-pill h-8"
-            :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
+          <MyChip
+            class="h-8"
+            :active="activeCategory === 'ALL'"
             @click="activeCategory = 'ALL'"
           >
             {{ t('home.allApps') }}
-          </button>
-          <button
+          </MyChip>
+          <MyChip
             v-for="cat in portal.categories"
             :key="cat"
-            type="button"
-            class="ui-pill h-8"
-            :class="activeCategory === cat ? 'ui-pill-active' : ''"
+            class="h-8"
+            :active="activeCategory === cat"
             @click="activeCategory = cat"
           >
             {{ localizeCategory(cat) }}
-          </button>
+          </MyChip>
         </div>
 
         <!-- 紧凑双按钮胶囊：添加 + 全部应用 -->
@@ -232,24 +227,22 @@
           v-my-glass
           class="my-glass my-pill h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
         >
-          <button
-            type="button"
-            class="btn-secondary btn-icon-sm !w-7 !h-7"
+          <MyButton
+            variant="secondary" size="icon-sm" class="!w-7 !h-7"
             :title="t('allApps.addApp')"
             :aria-label="t('allApps.addApp')"
             @click="appManagerOpen = true"
           >
-            <Plus class="w-4 h-4 ui-accent-text" />
-          </button>
+            <Plus class="w-4 h-4 my-accent-text" />
+          </MyButton>
           <div class="w-px h-4 bg-white/15 shrink-0" />
-          <button
-            type="button"
-            class="btn-secondary !h-7 !px-2.5 !text-xs gap-1.5"
+          <MyButton
+            variant="secondary" class="!h-7 !px-2.5 !text-xs gap-1.5"
             @click="portal.openAllApps(router)"
           >
-            <LayoutGrid class="w-3.5 h-3.5 ui-accent-text" />
+            <LayoutGrid class="w-3.5 h-3.5 my-accent-text" />
             <span>{{ t('home.allAppsBtn') }}</span>
-          </button>
+          </MyButton>
         </div>
       </div>
 
@@ -376,9 +369,9 @@
               <h3 class="text-base font-semibold text-white">{{ t('home.widgetModalTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.widgetModalSub') }}</p>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="widgetModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="widgetModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <!-- 2 格标准卡片预览 -->
@@ -456,9 +449,9 @@
                 <h3 class="text-base font-semibold text-white">{{ t('home.appManagerTitle') }}</h3>
                 <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.appManagerSub') }}</p>
               </div>
-              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="appManagerOpen = false">
+              <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="appManagerOpen = false">
                 <X class="w-4 h-4" />
-              </button>
+              </MyButton>
             </div>
 
             <div class="flex items-center gap-2.5">
@@ -469,10 +462,10 @@
                   :placeholder="t('allApps.searchPlaceholder')"
                 />
               </div>
-              <button type="button" class="btn-soft btn-sm shrink-0" @click="openCreateFromManager">
+              <MyButton variant="soft" size="sm" class="shrink-0" @click="openCreateFromManager">
                 <Plus class="w-3.5 h-3.5" />
                 <span>{{ t('home.createCustomApp') }}</span>
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -500,38 +493,24 @@
 
               <div class="flex items-center gap-4 shrink-0">
                 <!-- 桌面开关 -->
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <MySwitch
+                  :model-value="app.is_home"
+                  :disabled="togglingAppId === app.id"
+                  @update:model-value="toggleAppHome(app)"
+                  class="flex-row-reverse"
+                >
                   <span class="text-xs text-zinc-300">{{ t('home.appManagerDesktop') }}</span>
-                  <div class="relative inline-flex items-center">
-                    <input
-                      type="checkbox"
-                      :checked="app.is_home"
-                      :disabled="togglingAppId === app.id"
-                      class="sr-only peer"
-                      @change="toggleAppHome(app)"
-                    />
-                    <div
-                      class="ui-toggle-track w-9 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
-                    />
-                  </div>
-                </label>
+                </MySwitch>
 
                 <!-- Dock 开关 -->
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <MySwitch
+                  :model-value="app.is_dock"
+                  :disabled="togglingAppId === app.id"
+                  @update:model-value="toggleAppDock(app)"
+                  class="flex-row-reverse"
+                >
                   <span class="text-xs text-zinc-300">{{ t('home.appManagerDock') }}</span>
-                  <div class="relative inline-flex items-center">
-                    <input
-                      type="checkbox"
-                      :checked="app.is_dock"
-                      :disabled="togglingAppId === app.id"
-                      class="sr-only peer"
-                      @change="toggleAppDock(app)"
-                    />
-                    <div
-                      class="ui-toggle-track w-9 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
-                    />
-                  </div>
-                </label>
+                </MySwitch>
               </div>
             </div>
 
@@ -571,7 +550,7 @@ import {
   Sun,
   X,
 } from 'lucide-vue-next'
-import { MyCard, vMyGlass } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MySwitch, MyCard, vMyGlass } from '@mingyue-ui/vue'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput, PortalWidget } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'

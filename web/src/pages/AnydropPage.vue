@@ -24,10 +24,9 @@
         @keydown="onHeaderSearchKeydown"
       >
         <template #suffix>
-          <button
-            type="button"
-            class="btn-ghost btn-icon-xs shrink-0 !w-7 !h-7 relative"
-            :class="searchMode || hasActiveDrawerFilter ? 'ui-accent-text' : 'text-zinc-400 hover:text-white'"
+          <MyButton
+            variant="ghost" size="icon-xs" class="shrink-0 !w-7 !h-7 relative"
+            :class="searchMode || hasActiveDrawerFilter ? 'my-accent-text' : 'text-zinc-400 hover:text-white'"
             :title="t('anydrop.searchMedia')"
             :aria-label="t('anydrop.searchMedia')"
             @click.stop="toggleSearchMode"
@@ -37,7 +36,7 @@
               v-if="hasActiveDrawerFilter"
               class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
             />
-          </button>
+          </MyButton>
         </template>
       </SearchInput>
     </AppHeaderPortal>
@@ -94,10 +93,9 @@
           class="flex items-center gap-0.5 shrink-0"
           :class="isSidebarCompact ? 'flex-col gap-1.5' : ''"
         >
-          <button
+          <MyButton
             v-if="isSidebarCompact"
-            type="button"
-            class="hidden md:inline-flex btn-ghost btn-icon-xs"
+            variant="ghost" size="icon-xs" class="hidden md:inline-flex"
             :title="t('common.expandSidebar')"
             :aria-label="t('common.expandSidebar')"
             @mouseenter="
@@ -119,12 +117,11 @@
             @click="toggleSidebarCollapsed"
           >
             <PanelLeftOpen class="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
+          </MyButton>
+          <MyButton
             :title="t('anydrop.createTopicTitle')"
             :aria-label="t('anydrop.createTopicTitle')"
-            class="btn-ghost btn-icon-xs"
+            variant="ghost" size="icon-xs"
             @mouseenter="
               showSidebarHover($event, {
                 label: t('anydrop.createTopicTitle'),
@@ -146,17 +143,16 @@
             @click="hideSidebarHover(); openCreateTopicModal()"
           >
             <Plus class="w-3.5 h-3.5" />
-          </button>
-          <button
+          </MyButton>
+          <MyButton
             v-if="!isSidebarCompact"
-            type="button"
-            class="hidden md:inline-flex btn-ghost btn-icon-xs"
+            variant="ghost" size="icon-xs" class="hidden md:inline-flex"
             :title="t('common.collapseSidebar')"
             :aria-label="t('common.collapseSidebar')"
             @click="toggleSidebarCollapsed"
           >
             <PanelLeftClose class="w-3.5 h-3.5" />
-          </button>
+          </MyButton>
         </div>
       </div>
 
@@ -183,7 +179,7 @@
                 label: localizeTopicName(tp.name),
                 subtitle: tp.last_preview || t('anydrop.noMessages'),
                 icon: topicIconComponent(tp.icon),
-                iconClass: tp.id === activeTopicId ? 'ui-accent-text' : 'text-zinc-300',
+                iconClass: tp.id === activeTopicId ? 'my-accent-text' : 'text-zinc-300',
                 iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
               })
             "
@@ -192,7 +188,7 @@
                 label: localizeTopicName(tp.name),
                 subtitle: tp.last_preview || t('anydrop.noMessages'),
                 icon: topicIconComponent(tp.icon),
-                iconClass: tp.id === activeTopicId ? 'ui-accent-text' : 'text-zinc-300',
+                iconClass: tp.id === activeTopicId ? 'my-accent-text' : 'text-zinc-300',
                 iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
               })
             "
@@ -204,7 +200,7 @@
               class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
               :class="
                 tp.id === activeTopicId
-                  ? 'bg-sky-500/15 ui-accent-text'
+                  ? 'bg-sky-500/15 my-accent-text'
                   : 'bg-zinc-500/10 text-zinc-400'
               "
             >
@@ -340,14 +336,13 @@
         <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--my-canvas-border)] space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                class="md:hidden btn-ghost btn-icon-sm shrink-0"
+              <MyButton
+                variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                 :aria-label="t('anydrop.topics', { count: activeTopics.length })"
                 @click="mobileSidebarOpen = !mobileSidebarOpen"
               >
                 <Menu class="w-4 h-4" />
-              </button>
+              </MyButton>
               <h2 class="text-sm font-semibold text-white truncate">{{ t('anydrop.drawerTitle') }}</h2>
               <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-sky-500/12 text-sky-400 shrink-0">
                 {{ drawerResults.length }}
@@ -358,56 +353,53 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <button
+              <MyButton
                 v-if="hasActiveDrawerFilter"
-                type="button"
-                class="btn-ghost btn-sm"
+                variant="ghost" size="sm"
                 @click="resetAllSearchFilters"
               >
                 {{ t('common.clear') }}
-              </button>
-              <button
-                type="button"
-                class="btn-ghost btn-sm"
+              </MyButton>
+              <MyButton
+                variant="ghost" size="sm"
                 @click="exitSearchMode"
               >
                 <ArrowLeft class="w-3.5 h-3.5" />
                 <span>{{ t('common.back') }}</span>
-              </button>
+              </MyButton>
             </div>
           </div>
 
           <!-- 第一行：日期筛选 -->
           <div class="flex flex-wrap items-center gap-2">
             <span class="inline-flex items-center gap-1 text-[11px] text-zinc-400 shrink-0">
-              <Calendar class="w-3.5 h-3.5 ui-accent-text" />
+              <Calendar class="w-3.5 h-3.5 my-accent-text" />
               <span>{{ t('anydrop.dateSearch') }}</span>
             </span>
 
             <div class="flex flex-wrap items-center gap-1.5">
-              <button
+              <MyChip
                 v-for="preset in datePresets"
                 :key="preset.value"
-                type="button"
-                class="ui-pill ui-pill-sm"
-                :class="drawerDatePreset === preset.value && !drawerDate ? 'ui-pill-active' : ''"
+                class="h-7 px-2.5 text-[11px]"
+                :active="drawerDatePreset === preset.value && !drawerDate"
                 @click="selectDatePreset(preset.value)"
               >
                 {{ preset.label }}
-              </button>
+              </MyChip>
             </div>
 
             <input
               v-model="drawerDate"
               type="date"
-              class="ui-input ui-input-sm w-auto"
+              data-size="sm" class="my-input w-auto"
               @change="onExactDatePicked"
             />
 
             <button
               v-if="drawerDatePreset !== 'all' || drawerDate"
               type="button"
-              class="text-[11px] ui-accent-text hover:opacity-80 cursor-pointer"
+              class="text-[11px] my-accent-text hover:opacity-80 cursor-pointer"
               @click="clearDateFilter"
             >
               {{ t('anydrop.resetDate') }}
@@ -416,16 +408,15 @@
 
           <!-- 第二行：消息类别筛选 -->
           <div class="flex flex-wrap items-center gap-1.5">
-            <button
+            <MyChip
               v-for="tab in filterTabs"
               :key="tab.value"
-              type="button"
-              class="ui-pill ui-pill-sm"
-              :class="drawerFilter === tab.value ? 'ui-pill-active' : ''"
+              class="h-7 px-2.5 text-[11px]"
+              :active="drawerFilter === tab.value"
               @click="drawerFilter = tab.value"
             >
               {{ tab.label }}
-            </button>
+            </MyChip>
           </div>
         </div>
 
@@ -481,7 +472,7 @@
                 {{ item.file_name || item.link_title || item.content }}
               </div>
 
-              <div class="text-[10px] ui-accent-text flex items-center justify-between">
+              <div class="text-[10px] my-accent-text flex items-center justify-between">
                 <span>{{ item.file_size ? formatBytes(item.file_size) : item.device_label }}</span>
                 <span>{{ t('anydrop.jumpTo') }}</span>
               </div>
@@ -520,34 +511,32 @@
             v-my-glass
             class="my-glass my-pill my-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
           >
-            <button
-              type="button"
-              class="btn-ghost btn-icon-sm shrink-0"
+            <MyButton
+              variant="ghost" size="icon-sm" class="shrink-0"
               :title="t('anydrop.select')"
               :aria-label="t('anydrop.select')"
               @click="toggleSelectMode"
             >
               <CheckSquare class="w-4 h-4 text-sky-400" />
-            </button>
+            </MyButton>
 
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-            <button
-              type="button"
-              class="btn-ghost btn-icon-sm shrink-0"
+            <MyButton
+              variant="ghost" size="icon-sm" class="shrink-0"
               :title="t('anydrop.mobileConnect')"
               :aria-label="t('anydrop.mobileConnect')"
               @click="openQrModal"
             >
               <QrCode class="w-4 h-4 text-violet-400" />
-            </button>
+            </MyButton>
 
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
             <button
               ref="topicMenuBtnRef"
               type="button"
-              class="btn-ghost btn-icon-sm shrink-0"
+              class="my-btn-ghost my-btn-icon-sm shrink-0"
               :title="t('anydrop.renameTopic')"
               :aria-label="t('anydrop.renameTopic')"
               @click="toggleTopicMenu"
@@ -566,42 +555,39 @@
             class="my-glass my-pill my-glass-popover h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
           >
             <div class="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                class="btn-ghost btn-icon-sm shrink-0"
+              <MyButton
+                variant="ghost" size="icon-sm" class="shrink-0"
                 :title="t('common.cancel')"
                 :aria-label="t('common.cancel')"
                 @click="toggleSelectMode"
               >
                 <X class="w-4 h-4" />
-              </button>
+              </MyButton>
               <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold my-chip is-active h-auto shrink-0">
                 {{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}
               </span>
             </div>
 
             <div class="flex items-center gap-0.5 shrink-0">
-              <button
-                type="button"
-                class="btn-ghost btn-sm"
+              <MyButton
+                variant="ghost" size="sm"
                 @click="toggleSelectAllMessages"
               >
                 <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
                 <span>{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
-              </button>
+              </MyButton>
 
               <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
 
-              <button
-                type="button"
+              <MyButton
                 :disabled="selectedIds.size === 0"
-                class="btn-danger-solid h-[32px] px-3.5 shrink-0"
+                variant="danger-solid" class="h-[32px] px-3.5 shrink-0"
                 @click="batchDeleteSelected"
               >
                 <Trash2 class="w-3.5 h-3.5" />
                 <span>{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
-              </button>
+              </MyButton>
             </div>
           </div>
         </div>
@@ -633,14 +619,13 @@
           </div>
         </div>
 
-        <button
+        <MyButton
           v-if="historyEnd"
-          type="button"
-          class="btn-soft btn-sm sticky top-0 z-10 mx-auto"
+          variant="soft" size="sm" class="sticky top-0 z-10 mx-auto"
           @click="loadTopicMessages(true)"
         >
           {{ t('anydrop.returnLatest') }}
-        </button>
+        </MyButton>
 
         <!-- 聊天气泡列表（时间正序，点击搜索结果精准滚动定位并高亮！） -->
         <div
@@ -654,7 +639,7 @@
             v-if="selectMode"
             type="checkbox"
             :checked="selectedIds.has(msg.id)"
-            class="ui-checkbox mt-3"
+            class="my-checkbox mt-3"
             @change="toggleMessageSelect(msg.id)"
           />
 
@@ -694,7 +679,7 @@
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载原图"
-                    class="btn-ghost btn-icon-sm shrink-0"
+                    class="my-btn-ghost my-btn-icon-sm shrink-0"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -721,7 +706,7 @@
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载视频"
-                    class="btn-ghost btn-icon-sm shrink-0"
+                    class="my-btn-ghost my-btn-icon-sm shrink-0"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -736,7 +721,7 @@
                 rel="noopener noreferrer"
                 class="block space-y-1.5 group/link"
               >
-                <div class="flex items-center gap-2 text-[13.5px] font-semibold text-white group-hover/link:ui-accent-text transition-colors">
+                <div class="flex items-center gap-2 text-[13.5px] font-semibold text-white group-hover/link:my-accent-text transition-colors">
                   <ExternalLink class="w-4 h-4 text-sky-400 shrink-0" />
                   <span class="truncate">{{ msg.link_title || msg.content }}</span>
                 </div>
@@ -759,7 +744,7 @@
                 </div>
                 <a
                   :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                  class="btn-secondary btn-icon-sm shrink-0"
+                  class="my-btn-secondary my-btn-icon-sm shrink-0"
                   title="下载文件"
                 >
                   <Download class="w-4 h-4" />
@@ -783,32 +768,29 @@
               </div>
 
               <div class="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                <button
+                <MyButton
                   v-if="msg.content"
-                  type="button"
                   title="复制文字"
-                  class="btn-ghost btn-icon-xs"
+                  variant="ghost" size="icon-xs"
                   @click="copyText(msg.content)"
                 >
                   <Copy class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   :title="msg.pinned ? '取消置顶' : '置顶收藏'"
-                  class="btn-ghost btn-icon-xs"
+                  variant="ghost" size="icon-xs"
                   :class="msg.pinned ? '!text-amber-400' : ''"
                   @click="togglePin(msg)"
                 >
                   <Pin class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   title="删除"
-                  class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
+                  variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                   @click="deleteSingleMessage(msg)"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
-                </button>
+                </MyButton>
               </div>
             </div>
           </div>
@@ -822,7 +804,7 @@
           v-my-glass
           class="my-glass my-glass-popover pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
         >
-          <div class="flex justify-between text-xs ui-accent-text">
+          <div class="flex justify-between text-xs my-accent-text">
             <span>正在流式上传附件到「{{ activeTopic?.name }}」({{ uploadPercent }}%)...</span>
           </div>
           <div class="h-1.5 w-full rounded-full bg-zinc-500/15 overflow-hidden">
@@ -838,14 +820,13 @@
           class="my-glass my-pill my-glass-popover !rounded-[24px] pointer-events-auto px-2 py-1.5 flex items-end gap-1.5"
         >
           <div class="flex items-center gap-0.5 pb-0.5 shrink-0">
-            <button
-              type="button"
+            <MyButton
               title="发送图片或视频"
-              class="btn-ghost btn-icon-sm hover:!text-sky-400"
+              variant="ghost" size="icon-sm" class="hover:!text-sky-400"
               @click="mediaInputRef?.click()"
             >
               <ImageIcon class="w-4 h-4" />
-            </button>
+            </MyButton>
             <input
               ref="mediaInputRef"
               type="file"
@@ -855,14 +836,13 @@
               @change="handleFileSelect"
             />
 
-            <button
-              type="button"
+            <MyButton
               title="发送任意文件附件"
-              class="btn-ghost btn-icon-sm hover:!text-sky-400"
+              variant="ghost" size="icon-sm" class="hover:!text-sky-400"
               @click="fileInputRef?.click()"
             >
               <Paperclip class="w-4 h-4" />
-            </button>
+            </MyButton>
             <input
               ref="fileInputRef"
               type="file"
@@ -882,15 +862,14 @@
             @paste="handlePaste"
           />
 
-          <button
-            type="button"
+          <MyButton
             :disabled="sending || !draftText.trim()"
             title="发送 (Ctrl + Enter)"
-            class="btn-primary !p-0 w-8 h-8 shrink-0"
+            variant="primary" class="!p-0 w-8 h-8 shrink-0"
             @click="sendText"
           >
             <ArrowUp class="w-4 h-4 stroke-[2.5]" />
-          </button>
+          </MyButton>
         </div>
       </div>
       </section>
@@ -959,9 +938,9 @@
             <h3 class="text-base font-semibold text-white">
               {{ editingTopic ? t('anydrop.editTopicTitle') : t('anydrop.createTopicTitle') }}
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="topicModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="topicModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div>
@@ -970,7 +949,7 @@
               v-model="topicForm.name"
               required
               :placeholder="t('anydrop.topicNamePlaceholder')"
-              class="ui-input ui-input-md"
+              class="my-input"
             />
           </div>
 
@@ -979,7 +958,7 @@
             <input
               v-model="topicForm.description"
               :placeholder="t('anydrop.topicDescPlaceholder')"
-              class="ui-input ui-input-md"
+              class="my-input"
             />
           </div>
 
@@ -993,7 +972,7 @@
                 class="p-2.5 rounded-xl border flex flex-col items-center gap-1 text-[11px] transition-colors"
                 :class="
                   topicForm.icon === opt.value
-                    ? 'ui-accent-active'
+                    ? 'my-accent-active'
                     : 'my-subpanel text-zinc-400 hover:text-white'
                 "
                 @click="topicForm.icon = opt.value"
@@ -1005,20 +984,19 @@
           </div>
 
           <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
-            <button
-              type="button"
-              class="btn-ghost"
+            <MyButton
+              variant="ghost"
               @click="topicModalOpen = false"
             >
               {{ t('common.cancel') }}
-            </button>
-            <button
+            </MyButton>
+            <MyButton
               type="submit"
               :disabled="savingTopic"
-              class="btn-primary px-5"
+              variant="primary" class="px-5"
             >
               {{ savingTopic ? t('common.saving') : t('anydrop.saveTopic') }}
-            </button>
+            </MyButton>
           </div>
         </form>
       </div>
@@ -1047,22 +1025,20 @@
           </div>
 
           <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
-            <button
-              type="button"
+            <MyButton
               :disabled="deleteTopicModal.busy"
-              class="btn-ghost"
+              variant="ghost"
               @click="deleteTopicModal.open = false"
             >
               {{ t('common.cancel') }}
-            </button>
-            <button
-              type="button"
+            </MyButton>
+            <MyButton
               :disabled="deleteTopicModal.busy"
-              class="btn-danger-solid px-5"
+              variant="danger-solid" class="px-5"
               @click="confirmDeleteTopic"
             >
               {{ deleteTopicModal.busy ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
-            </button>
+            </MyButton>
           </div>
         </div>
       </div>
@@ -1089,9 +1065,9 @@
         <div class="fluent-popover my-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('anydrop.qrModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="qrModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="qrModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <p class="text-xs text-zinc-300">
@@ -1115,21 +1091,20 @@
             <div class="w-full space-y-2">
               <label class="block text-[11px] text-zinc-400">{{ t('anydrop.lanHostLabel') }}</label>
               <div class="flex items-center gap-2">
-                <input v-model="qrTargetUrl" type="text" class="ui-input ui-input-sm font-mono flex-1" />
-                <button type="button" class="btn-secondary btn-sm shrink-0" @click="copyQuickText(qrTargetUrl)">
+                <input v-model="qrTargetUrl" type="text" data-size="sm" class="my-input font-mono flex-1" />
+                <MyButton variant="secondary" size="sm" class="shrink-0" @click="copyQuickText(qrTargetUrl)">
                   <Copy class="w-3.5 h-3.5" />
-                </button>
+                </MyButton>
               </div>
               <div v-if="lanIPs.length > 0" class="flex flex-wrap gap-1.5">
-                <button
+                <MyChip
                   v-for="ip in lanIPs"
                   :key="ip"
-                  type="button"
-                  class="ui-pill !text-[11px] !py-0.5 !px-2.5 font-mono"
+                  class="!text-[11px] !py-0.5 !px-2.5 font-mono"
                   @click="selectLanIP(ip)"
                 >
                   {{ ip }}
-                </button>
+                </MyChip>
               </div>
             </div>
           </div>
@@ -1149,13 +1124,12 @@
             <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('anydrop.shortcutDesc') }}</p>
             <div class="keep-light-text relative rounded-lg bg-[#090c14] border border-white/10 p-2.5">
               <pre class="text-[11px] font-mono text-sky-300 whitespace-pre-wrap break-all pr-8">{{ shortcutCurlSnippet }}</pre>
-              <button
-                type="button"
-                class="btn-ghost btn-icon-sm absolute top-1.5 right-1.5"
+              <MyButton
+                variant="ghost" size="icon-sm" class="absolute top-1.5 right-1.5"
                 @click="copyQuickText(shortcutCurlSnippet)"
               >
                 <Copy class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
             </div>
           </div>
         </div>
@@ -1167,6 +1141,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyChip } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,

@@ -47,40 +47,35 @@
 
           <template #actions>
             <AppHeaderActions target="modal" />
-            <button
-              type="button"
-              class="my-btn"
-              data-variant="ghost"
-              data-size="icon-sm"
+            <MyButton
+              variant="ghost"
+              size="icon-sm"
               :title="t('window.fullscreenTitle')"
               :aria-label="t('window.fullscreenTitle')"
               @click="openFullscreenPage"
             >
               <ExternalLink class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
-              class="my-btn"
-              data-variant="ghost"
-              data-size="icon-sm"
+            <MyButton
+              variant="ghost"
+              size="icon-sm"
               :title="maximized ? t('window.restore') : t('window.maximize')"
               @click="maximized = !maximized"
             >
               <Minimize2 v-if="maximized" class="w-3.5 h-3.5" />
               <Maximize2 v-else class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
-              class="my-btn hover:!bg-rose-500/20 hover:!text-rose-400"
-              data-variant="ghost"
-              data-size="icon-sm"
+            <MyButton
+              class="hover:!bg-rose-500/20 hover:!text-rose-400"
+              variant="ghost"
+              size="icon-sm"
               :title="t('window.close')"
               @click="closeWindow"
             >
               <X class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </template>
         </MyNavbar>
 
@@ -107,7 +102,7 @@
 import { computed, onMounted, onUnmounted, provide, watch } from 'vue'
 import { ExternalLink, Maximize2, Minimize2, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
-import { MyNavbar } from '@mingyue-ui/vue'
+import { MyButton, MyNavbar } from '@mingyue-ui/vue'
 import AppHeaderActions from '@/components/AppHeaderActions.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { getAppHeaderCenterTargetId } from '@/composables/useAppHeader'

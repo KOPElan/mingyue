@@ -33,33 +33,31 @@
       <div class="space-y-3 max-w-md">
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('account.currentPwd') }}</label>
-          <input
+          <MyInput
             v-model="pwdForm.currentPassword"
             type="password"
             required
-            class="ui-input ui-input-md"
           />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('account.newPwd') }}</label>
-          <input
+          <MyInput
             v-model="pwdForm.newPassword"
             type="password"
             required
             minlength="8"
-            class="ui-input ui-input-md"
           />
         </div>
       </div>
 
       <div class="pt-2">
-        <button
+        <MyButton
           type="submit"
           :disabled="savingPwd"
-          class="btn-primary btn-lg"
+          variant="primary" size="lg"
         >
           {{ savingPwd ? t('common.submitting') : t('account.updatePwdBtn') }}
-        </button>
+        </MyButton>
       </div>
     </form>
 
@@ -78,10 +76,10 @@
         <div class="text-xs font-semibold text-emerald-200">{{ t('pat.createdBannerTitle') }}</div>
         <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
           <code class="text-xs font-mono text-emerald-300 break-all">{{ newlyCreatedToken }}</code>
-          <button type="button" class="btn-secondary btn-xs shrink-0" @click="copyToken(newlyCreatedToken)">
+          <MyButton variant="secondary" size="xs" class="shrink-0" @click="copyToken(newlyCreatedToken)">
             <Copy class="w-3.5 h-3.5" />
             <span>{{ t('common.copy') }}</span>
-          </button>
+          </MyButton>
         </div>
       </div>
 
@@ -92,16 +90,16 @@
             v-model="patForm.name"
             required
             :placeholder="t('pat.namePlaceholder')"
-            class="ui-input ui-input-sm"
+            data-size="sm" class="my-input"
           />
         </div>
         <div class="sm:col-span-4">
           <label class="block text-xs text-zinc-400 mb-1">{{ t('pat.scopeLabel') }}</label>
-          <select v-model="patForm.scope" class="ui-select !py-1.5 !text-xs">
+          <MySelect v-model="patForm.scope" data-size="sm">
             <option value="anydrop">{{ t('pat.scopeAnydrop') }}</option>
             <option value="readonly">{{ t('pat.scopeReadonly') }}</option>
             <option value="full">{{ t('pat.scopeFull') }}</option>
-          </select>
+          </MySelect>
         </div>
         <div class="sm:col-span-2">
           <label class="block text-xs text-zinc-400 mb-1">{{ t('pat.expireLabel') }}</label>
@@ -110,13 +108,13 @@
             type="number"
             min="0"
             max="3650"
-            class="ui-input ui-input-sm font-mono"
+            data-size="sm" class="my-input font-mono"
           />
         </div>
         <div class="sm:col-span-2">
-          <button type="submit" :disabled="creatingToken" class="btn-primary btn-sm w-full">
+          <MyButton type="submit" :disabled="creatingToken" variant="primary" size="sm" class="w-full">
             {{ creatingToken ? t('pat.creating') : t('pat.createBtn') }}
-          </button>
+          </MyButton>
         </div>
       </form>
 
@@ -142,9 +140,9 @@
             </div>
           </div>
 
-          <button type="button" class="btn-danger btn-xs" @click="revokeToken(tok)">
+          <MyButton variant="danger" size="xs" @click="revokeToken(tok)">
             {{ t('pat.revoke') }}
-          </button>
+          </MyButton>
         </div>
       </div>
     </section>
@@ -157,20 +155,20 @@
       </p>
       <div class="flex items-center justify-between gap-2 rounded-xl bg-[#090c14] border border-white/10 px-3.5 py-2.5">
         <code class="text-xs font-mono text-sky-300 truncate">{{ resetCmd }}</code>
-        <button
-          type="button"
-          class="btn-secondary btn-xs shrink-0 keep-light-text"
+        <MyButton
+          variant="secondary" size="xs" class="shrink-0 keep-light-text"
           @click="copyResetCmd"
         >
           <Copy class="w-3.5 h-3.5" />
           <span>{{ t('common.copy') }}</span>
-        </button>
+        </MyButton>
       </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyInput, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
 import { apiClient, extractApiError, type APIToken } from '@/api/client'

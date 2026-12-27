@@ -69,29 +69,27 @@
         <code class="text-xs font-mono text-sky-300 truncate">
           {{ feature.enabled ? feature.disable_command : feature.enable_command }}
         </code>
-        <button
-          type="button"
-          class="btn-secondary btn-xs shrink-0 keep-light-text"
+        <MyButton
+          variant="secondary" size="xs" class="shrink-0 keep-light-text"
           @click="copyCommand"
         >
           <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
           <Copy v-else class="w-3.5 h-3.5" />
           <span>{{ copied ? t('common.copied') : t('gate.copyCmd') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <div class="flex items-center justify-between gap-2">
         <span class="text-[11px] text-zinc-500">
           {{ feature.updated_at ? t('gate.lastUpdated', { time: feature.updated_at }) : t('gate.neverUpdated') }}
         </span>
-        <button
-          type="button"
+        <MyButton
           :disabled="probing"
-          class="btn-secondary btn-sm"
+          variant="secondary" size="sm"
           @click="runProbe"
         >
           {{ probing ? t('gate.probing') : t('gate.probe') }}
-        </button>
+        </MyButton>
       </div>
 
       <div
@@ -110,6 +108,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { ref } from 'vue'
 import { Check, Copy } from 'lucide-vue-next'
 import { apiClient, type FeatureStatus } from '@/api/client'

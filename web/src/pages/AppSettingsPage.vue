@@ -8,14 +8,13 @@
           {{ t('appSet.subtitle') }}
         </p>
       </div>
-      <button
-        type="button"
-        class="btn-secondary"
+      <MyButton
+        variant="secondary"
         @click="loadAll"
       >
         <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
         <span>{{ t('appSet.refresh') }}</span>
-      </button>
+      </MyButton>
     </section>
 
     <!-- 1. 应用商店与 Docker 默认数据目录 -->
@@ -43,21 +42,20 @@
             placeholder="/srv/mingyue/apps"
             input-class="disabled:opacity-65 disabled:cursor-not-allowed"
           />
-          <button
-            type="button"
+          <MyButton
             :disabled="appsDataRootLocked"
-            class="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="secondary" class="disabled:opacity-50 disabled:cursor-not-allowed"
             @click="appCfg.apps_data_root = defaultAppsDataRoot"
           >
             {{ t('appSet.fillDefault') }}
-          </button>
-          <button
+          </MyButton>
+          <MyButton
             type="submit"
             :disabled="savingCfg || appsDataRootLocked"
-            class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="primary" class="disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ t('common.save') }}
-          </button>
+          </MyButton>
         </div>
 
         <p
@@ -87,18 +85,12 @@
           </p>
         </div>
 
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input
-            v-model="appCfg.files_allow_system_dirs"
-            type="checkbox"
-            class="sr-only peer"
-            :disabled="savingCfg"
-            @change="saveAppSettings('文件管理目录访问策略已更新')"
-          />
-          <div
-            class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
-          />
-        </label>
+        <MySwitch
+          v-model="appCfg.files_allow_system_dirs"
+          :disabled="savingCfg"
+          @update:model-value="saveAppSettings('文件管理目录访问策略已更新')"
+          class="shrink-0"
+        />
       </div>
     </section>
 
@@ -130,13 +122,12 @@
                 required
                 placeholder="/mnt/data/Anydrop"
               />
-              <button
-                type="button"
-                class="btn-secondary"
+              <MyButton
+                variant="secondary"
                 @click="anydropTargetDir = defaultAnydropDir"
               >
                 {{ t('appSet.fillDefault') }}
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -152,14 +143,14 @@
           </label>
 
           <div class="flex flex-wrap items-center gap-3 pt-1">
-            <button
+            <MyButton
               type="submit"
               :disabled="migratingAnydrop || !anydropTargetDir.trim()"
-              class="btn-primary"
+              variant="primary"
             >
               <FolderSync class="w-3.5 h-3.5" />
               <span>{{ migratingAnydrop ? t('appSet.migrating') : anydropMoveFiles ? t('appSet.switchAndMigrate') : t('appSet.switchOnly') }}</span>
-            </button>
+            </MyButton>
           </div>
 
           <div
@@ -248,14 +239,13 @@
               <div class="text-[11px] text-zinc-400">{{ item.label }}</div>
               <code class="text-xs font-mono block truncate" :class="item.color">{{ item.cmd }}</code>
             </div>
-            <button
-              type="button"
-              class="btn-secondary btn-xs shrink-0 keep-light-text"
+            <MyButton
+              variant="secondary" size="xs" class="shrink-0 keep-light-text"
               @click="copyCmd(item.cmd)"
             >
               <Copy class="w-3.5 h-3.5" />
               <span>{{ t('common.copy') }}</span>
-            </button>
+            </MyButton>
           </div>
         </div>
       </div>
@@ -281,18 +271,12 @@
               {{ t('appSet.sharesIncludeDesc') }}
             </p>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer shrink-0">
-            <input
-              v-model="appCfg.shares_include_external"
-              type="checkbox"
-              class="sr-only peer"
-              :disabled="savingCfg"
-              @change="onIncludeExternalChanged"
-            />
-            <div
-              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
-            />
-          </label>
+          <MySwitch
+            v-model="appCfg.shares_include_external"
+            :disabled="savingCfg"
+            @update:model-value="onIncludeExternalChanged"
+            class="shrink-0"
+          />
         </div>
 
         <div
@@ -312,18 +296,12 @@
               {{ t('appSet.sharesManageDesc') }}
             </p>
           </div>
-          <label class="relative inline-flex items-center shrink-0" :class="appCfg.shares_include_external ? 'cursor-pointer' : 'cursor-not-allowed'">
-            <input
-              v-model="appCfg.shares_manage_external"
-              type="checkbox"
-              class="sr-only peer"
-              :disabled="savingCfg || !appCfg.shares_include_external"
-              @change="saveAppSettings('外部共享纳管策略已更新')"
-            />
-            <div
-              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
-            />
-          </label>
+          <MySwitch
+            v-model="appCfg.shares_manage_external"
+            :disabled="savingCfg || !appCfg.shares_include_external"
+            @update:model-value="saveAppSettings('外部共享纳管策略已更新')"
+            class="shrink-0"
+          />
         </div>
       </div>
     </section>
@@ -340,74 +318,69 @@
 
       <div class="my-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
         <span class="text-sm font-medium text-white">{{ t('alerts.enabled') }}</span>
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input v-model="alertCfg.enabled" type="checkbox" class="sr-only peer" />
-          <div class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
-        </label>
+        <MySwitch v-model="alertCfg.enabled" class="shrink-0" />
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cpuThreshold') }}</label>
-          <input v-model.number="alertCfg.cpu_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
+          <input v-model.number="alertCfg.cpu_threshold" type="number" min="0" max="100" data-size="sm" class="my-input font-mono" />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.memThreshold') }}</label>
-          <input v-model.number="alertCfg.mem_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
+          <input v-model.number="alertCfg.mem_threshold" type="number" min="0" max="100" data-size="sm" class="my-input font-mono" />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.diskThreshold') }}</label>
-          <input v-model.number="alertCfg.disk_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
+          <input v-model.number="alertCfg.disk_threshold" type="number" min="0" max="100" data-size="sm" class="my-input font-mono" />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cooldown') }}</label>
-          <input v-model.number="alertCfg.cooldown_min" type="number" min="1" max="1440" class="ui-input ui-input-sm font-mono" />
+          <input v-model.number="alertCfg.cooldown_min" type="number" min="1" max="1440" data-size="sm" class="my-input font-mono" />
         </div>
       </div>
 
       <div class="my-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
         <span class="text-xs sm:text-sm text-zinc-200">{{ t('alerts.notifyCronFailure') }}</span>
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input v-model="alertCfg.notify_cron_failure" type="checkbox" class="sr-only peer" />
-          <div class="ui-toggle-track w-10 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
-        </label>
+        <MySwitch v-model="alertCfg.notify_cron_failure" class="shrink-0" />
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.webhookType') }}</label>
-          <select v-model="alertCfg.webhook_type" class="ui-select !py-1.5 !text-xs">
+          <MySelect v-model="alertCfg.webhook_type" data-size="sm">
             <option value="generic">Generic JSON</option>
             <option value="feishu">飞书 / Lark</option>
             <option value="wecom">企业微信 (WeCom)</option>
             <option value="discord">Discord</option>
             <option value="gotify">Gotify</option>
-          </select>
+          </MySelect>
         </div>
         <div class="sm:col-span-2">
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.webhookUrl') }}</label>
-          <input
+          <MyInput
             v-model="alertCfg.webhook_url"
             type="url"
             placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."
-            class="ui-input ui-input-sm font-mono"
+            data-size="sm" class="font-mono"
           />
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5 pt-1">
-        <button type="button" :disabled="savingAlerts" class="btn-primary btn-sm" @click="saveAlertSettings">
+        <MyButton :disabled="savingAlerts" variant="primary" size="sm" @click="saveAlertSettings">
           {{ savingAlerts ? t('common.saving') : t('alerts.saveBtn') }}
-        </button>
-        <button type="button" :disabled="testingAlert" class="btn-secondary btn-sm" @click="sendTestAlert">
+        </MyButton>
+        <MyButton :disabled="testingAlert" variant="secondary" size="sm" @click="sendTestAlert">
           {{ t('alerts.testBtn') }}
-        </button>
+        </MyButton>
       </div>
     </section>
   </div>
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyInput, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'

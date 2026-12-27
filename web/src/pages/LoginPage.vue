@@ -22,29 +22,28 @@
             required
             autocomplete="username"
             :placeholder="t('login.usernamePlaceholder')"
-            class="ui-input ui-input-md"
+            class="my-input"
           />
         </div>
 
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('login.password') }}</label>
-          <input
+          <MyInput
             v-model="password"
             type="password"
             required
             autocomplete="current-password"
             placeholder="••••••••"
-            class="ui-input ui-input-md"
           />
         </div>
 
-        <button
+        <MyButton
           type="submit"
           :disabled="loading"
-          class="btn-primary btn-lg w-full font-semibold"
+          variant="primary" size="lg" class="w-full font-semibold"
         >
           {{ loading ? t('login.verifying') : t('login.submit') }}
-        </button>
+        </MyButton>
       </form>
 
       <div class="pt-2 border-t border-white/8 text-center">
@@ -58,6 +57,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyInput } from '@mingyue-ui/vue'
 import { ref } from 'vue'
 import { Moon } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

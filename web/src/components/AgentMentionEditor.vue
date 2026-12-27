@@ -115,24 +115,22 @@
           class="hidden"
           @change="onFilePick"
         />
-        <button
-          type="button"
-          class="btn-ghost btn-xs"
+        <MyButton
+          variant="ghost" size="xs"
           :disabled="disabled || uploading"
           @click="fileInputRef?.click()"
         >
           <Paperclip class="w-3.5 h-3.5 text-sky-400" />
           <span>图片 / 附件</span>
-        </button>
-        <button
-          type="button"
-          class="btn-ghost btn-xs !text-violet-300 hover:!bg-violet-500/15"
+        </MyButton>
+        <MyButton
+          variant="ghost" size="xs" class="!text-violet-300 hover:!bg-violet-500/15"
           :disabled="disabled || enabledProfiles.length === 0"
           @mousedown.prevent="triggerAtInsert"
         >
           <AtSign class="w-3.5 h-3.5 text-violet-400" />
           <span>提及 Agent</span>
-        </button>
+        </MyButton>
       </div>
       <span class="text-[10px] text-zinc-500 hidden sm:inline">
         输入 @ 选择 Agent · 支持粘贴截图或拖拽文件
@@ -142,6 +140,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { AtSign, Bot, Loader2, Paperclip, X } from 'lucide-vue-next'
 import type { components } from '@/api/generated/schema'

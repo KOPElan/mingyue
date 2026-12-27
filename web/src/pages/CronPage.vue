@@ -23,26 +23,26 @@
         </span>
       </div>
 
-      <button type="button" class="btn-primary h-[38px] px-4 shrink-0" @click="openCronModal()">
+      <MyButton variant="primary" class="h-[38px] px-4 shrink-0" @click="openCronModal()">
         <Plus class="w-3.5 h-3.5" />
         <span>{{ t('ops.cronNew') }}</span>
-      </button>
+      </MyButton>
     </div>
 
     <!-- 任务列表卡片 -->
     <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div v-if="!initialized" class="py-12 flex flex-col items-center justify-center gap-2.5">
-        <Loader2 class="w-5 h-5 ui-accent-text animate-spin" />
+        <Loader2 class="w-5 h-5 my-accent-text animate-spin" />
         <span class="text-xs sm:text-sm text-zinc-400">{{ t('common.loading') }}</span>
       </div>
 
       <div v-else-if="filteredCronTasks.length === 0" class="py-12 text-center space-y-3">
         <Clock class="w-10 h-10 text-zinc-500 mx-auto" />
         <p class="text-sm text-zinc-400">{{ t('ops.cronEmpty') }}</p>
-        <button type="button" class="btn-primary btn-sm" @click="openCronModal()">
+        <MyButton variant="primary" size="sm" @click="openCronModal()">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('ops.cronNew') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <div v-else class="space-y-3">
@@ -97,49 +97,37 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <label class="relative inline-flex items-center cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  class="sr-only peer"
-                  :checked="task.enabled"
-                  @change="toggleCronTask(task)"
-                />
-                <div class="ui-toggle-track w-10 h-5 rounded-full relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
-              </label>
+              <MySwitch :model-value="task.enabled" @update:model-value="toggleCronTask(task)" class="shrink-0" />
 
-              <button
-                type="button"
-                class="btn-soft btn-xs"
+              <MyButton
+                variant="soft" size="xs"
                 :disabled="runningCronId === task.id"
                 @click="runCronNow(task)"
               >
                 <Play class="w-3 h-3" :class="runningCronId === task.id ? 'animate-pulse' : ''" />
                 <span>{{ t('ops.cronRunNow') }}</span>
-              </button>
-              <button
-                type="button"
-                class="btn-secondary btn-xs"
+              </MyButton>
+              <MyButton
+                variant="secondary" size="xs"
                 @click="openCronHistory(task)"
               >
                 <History class="w-3 h-3" />
                 <span>{{ t('ops.cronHistory') }}</span>
-              </button>
-              <button
-                type="button"
-                class="btn-ghost btn-icon-sm"
+              </MyButton>
+              <MyButton
+                variant="ghost" size="icon-sm"
                 :title="t('common.edit')"
                 @click="openCronModal(task)"
               >
                 <Pencil class="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                class="btn-danger btn-icon-sm"
+              </MyButton>
+              <MyButton
+                variant="danger" size="icon-sm"
                 :title="t('common.delete')"
                 @click="deleteCronTask(task)"
               >
                 <Trash2 class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
             </div>
           </div>
         </div>
@@ -161,9 +149,9 @@
             <h3 class="text-base font-semibold text-white">
               {{ editingCronId ? t('ops.cronEdit') : t('ops.cronNew') }}
             </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="cronModalOpen = false">
+            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="cronModalOpen = false">
               <X class="w-4 h-4" />
-            </button>
+            </MyButton>
           </div>
 
           <div>
@@ -172,7 +160,7 @@
               v-model="cronForm.name"
               required
               :placeholder="t('ops.cronFieldNamePlaceholder')"
-              class="ui-input ui-input-md"
+              class="my-input"
             />
           </div>
 
@@ -182,38 +170,37 @@
               v-model="cronForm.schedule"
               required
               placeholder="0 3 * * *"
-              class="ui-input ui-input-md font-mono"
+              class="my-input font-mono"
             />
             <div class="flex flex-wrap gap-1.5">
-              <button
+              <MyChip
                 v-for="preset in cronPresets"
                 :key="preset.expr"
-                type="button"
-                class="ui-pill !text-[11px] !py-0.5 !px-2.5"
-                :class="cronForm.schedule === preset.expr ? 'ui-pill-active' : ''"
+                class="!text-[11px] !py-0.5 !px-2.5"
+                :active="cronForm.schedule === preset.expr"
                 @click="cronForm.schedule = preset.expr"
               >
                 {{ preset.label }}
-              </button>
+              </MyChip>
             </div>
             <p class="text-[11px] text-zinc-500">{{ t('ops.cronFieldScheduleHint') }}</p>
           </div>
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1.5">{{ t('ops.cronFieldKind') }}</label>
-            <div class="ui-segmented">
+            <div class="my-segmented">
               <button
                 type="button"
-                class="ui-tab !text-xs"
-                :class="cronForm.kind === 'shell' ? 'ui-tab-active' : ''"
+                class="my-tab !text-xs"
+                :class="cronForm.kind === 'shell' ? 'is-active' : ''"
                 @click="cronForm.kind = 'shell'"
               >
                 {{ t('ops.cronKindShell') }}
               </button>
               <button
                 type="button"
-                class="ui-tab !text-xs"
-                :class="cronForm.kind === 'webhook' ? 'ui-tab-active' : ''"
+                class="my-tab !text-xs"
+                :class="cronForm.kind === 'webhook' ? 'is-active' : ''"
                 @click="cronForm.kind = 'webhook'"
               >
                 {{ t('ops.cronKindWebhook') }}
@@ -229,7 +216,7 @@
                 required
                 rows="3"
                 :placeholder="t('ops.cronFieldCommandPlaceholder')"
-                class="ui-input ui-input-md font-mono"
+                class="my-textarea font-mono"
               />
             </div>
             <div>
@@ -237,7 +224,6 @@
               <PathInput
                 v-model="cronForm.work_dir"
                 placeholder="/home/user"
-                input-class="ui-input-md"
               />
             </div>
           </template>
@@ -246,21 +232,21 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWebhookMethod') }}</label>
-                <select v-model="cronForm.webhook_method" class="ui-select">
+                <MySelect v-model="cronForm.webhook_method">
                   <option value="POST">POST</option>
                   <option value="GET">GET</option>
                   <option value="PUT">PUT</option>
                   <option value="DELETE">DELETE</option>
-                </select>
+                </MySelect>
               </div>
               <div class="sm:col-span-2">
                 <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWebhookUrl') }}</label>
-                <input
+                <MyInput
                   v-model="cronForm.webhook_url"
                   required
                   type="url"
                   placeholder="http://127.0.0.1:8080/hook"
-                  class="ui-input ui-input-md font-mono"
+                  class="font-mono"
                 />
               </div>
             </div>
@@ -274,26 +260,23 @@
                 type="number"
                 min="5"
                 max="1800"
-                class="ui-input ui-input-md font-mono"
+                class="my-input font-mono"
               />
             </div>
 
             <div class="flex items-center justify-between pt-3 sm:pt-5">
               <span class="text-xs text-zinc-300">{{ t('ops.cronFieldEnabled') }}</span>
-              <label class="relative inline-flex items-center cursor-pointer select-none">
-                <input v-model="cronForm.enabled" type="checkbox" class="sr-only peer" />
-                <div class="ui-toggle-track w-10 h-5 rounded-full relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
-              </label>
+              <MySwitch v-model="cronForm.enabled" class="shrink-0" />
             </div>
           </div>
 
           <div class="flex items-center justify-end gap-2 pt-2">
-            <button type="button" class="btn-secondary btn-sm" @click="cronModalOpen = false">
+            <MyButton variant="secondary" size="sm" @click="cronModalOpen = false">
               {{ t('common.cancel') }}
-            </button>
-            <button type="submit" :disabled="savingCron" class="btn-primary btn-sm">
+            </MyButton>
+            <MyButton type="submit" :disabled="savingCron" variant="primary" size="sm">
               {{ savingCron ? t('common.saving') : t('common.save') }}
-            </button>
+            </MyButton>
           </div>
         </form>
       </div>
@@ -312,16 +295,15 @@
               {{ t('ops.cronHistoryTitle', { name: historyTask?.name || '' }) }}
             </h3>
             <div class="flex items-center gap-2">
-              <button
-                type="button"
-                class="btn-secondary btn-icon-sm"
+              <MyButton
+                variant="secondary" size="icon-sm"
                 @click="historyTask && openCronHistory(historyTask)"
               >
                 <RefreshCw class="w-3.5 h-3.5" :class="historyLoading ? 'animate-spin' : ''" />
-              </button>
-              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="historyModalOpen = false">
+              </MyButton>
+              <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="historyModalOpen = false">
                 <X class="w-4 h-4" />
-              </button>
+              </MyButton>
             </div>
           </div>
 
@@ -362,6 +344,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyChip, MyInput, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'

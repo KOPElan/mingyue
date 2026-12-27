@@ -7,12 +7,11 @@
     />
 
     <!-- 公共刷新按钮（默认仅显示图标；仅在自定义了非默认图标且提供文字时附带文字） -->
-    <button
+    <MyButton
       v-if="slot.active.value"
-      type="button"
-      class="my-btn shrink-0"
-      data-variant="ghost"
-      :data-size="showText ? 'sm' : 'icon-sm'"
+      class="shrink-0"
+      variant="ghost"
+      :size="showText ? 'sm' : 'icon-sm'"
       :disabled="slot.disabled.value"
       :title="slot.title.value || slot.label.value || t('common.refresh')"
       :aria-label="slot.title.value || slot.label.value || t('common.refresh')"
@@ -24,11 +23,12 @@
         :class="slot.loading.value ? 'animate-spin' : ''"
       />
       <span v-if="showText" class="hidden sm:inline">{{ slot.label.value }}</span>
-    </button>
+    </MyButton>
   </div>
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { computed } from 'vue'
 import { RefreshCw } from 'lucide-vue-next'
 import {

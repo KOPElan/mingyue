@@ -5,7 +5,7 @@
       <div class="flex flex-wrap items-start justify-between gap-4">
         <div class="space-y-1">
           <h2 class="text-xl font-semibold text-white flex items-center gap-2">
-            <ShieldCheck class="w-5 h-5 ui-accent-text" />
+            <ShieldCheck class="w-5 h-5 my-accent-text" />
             <span>{{ t('features.title') }}</span>
           </h2>
           <p class="text-xs text-zinc-400 leading-relaxed max-w-3xl">
@@ -13,14 +13,13 @@
           </p>
         </div>
 
-        <button
-          type="button"
-          class="btn-secondary"
+        <MyButton
+          variant="secondary"
           @click="refreshAll"
         >
           <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
           <span>{{ t('features.refreshBtn') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -140,6 +139,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton } from '@mingyue-ui/vue'
 import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import { apiClient, type AuditEntry } from '@/api/client'

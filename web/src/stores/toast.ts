@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed } from 'vue'
+import { useToast as useMyToast } from '@mingyue-ui/vue'
 
 export interface ToastItem {
   id: number
@@ -8,26 +9,26 @@ export interface ToastItem {
 }
 
 export const useToastStore = defineStore('toast', () => {
-  const items = ref<ToastItem[]>([])
-  let seq = 1
+  const core = useMyToast()
 
-  function push(type: ToastItem['type'], message: string, durationMs = 3400) {
-    const id = seq++
-    items.value.push({ id, type, message })
-    if (durationMs > 0) {
-      setTimeout(() => remove(id), durationMs)
-    }
-  }
-
-  function remove(id: number) {
-    items.value = items.value.filter((t) => t.id !== id)
-  }
+  const items = computed<ToastItem[]>(() =>
+    core.items.map((item) => ({
+      id: item.id,
+      type:
+        item.tone === 'success'
+          ? 'success'
+          : item.tone === 'danger'
+            ? 'error'
+            : 'info',
+      message: item.message,
+    })),
+  )
 
   return {
     items,
-    success: (msg: string) => push('success', msg),
-    error: (msg: string) => push('error', msg, 4800),
-    info: (msg: string) => push('info', msg),
-    remove,
+    success: (msg: string, durationMs = 3400) => core.success(msg, durationMs),
+    error: (msg: string, durationMs = 4800) => core.error(msg, durationMs),
+    info: (msg: string, durationMs = 3400) => core.info(msg, durationMs),
+    remove: (id: number) => core.remove(id),
   }
 })

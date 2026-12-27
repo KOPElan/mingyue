@@ -1,7 +1,3 @@
-import {
-  applyLiquidGlassParams as applyCoreLiquidGlassParams,
-  refreshAllLiquidGlass as refreshCoreLiquidGlass,
-} from '@mingyue-ui/core'
 import { applyLiquidGlassParams, refreshAllLiquidGlass } from './liquidGlass'
 
 export type ThemeMode = 'dark' | 'light' | 'system'
@@ -418,7 +414,6 @@ export function applyThemeToDOM(mode: ThemeMode): ResolvedTheme {
     html.dataset.theme = resolved
     html.dataset.myTheme = resolved
     refreshAllLiquidGlass()
-    refreshCoreLiquidGlass()
   }
   try {
     localStorage.setItem(STORAGE_KEY, mode)
@@ -475,7 +470,6 @@ export function applyGlassVarsToDOM(
     root.setProperty('--glass-dark-popover', Math.min(0.92, alpha + 0.42).toFixed(3))
   }
   applyLiquidGlassParams({ blur, opacity: pct, refraction, chroma })
-  applyCoreLiquidGlassParams({ blur, opacity: pct, refraction, chroma })
   try {
     localStorage.setItem(
       GLASS_STORAGE_KEY,

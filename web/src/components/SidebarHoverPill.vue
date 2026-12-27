@@ -15,28 +15,26 @@
         role="tooltip"
       >
         <div
-          v-liquid-glass
-          class="liquid-glass liquid-glass-popover inline-flex items-center max-w-[260px]"
-          :class="state.subtitle ? 'rounded-xl px-3 py-1.5' : 'rounded-full px-3 py-1'"
+          v-my-glass
+          class="my-popover my-tooltip"
+          :data-rich="state.subtitle ? 'true' : undefined"
         >
-          <div class="min-w-0 flex flex-col">
-            <div class="flex items-center gap-1.5 min-w-0">
-              <span class="text-xs font-semibold text-white truncate">{{ state.label }}</span>
-              <span
-                v-if="state.badge !== '' && state.badge !== undefined && state.badge !== null"
-                class="min-w-[18px] h-4 px-1 rounded-full inline-flex items-center justify-center text-[10px] font-mono font-medium tabular-nums shrink-0"
-                :class="state.badgeClass || 'bg-white/12 text-zinc-200'"
-              >
-                {{ state.badge }}
-              </span>
-            </div>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="text-xs font-semibold truncate">{{ state.label }}</span>
             <span
-              v-if="state.subtitle"
-              class="text-[10px] text-zinc-400 truncate max-w-[196px]"
+              v-if="state.badge !== '' && state.badge !== undefined && state.badge !== null"
+              class="min-w-[18px] h-4 px-1 rounded-full inline-flex items-center justify-center text-[10px] font-mono font-medium tabular-nums shrink-0"
+              :class="state.badgeClass || 'bg-white/12 text-zinc-200'"
             >
-              {{ state.subtitle }}
+              {{ state.badge }}
             </span>
           </div>
+          <span
+            v-if="state.subtitle"
+            class="text-[10px] text-zinc-400 truncate max-w-[196px]"
+          >
+            {{ state.subtitle }}
+          </span>
         </div>
       </div>
     </Transition>
@@ -44,6 +42,7 @@
 </template>
 
 <script setup lang="ts">
+import { vMyGlass } from '@mingyue-ui/vue'
 import type { SidebarHoverState } from '@/composables/useCollapsibleSidebar'
 
 defineProps<{

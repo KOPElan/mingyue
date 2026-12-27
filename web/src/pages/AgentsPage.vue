@@ -4,7 +4,7 @@
     :class="
       inAppModal
         ? 'h-full'
-        : 'h-[calc(100dvh-96px)] md:h-full'
+        : 'h-[calc(100dvh-96px-var(--app-header-extra,0px))] md:h-full'
     "
   >
     <!-- 顶部标题栏居中搜索框 + 右侧 AI Agent 设置按钮 -->

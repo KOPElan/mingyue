@@ -95,7 +95,7 @@
         </div>
 
         <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2 max-w-full">
           <div class="my-capsule h-[40px] p-1 inline-flex items-center gap-0.5 shrink-0" role="group">
             <button
               type="button"
@@ -131,11 +131,11 @@
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
             <MyButton
-              variant="ghost" size="sm"
+              variant="ghost" size="sm" aria-label="WebDAV"
               @click="webdavModalOpen = true"
             >
               <Cloud class="w-3.5 h-3.5" :class="webdav.enabled ? 'text-emerald-400' : ''" />
-              <span>WebDAV</span>
+              <span class="hidden sm:inline">WebDAV</span>
               <span
                 v-if="webdav.enabled"
                 class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]"
@@ -144,11 +144,12 @@
           </div>
 
           <MyButton
-            variant="primary" class="h-[40px] px-4 shrink-0"
+            variant="primary" class="h-10 w-10 sm:w-auto px-0 sm:px-4 shrink-0"
+            :aria-label="t('files.streamUpload')"
             @click="fileInputRef?.click()"
           >
             <Upload class="w-3.5 h-3.5" />
-            <span>{{ t('files.streamUpload') }}</span>
+            <span class="hidden sm:inline">{{ t('files.streamUpload') }}</span>
           </MyButton>
         </div>
       </div>

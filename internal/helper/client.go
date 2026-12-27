@@ -46,6 +46,8 @@ func (c *Client) defaultCallTimeout(method string) time.Duration {
 		return 10 * time.Minute
 	case "docker.compose.delete", "docker.container.action", "docker.image.prune", "docker.image.remove":
 		return 45 * time.Second
+	case "docker.compose.prepare_dirs":
+		return 15 * time.Second
 	default:
 		return c.timeout
 	}

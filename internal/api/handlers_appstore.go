@@ -277,15 +277,51 @@ type AppStoreDetailOutput struct {
 
 type InstallAppStoreInput struct {
 	Body struct {
-		ID          string `json:"id" minLength:"1"`
-		AppID       string `json:"app_id" minLength:"1"`
-		HostPort    string `json:"host_port,omitempty"`
-		DataRoot    string `json:"data_root,omitempty"`
-		ComposeYAML string `json:"compose_yaml,omitempty"`
-		AddToHome   bool   `json:"add_to_home"`
-		AddToDock   bool   `json:"add_to_dock"`
-		PortalHost  string            `json:"portal_host,omitempty"`
+		ID                string            `json:"id" minLength:"1"`
+		AppID             string            `json:"app_id" minLength:"1"`
+		HostPort          string            `json:"host_port,omitempty"`
+		DataRoot          string            `json:"data_root,omitempty"`
+		ComposeYAML       string            `json:"compose_yaml,omitempty"`
+		AddToHome         bool              `json:"add_to_home"`
+		AddToDock         bool              `json:"add_to_dock"`
+		PortalHost        string            `json:"portal_host,omitempty"`
+		Vars              map[string]string `json:"vars,omitempty"`
+		RollbackOnFailure bool              `json:"rollback_on_failure,omitempty"`
+		CreatedDirs       []string          `json:"created_dirs,omitempty"`
+	}
+}
+
+type PreflightAppStoreInput struct {
+	Body struct {
+		ID          string            `json:"id" minLength:"1"`
+		AppID       string            `json:"app_id" minLength:"1"`
+		HostPort    string            `json:"host_port,omitempty"`
+		DataRoot    string            `json:"data_root,omitempty"`
+		ComposeYAML string            `json:"compose_yaml,omitempty"`
 		Vars        map[string]string `json:"vars,omitempty"`
+	}
+}
+
+type PreflightAppStoreOutput struct {
+	Body struct {
+		StackName       string   `json:"stack_name"`
+		StackDirExists  bool     `json:"stack_dir_exists"`
+		MissingBindDirs []string `json:"missing_bind_dirs"`
+	}
+}
+
+type PrepareAppStoreDirsInput struct {
+	Body struct {
+		AppID    string   `json:"app_id" minLength:"1"`
+		DataRoot string   `json:"data_root,omitempty"`
+		Paths    []string `json:"paths"`
+	}
+}
+
+type PrepareAppStoreDirsOutput struct {
+	Body struct {
+		CreatedDirs     []string `json:"created_dirs"`
+		StackDirCreated bool     `json:"stack_dir_created"`
 	}
 }
 
@@ -1261,6 +1297,77 @@ func (s *Server) registerAppStoreRoutes() {
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "preflightAppStoreInstall",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/appstore/preflight",
+		Summary:     "部署前只读预检长语法 bind 挂载目录是否存在（不写入磁盘、不修改 Compose）",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *PreflightAppStoreInput) (*PreflightAppStoreOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "docker") {
+			return nil, huma.Error403Forbidden("请先在终端启用 Docker 特权模块：sudo mingyue feature enable docker")
+		}
+		_, rendered, dataRoot, err := s.renderAppStoreCompose(ctx, input.Body.ID, input.Body.AppID, input.Body.HostPort, input.Body.DataRoot, input.Body.ComposeYAML, input.Body.Vars)
+		if err != nil {
+			return nil, err
+		}
+		stackName := strings.TrimSpace(input.Body.AppID)
+		stackDir := filepath.Join(dataRoot, stackName)
+		_, statErr := os.Stat(stackDir)
+		missing := appstore.FindMissingBindDirs(rendered, stackDir)
+		if missing == nil {
+			missing = []string{}
+		}
+		out := &PreflightAppStoreOutput{}
+		out.Body.StackName = stackName
+		out.Body.StackDirExists = statErr == nil
+		out.Body.MissingBindDirs = missing
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "prepareAppStoreDirs",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/appstore/prepare-dirs",
+		Summary:     "用户确认后显式创建缺失的 Compose 挂载目录（独立特权审计操作）",
+		Tags:        []string{"AppStore"},
+	}, func(ctx context.Context, input *PrepareAppStoreDirsInput) (*PrepareAppStoreDirsOutput, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "docker") {
+			return nil, huma.Error403Forbidden("请先在终端启用 Docker 特权模块：sudo mingyue feature enable docker")
+		}
+		if s.deps.HelperClient == nil {
+			return nil, huma.Error503ServiceUnavailable("特权 Helper 客户端未配置")
+		}
+		dataRoot := strings.TrimSpace(input.Body.DataRoot)
+		if dataRoot == "" {
+			dataRoot = s.appsDataRoot(ctx)
+		}
+		cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+		var res helper.DockerComposePrepareDirsResult
+		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.prepare_dirs", helper.DockerComposePrepareDirsParams{
+			Name:        strings.TrimSpace(input.Body.AppID),
+			ComposeRoot: dataRoot,
+			Paths:       input.Body.Paths,
+		}, &res); err != nil {
+			return nil, mapHelperErr(err)
+		}
+		if res.CreatedDirs == nil {
+			res.CreatedDirs = []string{}
+		}
+		out := &PrepareAppStoreDirsOutput{}
+		out.Body.CreatedDirs = res.CreatedDirs
+		out.Body.StackDirCreated = res.StackDirCreated
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "installAppStoreApp",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/appstore/install",
@@ -1278,76 +1385,19 @@ func (s *Server) registerAppStoreRoutes() {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 客户端未配置")
 		}
 
-		parts := strings.SplitN(input.Body.ID, ":", 2)
-		if len(parts) != 2 {
-			return nil, huma.Error400BadRequest("无效的应用 ID")
+		meta, rendered, dataRoot, err := s.renderAppStoreCompose(ctx, input.Body.ID, input.Body.AppID, input.Body.HostPort, input.Body.DataRoot, input.Body.ComposeYAML, input.Body.Vars)
+		if err != nil {
+			return nil, err
 		}
-		sourceID, slug := parts[0], parts[1]
-		if !appstore.IsValidSlug(sourceID) || !appstore.IsValidSlug(slug) {
-			return nil, huma.Error400BadRequest("无效的应用标识")
-		}
-
-		sources := s.loadStoreSources(ctx)
-		src, ok := findSourceByID(sources, sourceID)
-		if !ok {
-			return nil, huma.Error404NotFound("未找到对应商店源")
-		}
-		rt := s.ensureAppStore()
-		rt.mu.RLock()
-		var meta *appstore.AppSummary
-		for _, item := range rt.catalog[sourceID] {
-			if item.Slug == slug {
-				cp := item
-				meta = &cp
-				break
-			}
-		}
-		rt.mu.RUnlock()
-		if meta == nil {
-			return nil, huma.Error404NotFound("未找到该应用")
-		}
-
-		rawYAML := strings.TrimSpace(input.Body.ComposeYAML)
-		if rawYAML == "" {
-			b, err := os.ReadFile(s.composeFilePath(src, slug))
-			if err != nil {
-				return nil, huma.Error404NotFound("读取 Compose 模板失败")
-			}
-			rawYAML = string(b)
-		}
-
-		for _, f := range meta.Fields {
-			if !f.Required {
-				continue
-			}
-			val := strings.TrimSpace(input.Body.Vars[f.Key])
-			if val == "" {
-				val = strings.TrimSpace(f.Default)
-			}
-			if val == "" {
-				label := f.Label["zh_cn"]
-				if label == "" {
-					label = f.Label["en_us"]
-				}
-				if label == "" {
-					label = f.Key
-				}
-				return nil, huma.Error400BadRequest("请填写必填配置项: " + label)
-			}
-		}
-
-		dataRoot := strings.TrimSpace(input.Body.DataRoot)
-		if dataRoot == "" {
-			dataRoot = s.appsDataRoot(ctx)
-		}
-		rendered := appstore.RenderComposeVars(rawYAML, input.Body.AppID, meta.PortMap, strings.TrimSpace(input.Body.HostPort), dataRoot, meta.Fields, input.Body.Vars)
 
 		var cmdResp helper.DockerCommandOutput
 		params := helper.DockerComposeDeployParams{
-			Name:        strings.TrimSpace(input.Body.AppID),
-			Content:     rendered,
-			ComposeRoot: dataRoot,
-			Deploy:      true,
+			Name:              strings.TrimSpace(input.Body.AppID),
+			Content:           rendered,
+			ComposeRoot:       dataRoot,
+			Deploy:            true,
+			RollbackOnFailure: input.Body.RollbackOnFailure,
+			CreatedDirs:       input.Body.CreatedDirs,
 		}
 		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
@@ -1380,7 +1430,7 @@ func (s *Server) registerAppStoreRoutes() {
 			if sub == "" {
 				sub = meta.Tagline
 			}
-			icon := "di:" + strings.ToLower(slug)
+			icon := "di:" + strings.ToLower(meta.Slug)
 			isHome := input.Body.AddToHome
 			_, _ = s.deps.Store.CreateApp(ctx, store.PortalAppInput{
 				Title:        title,
@@ -1688,4 +1738,71 @@ func (s *Server) handleLocalAppScreenshotDelete(w http.ResponseWriter, r *http.R
 	s.refreshLocalStoreCatalog(src)
 	w.Header().Set("Content-Type", "application/json")
 	_, _ = w.Write([]byte(`{"ok":true}`))
+}
+
+func (s *Server) renderAppStoreCompose(ctx context.Context, id, appID, hostPort, dataRoot, composeYAML string, vars map[string]string) (*appstore.AppSummary, string, string, error) {
+	parts := strings.SplitN(id, ":", 2)
+	if len(parts) != 2 {
+		return nil, "", "", huma.Error400BadRequest("无效的应用 ID")
+	}
+	sourceID, slug := parts[0], parts[1]
+	if !appstore.IsValidSlug(sourceID) || !appstore.IsValidSlug(slug) {
+		return nil, "", "", huma.Error400BadRequest("无效的应用标识")
+	}
+
+	sources := s.loadStoreSources(ctx)
+	src, ok := findSourceByID(sources, sourceID)
+	if !ok {
+		return nil, "", "", huma.Error404NotFound("未找到对应商店源")
+	}
+	rt := s.ensureAppStore()
+	rt.mu.RLock()
+	var meta *appstore.AppSummary
+	for _, item := range rt.catalog[sourceID] {
+		if item.Slug == slug {
+			cp := item
+			meta = &cp
+			break
+		}
+	}
+	rt.mu.RUnlock()
+	if meta == nil {
+		return nil, "", "", huma.Error404NotFound("未找到该应用")
+	}
+
+	rawYAML := strings.TrimSpace(composeYAML)
+	if rawYAML == "" {
+		b, err := os.ReadFile(s.composeFilePath(src, slug))
+		if err != nil {
+			return nil, "", "", huma.Error404NotFound("读取 Compose 模板失败")
+		}
+		rawYAML = string(b)
+	}
+
+	for _, f := range meta.Fields {
+		if !f.Required {
+			continue
+		}
+		val := strings.TrimSpace(vars[f.Key])
+		if val == "" {
+			val = strings.TrimSpace(f.Default)
+		}
+		if val == "" {
+			label := f.Label["zh_cn"]
+			if label == "" {
+				label = f.Label["en_us"]
+			}
+			if label == "" {
+				label = f.Key
+			}
+			return nil, "", "", huma.Error400BadRequest("请填写必填配置项: " + label)
+		}
+	}
+
+	resolvedRoot := strings.TrimSpace(dataRoot)
+	if resolvedRoot == "" {
+		resolvedRoot = s.appsDataRoot(ctx)
+	}
+	rendered := appstore.RenderComposeVars(rawYAML, appID, meta.PortMap, strings.TrimSpace(hostPort), resolvedRoot, meta.Fields, vars)
+	return meta, rendered, resolvedRoot, nil
 }

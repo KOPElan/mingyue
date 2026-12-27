@@ -296,7 +296,7 @@
       <div
         v-if="detailOpen && selectedDetail"
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="!deploying && (detailOpen = false)"
+        @click.self="!deploying && !preflighting && (detailOpen = false)"
       >
         <div
           class="fluent-popover w-full max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl transition-[max-width] duration-200"
@@ -306,10 +306,10 @@
           <div class="relative shrink-0 flex items-center justify-between gap-4 pl-6 sm:pl-7 pr-14 sm:pr-16 pt-5 sm:pt-6 pb-4 border-b border-white/10">
             <button
               type="button"
-              :disabled="deploying"
+              :disabled="deploying || preflighting"
               class="btn-ghost btn-icon-sm absolute top-3 right-3 disabled:opacity-40 disabled:cursor-not-allowed"
               :aria-label="t('common.close')"
-              @click="!deploying && (detailOpen = false)"
+              @click="!deploying && !preflighting && (detailOpen = false)"
             >
               <X class="w-4 h-4" />
             </button>
@@ -499,7 +499,7 @@
                 <div class="flex items-center justify-between gap-3">
                   <div class="flex items-center gap-2 text-xs font-medium text-sky-200 min-w-0">
                     <Loader2 class="w-4 h-4 animate-spin text-sky-300 shrink-0" />
-                    <span class="truncate">{{ t('store.deploying') }} {{ selectedDetail ? displayTitle(selectedDetail) : '' }}</span>
+                    <span class="truncate">{{ deployStageText || t('store.deploying') }} {{ selectedDetail ? displayTitle(selectedDetail) : '' }}</span>
                   </div>
                   <span class="text-[11px] font-mono tabular-nums text-sky-300/90 shrink-0">
                     {{ deployElapsedSec }}s
@@ -549,7 +549,7 @@
             <div class="shrink-0 flex items-center justify-between gap-2.5 px-6 sm:px-7 py-4 border-t border-white/10">
               <button
                 type="button"
-                :disabled="deploying"
+                :disabled="deploying || preflighting"
                 class="btn-secondary btn-sm disabled:opacity-40 disabled:cursor-not-allowed"
                 @click="deployError = ''; detailStep = 'info'"
               >
@@ -559,7 +559,7 @@
               <div class="flex items-center gap-2.5">
                 <button
                   type="button"
-                  :disabled="deploying"
+                  :disabled="deploying || preflighting"
                   class="btn-ghost btn-sm disabled:opacity-40 disabled:cursor-not-allowed"
                   @click="detailOpen = false"
                 >
@@ -567,16 +567,124 @@
                 </button>
                 <button
                   type="button"
-                  :disabled="deploying || !dockerEnabled || missingRequiredFields"
+                  :disabled="deploying || preflighting || !dockerEnabled || missingRequiredFields"
                   class="btn-primary btn-sm px-5 inline-flex items-center gap-1.5"
                   @click="deploySelectedApp"
                 >
-                  <Loader2 v-if="deploying" class="w-3.5 h-3.5 animate-spin" />
-                  <span>{{ deploying ? t('store.deploying') : t('store.deployBtn') }}</span>
+                  <Loader2 v-if="deploying || preflighting" class="w-3.5 h-3.5 animate-spin" />
+                  <span>{{ preflighting ? '预检中...' : deploying ? (deployStageText || t('store.deploying')) : t('store.deployBtn') }}</span>
                 </button>
               </div>
             </div>
           </template>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- 缺失挂载目录预检确认弹窗 -->
+    <Teleport to="body">
+      <div
+        v-if="preflightModalOpen"
+        class="ui-modal-backdrop fixed inset-0 z-[55] flex items-center justify-center p-4"
+        @click.self="preflightModalOpen = false"
+      >
+        <div class="fluent-popover w-full max-w-lg rounded-2xl overflow-hidden flex flex-col max-h-[85dvh]">
+          <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--canvas-border)]">
+            <div class="flex items-center gap-2.5 text-sm font-semibold text-white">
+              <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0" />
+              <span>检测到缺失的挂载目录</span>
+            </div>
+            <button
+              type="button"
+              class="btn-ghost btn-icon-sm"
+              :aria-label="t('common.close')"
+              @click="preflightModalOpen = false"
+            >
+              <X class="w-4 h-4" />
+            </button>
+          </div>
+
+          <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+            <p class="text-xs text-zinc-300 leading-relaxed">
+              该 Compose 模板使用了长语法 <code class="font-mono text-sky-300">type: bind</code> 挂载且未启用 <code class="font-mono text-sky-300">create_host_path: true</code>，以下宿主机目录当前不存在：
+            </p>
+
+            <div class="rounded-xl bg-[#090c14] border border-white/10 p-3 space-y-2 keep-light-text">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] text-zinc-400">缺失目录（{{ preflightMissingDirs.length }}）</span>
+                <button
+                  type="button"
+                  class="btn-ghost btn-xs !text-sky-300 hover:!bg-sky-400/15"
+                  @click="copyMkdirCommand"
+                >
+                  <Copy class="w-3 h-3" />
+                  <span>复制 mkdir 命令</span>
+                </button>
+              </div>
+              <ul class="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px] text-amber-200 break-all">
+                <li v-for="dir in preflightMissingDirs" :key="dir">{{ dir }}</li>
+              </ul>
+            </div>
+
+            <div class="space-y-2.5">
+              <button
+                type="button"
+                class="w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer space-y-1"
+                :class="
+                  preflightChoice === 'auto'
+                    ? 'border-sky-400/60 bg-sky-500/12'
+                    : 'border-[var(--canvas-border)] bg-[var(--canvas-sub)] hover:border-white/25'
+                "
+                @click="preflightChoice = 'auto'"
+              >
+                <div class="flex items-center gap-2 text-xs font-semibold text-white">
+                  <span
+                    class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
+                    :class="preflightChoice === 'auto' ? 'border-sky-400' : 'border-zinc-500'"
+                  >
+                    <span v-if="preflightChoice === 'auto'" class="w-1.5 h-1.5 rounded-full bg-sky-400" />
+                  </span>
+                  <span>自动创建</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 pl-5.5 leading-relaxed">
+                  自动创建以上缺失目录（独立前置步骤，记录审计日志，不修改 compose.yml），成功后继续部署。
+                </p>
+              </button>
+
+              <button
+                type="button"
+                class="w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer space-y-1"
+                :class="
+                  preflightChoice === 'ignore'
+                    ? 'border-amber-400/60 bg-amber-500/12'
+                    : 'border-[var(--canvas-border)] bg-[var(--canvas-sub)] hover:border-white/25'
+                "
+                @click="preflightChoice = 'ignore'"
+              >
+                <div class="flex items-center gap-2 text-xs font-semibold text-white">
+                  <span
+                    class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
+                    :class="preflightChoice === 'ignore' ? 'border-amber-400' : 'border-zinc-500'"
+                  >
+                    <span v-if="preflightChoice === 'ignore'" class="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                  </span>
+                  <span>忽略</span>
+                </div>
+                <p class="text-[11px] text-zinc-400 pl-5.5 leading-relaxed">
+                  请手动创建以上目录，否则可能会导致部署失败。
+                </p>
+              </button>
+            </div>
+          </div>
+
+          <div class="shrink-0 flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--canvas-border)]">
+            <button type="button" class="btn-secondary btn-sm" @click="preflightModalOpen = false">
+              {{ t('common.cancel') }}
+            </button>
+            <button type="button" class="btn-primary btn-sm px-5" @click="confirmPreflightAndDeploy">
+              下一步
+            </button>
+          </div>
         </div>
       </div>
     </Teleport>
@@ -764,7 +872,13 @@ const selectedDetail = ref<StoreAppDetail | null>(null)
 const lightboxIndex = ref<number | null>(null)
 const lightboxScreenshots = computed(() => selectedDetail.value?.screenshots ?? [])
 const showComposeEditor = ref(false)
+const preflighting = ref(false)
+const preflightModalOpen = ref(false)
+const preflightMissingDirs = ref<string[]>([])
+const preflightStackDirExists = ref(false)
+const preflightChoice = ref<'auto' | 'ignore'>('auto')
 const deploying = ref(false)
+const deployStageText = ref('')
 const deployError = ref('')
 const deployElapsedSec = ref(0)
 const installBodyRef = ref<HTMLElement | null>(null)
@@ -1115,8 +1229,15 @@ function handleGlobalKeydown(e: KeyboardEvent) {
     }
     return
   }
+  if (preflightModalOpen.value) {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      preflightModalOpen.value = false
+    }
+    return
+  }
   if (detailOpen.value) {
-    if (e.key === 'Escape' && !deploying.value) {
+    if (e.key === 'Escape' && !deploying.value && !preflighting.value) {
       detailOpen.value = false
     }
     return
@@ -1191,7 +1312,10 @@ async function openDetail(item: StoreApp, step: 'info' | 'install' = 'info') {
   installForm.add_to_home = true
   installForm.add_to_dock = false
   showComposeEditor.value = false
+  preflightModalOpen.value = false
+  preflightMissingDirs.value = []
   deployError.value = ''
+  deployStageText.value = ''
   initFieldValues((data as StoreAppDetail).fields)
   detailStep.value = step
   detailOpen.value = true
@@ -1227,16 +1351,138 @@ async function scrollInstallBodyToBottom() {
   }
 }
 
-async function deploySelectedApp() {
-  if (!selectedDetail.value) return
+function shellQuote(arg: string): string {
+  return `'${arg.replace(/'/g, `'\\''`)}'`
+}
+
+async function copyMkdirCommand() {
+  if (preflightMissingDirs.value.length === 0) return
+  const cmd = `sudo mkdir -p ${preflightMissingDirs.value.map(shellQuote).join(' ')}`
+  const ok = await copyToClipboard(cmd)
+  if (ok) {
+    toast.success(t('common.copied'))
+  } else {
+    toast.info(t('common.copyFailedManual', { text: cmd }))
+  }
+}
+
+function startDeployProgress(stageText: string) {
   deployError.value = ''
   deployElapsedSec.value = 0
+  deployStageText.value = stageText
   deploying.value = true
   stopDeployTimer()
   deployTimer = setInterval(() => {
     deployElapsedSec.value += 1
   }, 1000)
   void scrollInstallBodyToBottom()
+}
+
+async function deploySelectedApp() {
+  if (!selectedDetail.value) return
+  deployError.value = ''
+  preflighting.value = true
+  let preflightData: { stack_dir_exists: boolean; missing_bind_dirs: string[] | null } | undefined
+  try {
+    const { data, error } = await apiClient.POST('/api/v1/appstore/preflight', {
+      body: {
+        id: selectedDetail.value.id,
+        app_id: installForm.app_id.trim(),
+        host_port: installForm.host_port.trim() || undefined,
+        data_root: undefined,
+        compose_yaml: showComposeEditor.value ? installForm.compose_yaml : undefined,
+        vars: (selectedDetail.value.fields ?? []).length > 0 ? { ...fieldValues } : undefined,
+      },
+    })
+    if (error || !data) {
+      const msg = extractApiError(error, '预检失败')
+      deployError.value = msg
+      toast.error(msg)
+      await scrollInstallBodyToBottom()
+      return
+    }
+    preflightData = data
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '预检失败'
+    deployError.value = msg
+    toast.error(msg)
+    await scrollInstallBodyToBottom()
+    return
+  } finally {
+    preflighting.value = false
+  }
+  if (!preflightData) return
+
+  const missing = preflightData.missing_bind_dirs ?? []
+  preflightStackDirExists.value = Boolean(preflightData.stack_dir_exists)
+  if (missing.length > 0) {
+    preflightMissingDirs.value = missing
+    preflightChoice.value = 'auto'
+    preflightModalOpen.value = true
+    return
+  }
+
+  await executeDeploy({ rollbackOnFailure: !preflightStackDirExists.value })
+}
+
+async function confirmPreflightAndDeploy() {
+  if (!selectedDetail.value) return
+  const choice = preflightChoice.value
+  const missingDirs = [...preflightMissingDirs.value]
+  preflightModalOpen.value = false
+
+  if (choice === 'auto') {
+    startDeployProgress('正在创建缺失的挂载目录...')
+    try {
+      const { data, error } = await apiClient.POST('/api/v1/appstore/prepare-dirs', {
+        body: {
+          app_id: installForm.app_id.trim(),
+          data_root: undefined,
+          paths: missingDirs,
+        },
+      })
+      if (error || !data) {
+        const msg = extractApiError(error, '创建挂载目录失败')
+        deployError.value = msg
+        toast.error(msg)
+        await scrollInstallBodyToBottom()
+        stopDeployTimer()
+        deploying.value = false
+        deployStageText.value = ''
+        return
+      }
+      await executeDeploy(
+        {
+          rollbackOnFailure: !preflightStackDirExists.value || Boolean(data.stack_dir_created),
+          createdDirs: data.created_dirs ?? [],
+        },
+        true,
+      )
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '创建挂载目录失败'
+      deployError.value = msg
+      toast.error(msg)
+      await scrollInstallBodyToBottom()
+      stopDeployTimer()
+      deploying.value = false
+      deployStageText.value = ''
+    }
+    return
+  }
+
+  await executeDeploy({ rollbackOnFailure: !preflightStackDirExists.value })
+}
+
+async function executeDeploy(
+  opts: { rollbackOnFailure?: boolean; createdDirs?: string[] },
+  alreadyDeploying = false,
+) {
+  if (!selectedDetail.value) return
+  if (alreadyDeploying) {
+    deployStageText.value = t('store.deploying')
+  } else {
+    startDeployProgress(t('store.deploying'))
+  }
   try {
     const { error } = await apiClient.POST('/api/v1/appstore/install', {
       body: {
@@ -1249,6 +1495,8 @@ async function deploySelectedApp() {
         add_to_dock: installForm.add_to_dock,
         portal_host: window.location.hostname || '127.0.0.1',
         vars: (selectedDetail.value.fields ?? []).length > 0 ? { ...fieldValues } : undefined,
+        rollback_on_failure: opts.rollbackOnFailure || undefined,
+        created_dirs: opts.createdDirs && opts.createdDirs.length > 0 ? opts.createdDirs : undefined,
       },
     })
     if (error) {
@@ -1271,6 +1519,7 @@ async function deploySelectedApp() {
   } finally {
     stopDeployTimer()
     deploying.value = false
+    deployStageText.value = ''
   }
 }
 

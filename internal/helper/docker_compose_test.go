@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -129,5 +131,142 @@ func TestDockerComposeDeploySurfacesResolverError(t *testing.T) {
 	}
 	if strings.Contains(err.Error(), "docker --help") {
 		t.Fatalf("unexpected docker --help output in error: %q", err.Error())
+	}
+}
+
+func TestHandleDockerComposePrepareDirs(t *testing.T) {
+	root := t.TempDir()
+	stackDir := filepath.Join(root, "npm")
+	dataDir := filepath.Join(stackDir, "data")
+	extraDir := filepath.Join(t.TempDir(), "nested", "letsencrypt")
+
+	raw, _ := json.Marshal(DockerComposePrepareDirsParams{
+		Name:        "npm",
+		ComposeRoot: root,
+		Paths:       []string{dataDir, extraDir},
+	})
+	resAny, err := handleDockerComposePrepareDirs(context.Background(), raw)
+	if err != nil {
+		t.Fatalf("prepare dirs failed: %v", err)
+	}
+	res := resAny.(DockerComposePrepareDirsResult)
+	if !res.StackDirCreated {
+		t.Fatalf("expected StackDirCreated=true, got false")
+	}
+	if _, err := os.Stat(dataDir); err != nil {
+		t.Fatalf("expected dataDir to exist: %v", err)
+	}
+	if _, err := os.Stat(extraDir); err != nil {
+		t.Fatalf("expected extraDir to exist: %v", err)
+	}
+	if len(res.CreatedDirs) < 2 {
+		t.Fatalf("expected created dirs to be tracked, got %v", res.CreatedDirs)
+	}
+
+	// Reject reserved system paths and relative paths.
+	for _, bad := range []string{"/etc/evil", "./relative", filepath.Join(root, "config.yml")} {
+		badRaw, _ := json.Marshal(DockerComposePrepareDirsParams{
+			Name:        "npm",
+			ComposeRoot: root,
+			Paths:       []string{bad},
+		})
+		if _, err := handleDockerComposePrepareDirs(context.Background(), badRaw); err == nil {
+			t.Fatalf("expected error for invalid path %q", bad)
+		}
+	}
+}
+
+func TestDockerComposeDeployRollbackOnFailure(t *testing.T) {
+	origResolver := dockerComposeResolver
+	origRunner := dockerComposeRunner
+	t.Cleanup(func() {
+		dockerComposeResolver = origResolver
+		dockerComposeRunner = origRunner
+	})
+
+	dockerComposeResolver = func(context.Context) (dockerComposeCmd, error) {
+		return dockerComposeCmd{bin: "docker", prefix: []string{"compose"}, isV2: true}, nil
+	}
+	dockerComposeRunner = func(_ context.Context, _ string, args ...string) ([]byte, error) {
+		for _, a := range args {
+			if a == "up" {
+				return []byte("bind source path does not exist"), errors.New("exit status 1")
+			}
+		}
+		return []byte("down ok"), nil
+	}
+
+	// 1) Fresh stack fails -> stackDir & compose.yml are rolled back.
+	root1 := t.TempDir()
+	stack1 := filepath.Join(root1, "fresh-app")
+	raw1, _ := json.Marshal(DockerComposeDeployParams{
+		Name:        "fresh-app",
+		Content:     "services:\n  app:\n    image: alpine\n",
+		ComposeRoot: root1,
+		Deploy:      true,
+	})
+	if _, err := handleDockerComposeDeploy(context.Background(), raw1); err == nil {
+		t.Fatalf("expected deploy error")
+	}
+	if _, err := os.Stat(stack1); !os.IsNotExist(err) {
+		t.Fatalf("expected fresh stackDir %s to be deleted on rollback, stat err=%v", stack1, err)
+	}
+
+	// 2) Fresh stack after prepare_dirs + RollbackOnFailure -> stackDir & empty extra created dirs removed.
+	root2 := t.TempDir()
+	stack2 := filepath.Join(root2, "prepared-app")
+	extraBase := t.TempDir()
+	extraNested := filepath.Join(extraBase, "sub", "letsencrypt")
+	prepRaw, _ := json.Marshal(DockerComposePrepareDirsParams{
+		Name:        "prepared-app",
+		ComposeRoot: root2,
+		Paths:       []string{filepath.Join(stack2, "data"), extraNested},
+	})
+	prepAny, err := handleDockerComposePrepareDirs(context.Background(), prepRaw)
+	if err != nil {
+		t.Fatalf("prepare dirs failed: %v", err)
+	}
+	prepRes := prepAny.(DockerComposePrepareDirsResult)
+
+	raw2, _ := json.Marshal(DockerComposeDeployParams{
+		Name:              "prepared-app",
+		Content:           "services:\n  app:\n    image: alpine\n",
+		ComposeRoot:       root2,
+		Deploy:            true,
+		RollbackOnFailure: prepRes.StackDirCreated,
+		CreatedDirs:       prepRes.CreatedDirs,
+	})
+	if _, err := handleDockerComposeDeploy(context.Background(), raw2); err == nil {
+		t.Fatalf("expected deploy error")
+	}
+	if _, err := os.Stat(stack2); !os.IsNotExist(err) {
+		t.Fatalf("expected prepared stackDir %s to be removed on rollback", stack2)
+	}
+	if _, err := os.Stat(filepath.Join(extraBase, "sub")); !os.IsNotExist(err) {
+		t.Fatalf("expected empty created dir tree to be removed on rollback")
+	}
+
+	// 3) Pre-existing stack fails with RollbackOnFailure=false -> existing directory & data preserved.
+	root3 := t.TempDir()
+	stack3 := filepath.Join(root3, "existing-app")
+	sentinel := filepath.Join(stack3, "keep.txt")
+	if err := os.MkdirAll(stack3, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(sentinel, []byte("keep"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	raw3, _ := json.Marshal(DockerComposeDeployParams{
+		Name:              "existing-app",
+		Content:           "services:\n  app:\n    image: alpine\n",
+		ComposeRoot:       root3,
+		Deploy:            true,
+		RollbackOnFailure: false,
+	})
+	if _, err := handleDockerComposeDeploy(context.Background(), raw3); err == nil {
+		t.Fatalf("expected deploy error")
+	}
+	if _, err := os.Stat(sentinel); err != nil {
+		t.Fatalf("expected pre-existing data file to be preserved: %v", err)
 	}
 }

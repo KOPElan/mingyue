@@ -679,6 +679,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appstore/preflight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 部署前只读预检长语法 bind 挂载目录是否存在（不写入磁盘、不修改 Compose） */
+        post: operations["preflightAppStoreInstall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appstore/prepare-dirs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 用户确认后显式创建缺失的 Compose 挂载目录（独立特权审计操作） */
+        post: operations["prepareAppStoreDirs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appstore/sources": {
         parameters: {
             query?: never;
@@ -3895,10 +3929,12 @@ export interface components {
             add_to_home: boolean;
             app_id: string;
             compose_yaml?: string;
+            created_dirs?: string[] | null;
             data_root?: string;
             host_port?: string;
             id: string;
             portal_host?: string;
+            rollback_on_failure?: boolean;
             vars?: {
                 [key: string]: string;
             };
@@ -4476,6 +4512,54 @@ export interface components {
             /** Format: int64 */
             span: number;
             type: string;
+        };
+        PreflightAppStoreInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PreflightAppStoreInputBody.json
+             */
+            readonly $schema?: string;
+            app_id: string;
+            compose_yaml?: string;
+            data_root?: string;
+            host_port?: string;
+            id: string;
+            vars?: {
+                [key: string]: string;
+            };
+        };
+        PreflightAppStoreOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PreflightAppStoreOutputBody.json
+             */
+            readonly $schema?: string;
+            missing_bind_dirs: string[] | null;
+            stack_dir_exists: boolean;
+            stack_name: string;
+        };
+        PrepareAppStoreDirsInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PrepareAppStoreDirsInputBody.json
+             */
+            readonly $schema?: string;
+            app_id: string;
+            data_root?: string;
+            paths: string[] | null;
+        };
+        PrepareAppStoreDirsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PrepareAppStoreDirsOutputBody.json
+             */
+            readonly $schema?: string;
+            created_dirs: string[] | null;
+            stack_dir_created: boolean;
         };
         ProbeFeatureOutputBody: {
             /**
@@ -6679,6 +6763,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LocalStoreAppsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    preflightAppStoreInstall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreflightAppStoreInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreflightAppStoreOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    prepareAppStoreDirs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrepareAppStoreDirsInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrepareAppStoreDirsOutputBody"];
                 };
             };
             /** @description Error */

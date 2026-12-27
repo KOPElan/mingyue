@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"sort"
 	"strconv"
 	"strings"
@@ -123,11 +125,24 @@ type DockerComposeGetParams struct {
 }
 
 type DockerComposeDeployParams struct {
-	Name        string `json:"name"`
-	Content     string `json:"content"`
-	ComposeRoot string `json:"compose_root,omitempty"`
-	Deploy      bool   `json:"deploy"`
-	Pull        bool   `json:"pull,omitempty"`
+	Name              string   `json:"name"`
+	Content           string   `json:"content"`
+	ComposeRoot       string   `json:"compose_root,omitempty"`
+	Deploy            bool     `json:"deploy"`
+	Pull              bool     `json:"pull,omitempty"`
+	RollbackOnFailure bool     `json:"rollback_on_failure,omitempty"`
+	CreatedDirs       []string `json:"created_dirs,omitempty"`
+}
+
+type DockerComposePrepareDirsParams struct {
+	Name        string   `json:"name"`
+	ComposeRoot string   `json:"compose_root,omitempty"`
+	Paths       []string `json:"paths"`
+}
+
+type DockerComposePrepareDirsResult struct {
+	CreatedDirs     []string `json:"created_dirs"`
+	StackDirCreated bool     `json:"stack_dir_created"`
 }
 
 type DockerComposeActionParams struct {
@@ -177,6 +192,10 @@ func (s *Server) registerDockerMethods() {
 	s.methods["docker.compose.get"] = methodSpec{
 		RequiredFeature: "docker",
 		Handler:         handleDockerComposeGet,
+	}
+	s.methods["docker.compose.prepare_dirs"] = methodSpec{
+		RequiredFeature: "docker",
+		Handler:         handleDockerComposePrepareDirs,
 	}
 	s.methods["docker.compose.deploy"] = methodSpec{
 		RequiredFeature: "docker",
@@ -721,6 +740,205 @@ func handleDockerComposeGet(_ context.Context, raw json.RawMessage) (any, error)
 	}, nil
 }
 
+var reservedPreparePrefixes = []string{
+	"/bin",
+	"/boot",
+	"/dev",
+	"/etc",
+	"/lib",
+	"/lib64",
+	"/proc",
+	"/run",
+	"/sbin",
+	"/sys",
+	"/usr",
+	"/var/run",
+	"/var/lib/docker",
+}
+
+var blockedPrepareFileExts = map[string]bool{
+	".sock":    true,
+	".yml":     true,
+	".yaml":    true,
+	".json":    true,
+	".conf":    true,
+	".cfg":     true,
+	".ini":     true,
+	".toml":    true,
+	".env":     true,
+	".db":      true,
+	".sqlite":  true,
+	".sqlite3": true,
+	".pem":     true,
+	".crt":     true,
+	".key":     true,
+	".log":     true,
+	".txt":     true,
+	".sh":      true,
+	".xml":     true,
+	".html":    true,
+	".css":     true,
+	".js":      true,
+	".pid":     true,
+	".lock":    true,
+}
+
+func helperPathExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
+}
+
+func normalizePrepareDirPath(raw string) (string, bool) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" || strings.ContainsRune(trimmed, 0) {
+		return "", false
+	}
+
+	var cleaned string
+	var normSlash string
+	var base string
+	if strings.HasPrefix(trimmed, "/") && runtime.GOOS != "windows" {
+		cleaned = filepath.Clean(trimmed)
+		if cleaned == "/" || cleaned == "." {
+			return "", false
+		}
+		normSlash = cleaned
+		base = strings.ToLower(filepath.Base(cleaned))
+	} else if filepath.IsAbs(trimmed) {
+		cleaned = filepath.Clean(trimmed)
+		volRoot := filepath.VolumeName(cleaned) + string(os.PathSeparator)
+		if cleaned == volRoot || cleaned == "." {
+			return "", false
+		}
+		normSlash = filepath.ToSlash(cleaned)
+		if runtime.GOOS == "windows" {
+			normSlash = strings.ToLower(normSlash)
+		}
+		base = strings.ToLower(filepath.Base(cleaned))
+	} else {
+		return "", false
+	}
+
+	for _, prefix := range reservedPreparePrefixes {
+		if normSlash == prefix || strings.HasPrefix(normSlash, prefix+"/") {
+			return "", false
+		}
+	}
+	if base == "localtime" || base == "timezone" {
+		return "", false
+	}
+	ext := strings.ToLower(path.Ext(base))
+	if ext != "" && blockedPrepareFileExts[ext] {
+		return "", false
+	}
+	return cleaned, true
+}
+
+func collectMissingAncestors(dir string) []string {
+	var missing []string
+	cur := filepath.Clean(dir)
+	for {
+		if helperPathExists(cur) {
+			break
+		}
+		missing = append(missing, cur)
+		parent := filepath.Dir(cur)
+		if parent == cur {
+			break
+		}
+		cur = parent
+	}
+	return missing
+}
+
+func handleDockerComposePrepareDirs(_ context.Context, raw json.RawMessage) (any, error) {
+	var p DockerComposePrepareDirsParams
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return nil, errors.New("参数格式无效")
+	}
+	name, err := ValidateComposeName(p.Name)
+	if err != nil {
+		return nil, err
+	}
+	if len(p.Paths) == 0 {
+		return DockerComposePrepareDirsResult{CreatedDirs: []string{}, StackDirCreated: false}, nil
+	}
+	if len(p.Paths) > 64 {
+		return nil, errors.New("单次最多创建 64 个挂载目录")
+	}
+
+	validated := make([]string, 0, len(p.Paths))
+	for _, item := range p.Paths {
+		cleaned, ok := normalizePrepareDirPath(item)
+		if !ok {
+			return nil, fmt.Errorf("拒绝创建不安全或无效的目录路径: %q", item)
+		}
+		validated = append(validated, cleaned)
+	}
+
+	root := resolveComposeRoot(p.ComposeRoot)
+	stackDir := filepath.Join(root, name)
+	stackExistedBefore := helperPathExists(stackDir)
+
+	createdSet := make(map[string]struct{})
+	createdDirs := make([]string, 0, len(validated))
+	for _, dir := range validated {
+		if helperPathExists(dir) {
+			continue
+		}
+		missingAncestors := collectMissingAncestors(dir)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return nil, fmt.Errorf("创建挂载目录 %s 失败: %w", dir, err)
+		}
+		for _, created := range missingAncestors {
+			if _, ok := createdSet[created]; ok {
+				continue
+			}
+			createdSet[created] = struct{}{}
+			createdDirs = append(createdDirs, created)
+		}
+	}
+
+	return DockerComposePrepareDirsResult{
+		CreatedDirs:     createdDirs,
+		StackDirCreated: !stackExistedBefore && helperPathExists(stackDir),
+	}, nil
+}
+
+func rollbackComposeDeploy(name, stackDir, ymlPath string, removeStackDir, removeYML bool, createdDirs []string) {
+	if helperPathExists(ymlPath) {
+		downCtx, downCancel := context.WithTimeout(context.Background(), 20*time.Second)
+		_, _ = runDockerCompose(downCtx, "-p", name, "-f", ymlPath, "down", "--remove-orphans")
+		downCancel()
+	}
+	if removeStackDir {
+		_ = os.RemoveAll(stackDir)
+	} else if removeYML {
+		_ = os.Remove(ymlPath)
+	}
+	if len(createdDirs) > 0 {
+		dirs := make([]string, 0, len(createdDirs))
+		seen := make(map[string]struct{}, len(createdDirs))
+		for _, raw := range createdDirs {
+			cleaned, ok := normalizePrepareDirPath(raw)
+			if !ok {
+				continue
+			}
+			if _, exists := seen[cleaned]; exists {
+				continue
+			}
+			seen[cleaned] = struct{}{}
+			dirs = append(dirs, cleaned)
+		}
+		sort.Slice(dirs, func(i, j int) bool {
+			return len(dirs[i]) > len(dirs[j])
+		})
+		for _, d := range dirs {
+			_ = os.Remove(d)
+		}
+	}
+}
+
 func handleDockerComposeDeploy(ctx context.Context, raw json.RawMessage) (any, error) {
 	var p DockerComposeDeployParams
 	if err := json.Unmarshal(raw, &p); err != nil {
@@ -739,11 +957,17 @@ func handleDockerComposeDeploy(ctx context.Context, raw json.RawMessage) (any, e
 
 	root := resolveComposeRoot(p.ComposeRoot)
 	stackDir := filepath.Join(root, name)
+	ymlPath := filepath.Join(stackDir, "compose.yml")
+	stackExistedBefore := helperPathExists(stackDir)
+	ymlExistedBefore := helperPathExists(ymlPath)
+
 	if err := os.MkdirAll(stackDir, 0o755); err != nil {
 		return nil, fmt.Errorf("创建 Compose 目录失败: %w", err)
 	}
-	ymlPath := filepath.Join(stackDir, "compose.yml")
 	if err := os.WriteFile(ymlPath, []byte(p.Content), 0o640); err != nil {
+		if !stackExistedBefore || p.RollbackOnFailure {
+			_ = os.RemoveAll(stackDir)
+		}
 		return nil, fmt.Errorf("写入 compose.yml 失败: %w", err)
 	}
 
@@ -759,6 +983,7 @@ func handleDockerComposeDeploy(ctx context.Context, raw json.RawMessage) (any, e
 	defer cancel()
 	out, err := runDockerCompose(cctx, args...)
 	if err != nil {
+		rollbackComposeDeploy(name, stackDir, ymlPath, !stackExistedBefore || p.RollbackOnFailure, !ymlExistedBefore, p.CreatedDirs)
 		return nil, fmt.Errorf("部署 Compose 栈 %s 失败: %s", name, formatCmdFailure(out, err))
 	}
 	return DockerCommandOutput{OK: true, Output: strings.TrimSpace(string(out))}, nil

@@ -169,7 +169,7 @@ MingYue 桌面沉淀出的 Liquid Glass 四层光学表面规范、零框架核�
 - **`@mingyue-ui/vue`**：48 个 Vue 3 薄封装组件（`MyNavbar`、`MyNavList`、`MyCard`、`MyDock`、`MyWindowModal`、`MyAppShell`、`MyDataTable`、`MyDrawer`、`MyCommandPalette`、`MyNotificationBell`、`MyIconPicker` 等）、`v-my-glass` 与 Teleport 浮层体系；
 - **`@mingyue-ui/ai`**：`llms.txt`、`manifest.json`、Agent `SKILL.md` 与静态光学护栏校验器（`mingyue-ui check`），防止嵌套模糊等 Chromium 合成器回归。
 
-MingYue v3 前端（`web/`）正分阶段接入 `@mingyue-ui/*`，以统一组件手感、精简重复样式并保持纯 HTML / Vue / AI 规范同步演进。
+MingYue v3 前端使用 `@mingyue-ui/core` 和 `@mingyue-ui/vue` 提供主题、玻璃材质和通用交互组件。详见[接入说明与框架回同步清单](docs/mingyue-ui.md)。
 
 ---
 

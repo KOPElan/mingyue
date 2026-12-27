@@ -1,5 +1,8 @@
 <template>
   <div class="space-y-4">
+    <AppLoadingState v-if="!initialized" />
+
+    <template v-else>
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="glass-capsule h-[38px] px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
@@ -240,6 +243,7 @@
         </table>
       </div>
     </section>
+    </template>
 
     <!-- 弹窗 1：新建挂载向导 -->
     <Teleport to="body">
@@ -480,6 +484,7 @@ import {
   type MountInfo,
   type SmartInfo,
 } from '@/api/client'
+import AppLoadingState from '@/components/AppLoadingState.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -490,6 +495,7 @@ const { t } = useI18n()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
+const initialized = ref(false)
 const loading = ref(false)
 const diskFeatureEnabled = ref(false)
 const currentOSUser = ref('')
@@ -543,6 +549,7 @@ async function loadDisks() {
     devices.value = data.devices ?? []
     mounts.value = data.mounts ?? []
   } finally {
+    initialized.value = true
     loading.value = false
   }
 }

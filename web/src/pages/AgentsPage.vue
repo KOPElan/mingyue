@@ -40,9 +40,12 @@
       @click="mobileSidebarOpen = false"
     />
 
+    <!-- 初始加载态 -->
+    <AppLoadingState v-if="!statusLoaded" fill />
+
     <!-- 未解锁门禁提示 -->
     <section
-      v-if="statusLoaded && !featureEnabled"
+      v-else-if="!featureEnabled"
       class="app-panel rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto my-auto text-center space-y-4 border border-violet-400/25"
     >
       <div class="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30 mx-auto flex items-center justify-center">
@@ -2281,6 +2284,7 @@ import type { components } from '@/api/generated/schema'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
+import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'

@@ -746,7 +746,7 @@ const zhTW: Record<MessageKey, string> = {
   'docker.composeDown': '停止並移除',
   'docker.composeRestart': '重啟',
   'docker.composePull': '拉取更新',
-  'docker.composeConfirmDelete': '確定停止並刪除託管 Compose 堆疊「{name}」及其 compose.yml 檔案？',
+  'docker.composeConfirmDelete': '確定停止並徹底刪除託管 Compose 棧「{name}」及其 compose.yml 與資料目錄？此操作無法復原。',
   'docker.composeActionDone': 'Compose 堆疊 {name} 執行 {action} 完成',
 
   // Files Archive & Extract

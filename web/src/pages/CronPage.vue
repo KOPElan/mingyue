@@ -31,7 +31,12 @@
 
     <!-- 任务列表卡片 -->
     <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
-      <div v-if="filteredCronTasks.length === 0" class="py-12 text-center space-y-3">
+      <div v-if="!initialized" class="py-12 flex flex-col items-center justify-center gap-2.5">
+        <Loader2 class="w-5 h-5 ui-accent-text animate-spin" />
+        <span class="text-xs sm:text-sm text-zinc-400">{{ t('common.loading') }}</span>
+      </div>
+
+      <div v-else-if="filteredCronTasks.length === 0" class="py-12 text-center space-y-3">
         <Clock class="w-10 h-10 text-zinc-500 mx-auto" />
         <p class="text-sm text-zinc-400">{{ t('ops.cronEmpty') }}</p>
         <button type="button" class="btn-primary btn-sm" @click="openCronModal()">
@@ -358,7 +363,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
+import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
@@ -372,6 +377,7 @@ const { t } = useI18n()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
+const initialized = ref(false)
 const loading = ref(false)
 const searchQuery = ref('')
 const cronOSUser = ref('')
@@ -429,6 +435,7 @@ async function loadCronTasks() {
     cronOSUser.value = data.current_os_user
     cronTasks.value = data.tasks ?? []
   } finally {
+    initialized.value = true
     loading.value = false
   }
 }

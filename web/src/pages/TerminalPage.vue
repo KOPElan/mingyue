@@ -20,8 +20,11 @@
       </button>
     </div>
 
+    <!-- 初始加载态 -->
+    <AppLoadingState v-if="!initialized" :fill="inAppModal" />
+
     <!-- 未解锁门禁态 -->
-    <template v-if="!status.enabled">
+    <template v-else-if="!status.enabled">
       <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-5 items-start">
         <FeatureGateCard v-if="terminalFeature" :feature="terminalFeature" @probed="loadStatus" />
 
@@ -296,6 +299,7 @@ import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
 
 import { apiClient, extractApiError } from '@/api/client'
+import AppLoadingState from '@/components/AppLoadingState.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -322,6 +326,7 @@ const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
+const initialized = ref(false)
 const status = reactive({
   enabled: false,
   supported: true,
@@ -389,19 +394,23 @@ async function copyCmd(cmd: string) {
 }
 
 async function loadStatus() {
-  await telemetry.fetchFeatures()
-  const { data, error } = await apiClient.GET('/api/v1/terminal/status')
-  if (error || !data) {
-    toast.error(extractApiError(error, '读取终端状态失败'))
-    return
-  }
-  Object.assign(status, data)
+  try {
+    await telemetry.fetchFeatures()
+    const { data, error } = await apiClient.GET('/api/v1/terminal/status')
+    if (error || !data) {
+      toast.error(extractApiError(error, '读取终端状态失败'))
+      return
+    }
+    Object.assign(status, data)
 
-  if (status.enabled && status.supported && tabs.value.length === 0) {
-    await createTab()
-  }
-  if (!status.enabled && tabs.value.length > 0) {
-    disposeAllTabs()
+    if (status.enabled && status.supported && tabs.value.length === 0) {
+      await createTab()
+    }
+    if (!status.enabled && tabs.value.length > 0) {
+      disposeAllTabs()
+    }
+  } finally {
+    initialized.value = true
   }
 }
 

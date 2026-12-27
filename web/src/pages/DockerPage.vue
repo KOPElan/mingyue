@@ -36,8 +36,11 @@
       </div>
     </AppHeaderPortal>
 
+    <!-- 初始加载态 -->
+    <AppLoadingState v-if="!initialized" />
+
     <!-- 特权未启用引导卡 (CLI 解锁后通过 SSE 自动切换为管理视图！) -->
-    <section v-if="!enabled && dockerFeature" class="max-w-2xl">
+    <section v-else-if="!enabled && dockerFeature" class="max-w-2xl">
       <FeatureGateCard :feature="dockerFeature" @probed="loadSummary" />
     </section>
 
@@ -239,7 +242,8 @@
 
       <!-- Compose 栈列表 -->
       <section v-else-if="activeTab === 'compose'" class="space-y-3">
-        <div v-if="composeStacks.length === 0" class="app-panel rounded-2xl p-10 text-center space-y-3">
+        <AppLoadingState v-if="loadingCompose && composeStacks.length === 0" />
+        <div v-else-if="composeStacks.length === 0" class="app-panel rounded-2xl p-10 text-center space-y-3">
           <p class="text-sm text-zinc-400">{{ t('docker.emptyCompose') }}</p>
           <button type="button" class="btn-primary btn-sm" @click="openComposeModal()">
             <Plus class="w-3.5 h-3.5" />
@@ -311,7 +315,8 @@
                 class="btn-soft btn-xs"
                 @click="runComposeAction(st.name, 'up')"
               >
-                <Play class="w-3 h-3" />
+                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'up'" class="w-3 h-3 animate-spin" />
+                <Play v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeUp') }}</span>
               </button>
               <button
@@ -320,7 +325,8 @@
                 class="btn-secondary btn-xs"
                 @click="runComposeAction(st.name, 'pull')"
               >
-                <Download class="w-3 h-3" />
+                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'pull'" class="w-3 h-3 animate-spin" />
+                <Download v-else class="w-3 h-3" />
                 <span>{{ t('docker.composePull') }}</span>
               </button>
               <button
@@ -329,7 +335,8 @@
                 class="btn-secondary btn-xs"
                 @click="runComposeAction(st.name, 'restart')"
               >
-                <RotateCw class="w-3 h-3" />
+                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'restart'" class="w-3 h-3 animate-spin" />
+                <RotateCw v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeRestart') }}</span>
               </button>
               <button
@@ -338,7 +345,8 @@
                 class="btn-danger btn-xs"
                 @click="runComposeAction(st.name, 'down')"
               >
-                <Square class="w-3 h-3" />
+                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'down'" class="w-3 h-3 animate-spin" />
+                <Square v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeDown') }}</span>
               </button>
               <button
@@ -349,7 +357,8 @@
                 :title="t('common.delete')"
                 @click="deleteComposeStack(st.name)"
               >
-                <Trash2 class="w-3.5 h-3.5" />
+                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'delete'" class="w-3.5 h-3.5 animate-spin" />
+                <Trash2 v-else class="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -592,6 +601,7 @@ import {
   ChevronDown,
   ChevronRight,
   Download,
+  Loader2,
   Pencil,
   Play,
   Plus,
@@ -614,6 +624,7 @@ import {
 } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
+import AppLoadingState from '@/components/AppLoadingState.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
@@ -626,7 +637,9 @@ const telemetry = useTelemetryStore()
 const portal = usePortalStore()
 const toast = useToastStore()
 
+const initialized = ref(false)
 const loading = ref(false)
+const loadingCompose = ref(false)
 useAppHeader({ refresh: { handler: () => loadSummary(), loading } })
 const enabled = ref(false)
 const helperReachable = ref(false)
@@ -640,6 +653,7 @@ const statsById = ref<Record<string, DockerContainerStats>>({})
 const activeTab = ref<'containers' | 'compose' | 'images'>('containers')
 const busyId = ref('')
 const busyCompose = ref('')
+const busyComposeAction = ref('')
 const expandedStacks = ref<Set<string>>(new Set())
 
 function toggleComposeExpand(name: string) {
@@ -701,10 +715,10 @@ async function loadSummary() {
     containers.value = data.containers ?? []
     images.value = data.images ?? []
     if (data.enabled && data.running) {
-      void loadStats()
-      void loadComposeStacks()
+      await Promise.all([loadStats(), loadComposeStacks()])
     }
   } finally {
+    initialized.value = true
     loading.value = false
   }
 }
@@ -721,9 +735,14 @@ async function loadStats() {
 }
 
 async function loadComposeStacks() {
-  const { data } = await apiClient.GET('/api/v1/docker/compose')
-  if (data?.stacks) {
-    composeStacks.value = data.stacks
+  loadingCompose.value = true
+  try {
+    const { data, error } = await apiClient.GET('/api/v1/docker/compose')
+    if (!error) {
+      composeStacks.value = data?.stacks ?? []
+    }
+  } finally {
+    loadingCompose.value = false
   }
 }
 
@@ -815,6 +834,7 @@ async function submitCompose(deploy: boolean) {
 
 async function runComposeAction(name: string, action: 'up' | 'down' | 'restart' | 'pull') {
   busyCompose.value = name
+  busyComposeAction.value = action
   try {
     const { error } = await apiClient.POST('/api/v1/docker/compose/{name}/{action}', {
       params: { path: { name, action } },
@@ -825,14 +845,17 @@ async function runComposeAction(name: string, action: 'up' | 'down' | 'restart' 
     }
     toast.success(t('docker.composeActionDone', { name, action }))
     await loadSummary()
+    void portal.fetchHome()
   } finally {
     busyCompose.value = ''
+    busyComposeAction.value = ''
   }
 }
 
 async function deleteComposeStack(name: string) {
   if (!window.confirm(t('docker.composeConfirmDelete', { name }))) return
   busyCompose.value = name
+  busyComposeAction.value = 'delete'
   try {
     const { error } = await apiClient.DELETE('/api/v1/docker/compose/{name}', {
       params: { path: { name } },
@@ -841,10 +864,18 @@ async function deleteComposeStack(name: string) {
       toast.error(extractApiError(error))
       return
     }
+    composeStacks.value = composeStacks.value.filter((st) => st.name !== name)
+    if (expandedStacks.value.has(name)) {
+      const next = new Set(expandedStacks.value)
+      next.delete(name)
+      expandedStacks.value = next
+    }
     toast.success(t('docker.composeActionDone', { name, action: 'delete' }))
     await loadSummary()
+    void portal.fetchHome()
   } finally {
     busyCompose.value = ''
+    busyComposeAction.value = ''
   }
 }
 

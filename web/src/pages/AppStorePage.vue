@@ -171,7 +171,9 @@
     </section>
 
     <!-- 应用网格 -->
-    <section v-if="apps.length === 0" class="app-panel rounded-2xl p-12 text-center space-y-3">
+    <AppLoadingState v-if="!initialized || (appsLoading && apps.length === 0)" />
+
+    <section v-else-if="apps.length === 0" class="app-panel rounded-2xl p-12 text-center space-y-3">
       <ShoppingBag class="w-10 h-10 text-zinc-500 mx-auto" />
       <p class="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
         {{ hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint') }}
@@ -294,7 +296,7 @@
       <div
         v-if="detailOpen && selectedDetail"
         class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="detailOpen = false"
+        @click.self="!deploying && (detailOpen = false)"
       >
         <div
           class="fluent-popover w-full max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl transition-[max-width] duration-200"
@@ -304,9 +306,10 @@
           <div class="relative shrink-0 flex items-center justify-between gap-4 pl-6 sm:pl-7 pr-14 sm:pr-16 pt-5 sm:pt-6 pb-4 border-b border-white/10">
             <button
               type="button"
-              class="btn-ghost btn-icon-sm absolute top-3 right-3"
+              :disabled="deploying"
+              class="btn-ghost btn-icon-sm absolute top-3 right-3 disabled:opacity-40 disabled:cursor-not-allowed"
               :aria-label="t('common.close')"
-              @click="detailOpen = false"
+              @click="!deploying && (detailOpen = false)"
             >
               <X class="w-4 h-4" />
             </button>
@@ -391,7 +394,7 @@
 
           <!-- 第二步：安装向导（可滚动部署参数 + 固定底部操作栏） -->
           <template v-else>
-            <div class="flex-1 min-h-0 overflow-y-auto px-6 sm:px-7 py-5 space-y-5">
+            <div ref="installBodyRef" class="flex-1 min-h-0 overflow-y-auto px-6 sm:px-7 py-5 space-y-5">
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
@@ -487,24 +490,89 @@
                 {{ t('store.dockerLockedHint') }}
                 <code class="font-mono text-amber-100 ml-1">sudo mingyue feature enable docker</code>
               </div>
+
+              <!-- 一键部署进行中进度条 -->
+              <div
+                v-if="deploying"
+                class="app-subpanel rounded-xl !border-sky-400/30 bg-sky-500/8 p-4 space-y-2.5"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2 text-xs font-medium text-sky-200 min-w-0">
+                    <Loader2 class="w-4 h-4 animate-spin text-sky-300 shrink-0" />
+                    <span class="truncate">{{ t('store.deploying') }} {{ selectedDetail ? displayTitle(selectedDetail) : '' }}</span>
+                  </div>
+                  <span class="text-[11px] font-mono tabular-nums text-sky-300/90 shrink-0">
+                    {{ deployElapsedSec }}s
+                  </span>
+                </div>
+                <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden relative">
+                  <div class="store-progress-bar h-full w-2/5 rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-sky-400" />
+                </div>
+                <p class="text-[11px] text-zinc-400">
+                  首次拉取镜像可能需要 1–3 分钟，请稍候且勿关闭窗口。
+                </p>
+              </div>
+
+              <!-- 部署失败原因常驻面板（避免 toast 自动消失） -->
+              <div
+                v-else-if="deployError"
+                class="rounded-xl bg-rose-500/12 border border-rose-400/30 p-3.5 space-y-2"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 text-xs font-semibold text-rose-200">
+                    <AlertTriangle class="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>部署失败</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      class="btn-ghost btn-xs !text-rose-200 hover:!bg-rose-400/15"
+                      @click="copyDeployError"
+                    >
+                      <Copy class="w-3 h-3" />
+                      <span>{{ t('common.copy') }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-ghost btn-icon-xs !text-rose-200 hover:!bg-rose-400/15"
+                      :aria-label="t('common.close')"
+                      @click="deployError = ''"
+                    >
+                      <X class="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <pre class="max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-rose-200/95 select-text">{{ deployError }}</pre>
+              </div>
             </div>
 
             <div class="shrink-0 flex items-center justify-between gap-2.5 px-6 sm:px-7 py-4 border-t border-white/10">
-              <button type="button" class="btn-secondary btn-sm" @click="detailStep = 'info'">
+              <button
+                type="button"
+                :disabled="deploying"
+                class="btn-secondary btn-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                @click="deployError = ''; detailStep = 'info'"
+              >
                 <ArrowLeft class="w-3.5 h-3.5" />
                 <span>{{ t('common.back') }}</span>
               </button>
               <div class="flex items-center gap-2.5">
-                <button type="button" class="btn-ghost btn-sm" @click="detailOpen = false">
+                <button
+                  type="button"
+                  :disabled="deploying"
+                  class="btn-ghost btn-sm disabled:opacity-40 disabled:cursor-not-allowed"
+                  @click="detailOpen = false"
+                >
                   {{ t('common.cancel') }}
                 </button>
                 <button
                   type="button"
                   :disabled="deploying || !dockerEnabled || missingRequiredFields"
-                  class="btn-primary btn-sm px-5"
+                  class="btn-primary btn-sm px-5 inline-flex items-center gap-1.5"
                   @click="deploySelectedApp"
                 >
-                  {{ deploying ? t('store.deploying') : t('store.deployBtn') }}
+                  <Loader2 v-if="deploying" class="w-3.5 h-3.5 animate-spin" />
+                  <span>{{ deploying ? t('store.deploying') : t('store.deployBtn') }}</span>
                 </button>
               </div>
             </div>
@@ -574,16 +642,18 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
-import { ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, RefreshCw, Settings2, ShoppingBag, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, Loader2, RefreshCw, Settings2, ShoppingBag, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
+import AppLoadingState from '@/components/AppLoadingState.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
+import { copyToClipboard } from '@/utils/clipboard'
 
 const { t, locale } = useI18n()
 const route = useRoute()
@@ -652,6 +722,8 @@ interface StoreAppDetail extends StoreApp {
   compose_yaml: string
 }
 
+const initialized = ref(false)
+const appsLoading = ref(false)
 const sources = ref<StoreSource[]>([])
 const apps = ref<StoreApp[]>([])
 const categories = ref<string[]>([])
@@ -693,6 +765,9 @@ const lightboxIndex = ref<number | null>(null)
 const lightboxScreenshots = computed(() => selectedDetail.value?.screenshots ?? [])
 const showComposeEditor = ref(false)
 const deploying = ref(false)
+const deployError = ref('')
+const deployElapsedSec = ref(0)
+const installBodyRef = ref<HTMLElement | null>(null)
 const installForm = reactive({
   app_id: '',
   host_port: '',
@@ -710,6 +785,7 @@ const missingRequiredFields = computed(() => {
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
 let pollTimer: ReturnType<typeof setInterval> | null = null
+let deployTimer: ReturnType<typeof setInterval> | null = null
 let categoryResizeObserver: ResizeObserver | null = null
 
 const visibleCategories = computed(() => orderedCategories.value.slice(0, visibleCatCount.value))
@@ -872,39 +948,44 @@ function recomputeCategoryOverflow() {
 }
 
 async function loadApps(resetOrder = false) {
-  const offset = (currentPage.value - 1) * pageSize.value
-  const { data } = await apiClient.GET('/api/v1/appstore/apps', {
-    params: {
-      query: {
-        q: searchQuery.value.trim() || undefined,
-        category: activeCategory.value !== 'ALL' ? activeCategory.value : undefined,
-        source_id: sourceFilter.value || undefined,
-        limit: pageSize.value,
-        offset,
+  appsLoading.value = true
+  try {
+    const offset = (currentPage.value - 1) * pageSize.value
+    const { data } = await apiClient.GET('/api/v1/appstore/apps', {
+      params: {
+        query: {
+          q: searchQuery.value.trim() || undefined,
+          category: activeCategory.value !== 'ALL' ? activeCategory.value : undefined,
+          source_id: sourceFilter.value || undefined,
+          limit: pageSize.value,
+          offset,
+        },
       },
-    },
-  })
-  if (data) {
-    apps.value = (data.items ?? []) as StoreApp[]
-    const nextCats = data.categories ?? []
-    categories.value = nextCats
-    categoriesMeta.value = (data.categories_meta ?? []) as CategoryDef[]
-    categoryCounts.value = (data.category_counts ?? {}) as Record<string, number>
-    allCategoryCount.value = data.all_count ?? data.total ?? 0
-    totalApps.value = data.total ?? 0
-    syncing.value = Boolean(data.syncing)
-    syncOrderedCategories(nextCats, resetOrder)
-    if (activeCategory.value !== 'ALL' && !nextCats.includes(activeCategory.value)) {
-      activeCategory.value = 'ALL'
+    })
+    if (data) {
+      apps.value = (data.items ?? []) as StoreApp[]
+      const nextCats = data.categories ?? []
+      categories.value = nextCats
+      categoriesMeta.value = (data.categories_meta ?? []) as CategoryDef[]
+      categoryCounts.value = (data.category_counts ?? {}) as Record<string, number>
+      allCategoryCount.value = data.all_count ?? data.total ?? 0
+      totalApps.value = data.total ?? 0
+      syncing.value = Boolean(data.syncing)
+      syncOrderedCategories(nextCats, resetOrder)
+      if (activeCategory.value !== 'ALL' && !nextCats.includes(activeCategory.value)) {
+        activeCategory.value = 'ALL'
+      }
+      const maxPage = Math.max(1, Math.ceil(totalApps.value / pageSize.value))
+      if (currentPage.value > maxPage) {
+        currentPage.value = maxPage
+        await loadApps(resetOrder)
+        return
+      }
+      await nextTick()
+      recomputeCategoryOverflow()
     }
-    const maxPage = Math.max(1, Math.ceil(totalApps.value / pageSize.value))
-    if (currentPage.value > maxPage) {
-      currentPage.value = maxPage
-      await loadApps(resetOrder)
-      return
-    }
-    await nextTick()
-    recomputeCategoryOverflow()
+  } finally {
+    appsLoading.value = false
   }
 }
 
@@ -1035,7 +1116,7 @@ function handleGlobalKeydown(e: KeyboardEvent) {
     return
   }
   if (detailOpen.value) {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !deploying.value) {
       detailOpen.value = false
     }
     return
@@ -1110,6 +1191,7 @@ async function openDetail(item: StoreApp, step: 'info' | 'install' = 'info') {
   installForm.add_to_home = true
   installForm.add_to_dock = false
   showComposeEditor.value = false
+  deployError.value = ''
   initFieldValues((data as StoreAppDetail).fields)
   detailStep.value = step
   detailOpen.value = true
@@ -1120,9 +1202,41 @@ function goToAppSettings() {
   void router.push('/system/apps')
 }
 
+function stopDeployTimer() {
+  if (deployTimer) {
+    clearInterval(deployTimer)
+    deployTimer = null
+  }
+}
+
+async function copyDeployError() {
+  if (!deployError.value) return
+  const ok = await copyToClipboard(deployError.value)
+  if (ok) {
+    toast.success(t('common.copied'))
+  } else {
+    toast.info(t('common.copyFailedManual', { text: deployError.value.slice(0, 80) }))
+  }
+}
+
+async function scrollInstallBodyToBottom() {
+  await nextTick()
+  const el = installBodyRef.value
+  if (el) {
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+  }
+}
+
 async function deploySelectedApp() {
   if (!selectedDetail.value) return
+  deployError.value = ''
+  deployElapsedSec.value = 0
   deploying.value = true
+  stopDeployTimer()
+  deployTimer = setInterval(() => {
+    deployElapsedSec.value += 1
+  }, 1000)
+  void scrollInstallBodyToBottom()
   try {
     const { error } = await apiClient.POST('/api/v1/appstore/install', {
       body: {
@@ -1138,7 +1252,10 @@ async function deploySelectedApp() {
       },
     })
     if (error) {
-      toast.error(extractApiError(error, 'Deploy failed'))
+      const msg = extractApiError(error, 'Deploy failed')
+      deployError.value = msg
+      toast.error(msg)
+      await scrollInstallBodyToBottom()
       return
     }
     toast.success(t('store.deployed', { name: displayTitle(selectedDetail.value) }))
@@ -1146,7 +1263,13 @@ async function deploySelectedApp() {
     if (installForm.add_to_home || installForm.add_to_dock) {
       await portal.fetchHome()
     }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Deploy failed'
+    deployError.value = msg
+    toast.error(msg)
+    await scrollInstallBodyToBottom()
   } finally {
+    stopDeployTimer()
     deploying.value = false
   }
 }
@@ -1172,8 +1295,12 @@ onMounted(async () => {
   if (appSet?.apps_data_root) {
     installForm.data_root = appSet.apps_data_root
   }
-  await loadSources()
-  await loadApps()
+  try {
+    await loadSources()
+    await loadApps()
+  } finally {
+    initialized.value = true
+  }
   const reinstallId = typeof route.query.reinstall === 'string' ? route.query.reinstall.trim() : ''
   if (reinstallId) {
     const { data } = await apiClient.GET('/api/v1/appstore/apps/{id}', {
@@ -1199,6 +1326,22 @@ onUnmounted(() => {
   document.removeEventListener('mousedown', handleDocumentClick)
   categoryResizeObserver?.disconnect()
   stopPolling()
+  stopDeployTimer()
   if (debounceTimer) clearTimeout(debounceTimer)
 })
 </script>
+
+<style scoped>
+.store-progress-bar {
+  animation: store-indeterminate 1.4s ease-in-out infinite;
+}
+
+@keyframes store-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+</style>

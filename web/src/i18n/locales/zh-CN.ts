@@ -744,7 +744,7 @@ const zhCN = {
   'docker.composeDown': '停止并移除',
   'docker.composeRestart': '重启',
   'docker.composePull': '拉取更新',
-  'docker.composeConfirmDelete': '确定停止并删除托管 Compose 栈「{name}」及其 compose.yml 文件？',
+  'docker.composeConfirmDelete': '确定停止并彻底删除托管 Compose 栈「{name}」及其 compose.yml 与数据目录？此操作不可恢复。',
   'docker.composeActionDone': 'Compose 栈 {name} 执行 {action} 完成',
 
   // Files Archive & Extract

@@ -28,8 +28,10 @@
       </div>
     </AppHeaderPortal>
 
+    <AppLoadingState v-if="!initialized" />
+
     <!-- ═══════════ TAB 1: Samba 共享 ═══════════ -->
-    <template v-if="activeTab === 'samba'">
+    <template v-else-if="activeTab === 'samba'">
       <section v-if="!sambaEnabled && sambaFeature" class="max-w-3xl">
         <FeatureGateCard :feature="sambaFeature" @probed="loadSamba" />
       </section>
@@ -480,6 +482,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2, X } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
+import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import {
@@ -500,6 +503,7 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
 const activeTab = ref<'samba' | 'nfs'>('samba')
+const initialized = ref(false)
 const loading = ref(false)
 const hostIP = computed(() => window.location.hostname || '127.0.0.1')
 const currentOSUser = ref('')
@@ -572,6 +576,7 @@ async function loadSamba() {
     sambaUsers.value = data.users ?? []
     sambaError.value = data.error_message ?? ''
   } finally {
+    initialized.value = true
     loading.value = false
   }
 }
@@ -591,6 +596,7 @@ async function loadNFS() {
     nfsExports.value = data.exports ?? []
     nfsError.value = data.error_message ?? ''
   } finally {
+    initialized.value = true
     loading.value = false
   }
 }
@@ -623,6 +629,7 @@ async function loadAllShares() {
       currentOSUser.value = diskRes.data.current_os_user
     }
   } finally {
+    initialized.value = true
     loading.value = false
   }
 }

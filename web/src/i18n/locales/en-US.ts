@@ -746,7 +746,7 @@ const enUS: Record<MessageKey, string> = {
   'docker.composeDown': 'Down',
   'docker.composeRestart': 'Restart',
   'docker.composePull': 'Pull',
-  'docker.composeConfirmDelete': 'Stop and remove managed Compose stack "{name}" and its compose.yml?',
+  'docker.composeConfirmDelete': 'Stop and permanently delete managed Compose stack "{name}", its compose.yml, and data directory? This cannot be undone.',
   'docker.composeActionDone': 'Stack {name}: {action} completed',
 
   // Files Archive & Extract

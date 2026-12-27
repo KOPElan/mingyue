@@ -1,6 +1,6 @@
 <template>
   <div
-    class="fluent-card rounded-2xl p-5 flex flex-col justify-between gap-4 border transition-colors"
+    class="my-panel rounded-2xl p-5 flex flex-col justify-between gap-4 border transition-colors"
     :class="
       feature.enabled
         ? 'border-emerald-400/30 shadow-[0_0_28px_rgba(16,185,129,0.07)]'

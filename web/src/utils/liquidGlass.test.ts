@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computeDisplacementMapPixels, populateLiquidFilter } from './liquidGlass'
+import { computeDisplacementMapPixels, populateLiquidFilter } from '@mingyue-ui/core'
 
 describe('liquidGlass optical helpers', () => {
   it('encodes inward convex lens normals along edges and neutral 128 in the flat center', () => {

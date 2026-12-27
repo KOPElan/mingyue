@@ -1,7 +1,7 @@
 <template>
   <div
     ref="wrapperRef"
-    class="relative rounded-xl app-subpanel transition-colors"
+    class="relative rounded-xl my-subpanel transition-colors"
     :class="dragging ? '!border-violet-400/70 !bg-violet-500/10' : 'focus-within:!border-sky-400/50'"
     @dragover.prevent="dragging = true"
     @dragleave.prevent="onDragLeave"
@@ -40,7 +40,7 @@
         v-if="menuOpen && filteredProfiles.length > 0"
         ref="menuRef"
         :style="menuStyle"
-        class="fluent-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-60 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
+        class="fluent-popover my-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-60 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
       >
         <div class="px-2.5 py-1 text-[10px] uppercase tracking-wider text-zinc-400 border-b border-white/8">
           选择要触发的 Agent（↑↓ 选择，Enter 确认）
@@ -106,7 +106,7 @@
     </div>
 
     <!-- 底部轻工具栏 -->
-    <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border-t border-[var(--canvas-border)] rounded-b-xl">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border-t border-[var(--my-canvas-border)] rounded-b-xl">
       <div class="flex items-center gap-1.5">
         <input
           ref="fileInputRef"

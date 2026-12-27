@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen app-canvas-page my-canvas-page relative">
+  <div class="min-h-screen my-canvas-page relative">
     <!-- 全屏页面底层毛玻璃背景（与弹窗同款，同级 sibling 避免嵌套 backdrop-filter） -->
     <div
       class="my-window-glass-bg fixed inset-0 z-0 pointer-events-none"

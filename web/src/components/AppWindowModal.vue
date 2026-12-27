@@ -7,7 +7,7 @@
       @click.self="onBackdropClick"
     >
       <div
-        class="my-window-shell app-window-shell app-canvas-shell rounded-[24px] relative flex flex-col overflow-hidden transition-[width,height] duration-200"
+        class="my-window-shell my-canvas-page rounded-[24px] relative flex flex-col overflow-hidden transition-[width,height] duration-200"
         :class="
           maximized
             ? 'w-[98vw] max-w-none h-[calc(100vh-28px)]'

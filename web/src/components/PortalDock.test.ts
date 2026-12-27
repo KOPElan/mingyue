@@ -46,7 +46,7 @@ async function setup(path = '/apps/docker', mobile = false) {
     attachTo: document.body,
     global: {
       plugins: [router],
-      directives: { 'liquid-glass': {} },
+      directives: { 'my-glass': {} },
       stubs: { AppIcon: true },
     },
   })
@@ -54,7 +54,7 @@ async function setup(path = '/apps/docker', mobile = false) {
   const root = nav.element.parentElement!
   const visible = () => root.classList.contains('opacity-100')
   const hover = async () => {
-    wrapper.get('.dock-reveal-bar').element.parentElement!.dispatchEvent(new MouseEvent('mouseenter'))
+    wrapper.get('.my-dock-reveal-bar').element.parentElement!.dispatchEvent(new MouseEvent('mouseenter'))
     await nextTick()
     root.dispatchEvent(new MouseEvent('mouseenter'))
     await nextTick()
@@ -145,7 +145,7 @@ describe('PortalDock auto-hide', () => {
     const modal = mount(AppWindowModal, {
       global: {
         plugins: [router],
-        directives: { 'liquid-glass': {} },
+        directives: { 'my-glass': {} },
         stubs: { AppHeaderActions: true, AppIcon: true },
       },
     })
@@ -171,7 +171,7 @@ describe('PortalDock auto-hide', () => {
   it('excludes hidden controls, supports keyboard reveal and waits for focus to leave', async () => {
     const { wrapper, root, nav, visible, leave } = await setup()
     expect(root.hasAttribute('inert')).toBe(true)
-    await wrapper.get('button[aria-label]:has(.dock-reveal-bar)').trigger('click')
+    await wrapper.get('button[aria-label]:has(.my-dock-reveal-bar)').trigger('click')
     await nextTick()
     expect(root.hasAttribute('inert')).toBe(false)
     expect(document.activeElement).toBe(nav.get('button').element)

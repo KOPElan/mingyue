@@ -6,29 +6,29 @@
       position="center"
     >
       <div
-        v-liquid-glass
-        class="liquid-glass liquid-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
+        v-my-glass
+        class="my-glass my-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
       >
         <button
           type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'containers' ? 'liquid-pill-tab-active' : ''"
+          class="my-pill-tab"
+          :class="activeTab === 'containers' ? 'is-active' : ''"
           @click="activeTab = 'containers'"
         >
           {{ t('docker.tabContainers', { count: containers.length }) }}
         </button>
         <button
           type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'compose' ? 'liquid-pill-tab-active' : ''"
+          class="my-pill-tab"
+          :class="activeTab === 'compose' ? 'is-active' : ''"
           @click="switchToCompose"
         >
           {{ t('docker.tabCompose', { count: composeStacks.length }) }}
         </button>
         <button
           type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'images' ? 'liquid-pill-tab-active' : ''"
+          class="my-pill-tab"
+          :class="activeTab === 'images' ? 'is-active' : ''"
           @click="activeTab = 'images'"
         >
           {{ t('docker.tabImages', { count: images.length }) }}
@@ -47,7 +47,7 @@
     <!-- 已启用但 Docker 服务异常提示 -->
     <section
       v-else-if="enabled && (!helperReachable || !running || errorMessage)"
-      class="app-panel rounded-2xl p-6 space-y-2 border border-amber-400/30"
+      class="my-panel rounded-2xl p-6 space-y-2 border border-amber-400/30"
     >
       <div class="text-sm font-semibold text-amber-200">{{ t('docker.unavailableTitle') }}</div>
       <p class="text-xs text-zinc-300">
@@ -67,7 +67,7 @@
       >
         <div
           v-if="running"
-          class="glass-capsule h-[36px] px-3.5 inline-flex items-center gap-2 text-xs text-zinc-200 font-medium lg:justify-self-start"
+          class="my-capsule h-[36px] px-3.5 inline-flex items-center gap-2 text-xs text-zinc-200 font-medium lg:justify-self-start"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.65)] shrink-0" />
           <span>Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}</span>
@@ -76,7 +76,7 @@
 
         <form
           v-if="activeTab === 'images'"
-          class="glass-capsule h-[36px] pl-3.5 pr-1 flex items-center gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center focus-within:ring-2 focus-within:ring-[var(--accent-ring)]"
+          class="my-capsule h-[36px] pl-3.5 pr-1 flex items-center gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center focus-within:ring-2 focus-within:ring-[var(--my-accent-ring)]"
           @submit.prevent="pullImage"
         >
           <input
@@ -119,14 +119,14 @@
 
       <!-- 容器列表 -->
       <section v-if="activeTab === 'containers'" class="space-y-3">
-        <div v-if="containers.length === 0" class="app-panel rounded-2xl p-10 text-center text-sm text-zinc-400">
+        <div v-if="containers.length === 0" class="my-panel rounded-2xl p-10 text-center text-sm text-zinc-400">
           {{ t('docker.emptyContainers') }}
         </div>
 
         <div
           v-for="c in containers"
           :key="c.id"
-          class="app-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
+          class="my-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
         >
           <div class="space-y-1 min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -243,7 +243,7 @@
       <!-- Compose 栈列表 -->
       <section v-else-if="activeTab === 'compose'" class="space-y-3">
         <AppLoadingState v-if="loadingCompose && composeStacks.length === 0" />
-        <div v-else-if="composeStacks.length === 0" class="app-panel rounded-2xl p-10 text-center space-y-3">
+        <div v-else-if="composeStacks.length === 0" class="my-panel rounded-2xl p-10 text-center space-y-3">
           <p class="text-sm text-zinc-400">{{ t('docker.emptyCompose') }}</p>
           <button type="button" class="btn-primary btn-sm" @click="openComposeModal()">
             <Plus class="w-3.5 h-3.5" />
@@ -254,7 +254,7 @@
         <div
           v-for="st in composeStacks"
           :key="st.name"
-          class="app-panel rounded-2xl overflow-hidden"
+          class="my-panel rounded-2xl overflow-hidden"
         >
           <div class="p-4 flex flex-wrap items-center justify-between gap-4">
             <button
@@ -366,7 +366,7 @@
           <!-- 展开的已部署容器列表 -->
           <div
             v-if="expandedStacks.has(st.name)"
-            class="border-t border-[var(--canvas-border)] bg-[var(--canvas-sub)] px-4 py-3 space-y-2"
+            class="border-t border-[var(--my-canvas-border)] bg-[var(--my-canvas-sub)] px-4 py-3 space-y-2"
           >
             <div v-if="stackContainers(st.name).length === 0" class="text-xs text-zinc-500 py-2 text-center">
               {{ t('docker.composeNoContainers') }}
@@ -374,7 +374,7 @@
             <div
               v-for="c in stackContainers(st.name)"
               :key="c.id"
-              class="app-panel flex flex-wrap items-center justify-between gap-3 rounded-xl hover:bg-[var(--canvas-row-hover)] px-3 py-2 text-xs transition-colors"
+              class="my-panel flex flex-wrap items-center justify-between gap-3 rounded-xl hover:bg-[var(--my-canvas-row-hover)] px-3 py-2 text-xs transition-colors"
             >
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <span
@@ -450,13 +450,13 @@
       </section>
 
       <!-- 镜像列表 -->
-      <section v-else class="app-panel rounded-2xl overflow-hidden">
+      <section v-else class="my-panel rounded-2xl overflow-hidden">
         <div v-if="images.length === 0" class="p-10 text-center text-sm text-zinc-400">
           {{ t('docker.emptyImages') }}
         </div>
         <div v-else class="overflow-x-auto">
           <table class="w-full text-left text-xs">
-            <thead class="text-zinc-400 bg-[var(--canvas-sub)] border-b border-[var(--canvas-border)]">
+            <thead class="text-zinc-400 bg-[var(--my-canvas-sub)] border-b border-[var(--my-canvas-border)]">
               <tr>
                 <th class="py-3 pl-4 pr-3 font-medium">{{ t('docker.colRepo') }}</th>
                 <th class="py-3 px-3 font-medium">{{ t('docker.colTag') }}</th>
@@ -466,8 +466,8 @@
                 <th class="py-3 pl-3 pr-4 font-medium text-right">{{ t('files.colActions') }}</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-[var(--canvas-border)]">
-              <tr v-for="img in images" :key="img.id + img.tag" class="hover:bg-[var(--canvas-row-hover)]">
+            <tbody class="divide-y divide-[var(--my-canvas-border)]">
+              <tr v-for="img in images" :key="img.id + img.tag" class="hover:bg-[var(--my-canvas-row-hover)]">
                 <td class="py-2.5 pl-4 pr-3 font-medium text-white">{{ img.repository }}</td>
                 <td class="py-2.5 px-3 font-mono text-cyan-300">{{ img.tag }}</td>
                 <td class="py-2.5 px-3 font-mono text-zinc-400">{{ img.id }}</td>
@@ -493,11 +493,11 @@
     <Teleport to="body">
       <div
         v-if="logContainer"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="logContainer = null"
       >
-        <div class="fluent-popover w-full max-w-4xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
+        <div class="fluent-popover my-popover w-full max-w-4xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
             <div class="text-sm font-semibold text-white">
               {{ t('docker.logsTitle') }} · <code class="text-sky-300">{{ logContainer.name }}</code>
             </div>
@@ -525,14 +525,14 @@
     <Teleport to="body">
       <div
         v-if="composeModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-5"
         @click.self="composeModalOpen = false"
       >
         <form
-          class="fluent-popover w-full max-w-3xl max-h-[90dvh] flex flex-col rounded-2xl overflow-hidden"
+          class="fluent-popover my-popover w-full max-w-3xl max-h-[90dvh] flex flex-col rounded-2xl overflow-hidden"
           @submit.prevent="submitCompose(true)"
         >
-          <div class="px-5 py-3.5 border-b border-[var(--canvas-border)] flex items-center justify-between">
+          <div class="px-5 py-3.5 border-b border-[var(--my-canvas-border)] flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
               {{ editingCompose ? t('docker.editCompose') : t('docker.newCompose') }}
             </h3>
@@ -570,7 +570,7 @@
             </label>
           </div>
 
-          <div class="px-5 py-3.5 border-t border-[var(--canvas-border)] flex flex-wrap items-center justify-end gap-2">
+          <div class="px-5 py-3.5 border-t border-[var(--my-canvas-border)] flex flex-wrap items-center justify-end gap-2">
             <button type="button" class="btn-secondary btn-sm" @click="composeModalOpen = false">
               {{ t('common.cancel') }}
             </button>

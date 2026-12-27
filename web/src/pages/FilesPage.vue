@@ -21,7 +21,7 @@
       v-if="dragActive"
       class="fixed inset-0 z-50 bg-sky-950/60 flex items-center justify-center pointer-events-none"
     >
-      <div class="app-panel rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+      <div class="my-panel rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-10 h-10 text-sky-300 mx-auto" />
         <p class="text-lg font-semibold text-white">{{ t('files.dropTitle') }}</p>
         <p class="text-xs text-zinc-300 font-mono">{{ currentPath }}</p>
@@ -43,7 +43,7 @@
         class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5"
       >
         <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
-        <div class="glass-capsule h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
+        <div class="my-capsule h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
           <button
             v-if="returnContext"
             type="button"
@@ -64,7 +64,7 @@
             <ArrowUp class="w-4 h-4" />
           </button>
 
-          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+          <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
           <!-- 可点击面包屑路径栏 -->
           <div
@@ -84,7 +84,7 @@
             </button>
           </div>
 
-          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+          <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
           <button
             type="button"
@@ -99,13 +99,13 @@
 
         <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
         <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <div class="glass-capsule h-[40px] p-1 inline-flex items-center gap-0.5 shrink-0" role="group">
+          <div class="my-capsule h-[40px] p-1 inline-flex items-center gap-0.5 shrink-0" role="group">
             <button
               type="button"
               :title="t('files.listView')"
               :aria-label="t('files.listView')"
-              class="liquid-pill-tab !h-[32px] !px-2.5"
-              :class="viewMode === 'list' ? 'liquid-pill-tab-active' : ''"
+              class="my-pill-tab !h-[32px] !px-2.5"
+              :class="viewMode === 'list' ? 'is-active' : ''"
               @click="setViewMode('list')"
             >
               <List class="w-3.5 h-3.5" />
@@ -114,15 +114,15 @@
               type="button"
               :title="t('files.gridView')"
               :aria-label="t('files.gridView')"
-              class="liquid-pill-tab !h-[32px] !px-2.5"
-              :class="viewMode === 'grid' ? 'liquid-pill-tab-active' : ''"
+              class="my-pill-tab !h-[32px] !px-2.5"
+              :class="viewMode === 'grid' ? 'is-active' : ''"
               @click="setViewMode('grid')"
             >
               <LayoutGrid class="w-3.5 h-3.5" />
             </button>
           </div>
 
-          <div class="glass-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
+          <div class="my-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
             <button
               type="button"
               class="btn-ghost btn-sm"
@@ -132,7 +132,7 @@
               <span>{{ t('files.newFolder') }}</span>
             </button>
 
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+            <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
             <button
               type="button"
@@ -162,7 +162,7 @@
       <!-- 多选批量操作等高单条胶囊栏（原地替换顶部工具栏，零位移） -->
       <div
         v-else
-        class="glass-capsule h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
+        class="my-capsule h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
       >
         <div class="flex items-center gap-2 min-w-0">
           <button
@@ -174,7 +174,7 @@
           >
             <X class="w-4 h-4" />
           </button>
-          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+          <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
           <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
             {{ t('files.selectedCount', { count: selectedCount }) }}
           </span>
@@ -227,7 +227,7 @@
             <span>{{ t('files.batchDelete') }}</span>
           </button>
 
-          <div class="h-4 w-px bg-[var(--canvas-border)] mx-1 shrink-0" />
+          <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
 
           <button
             type="button"
@@ -242,7 +242,7 @@
       </div>
 
       <!-- 上传实时进度条 -->
-      <div v-if="uploading" class="app-panel rounded-2xl px-4 py-2.5 space-y-1.5">
+      <div v-if="uploading" class="my-panel rounded-2xl px-4 py-2.5 space-y-1.5">
         <div class="flex items-center justify-between text-xs text-sky-300">
           <span>{{ t('files.uploadingProgress', { percent: uploadPercent }) }}</span>
           <span>{{ t('files.uploadingNote') }}</span>
@@ -257,10 +257,10 @@
     </div>
 
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
-    <div class="app-panel rounded-2xl overflow-hidden flex flex-col lg:flex-row flex-1 min-h-[420px] md:min-h-0">
+    <div class="my-panel rounded-2xl overflow-hidden flex flex-col lg:flex-row flex-1 min-h-[420px] md:min-h-0">
       <!-- 快捷位置与收藏夹 -->
       <aside
-        class="app-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--canvas-border)] lg:overflow-y-auto lg:min-h-0 lg:transition-[width] lg:duration-200 lg:ease-out shrink-0"
+        class="my-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--my-canvas-border)] lg:overflow-y-auto lg:min-h-0 lg:transition-[width] lg:duration-200 lg:ease-out shrink-0"
         :class="sidebarCollapsed ? 'lg:w-[60px] lg:px-2' : 'lg:w-56'"
         @scroll="hideSidebarHover"
       >
@@ -308,9 +308,9 @@
               v-for="r in quickRoots"
               :key="r.path"
               type="button"
-              class="app-nav-item flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
+              class="my-nav-item w-auto flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
               :class="[
-                currentPath === r.path ? 'app-nav-item-active' : '',
+                currentPath === r.path ? 'is-active' : '',
                 sidebarCollapsed
                   ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
                   : 'lg:w-full',
@@ -347,7 +347,7 @@
           </div>
         </div>
 
-        <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--canvas-border)]">
+        <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
           <div
             class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
             :class="sidebarCollapsed ? 'lg:hidden' : ''"
@@ -358,9 +358,9 @@
             <div
               v-for="bm in bookmarks"
               :key="bm.id"
-              class="app-nav-item group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
+              class="my-nav-item group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
               :class="[
-                currentPath === bm.path ? 'app-nav-item-active' : '',
+                currentPath === bm.path ? 'is-active' : '',
                 sidebarCollapsed
                   ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
                   : 'justify-between',
@@ -395,7 +395,7 @@
         </div>
         <div
           v-else
-          class="hidden space-y-1 pt-2 border-t border-[var(--canvas-border)]"
+          class="hidden space-y-1 pt-2 border-t border-[var(--my-canvas-border)]"
           :class="sidebarCollapsed ? '' : 'lg:block'"
         >
           <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
@@ -431,7 +431,7 @@
               :class="
                 selectedPaths.has(item.path)
                   ? 'bg-sky-500/14 border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                  : 'bg-transparent border-transparent hover:bg-[var(--canvas-row-hover)] hover:border-[var(--canvas-border)]'
+                  : 'bg-transparent border-transparent hover:bg-[var(--my-canvas-row-hover)] hover:border-[var(--my-canvas-border)]'
               "
               :title="item.name"
               @click="openEntry(item)"
@@ -450,7 +450,7 @@
               />
 
               <div
-                class="absolute top-1.5 right-1.5 z-10 glass-capsule h-7 px-0.5 inline-flex items-center gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150"
+                class="absolute top-1.5 right-1.5 z-10 my-capsule h-7 px-0.5 inline-flex items-center gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150"
                 @click.stop
               >
                 <button
@@ -492,7 +492,7 @@
               <div class="w-full h-[78px] sm:h-[84px] flex items-center justify-center">
                 <div
                   v-if="!item.is_dir && item.category === 'image'"
-                  class="relative w-[96px] sm:w-[104px] h-[74px] sm:h-[80px] rounded-xl overflow-hidden bg-[var(--canvas-sub)] border border-[var(--canvas-border)] shadow-md transition-transform duration-200 group-hover:scale-[1.04]"
+                  class="relative w-[96px] sm:w-[104px] h-[74px] sm:h-[80px] rounded-xl overflow-hidden bg-[var(--my-canvas-sub)] border border-[var(--my-canvas-border)] shadow-md transition-transform duration-200 group-hover:scale-[1.04]"
                 >
                   <img
                     :src="thumbUrl(item.path)"
@@ -520,13 +520,13 @@
                   />
                   <span
                     v-if="!item.is_dir && fileExtBadge(item.name)"
-                    class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-semibold tracking-tight leading-none bg-[var(--canvas-sticky-bg)] border border-[var(--canvas-border)] text-zinc-300 shadow-sm"
+                    class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-semibold tracking-tight leading-none bg-[var(--my-canvas-sticky-bg)] border border-[var(--my-canvas-border)] text-zinc-300 shadow-sm"
                   >
                     {{ fileExtBadge(item.name) }}
                   </span>
                   <span
                     v-if="item.is_symlink"
-                    class="absolute -bottom-1 -left-1 px-1 py-0.5 rounded-md text-[9px] font-medium leading-none bg-[var(--canvas-sticky-bg)] border border-[var(--canvas-border)] text-zinc-300 shadow-sm"
+                    class="absolute -bottom-1 -left-1 px-1 py-0.5 rounded-md text-[9px] font-medium leading-none bg-[var(--my-canvas-sticky-bg)] border border-[var(--my-canvas-border)] text-zinc-300 shadow-sm"
                   >
                     软链
                   </span>
@@ -546,7 +546,7 @@
 
         <!-- 列表视图 -->
         <table v-else class="w-full text-left text-xs">
-          <thead class="sticky top-0 z-10 text-[11px] font-medium text-zinc-400 bg-[var(--canvas-sticky-bg)] border-b border-[var(--canvas-border)]">
+          <thead class="sticky top-0 z-10 text-[11px] font-medium text-zinc-400 bg-[var(--my-canvas-sticky-bg)] border-b border-[var(--my-canvas-border)]">
             <tr>
               <th class="py-3 pl-4 pr-2 w-10">
                 <input
@@ -566,7 +566,7 @@
               <th class="py-3 pl-3 pr-4 font-medium text-right w-40">{{ t('files.colActions') }}</th>
             </tr>
           </thead>
-          <tbody class="app-table-divider">
+          <tbody class="my-table-divider">
             <tr
               v-for="(item, idx) in filteredEntries"
               :key="item.path"
@@ -574,7 +574,7 @@
               :class="
                 selectedPaths.has(item.path)
                   ? 'bg-sky-400/12 hover:bg-sky-400/18'
-                  : 'hover:bg-[var(--canvas-row-hover)]'
+                  : 'hover:bg-[var(--my-canvas-row-hover)]'
               "
               @click="openEntry(item)"
             >
@@ -659,7 +659,7 @@
         </div>
 
         <footer
-          class="border-t border-[var(--canvas-border)] px-4 py-2 text-[11px] text-zinc-400 flex items-center justify-between gap-3 shrink-0"
+          class="border-t border-[var(--my-canvas-border)] px-4 py-2 text-[11px] text-zinc-400 flex items-center justify-between gap-3 shrink-0"
         >
           <span class="truncate font-mono">{{ currentPath || '/' }}</span>
           <span class="shrink-0 font-mono">{{ filteredEntries.length }}</span>
@@ -681,11 +681,11 @@
     <Teleport to="body">
       <div
         v-if="batchModalMode"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="batchModalMode = null"
       >
         <form
-          class="fluent-popover w-full max-w-lg rounded-2xl p-6 space-y-4"
+          class="fluent-popover my-popover w-full max-w-lg rounded-2xl p-6 space-y-4"
           @submit.prevent="confirmBatchTransfer"
         >
           <div class="flex items-center justify-between">
@@ -749,13 +749,13 @@
     <Teleport to="body">
       <div
         v-if="previewEntry"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="previewEntry = null"
       >
         <div
-          class="fluent-popover w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden"
+          class="fluent-popover my-popover w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden"
         >
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
             <div class="min-w-0">
               <div class="text-sm font-semibold text-white truncate">{{ previewEntry.name }}</div>
               <div class="text-[11px] font-mono text-zinc-400 truncate">
@@ -839,11 +839,11 @@
     <Teleport to="body">
       <div
         v-if="webdavModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="webdavModalOpen = false"
       >
         <form
-          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
+          class="fluent-popover my-popover w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="saveWebDAV"
         >
           <div class="flex items-center justify-between">
@@ -876,7 +876,7 @@
 
           <div
             v-if="webdavForm.enabled"
-            class="app-subpanel rounded-xl p-3 text-xs space-y-1"
+            class="my-subpanel rounded-xl p-3 text-xs space-y-1"
           >
             <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
             <div class="flex items-center justify-between gap-2">
@@ -915,11 +915,11 @@
     <Teleport to="body">
       <div
         v-if="archiveModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="archiveModalOpen = false"
       >
         <form
-          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
+          class="fluent-popover my-popover w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="confirmCreateArchive"
         >
           <div class="flex items-center justify-between">
@@ -1123,7 +1123,7 @@ function gridTileStyle(item: FileEntry) {
         icon: FileText,
         iconClass: 'text-zinc-400',
         tileClass:
-          'bg-[var(--canvas-sub)] border-[var(--canvas-border)] shadow-[0_4px_12px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.1)]',
+          'bg-[var(--my-canvas-sub)] border-[var(--my-canvas-border)] shadow-[0_4px_12px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.1)]',
       }
   }
 }

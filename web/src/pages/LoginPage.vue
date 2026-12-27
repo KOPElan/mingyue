@@ -3,7 +3,7 @@
     <div class="fixed top-4 right-4 z-20">
       <LocaleSwitcher />
     </div>
-    <div class="fluent-acrylic w-full max-w-sm rounded-3xl p-8 border border-white/15 space-y-6">
+    <div class="fluent-acrylic my-glass w-full max-w-sm rounded-3xl p-8 border border-white/15 space-y-6">
       <div class="text-center space-y-2">
         <div
           class="keep-light-text mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25"

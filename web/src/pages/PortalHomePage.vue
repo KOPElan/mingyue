@@ -367,10 +367,10 @@
     <Teleport to="body">
       <div
         v-if="widgetModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="widgetModalOpen = false"
       >
-        <div class="fluent-popover w-full max-w-5xl max-h-[88dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="fluent-popover my-popover w-full max-w-5xl max-h-[88dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-5">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('home.widgetModalTitle') }}</h3>
@@ -394,7 +394,7 @@
                 v-for="item in widgetCatalog2Col"
                 :key="item.type"
                 type="button"
-                class="group relative md:col-span-2 text-left fluent-card rounded-2xl p-4 sm:p-5 overflow-hidden border border-white/10 hover:border-sky-400/50 hover:ring-2 hover:ring-sky-400/25 transition-all cursor-pointer"
+                class="group relative md:col-span-2 text-left my-panel rounded-2xl p-4 sm:p-5 overflow-hidden border border-white/10 hover:border-sky-400/50 hover:ring-2 hover:ring-sky-400/25 transition-all cursor-pointer"
                 @click="addWidget(item.type, item.span)"
               >
                 <div class="pointer-events-none">
@@ -423,7 +423,7 @@
                 v-for="item in widgetCatalog1Col"
                 :key="item.type"
                 type="button"
-                class="group relative col-span-1 text-left fluent-card rounded-2xl p-3.5 overflow-hidden border border-white/10 hover:border-emerald-400/50 hover:ring-2 hover:ring-emerald-400/25 transition-all cursor-pointer min-h-[120px]"
+                class="group relative col-span-1 text-left my-panel rounded-2xl p-3.5 overflow-hidden border border-white/10 hover:border-emerald-400/50 hover:ring-2 hover:ring-emerald-400/25 transition-all cursor-pointer min-h-[120px]"
                 @click="addWidget(item.type, item.span)"
               >
                 <div class="pointer-events-none h-full">
@@ -446,10 +446,10 @@
     <Teleport to="body">
       <div
         v-if="appManagerOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="appManagerOpen = false"
       >
-        <div class="fluent-popover w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl overflow-hidden">
+        <div class="fluent-popover my-popover w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl overflow-hidden">
           <div class="p-5 pb-3.5 border-b border-white/10 space-y-3 shrink-0">
             <div class="flex items-start justify-between gap-3">
               <div>

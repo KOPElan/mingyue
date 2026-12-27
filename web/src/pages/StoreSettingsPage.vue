@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 顶部标题 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <section class="my-panel rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
       <div class="space-y-1">
         <h1 class="text-lg font-semibold text-white">{{ t('storeSettings.title') }}</h1>
         <p class="text-xs text-zinc-400">{{ t('storeSettings.subtitle') }}</p>
@@ -19,7 +19,7 @@
     </section>
 
     <!-- 商店源 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
+    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.remoteTitle') }}</h2>
@@ -35,7 +35,7 @@
         <div
           v-for="src in remoteSources"
           :key="src.id"
-          class="app-subpanel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
+          class="my-subpanel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
         >
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -94,7 +94,7 @@
     </section>
 
     <!-- 本地私有商店 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
+    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.localTitle') }}</h2>
@@ -112,7 +112,7 @@
         </div>
       </div>
 
-      <div v-if="localSources.length === 0" class="app-subpanel rounded-xl p-6 text-center text-xs text-zinc-400">
+      <div v-if="localSources.length === 0" class="my-subpanel rounded-xl p-6 text-center text-xs text-zinc-400">
         {{ t('storeSettings.localEmpty') }}
       </div>
 
@@ -120,7 +120,7 @@
         <div
           v-for="src in localSources"
           :key="src.id"
-          class="app-subpanel rounded-xl p-4 flex items-start justify-between gap-3 hover:border-sky-400/40 transition-colors cursor-pointer"
+          class="my-subpanel rounded-xl p-4 flex items-start justify-between gap-3 hover:border-sky-400/40 transition-colors cursor-pointer"
           @click="router.push(`/system/store/${encodeURIComponent(src.id)}`)"
         >
           <div class="min-w-0 flex-1 space-y-1">
@@ -176,9 +176,9 @@
     <Teleport to="body">
       <div
         v-if="addSourceModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
       >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('store.addSourceTitle') }}</h3>
@@ -222,9 +222,9 @@
     <Teleport to="body">
       <div
         v-if="createLocalModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
       >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('storeSettings.createLocalTitle') }}</h3>
@@ -283,9 +283,9 @@
     <Teleport to="body">
       <div
         v-if="importModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
       >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('storeSettings.importTitle') }}</h3>
@@ -364,10 +364,10 @@
     <Teleport to="body">
       <div
         v-if="deleteConfirmTarget"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="deleteConfirmTarget = null"
       >
-        <div class="fluent-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="space-y-1.5">
             <h3 class="text-base font-semibold text-white">确认移除私有商店</h3>
             <p class="text-xs text-zinc-300 leading-relaxed">

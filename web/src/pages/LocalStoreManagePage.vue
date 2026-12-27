@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 顶部商店管理栏 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-3">
+    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <div class="min-w-0 space-y-1">
           <button
@@ -72,7 +72,7 @@
     </section>
 
     <!-- 应用列表 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-3">
+    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2.5">
         <h2 class="text-sm font-semibold text-white shrink-0">
           {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
@@ -94,7 +94,7 @@
 
       <div v-if="loading" class="text-xs text-zinc-400 py-6 text-center">{{ t('common.loading') }}</div>
 
-      <div v-else-if="localApps.length === 0" class="app-subpanel rounded-xl p-10 text-center space-y-3">
+      <div v-else-if="localApps.length === 0" class="my-subpanel rounded-xl p-10 text-center space-y-3">
         <p class="text-xs text-zinc-400">{{ t('storeSettings.noLocalApps') }}</p>
         <button type="button" class="btn-primary btn-sm" @click="openNewLocalApp">
           <Plus class="w-3.5 h-3.5" />
@@ -102,7 +102,7 @@
         </button>
       </div>
 
-      <div v-else-if="filteredApps.length === 0" class="app-subpanel rounded-xl p-8 text-center text-xs text-zinc-400">
+      <div v-else-if="filteredApps.length === 0" class="my-subpanel rounded-xl p-8 text-center text-xs text-zinc-400">
         没有找到匹配的应用
       </div>
 
@@ -110,7 +110,7 @@
         <div
           v-for="app in filteredApps"
           :key="app.slug"
-          class="app-subpanel rounded-xl p-4 flex flex-col justify-between gap-3"
+          class="my-subpanel rounded-xl p-4 flex flex-col justify-between gap-3"
         >
           <div class="flex items-start gap-3 min-w-0">
             <div class="w-10 h-10 rounded-[22.5%] bg-white/95 p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
@@ -155,9 +155,9 @@
     <Teleport to="body">
       <div
         v-if="appModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
       >
-        <div class="fluent-popover w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl">
+        <div class="fluent-popover my-popover w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl">
           <div class="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-6 pt-5 pb-3.5 border-b border-white/10">
             <div>
               <h3 class="text-base font-semibold text-white">
@@ -465,7 +465,7 @@
                 <div
                   v-for="(field, idx) in appForm.fields"
                   :key="idx"
-                  class="app-subpanel rounded-xl p-3 space-y-2"
+                  class="my-subpanel rounded-xl p-3 space-y-2"
                 >
                   <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
                     <div class="sm:col-span-4">
@@ -534,9 +534,9 @@
     <Teleport to="body">
       <div
         v-if="publishModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
       >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('storeSettings.publishTitle') }}</h3>
@@ -588,10 +588,10 @@
     <Teleport to="body">
       <div
         v-if="editStoreModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="editStoreModalOpen = false"
       >
-        <div class="fluent-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-start justify-between gap-3">
             <h3 class="text-base font-semibold text-white">编辑商店信息</h3>
             <button type="button" class="btn-ghost btn-icon-sm" @click="editStoreModalOpen = false">

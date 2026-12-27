@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-3xl">
     <!-- 1. 门户基础信息、语言与打开方式 -->
-    <form class="app-panel rounded-2xl p-5 sm:p-6 space-y-5" @submit.prevent="savePortalConfig">
+    <form class="my-panel rounded-2xl p-5 sm:p-6 space-y-5" @submit.prevent="savePortalConfig">
       <div>
         <h2 class="text-lg font-semibold text-white">{{ t('portalSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
@@ -38,7 +38,7 @@
 
 
       <!-- 天气显示与地区配置（Open-Meteo 免费免 Key） -->
-      <div class="app-subpanel rounded-xl p-4 space-y-3">
+      <div class="my-subpanel rounded-xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-4">
           <div class="space-y-0.5 min-w-0">
             <div class="text-xs font-medium text-zinc-200">{{ t('weather.settingsTitle') }}</div>
@@ -81,7 +81,7 @@
           </div>
 
           <div v-if="weatherResults.length > 0"
-            class="app-subpanel rounded-xl divide-y divide-[var(--canvas-border)] max-h-48 overflow-y-auto">
+            class="my-subpanel rounded-xl divide-y divide-[var(--my-canvas-border)] max-h-48 overflow-y-auto">
             <button v-for="loc in weatherResults" :key="`${loc.latitude}-${loc.longitude}`" type="button"
               class="w-full px-3 py-2 text-left text-xs hover:bg-white/10 flex items-center justify-between gap-2 transition-colors"
               @click="pickWeatherCity(loc)">
@@ -161,7 +161,7 @@
         </div>
 
         <!-- 底部 Dock 栏自动隐藏开关 -->
-        <div class="app-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
+        <div class="my-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
           <div class="space-y-0.5 min-w-0">
             <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.dockAutoHide') }}</div>
             <p class="text-[11px] text-zinc-400 leading-relaxed">
@@ -204,7 +204,7 @@
         </div>
 
         <!-- 主题强调色选择器 -->
-        <div class="app-subpanel rounded-xl p-4 space-y-3">
+        <div class="my-subpanel rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.accentTitle') }}</div>
@@ -232,7 +232,7 @@
         </div>
 
         <!-- 毛玻璃材质调节（全局实时生效） -->
-        <div class="app-subpanel rounded-xl p-4 space-y-3 mt-2">
+        <div class="my-subpanel rounded-xl p-4 space-y-3 mt-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
@@ -351,7 +351,7 @@
 
         <!-- 壁纸实时调节滑块（仅当使用图片壁纸时展示） -->
         <div v-if="hasCustomImage"
-          class="app-subpanel rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          class="my-subpanel rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
               <span class="text-zinc-300">{{ t('portalSet.wallpaperBlur') }}</span>
@@ -390,7 +390,7 @@ import SearchInput from '@/components/SearchInput.vue'
 import { LOCALE_OPTIONS, normalizeLocale, useI18n, type Locale, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
-import { isChromiumRefractionSupported } from '@/utils/liquidGlass'
+import { isChromiumRefractionSupported } from '@mingyue-ui/core'
 import {
   ACCENT_PALETTES,
   DEFAULT_LIQUID_GLASS,

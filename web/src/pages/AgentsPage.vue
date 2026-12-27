@@ -46,7 +46,7 @@
     <!-- 未解锁门禁提示 -->
     <section
       v-else-if="!featureEnabled"
-      class="app-panel rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto my-auto text-center space-y-4 border border-violet-400/25"
+      class="my-panel rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto my-auto text-center space-y-4 border border-violet-400/25"
     >
       <div class="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30 mx-auto flex items-center justify-center">
         <Bot class="w-7 h-7" />
@@ -81,11 +81,11 @@
     <!-- 已解锁一体化工作台：左侧导航轨道 + 右侧独立滚动主内容区 -->
     <div
       v-else
-      class="app-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative"
+      class="my-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative"
     >
       <!-- 左侧导航轨道 -->
       <aside
-        class="app-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)] transition-[width] duration-200 ease-out"
+        class="my-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--my-canvas-border)] transition-[width] duration-200 ease-out"
         :class="[
           mobileSidebarOpen
             ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl w-56 lg:w-64'
@@ -97,7 +97,7 @@
       >
         <!-- 顶部折叠/展开控制条 -->
         <div
-          class="border-b border-[var(--canvas-border)] shrink-0 flex items-center"
+          class="border-b border-[var(--my-canvas-border)] shrink-0 flex items-center"
           :class="isSidebarCompact ? 'py-2 justify-center' : 'px-3.5 py-2 justify-between gap-2'"
         >
           <span v-if="!isSidebarCompact" class="text-[11px] font-semibold tracking-wide text-zinc-400 truncate">
@@ -133,14 +133,14 @@
 
         <!-- 顶部主导航：概览 / 全部任务 -->
         <nav
-          class="space-y-1 border-b border-[var(--canvas-border)] shrink-0"
+          class="space-y-1 border-b border-[var(--my-canvas-border)] shrink-0"
           :class="isSidebarCompact ? 'p-2' : 'p-2.5'"
         >
           <button
             type="button"
-            class="app-nav-item relative flex items-center rounded-xl text-[13px] cursor-pointer"
+            class="my-nav-item relative flex items-center rounded-xl text-[13px] cursor-pointer"
             :class="[
-              activeView === 'overview' && !activeTaskDetail ? 'app-nav-item-active' : '',
+              activeView === 'overview' && !activeTaskDetail ? 'is-active' : '',
               isSidebarCompact
                 ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
                 : 'w-full justify-between gap-2 px-3 py-2',
@@ -209,9 +209,9 @@
 
           <button
             type="button"
-            class="app-nav-item flex items-center rounded-xl text-[13px] cursor-pointer"
+            class="my-nav-item flex items-center rounded-xl text-[13px] cursor-pointer"
             :class="[
-              activeView === 'all' && !activeTaskDetail ? 'app-nav-item-active' : '',
+              activeView === 'all' && !activeTaskDetail ? 'is-active' : '',
               isSidebarCompact
                 ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
                 : 'w-full justify-between gap-2 px-3 py-2',
@@ -287,7 +287,7 @@
 
           <div
             v-if="projects.length === 0 && !isSidebarCompact"
-            class="app-subpanel rounded-xl p-3 text-xs text-zinc-400 leading-relaxed"
+            class="my-subpanel rounded-xl p-3 text-xs text-zinc-400 leading-relaxed"
           >
             {{ t('agents.emptyProjects') }}
           </div>
@@ -296,9 +296,9 @@
             <div
               v-for="proj in activeProjects"
               :key="proj.id"
-              class="app-nav-item group relative flex items-center rounded-xl text-sm cursor-pointer"
+              class="my-nav-item group relative flex items-center rounded-xl text-sm cursor-pointer"
               :class="[
-                activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'app-nav-item-active' : '',
+                activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'is-active' : '',
                 isSidebarCompact
                   ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
                   : 'justify-between gap-1.5 px-2 py-2',
@@ -373,10 +373,10 @@
             </div>
 
             <!-- 已归档项目折叠区 -->
-            <div v-if="archivedProjects.length > 0" class="pt-2 mt-2 border-t border-[var(--canvas-border)] space-y-1">
+            <div v-if="archivedProjects.length > 0" class="pt-2 mt-2 border-t border-[var(--my-canvas-border)] space-y-1">
               <button
                 type="button"
-                class="app-nav-item flex items-center rounded-xl text-[11px] cursor-pointer"
+                class="my-nav-item flex items-center rounded-xl text-[11px] cursor-pointer"
                 :class="
                   isSidebarCompact
                     ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
@@ -415,9 +415,9 @@
                 <div
                   v-for="proj in archivedProjects"
                   :key="proj.id"
-                  class="app-nav-item group flex items-center rounded-xl text-sm cursor-pointer opacity-75 hover:opacity-100"
+                  class="my-nav-item group flex items-center rounded-xl text-sm cursor-pointer opacity-75 hover:opacity-100"
                   :class="[
-                    activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'app-nav-item-active' : '',
+                    activeView === 'project' && selectedProjectId === proj.id && !activeTaskDetail ? 'is-active' : '',
                     isSidebarCompact
                       ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
                       : 'justify-between gap-1.5 px-2 py-2',
@@ -482,7 +482,7 @@
 
         <!-- 侧栏底部 Agent 状态摘要 -->
         <div
-          class="border-t border-[var(--canvas-border)] text-[11px] text-zinc-400 flex items-center shrink-0"
+          class="border-t border-[var(--my-canvas-border)] text-[11px] text-zinc-400 flex items-center shrink-0"
           :class="isSidebarCompact ? 'py-2 justify-center' : 'px-3 py-2 justify-between'"
         >
           <span v-if="!isSidebarCompact" class="inline-flex items-center gap-1.5 truncate">
@@ -534,8 +534,8 @@
         <!-- PR 顶部操作胶囊：统一悬浮定位，收起摘要时常驻，展开摘要时随滚动淡出 -->
         <div
           v-if="activeTaskDetail"
-          v-liquid-glass
-          class="liquid-glass liquid-pill liquid-glass-popover absolute top-5 right-5 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5 transition-[opacity,transform] duration-150"
+          v-my-glass
+          class="my-glass my-pill my-glass-popover absolute top-5 right-5 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5 transition-[opacity,transform] duration-150"
           :class="
             prSidebarCollapsed || !taskPaneScrolled
               ? 'opacity-100 translate-y-0 pointer-events-auto'
@@ -555,7 +555,7 @@
               :class="prSidebarCollapsed ? 'text-sky-400' : 'ui-accent-text'"
             />
           </button>
-          <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
+          <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-0.5 shrink-0" />
           <button
             type="button"
             class="btn-ghost btn-icon-sm shrink-0"
@@ -702,19 +702,19 @@
               <!-- 左侧对话时间线（含纵向连接轴线） -->
               <div class="relative sm:pl-10 space-y-4 min-w-0">
                 <div
-                  class="hidden sm:block absolute left-[15px] top-4 bottom-8 w-px bg-[var(--canvas-border)]"
+                  class="hidden sm:block absolute left-[15px] top-4 bottom-8 w-px bg-[var(--my-canvas-border)]"
                   aria-hidden="true"
                 />
 
                 <!-- #1 原始需求 -->
                 <div class="relative">
-                  <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-[var(--canvas-bg)] z-10">
+                  <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-[var(--my-canvas-bg)] z-10">
                     <div class="w-full h-full rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-400 flex items-center justify-center">
                       <User class="w-4 h-4" />
                     </div>
                   </div>
-                  <article class="app-subpanel rounded-2xl overflow-hidden">
-                    <div class="px-4 py-2.5 bg-[var(--canvas-surface)] border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <article class="my-subpanel rounded-2xl overflow-hidden">
+                    <div class="px-4 py-2.5 bg-[var(--my-canvas-surface)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div class="flex items-center gap-2 min-w-0">
                         <span class="font-semibold text-white">#1 · @{{ currentUserNickname }}</span>
                         <span class="px-1.5 py-0.5 rounded bg-zinc-500/12 text-[10px] text-zinc-400 shrink-0">
@@ -797,7 +797,7 @@
                             <button
                               v-if="att.is_image"
                               type="button"
-                              class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
+                              class="group relative rounded-xl overflow-hidden border border-[var(--my-canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
                               @click="lightboxImage = att"
                             >
                               <img
@@ -813,7 +813,7 @@
                               v-else
                               :href="att.url"
                               target="_blank"
-                              class="app-panel inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
+                              class="my-panel inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
                             >
                               <Paperclip class="w-3.5 h-3.5 text-sky-400 shrink-0" />
                               <span class="truncate max-w-[220px]">{{ att.filename }}</span>
@@ -832,7 +832,7 @@
                   :key="entry.id"
                   class="relative"
                 >
-                  <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-[var(--canvas-bg)] z-10">
+                  <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-[var(--my-canvas-bg)] z-10">
                     <div
                       class="w-full h-full rounded-full border flex items-center justify-center"
                       :class="
@@ -850,10 +850,10 @@
                   </div>
 
                   <article
-                    class="app-subpanel rounded-2xl overflow-hidden border"
+                    class="my-subpanel rounded-2xl overflow-hidden border"
                     :class="entryCardBorderClass(entry)"
                   >
-                    <div class="px-4 py-2.5 bg-[var(--canvas-surface)] border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="px-4 py-2.5 bg-[var(--my-canvas-surface)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div class="flex flex-wrap items-center gap-2 min-w-0">
                         <span
                           class="font-semibold"
@@ -967,7 +967,7 @@
                           <div
                             v-for="step in liveState.steps"
                             :key="step.item_id"
-                            class="app-panel rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2"
+                            class="my-panel rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2"
                           >
                             <span class="inline-flex items-center gap-2 min-w-0 text-zinc-200">
                               <Loader2 v-if="step.status === 'running'" class="w-3.5 h-3.5 text-violet-400 animate-spin shrink-0" />
@@ -978,7 +978,7 @@
                           </div>
                         </div>
 
-                        <details v-if="liveState.reasoning" class="app-panel rounded-xl px-3 py-2 text-xs">
+                        <details v-if="liveState.reasoning" class="my-panel rounded-xl px-3 py-2 text-xs">
                           <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
                             思考过程（实时）
                           </summary>
@@ -1005,7 +1005,7 @@
                       <template v-else>
                         <details
                           v-if="entry.kind === 'agent_reply' && (parseSummary(entry).steps?.length ?? 0) > 0"
-                          class="app-panel rounded-xl px-3 py-2 text-xs"
+                          class="my-panel rounded-xl px-3 py-2 text-xs"
                         >
                           <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
                             {{ t('agents.stepsCount', { count: parseSummary(entry).steps?.length ?? 0 }) }}
@@ -1036,7 +1036,7 @@
                             <button
                               v-if="att.is_image"
                               type="button"
-                              class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
+                              class="group relative rounded-xl overflow-hidden border border-[var(--my-canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
                               @click="lightboxImage = att"
                             >
                               <img
@@ -1052,7 +1052,7 @@
                               v-else
                               :href="att.url"
                               target="_blank"
-                              class="app-panel inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
+                              class="my-panel inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
                             >
                               <Paperclip class="w-3.5 h-3.5 text-sky-400 shrink-0" />
                               <span class="truncate max-w-[220px]">{{ att.filename }}</span>
@@ -1067,12 +1067,12 @@
 
                 <!-- 底部评论 / 验收派发框 -->
                 <div class="relative">
-                  <div class="hidden sm:flex absolute -left-10 top-2 w-8 h-8 rounded-full bg-[var(--canvas-bg)] z-10">
-                    <div class="w-full h-full rounded-full bg-zinc-500/12 border border-[var(--canvas-border)] text-zinc-400 flex items-center justify-center">
+                  <div class="hidden sm:flex absolute -left-10 top-2 w-8 h-8 rounded-full bg-[var(--my-canvas-bg)] z-10">
+                    <div class="w-full h-full rounded-full bg-zinc-500/12 border border-[var(--my-canvas-border)] text-zinc-400 flex items-center justify-center">
                       <MessageSquare class="w-3.5 h-3.5" />
                     </div>
                   </div>
-                  <section class="app-subpanel rounded-2xl p-4 space-y-3">
+                  <section class="my-subpanel rounded-2xl p-4 space-y-3">
                     <AgentMentionEditor
                       v-model="commentText"
                       :profiles="enabledProfiles"
@@ -1119,7 +1119,7 @@
               <!-- 右侧粘性 PR 属性栏 -->
               <aside
                 v-if="!prSidebarCollapsed"
-                class="xl:sticky xl:top-4 app-subpanel rounded-2xl p-4 divide-y divide-[var(--canvas-border)] text-xs"
+                class="xl:sticky xl:top-4 my-subpanel rounded-2xl p-4 divide-y divide-[var(--my-canvas-border)] text-xs"
               >
                 <div class="pb-3.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
@@ -1259,7 +1259,7 @@
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 <button
                   type="button"
-                  class="app-subpanel rounded-2xl p-4 text-left transition-all hover:border-amber-400/50 cursor-pointer space-y-2"
+                  class="my-subpanel rounded-2xl p-4 text-left transition-all hover:border-amber-400/50 cursor-pointer space-y-2"
                   :class="summary.waiting_approval_count > 0 ? 'ring-1 ring-amber-400/35' : ''"
                   @click="jumpToAllWithFilter('waiting_approval')"
                 >
@@ -1274,7 +1274,7 @@
 
                 <button
                   type="button"
-                  class="app-subpanel rounded-2xl p-4 text-left transition-all hover:border-violet-400/50 cursor-pointer space-y-2"
+                  class="my-subpanel rounded-2xl p-4 text-left transition-all hover:border-violet-400/50 cursor-pointer space-y-2"
                   @click="jumpToAllWithFilter('open_group')"
                 >
                   <div class="flex items-center justify-between text-xs text-zinc-400">
@@ -1291,7 +1291,7 @@
 
                 <button
                   type="button"
-                  class="app-subpanel rounded-2xl p-4 text-left transition-all hover:border-emerald-400/50 cursor-pointer space-y-2"
+                  class="my-subpanel rounded-2xl p-4 text-left transition-all hover:border-emerald-400/50 cursor-pointer space-y-2"
                   @click="jumpToAllWithFilter('in_review')"
                 >
                   <div class="flex items-center justify-between text-xs text-zinc-400">
@@ -1305,7 +1305,7 @@
 
                 <button
                   type="button"
-                  class="app-subpanel rounded-2xl p-4 text-left transition-all hover:border-sky-400/50 cursor-pointer space-y-2"
+                  class="my-subpanel rounded-2xl p-4 text-left transition-all hover:border-sky-400/50 cursor-pointer space-y-2"
                   @click="jumpToAllWithFilter('open_group')"
                 >
                   <div class="flex items-center justify-between text-xs text-zinc-400">
@@ -1338,7 +1338,7 @@
 
                 <div
                   v-if="waitingApprovalTasks.length === 0"
-                  class="app-subpanel rounded-2xl p-6 flex items-center justify-center gap-2.5 text-xs text-zinc-400"
+                  class="my-subpanel rounded-2xl p-6 flex items-center justify-center gap-2.5 text-xs text-zinc-400"
                 >
                   <CheckCircle2 class="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>{{ t('agents.noPendingApprovals') }}</span>
@@ -1348,7 +1348,7 @@
                   <div
                     v-for="task in waitingApprovalTasks"
                     :key="task.id"
-                    class="app-subpanel rounded-2xl p-4 border border-amber-400/35 space-y-3"
+                    class="my-subpanel rounded-2xl p-4 border border-amber-400/35 space-y-3"
                   >
                     <div class="flex flex-wrap items-start justify-between gap-3">
                       <div class="min-w-0 flex-1 space-y-1">
@@ -1426,11 +1426,11 @@
                   </span>
                 </div>
 
-                <div class="app-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--canvas-border)]">
+                <div class="my-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
                   <div
                     v-for="task in activeWorkTasks"
                     :key="task.id"
-                    class="px-4 py-3 hover:bg-[var(--canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
+                    class="px-4 py-3 hover:bg-[var(--my-canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
                     @click="openTaskDetail(task.id)"
                   >
                     <div class="min-w-0 flex-1 space-y-1">
@@ -1507,7 +1507,7 @@
                   </div>
                 </div>
 
-                <div class="glass-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0">
+                <div class="my-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0">
                   <button
                     type="button"
                     class="btn-ghost btn-icon-sm"
@@ -1536,7 +1536,7 @@
                     <ArchiveRestore v-if="currentProject.archived" class="w-3.5 h-3.5 text-emerald-400" />
                     <Archive v-else class="w-3.5 h-3.5 text-amber-400" />
                   </button>
-                  <div class="h-4 w-px bg-[var(--canvas-border)] mx-0.5 shrink-0" />
+                  <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-0.5 shrink-0" />
                   <button
                     type="button"
                     class="btn-primary !h-[28px] !px-3"
@@ -1552,7 +1552,7 @@
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <button
                   type="button"
-                  class="app-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-amber-400/45 transition-colors cursor-pointer"
+                  class="my-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-amber-400/45 transition-colors cursor-pointer"
                   @click="setStatusFilter('waiting_approval')"
                 >
                   <div class="text-[11px] text-zinc-400">{{ t('widget.agentsWaiting') }}</div>
@@ -1560,7 +1560,7 @@
                 </button>
                 <button
                   type="button"
-                  class="app-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-violet-400/45 transition-colors cursor-pointer"
+                  class="my-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-violet-400/45 transition-colors cursor-pointer"
                   @click="setStatusFilter('open_group')"
                 >
                   <div class="text-[11px] text-zinc-400">{{ t('widget.agentsRunning') }}</div>
@@ -1568,7 +1568,7 @@
                 </button>
                 <button
                   type="button"
-                  class="app-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-emerald-400/45 transition-colors cursor-pointer"
+                  class="my-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-emerald-400/45 transition-colors cursor-pointer"
                   @click="setStatusFilter('in_review')"
                 >
                   <div class="text-[11px] text-zinc-400">{{ t('widget.agentsReview') }}</div>
@@ -1576,7 +1576,7 @@
                 </button>
                 <button
                   type="button"
-                  class="app-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-sky-400/45 transition-colors cursor-pointer"
+                  class="my-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-sky-400/45 transition-colors cursor-pointer"
                   @click="setStatusFilter('')"
                 >
                   <div class="text-[11px] text-zinc-400">{{ t('agents.statusClosed') }} / {{ t('agents.totalTasks') }}</div>
@@ -1603,7 +1603,7 @@
                 </button>
               </div>
 
-              <div v-if="filteredTasks.length === 0" class="app-subpanel rounded-2xl py-12 text-center space-y-3">
+              <div v-if="filteredTasks.length === 0" class="my-subpanel rounded-2xl py-12 text-center space-y-3">
                 <Bot class="w-9 h-9 text-zinc-500 mx-auto" />
                 <p class="text-xs text-zinc-400">{{ t('agents.emptyTasks') }}</p>
                 <button type="button" class="btn-primary btn-sm" @click="openTaskModal()">
@@ -1612,11 +1612,11 @@
                 </button>
               </div>
 
-              <div v-else class="app-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--canvas-border)]">
+              <div v-else class="my-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
                 <div
                   v-for="task in filteredTasks"
                   :key="task.id"
-                  class="px-4 py-3 hover:bg-[var(--canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
+                  class="px-4 py-3 hover:bg-[var(--my-canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
                   @click="openTaskDetail(task.id)"
                 >
                   <div class="min-w-0 flex-1 space-y-1">
@@ -1693,7 +1693,7 @@
             </header>
 
             <div class="px-5 sm:px-6 pt-3 pb-6">
-              <div v-if="filteredTasks.length === 0" class="app-subpanel rounded-2xl py-12 text-center space-y-3">
+              <div v-if="filteredTasks.length === 0" class="my-subpanel rounded-2xl py-12 text-center space-y-3">
                 <Bot class="w-9 h-9 text-zinc-500 mx-auto" />
                 <p class="text-xs text-zinc-400">
                   {{ projects.length === 0 ? t('agents.emptyProjects') : t('agents.emptyTasks') }}
@@ -1718,11 +1718,11 @@
                 </button>
               </div>
 
-              <div v-else class="app-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--canvas-border)]">
+              <div v-else class="my-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
                 <div
                   v-for="task in filteredTasks"
                   :key="task.id"
-                  class="px-4 py-3 hover:bg-[var(--canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
+                  class="px-4 py-3 hover:bg-[var(--my-canvas-row-hover)] transition-colors cursor-pointer flex flex-wrap items-center justify-between gap-3"
                   @click="openTaskDetail(task.id)"
                 >
                   <div class="min-w-0 flex-1 space-y-1">
@@ -1760,10 +1760,10 @@
     <Teleport to="body">
       <div
         v-if="projectModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="projectModalOpen = false"
       >
-        <div class="fluent-popover rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 space-y-4">
+        <div class="fluent-popover my-popover rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">
               {{ editingProjectId ? t('agents.editProject') : t('agents.newProject') }}
@@ -1827,10 +1827,10 @@
     <Teleport to="body">
       <div
         v-if="taskModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="taskModalOpen = false"
       >
-        <div class="fluent-popover rounded-2xl w-full max-w-2xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
+        <div class="fluent-popover my-popover rounded-2xl w-full max-w-2xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('agents.newTask') }}</h3>
             <button type="button" class="btn-ghost btn-icon-sm" @click="taskModalOpen = false">
@@ -1907,11 +1907,11 @@
     <Teleport to="body">
       <div
         v-if="diffModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-6"
         @click.self="diffModalOpen = false"
       >
-        <div class="fluent-popover rounded-2xl w-full max-w-4xl max-h-[85dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
+        <div class="fluent-popover my-popover rounded-2xl w-full max-w-4xl max-h-[85dvh] flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
             <div class="flex items-center gap-2 min-w-0">
               <FileDiff class="w-4 h-4 text-emerald-400 shrink-0" />
               <h3 class="text-sm sm:text-base font-semibold text-white truncate">{{ t('agents.diffTitle') }}</h3>
@@ -1939,7 +1939,7 @@
                 <span
                   v-for="f in diffData.files"
                   :key="f.path"
-                  class="app-subpanel px-2 py-1 rounded-lg text-xs font-mono inline-flex items-center gap-1.5"
+                  class="my-subpanel px-2 py-1 rounded-lg text-xs font-mono inline-flex items-center gap-1.5"
                 >
                   <span class="text-amber-400 font-semibold">{{ f.status }}</span>
                   <span class="text-zinc-200">{{ f.path }}</span>
@@ -1966,11 +1966,11 @@
     <Teleport to="body">
       <div
         v-if="logModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-6"
         @click.self="logModalOpen = false"
       >
-        <div class="fluent-popover rounded-2xl w-full max-w-3xl max-h-[82dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
+        <div class="fluent-popover my-popover rounded-2xl w-full max-w-3xl max-h-[82dvh] flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
             <h3 class="text-sm sm:text-base font-semibold text-white">{{ t('agents.viewLog') }}</h3>
             <button type="button" class="btn-ghost btn-icon-sm" @click="logModalOpen = false">
               <X class="w-4 h-4" />
@@ -1982,7 +1982,7 @@
             <div
               v-for="ev in entryLogEvents"
               :key="ev.seq"
-              class="app-subpanel rounded-lg px-3 py-2 space-y-1"
+              class="my-subpanel rounded-lg px-3 py-2 space-y-1"
             >
               <div class="flex items-center justify-between text-[10px] text-zinc-500">
                 <span class="text-sky-400 uppercase">{{ ev.type }}</span>
@@ -2002,7 +2002,7 @@
         v-if="agentStatusPopoverOpen"
         ref="agentStatusPopoverRef"
         :style="agentStatusPopoverStyle"
-        class="fluent-popover fixed w-80 max-w-[calc(100vw-1.5rem)] max-h-[75dvh] overflow-y-auto rounded-2xl border border-white/15 shadow-2xl p-3.5 space-y-3 z-[70]"
+        class="fluent-popover my-popover fixed w-80 max-w-[calc(100vw-1.5rem)] max-h-[75dvh] overflow-y-auto rounded-2xl border border-white/15 shadow-2xl p-3.5 space-y-3 z-[70]"
       >
         <div class="space-y-2">
           <div class="flex items-center justify-between gap-2">
@@ -2027,7 +2027,7 @@
               :class="
                 isEngineAvailable(eng)
                   ? 'border-emerald-400/20 bg-emerald-500/8'
-                  : 'border-[var(--canvas-border)] bg-zinc-500/8'
+                  : 'border-[var(--my-canvas-border)] bg-zinc-500/8'
               "
               :title="
                 isEngineAvailable(eng)
@@ -2064,7 +2064,7 @@
           </div>
         </div>
 
-        <div class="border-t border-[var(--canvas-border)] pt-2.5 space-y-2">
+        <div class="border-t border-[var(--my-canvas-border)] pt-2.5 space-y-2">
           <div class="flex items-center gap-2">
             <span class="text-xs font-semibold text-zinc-300">
               {{ t('agents.activeAgents') }}
@@ -2078,7 +2078,7 @@
             <div
               v-for="prof in enabledProfiles"
               :key="prof.slug"
-              class="rounded-full px-2.5 py-1 border border-[var(--canvas-border)] bg-zinc-500/8 inline-flex items-center gap-1.5 text-[11px] max-w-full"
+              class="rounded-full px-2.5 py-1 border border-[var(--my-canvas-border)] bg-zinc-500/8 inline-flex items-center gap-1.5 text-[11px] max-w-full"
             >
               <Bot class="w-3 h-3 text-violet-400 shrink-0" />
               <span class="font-medium text-white truncate">{{ prof.name }}</span>
@@ -2101,7 +2101,7 @@
         v-if="assignMenuOpen && enabledProfiles.length > 0"
         ref="assignMenuRef"
         :style="assignMenuStyle"
-        class="fluent-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-64 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
+        class="fluent-popover my-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-64 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
       >
         <div class="px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-zinc-400 border-b border-white/8">
           {{ t('agents.assignAgentTitle') }}
@@ -2132,11 +2132,11 @@
     <Teleport to="body">
       <div
         v-if="filePreviewModal.open"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-6"
         @click.self="filePreviewModal.open = false"
       >
-        <div class="fluent-popover rounded-2xl w-full max-w-4xl max-h-[86dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--canvas-border)]">
+        <div class="fluent-popover my-popover rounded-2xl w-full max-w-4xl max-h-[86dvh] flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2">
                 <FileText class="w-4 h-4 text-sky-400 shrink-0" />
@@ -2214,10 +2214,10 @@
     <Teleport to="body">
       <div
         v-if="lightboxImage"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click="lightboxImage = null"
       >
-        <div class="fluent-popover rounded-2xl p-3 max-w-5xl max-h-[90dvh] flex flex-col items-center gap-3" @click.stop>
+        <div class="fluent-popover my-popover rounded-2xl p-3 max-w-5xl max-h-[90dvh] flex flex-col items-center gap-3" @click.stop>
           <img
             :src="lightboxImage.url"
             :alt="lightboxImage.filename"
@@ -3742,7 +3742,7 @@ function runStatusBadgeClass(st: string) {
 function entryCardBorderClass(entry: AgentTaskEntry) {
   if (entry.run_status === 'waiting_approval') return 'border-amber-400/40'
   if (entry.run_status === 'running') return 'border-violet-400/35'
-  if (entry.kind === 'agent_reply') return 'border-[var(--canvas-border)]'
+  if (entry.kind === 'agent_reply') return 'border-[var(--my-canvas-border)]'
   return 'border-sky-400/20'
 }
 

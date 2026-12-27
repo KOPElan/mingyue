@@ -12,12 +12,12 @@
 
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="glass-capsule h-[38px] px-3.5 inline-flex items-center gap-2 text-xs">
+      <div class="my-capsule h-[38px] px-3.5 inline-flex items-center gap-2 text-xs">
         <Clock class="w-3.5 h-3.5 text-teal-400 shrink-0" />
         <span class="text-zinc-200 font-medium truncate">
           {{ t('ops.cronZeroPrivBadge', { user: cronOSUser || 'mingyue' }) }}
         </span>
-        <div class="h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
+        <div class="h-3.5 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <span class="text-zinc-300 font-mono font-medium tabular-nums">
           {{ filteredCronTasks.length }}
         </span>
@@ -30,7 +30,7 @@
     </div>
 
     <!-- 任务列表卡片 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
+    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
       <div v-if="!initialized" class="py-12 flex flex-col items-center justify-center gap-2.5">
         <Loader2 class="w-5 h-5 ui-accent-text animate-spin" />
         <span class="text-xs sm:text-sm text-zinc-400">{{ t('common.loading') }}</span>
@@ -49,7 +49,7 @@
         <div
           v-for="task in filteredCronTasks"
           :key="task.id"
-          class="app-subpanel rounded-2xl p-4 space-y-3 hover:border-white/15 transition-colors"
+          class="my-subpanel rounded-2xl p-4 space-y-3 hover:border-white/15 transition-colors"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1 space-y-1.5">
@@ -72,7 +72,7 @@
                 </span>
               </div>
 
-              <div class="text-xs font-mono text-zinc-300 truncate bg-[var(--canvas-surface)] rounded-lg px-2.5 py-1.5 border border-[var(--canvas-border)]">
+              <div class="text-xs font-mono text-zinc-300 truncate bg-[var(--my-canvas-surface)] rounded-lg px-2.5 py-1.5 border border-[var(--my-canvas-border)]">
                 <template v-if="task.kind === 'webhook'">
                   {{ task.webhook_method }} {{ task.webhook_url }}
                 </template>
@@ -150,11 +150,11 @@
     <Teleport to="body">
       <div
         v-if="cronModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="cronModalOpen = false"
       >
         <form
-          class="fluent-popover w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+          class="fluent-popover my-popover w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitCronTask"
         >
           <div class="flex items-center justify-between">
@@ -303,11 +303,11 @@
     <Teleport to="body">
       <div
         v-if="historyModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-5"
         @click.self="historyModalOpen = false"
       >
-        <div class="fluent-popover w-full max-w-3xl max-h-[86dvh] flex flex-col rounded-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-[var(--canvas-border)] flex items-center justify-between gap-2">
+        <div class="fluent-popover my-popover w-full max-w-3xl max-h-[86dvh] flex flex-col rounded-2xl overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-[var(--my-canvas-border)] flex items-center justify-between gap-2">
             <h3 class="text-sm sm:text-base font-semibold text-white truncate">
               {{ t('ops.cronHistoryTitle', { name: historyTask?.name || '' }) }}
             </h3>
@@ -333,7 +333,7 @@
             <div
               v-for="run in cronRuns"
               :key="run.id"
-              class="app-subpanel rounded-xl p-3.5 space-y-2"
+              class="my-subpanel rounded-xl p-3.5 space-y-2"
             >
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-2">

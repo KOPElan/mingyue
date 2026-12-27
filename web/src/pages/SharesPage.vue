@@ -3,13 +3,13 @@
     <!-- 顶部悬浮液态玻璃协议切换栏 -->
     <AppHeaderPortal position="center">
       <div
-        v-liquid-glass
-        class="liquid-glass liquid-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
+        v-my-glass
+        class="my-glass my-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
       >
         <button
           type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'samba' ? 'liquid-pill-tab-active' : ''"
+          class="my-pill-tab"
+          :class="activeTab === 'samba' ? 'is-active' : ''"
           @click="switchTab('samba')"
         >
           <Share2 class="w-3.5 h-3.5 text-sky-400" />
@@ -18,8 +18,8 @@
 
         <button
           type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'nfs' ? 'liquid-pill-tab-active' : ''"
+          class="my-pill-tab"
+          :class="activeTab === 'nfs' ? 'is-active' : ''"
           @click="switchTab('nfs')"
         >
           <Network class="w-3.5 h-3.5 text-violet-400" />
@@ -39,7 +39,7 @@
       <template v-else>
         <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 sm:gap-5">
           <!-- Samba 共享列表 -->
-          <section class="app-panel rounded-2xl p-5 space-y-4">
+          <section class="my-panel rounded-2xl p-5 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <h3 class="text-base font-semibold text-white">{{ t('shares.sambaTitle') }}</h3>
@@ -81,7 +81,7 @@
               <div
                 v-for="sh in sambaShares"
                 :key="sh.name"
-                class="app-subpanel rounded-2xl p-4 space-y-3"
+                class="my-subpanel rounded-2xl p-4 space-y-3"
               >
                 <div class="flex items-start justify-between gap-3">
                   <div class="space-y-1 min-w-0">
@@ -164,7 +164,7 @@
           </section>
 
           <!-- Samba 独立访问账号面板 -->
-          <aside class="app-panel rounded-2xl p-5 space-y-4 h-fit">
+          <aside class="my-panel rounded-2xl p-5 space-y-4 h-fit">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('shares.sambaUsersTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">
@@ -196,13 +196,13 @@
               </button>
             </form>
 
-            <div class="space-y-1.5 pt-2 border-t border-[var(--canvas-border)]">
+            <div class="space-y-1.5 pt-2 border-t border-[var(--my-canvas-border)]">
               <div class="text-[11px] text-zinc-500">{{ t('shares.existingUsers', { count: sambaUsers.length }) }}</div>
               <div v-if="sambaUsers.length === 0" class="text-xs text-zinc-500 py-2">{{ t('shares.noSmbUsers') }}</div>
               <div
                 v-for="u in sambaUsers"
                 :key="u.username"
-                class="app-subpanel flex items-center justify-between px-3 py-2 rounded-xl text-xs"
+                class="my-subpanel flex items-center justify-between px-3 py-2 rounded-xl text-xs"
               >
                 <span class="font-mono text-zinc-100">{{ u.username }}</span>
                 <button
@@ -226,7 +226,7 @@
         <FeatureGateCard :feature="nfsFeature" @probed="loadNFS" />
       </section>
 
-      <section v-else class="app-panel rounded-2xl p-5 space-y-4">
+      <section v-else class="my-panel rounded-2xl p-5 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div>
             <h3 class="text-base font-semibold text-white">{{ t('shares.nfsTitle') }}</h3>
@@ -268,7 +268,7 @@
           <div
             v-for="ex in nfsExports"
             :key="ex.name"
-            class="app-subpanel rounded-2xl p-4 space-y-2.5"
+            class="my-subpanel rounded-2xl p-4 space-y-2.5"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="space-y-1 min-w-0">
@@ -335,11 +335,11 @@
     <Teleport to="body">
       <div
         v-if="sambaModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="sambaModalOpen = false"
       >
         <form
-          class="fluent-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+          class="fluent-popover my-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitSambaShare"
         >
           <div class="flex items-center justify-between">
@@ -393,7 +393,7 @@
               <span>允许访客</span>
             </label>
           </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
+          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
             <button type="button" class="btn-ghost" @click="sambaModalOpen = false">
               {{ t('common.cancel') }}
             </button>
@@ -409,11 +409,11 @@
     <Teleport to="body">
       <div
         v-if="nfsModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="nfsModalOpen = false"
       >
         <form
-          class="fluent-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+          class="fluent-popover my-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitNFSExport"
         >
           <div class="flex items-center justify-between">
@@ -464,7 +464,7 @@
               <span>启用 root_squash</span>
             </label>
           </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
+          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
             <button type="button" class="btn-ghost" @click="nfsModalOpen = false">
               {{ t('common.cancel') }}
             </button>

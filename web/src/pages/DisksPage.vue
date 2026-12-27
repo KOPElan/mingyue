@@ -5,16 +5,16 @@
     <template v-else>
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="glass-capsule h-[38px] px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
+      <div class="my-capsule h-[38px] px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
         <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
           <HardDrive class="w-3.5 h-3.5" />
           <span>{{ t('disks.devicesCount', { count: devices.length }) }}</span>
         </span>
-        <div class="h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
+        <div class="h-3.5 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <span class="text-zinc-200 font-medium">
           {{ t('disks.mountsCount', { count: mounts.length }) }}
         </span>
-        <div class="h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
+        <div class="h-3.5 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <span
           class="inline-flex items-center gap-1.5 font-medium"
           :class="diskFeatureEnabled ? 'text-emerald-400' : 'text-amber-400'"
@@ -44,7 +44,7 @@
     </section>
 
     <!-- 物理磁盘与分区树 -->
-    <section class="app-panel rounded-2xl p-5 space-y-4">
+    <section class="my-panel rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-base font-semibold text-white">{{ t('disks.topologyTitle') }}</h3>
@@ -63,7 +63,7 @@
         <div
           v-for="dev in devices"
           :key="dev.path"
-          class="app-subpanel rounded-2xl p-4 space-y-3"
+          class="my-subpanel rounded-2xl p-4 space-y-3"
         >
           <!-- 整盘信息头 -->
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -126,7 +126,7 @@
           <!-- 子分区表格 -->
           <div v-if="(dev.children ?? []).length > 0" class="overflow-x-auto pt-1">
             <table class="w-full text-left text-xs">
-              <thead class="text-zinc-500 border-b border-[var(--canvas-border)]">
+              <thead class="text-zinc-500 border-b border-[var(--my-canvas-border)]">
                 <tr>
                   <th class="py-2 pr-3 font-medium">{{ t('disks.colPartition') }}</th>
                   <th class="py-2 px-3 font-medium">{{ t('disks.colFs') }}</th>
@@ -135,8 +135,8 @@
                   <th class="py-2 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-[var(--canvas-border)] text-zinc-200">
-                <tr v-for="part in dev.children ?? []" :key="part.path" class="hover:bg-[var(--canvas-row-hover)]">
+              <tbody class="divide-y divide-[var(--my-canvas-border)] text-zinc-200">
+                <tr v-for="part in dev.children ?? []" :key="part.path" class="hover:bg-[var(--my-canvas-row-hover)]">
                   <td class="py-2.5 pr-3 font-mono text-zinc-100">
                     {{ part.path }}
                     <span v-if="part.label" class="text-[10px] text-zinc-400 ml-1">({{ part.label }})</span>
@@ -185,7 +185,7 @@
     </section>
 
     <!-- 当前活跃挂载点（含本地/CIFS/NFS） -->
-    <section class="app-panel rounded-2xl p-5 space-y-4">
+    <section class="my-panel rounded-2xl p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-semibold text-white">{{ t('disks.activeMountsTitle') }}</h3>
         <span class="text-xs text-zinc-400">{{ t('disks.mountsBadge', { count: mounts.length }) }}</span>
@@ -193,7 +193,7 @@
 
       <div class="overflow-x-auto">
         <table class="w-full text-left text-xs">
-          <thead class="text-zinc-400 border-b border-[var(--canvas-border)]">
+          <thead class="text-zinc-400 border-b border-[var(--my-canvas-border)]">
             <tr>
               <th class="py-2.5 pr-3 font-medium">{{ t('disks.colType') }}</th>
               <th class="py-2.5 px-3 font-medium">{{ t('disks.colSource') }}</th>
@@ -203,8 +203,8 @@
               <th class="py-2.5 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-[var(--canvas-border)] text-zinc-200">
-            <tr v-for="m in mounts" :key="m.mount_point" class="hover:bg-[var(--canvas-row-hover)]">
+          <tbody class="divide-y divide-[var(--my-canvas-border)] text-zinc-200">
+            <tr v-for="m in mounts" :key="m.mount_point" class="hover:bg-[var(--my-canvas-row-hover)]">
               <td class="py-2.5 pr-3">
                 <span
                   class="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase"
@@ -249,11 +249,11 @@
     <Teleport to="body">
       <div
         v-if="mountModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="mountModalOpen = false"
       >
         <form
-          class="fluent-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+          class="fluent-popover my-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
           @submit.prevent="submitMount"
         >
           <div class="flex items-center justify-between">
@@ -346,7 +346,7 @@
             </label>
           </div>
 
-          <div class="flex justify-end gap-2 pt-3 border-t border-[var(--canvas-border)]">
+          <div class="flex justify-end gap-2 pt-3 border-t border-[var(--my-canvas-border)]">
             <button type="button" class="btn-ghost" @click="mountModalOpen = false">
               {{ t('common.cancel') }}
             </button>
@@ -366,11 +366,11 @@
     <Teleport to="body">
       <div
         v-if="smartModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="smartModalOpen = false"
       >
-        <div class="fluent-popover w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
+        <div class="fluent-popover my-popover w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
+          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
             <h3 class="text-sm font-semibold text-white">SMART 健康检测 · {{ smartDevice }}</h3>
             <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="smartModalOpen = false">
               <X class="w-4 h-4" />
@@ -384,21 +384,21 @@
             </div>
             <template v-else-if="smartData">
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div class="app-subpanel rounded-xl p-3">
+                <div class="my-subpanel rounded-xl p-3">
                   <div class="text-zinc-400">总体健康</div>
                   <div class="text-base font-semibold mt-1" :class="smartData.health_ok ? 'text-emerald-400' : 'text-rose-400'">
                     {{ smartData.health_ok ? '✔ 健康' : '⚠ 异常警告' }}
                   </div>
                 </div>
-                <div class="app-subpanel rounded-xl p-3">
+                <div class="my-subpanel rounded-xl p-3">
                   <div class="text-zinc-400">当前温度</div>
                   <div class="text-base font-semibold text-white mt-1">{{ smartData.temperature_c || '-' }} ℃</div>
                 </div>
-                <div class="app-subpanel rounded-xl p-3">
+                <div class="my-subpanel rounded-xl p-3">
                   <div class="text-zinc-400">累计通电</div>
                   <div class="text-base font-semibold text-white mt-1">{{ smartData.power_on_hours }} 小时</div>
                 </div>
-                <div class="app-subpanel rounded-xl p-3">
+                <div class="my-subpanel rounded-xl p-3">
                   <div class="text-zinc-400">通电次数</div>
                   <div class="text-base font-semibold text-white mt-1">{{ smartData.power_cycles }} 次</div>
                 </div>
@@ -434,10 +434,10 @@
     <Teleport to="body">
       <div
         v-if="powerModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="powerModalOpen = false"
       >
-        <div class="fluent-popover w-full max-w-sm rounded-2xl p-6 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-sm rounded-2xl p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">磁盘电源管理 · {{ powerDevice }}</h3>
             <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="powerModalOpen = false">
@@ -445,7 +445,7 @@
             </button>
           </div>
 
-          <div class="app-subpanel rounded-xl p-4 text-center space-y-1">
+          <div class="my-subpanel rounded-xl p-4 text-center space-y-1">
             <div class="text-xs text-zinc-400">当前硬盘电源状态</div>
             <div class="text-lg font-semibold text-sky-300 font-mono">{{ powerMode || '读取中...' }}</div>
           </div>

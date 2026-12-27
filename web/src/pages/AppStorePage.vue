@@ -30,7 +30,7 @@
     <!-- 来源切换 + 分类筛选模块 -->
     <section
       v-if="enabledSources.length > 0 || orderedCategories.length > 0"
-      class="app-panel rounded-2xl p-3.5 sm:p-4 space-y-2.5"
+      class="my-panel rounded-2xl p-3.5 sm:p-4 space-y-2.5"
     >
       <div class="flex flex-col gap-2.5">
         <div
@@ -68,7 +68,7 @@
           v-if="orderedCategories.length > 0"
           ref="categoryBarRef"
           class="relative flex items-center gap-1.5 py-0.5 min-w-0"
-          :class="enabledSources.length > 0 ? 'border-t border-[var(--canvas-border)] pt-2.5' : ''"
+          :class="enabledSources.length > 0 ? 'border-t border-[var(--my-canvas-border)] pt-2.5' : ''"
         >
           <span ref="categoryLabelRef" class="text-[11px] text-zinc-400 shrink-0 mr-1 whitespace-nowrap">
             {{ t('store.categoryLabel') }}
@@ -96,49 +96,37 @@
           </button>
 
           <!-- 超出宽度的分类折叠下拉 -->
-          <div v-if="overflowCategories.length > 0" ref="moreDropdownRef" class="relative shrink-0">
-            <button
-              type="button"
-              class="ui-pill !py-1 !px-2.5 !text-xs whitespace-nowrap gap-1"
-              :class="moreMenuOpen ? 'bg-white/15 border-white/25 text-white' : ''"
-              :aria-expanded="moreMenuOpen"
-              @click="moreMenuOpen = !moreMenuOpen"
-            >
-              <span>{{ t('store.moreCategories', { count: overflowCategories.length }) }}</span>
-              <ChevronDown
-                class="w-3.5 h-3.5 transition-transform duration-150"
-                :class="moreMenuOpen ? 'rotate-180' : ''"
-              />
-            </button>
-
-            <Transition
-              enter-active-class="transition duration-150 ease-out"
-              enter-from-class="opacity-0 scale-95 -translate-y-1"
-              enter-to-class="opacity-100 scale-100 translate-y-0"
-              leave-active-class="transition duration-100 ease-in"
-              leave-from-class="opacity-100 scale-100 translate-y-0"
-              leave-to-class="opacity-0 scale-95 -translate-y-1"
-            >
-              <div
-                v-if="moreMenuOpen"
-                class="fluent-popover absolute right-0 top-full mt-2 z-40 min-w-[200px] max-w-[min(280px,calc(100vw-2rem))] max-h-72 overflow-y-auto rounded-xl p-1.5 shadow-xl space-y-0.5"
+          <MyPopover v-if="overflowCategories.length" v-model:open="moreMenuOpen" placement="bottom-end">
+            <template #trigger>
+              <button
+                type="button"
+                class="ui-pill !py-1 !px-2.5 !text-xs whitespace-nowrap gap-1"
+                :class="moreMenuOpen ? 'bg-white/15 border-white/25 text-white' : ''"
+                :aria-expanded="moreMenuOpen"
               >
-                <button
-                  v-for="cat in overflowCategories"
-                  :key="cat"
-                  type="button"
-                  class="w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors cursor-pointer"
-                  :class="activeCategory === cat
-                    ? 'bg-sky-500/20 text-sky-200 font-medium'
-                    : 'text-zinc-200 hover:bg-white/10 hover:text-white'"
-                  @click="selectOverflowCategory(cat)"
-                >
-                  <span class="truncate">{{ categoryLabel(cat) }}</span>
-                  <span class="text-[10px] font-mono tabular-nums opacity-70 shrink-0">{{ categoryCounts[cat] ?? 0 }}</span>
-                </button>
-              </div>
-            </Transition>
-          </div>
+                <span>{{ t('store.moreCategories', { count: overflowCategories.length }) }}</span>
+                <ChevronDown
+                  class="w-3.5 h-3.5 transition-transform duration-150"
+                  :class="moreMenuOpen ? 'rotate-180' : ''"
+                />
+              </button>
+            </template>
+            <div class="min-w-[200px] max-w-[min(280px,calc(100vw-2rem))] max-h-72 overflow-y-auto rounded-xl p-1.5 space-y-0.5">
+              <button
+                v-for="cat in overflowCategories"
+                :key="cat"
+                type="button"
+                class="w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors cursor-pointer"
+                :class="activeCategory === cat
+                  ? 'bg-sky-500/20 text-sky-200 font-medium'
+                  : 'text-zinc-200 hover:bg-white/10 hover:text-white'"
+                @click="selectOverflowCategory(cat)"
+              >
+                <span class="truncate">{{ categoryLabel(cat) }}</span>
+                <span class="text-[10px] font-mono tabular-nums opacity-70 shrink-0">{{ categoryCounts[cat] ?? 0 }}</span>
+              </button>
+            </div>
+          </MyPopover>
 
           <!-- 隐藏测量行：用于精确计算每个分类胶囊宽度 -->
           <div
@@ -173,7 +161,7 @@
     <!-- 应用网格 -->
     <AppLoadingState v-if="!initialized || (appsLoading && apps.length === 0)" />
 
-    <section v-else-if="apps.length === 0" class="app-panel rounded-2xl p-12 text-center space-y-3">
+    <section v-else-if="apps.length === 0" class="my-panel rounded-2xl p-12 text-center space-y-3">
       <ShoppingBag class="w-10 h-10 text-zinc-500 mx-auto" />
       <p class="text-sm text-zinc-400 max-w-md mx-auto leading-relaxed">
         {{ hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint') }}
@@ -188,7 +176,7 @@
       <div
         v-for="item in apps"
         :key="item.id"
-        class="app-panel rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-sky-400/35 transition-colors cursor-pointer"
+        class="my-panel rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-sky-400/35 transition-colors cursor-pointer"
         @click="openDetail(item)"
       >
         <div class="flex items-start gap-3.5 min-w-0">
@@ -232,7 +220,7 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--canvas-border)]">
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--my-canvas-border)]">
           <div class="flex items-center gap-1.5 min-w-0">
             <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 truncate">{{ categoryLabel(item.category) }}</span>
             <span
@@ -324,11 +312,11 @@
     <Teleport to="body">
       <div
         v-if="detailOpen && selectedDetail"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="!deploying && !preflighting && (detailOpen = false)"
       >
         <div
-          class="fluent-popover w-full max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl transition-[max-width] duration-200"
+          class="fluent-popover my-popover w-full max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl transition-[max-width] duration-200"
           :class="detailStep === 'info' ? 'max-w-4xl' : 'max-w-2xl'"
         >
           <!-- 固定顶部：应用信息 + 操作按钮（不随内容滚动） -->
@@ -571,7 +559,7 @@
               <!-- 一键部署进行中进度条 -->
               <div
                 v-if="deploying"
-                class="app-subpanel rounded-xl !border-sky-400/30 bg-sky-500/8 p-4 space-y-2.5"
+                class="my-subpanel rounded-xl !border-sky-400/30 bg-sky-500/8 p-4 space-y-2.5"
               >
                 <div class="flex items-center justify-between gap-3">
                   <div class="flex items-center gap-2 text-xs font-medium text-sky-200 min-w-0">
@@ -662,11 +650,11 @@
     <Teleport to="body">
       <div
         v-if="preflightModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-[55] flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-[55] p-4"
         @click.self="preflightModalOpen = false"
       >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl overflow-hidden flex flex-col max-h-[85dvh]">
-          <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--canvas-border)]">
+        <div class="fluent-popover my-popover w-full max-w-lg rounded-2xl overflow-hidden flex flex-col max-h-[85dvh]">
+          <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--my-canvas-border)]">
             <div class="flex items-center gap-2.5 text-sm font-semibold text-white">
               <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0" />
               <span>检测到缺失的挂载目录</span>
@@ -710,7 +698,7 @@
                 :class="
                   preflightChoice === 'auto'
                     ? 'border-sky-400/60 bg-sky-500/12'
-                    : 'border-[var(--canvas-border)] bg-[var(--canvas-sub)] hover:border-white/25'
+                    : 'border-[var(--my-canvas-border)] bg-[var(--my-canvas-sub)] hover:border-white/25'
                 "
                 @click="preflightChoice = 'auto'"
               >
@@ -734,7 +722,7 @@
                 :class="
                   preflightChoice === 'ignore'
                     ? 'border-amber-400/60 bg-amber-500/12'
-                    : 'border-[var(--canvas-border)] bg-[var(--canvas-sub)] hover:border-white/25'
+                    : 'border-[var(--my-canvas-border)] bg-[var(--my-canvas-sub)] hover:border-white/25'
                 "
                 @click="preflightChoice = 'ignore'"
               >
@@ -754,7 +742,7 @@
             </div>
           </div>
 
-          <div class="shrink-0 flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--canvas-border)]">
+          <div class="shrink-0 flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--my-canvas-border)]">
             <button type="button" class="btn-secondary btn-sm" @click="preflightModalOpen = false">
               {{ t('common.cancel') }}
             </button>
@@ -826,6 +814,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyPopover } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
@@ -924,7 +913,6 @@ const categoryLabelRef = ref<HTMLElement | null>(null)
 const allCategoryBtnRef = ref<HTMLElement | null>(null)
 const categoryMeasureRef = ref<HTMLElement | null>(null)
 const moreBtnMeasureRef = ref<HTMLElement | null>(null)
-const moreDropdownRef = ref<HTMLElement | null>(null)
 const totalApps = ref(0)
 const pageSizeOptions = [12, 24, 48] as const
 const pageSize = ref(24)
@@ -1343,14 +1331,6 @@ function onPageSizeChange() {
   scrollToStoreTop()
 }
 
-function handleDocumentClick(e: MouseEvent) {
-  if (!moreMenuOpen.value) return
-  const target = e.target as Node | null
-  if (target && moreDropdownRef.value && !moreDropdownRef.value.contains(target)) {
-    moreMenuOpen.value = false
-  }
-}
-
 function openLightbox(idx: number) {
   if (lightboxScreenshots.value.length === 0) return
   lightboxIndex.value = Math.min(Math.max(0, idx), lightboxScreenshots.value.length - 1)
@@ -1391,10 +1371,6 @@ function handleGlobalKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape' && !deploying.value && !preflighting.value) {
       detailOpen.value = false
     }
-    return
-  }
-  if (e.key === 'Escape' && moreMenuOpen.value) {
-    moreMenuOpen.value = false
     return
   }
   const target = e.target as HTMLElement | null
@@ -1692,7 +1668,6 @@ watch(
 
 onMounted(async () => {
   window.addEventListener('keydown', handleGlobalKeydown)
-  document.addEventListener('mousedown', handleDocumentClick)
   if (telemetry.features.length === 0) {
     await telemetry.fetchFeatures()
   }
@@ -1732,7 +1707,6 @@ onMounted(async () => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleGlobalKeydown)
-  document.removeEventListener('mousedown', handleDocumentClick)
   categoryResizeObserver?.disconnect()
   stopPolling()
   stopDeployTimer()

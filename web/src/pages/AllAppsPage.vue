@@ -51,7 +51,7 @@
       </div>
       <span v-else class="hidden sm:block" />
 
-      <div class="glass-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0 sm:justify-self-end">
+      <div class="my-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0 sm:justify-self-end">
         <button
           type="button"
           :class="editMode ? 'btn-primary !h-[28px] !px-3' : 'btn-ghost btn-sm'"
@@ -62,7 +62,7 @@
           <span>{{ editMode ? t('allApps.doneEdit') : t('allApps.editMode') }}</span>
         </button>
 
-        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+        <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
         <button
           type="button"
@@ -92,7 +92,7 @@
           :class="
             editMode && selectedIds.has(app.id)
               ? 'bg-sky-500/14 border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-              : 'bg-transparent border-transparent hover:bg-[var(--canvas-row-hover)] hover:border-[var(--canvas-border)]'
+              : 'bg-transparent border-transparent hover:bg-[var(--my-canvas-row-hover)] hover:border-[var(--my-canvas-border)]'
           "
           @click="handleTileClick(app)"
         >
@@ -109,7 +109,7 @@
           <!-- 编辑模式右上角：统一玻璃胶囊操作按钮组（稳固不随图标微摇） -->
           <div
             v-if="editMode"
-            class="absolute top-1.5 right-1.5 z-20 glass-capsule h-7 px-0.5 inline-flex items-center gap-0.5"
+            class="absolute top-1.5 right-1.5 z-20 my-capsule h-7 px-0.5 inline-flex items-center gap-0.5"
             @click.stop
           >
             <button
@@ -177,11 +177,11 @@
 
     <!-- 底部悬浮批量删除胶囊 -->
     <div v-if="editMode && selectedDeletableCount > 0" class="pb-3 flex justify-center">
-      <div class="glass-capsule h-[38px] px-1.5 inline-flex items-center gap-1 text-xs">
+      <div class="my-capsule h-[38px] px-1.5 inline-flex items-center gap-1 text-xs">
         <span class="px-2.5 font-medium text-zinc-200">
           {{ t('allApps.selectedCount', { count: selectedDeletableCount }) }}
         </span>
-        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+        <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <button
           type="button"
           :disabled="batchBusy"
@@ -191,7 +191,7 @@
           <Trash2 class="w-3.5 h-3.5 text-rose-400" />
           <span>{{ t('allApps.batchDelete') }}</span>
         </button>
-        <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+        <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <button
           type="button"
           class="btn-ghost btn-sm"

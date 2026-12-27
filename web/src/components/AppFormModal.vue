@@ -2,11 +2,11 @@
   <Teleport to="body">
     <div
       v-if="open"
-      class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+      class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
       @click.self="$emit('close')"
     >
       <form
-        class="fluent-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
+        class="fluent-popover my-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
         @submit.prevent="handleSubmit"
       >
         <div class="flex items-center justify-between">
@@ -93,7 +93,7 @@
           </label>
         </div>
 
-        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--canvas-border)]">
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--my-canvas-border)]">
           <button type="button" class="btn-ghost" @click="$emit('close')">
             {{ t('common.cancel') }}
           </button>

@@ -2,10 +2,10 @@
   <Teleport to="body">
     <div
       v-if="pending"
-      class="ui-modal-backdrop fixed inset-0 z-[70] flex items-center justify-center p-4"
+      class="ui-modal-backdrop my-modal-backdrop z-[70] p-4"
       @click.self="close"
     >
-      <div class="fluent-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
+      <div class="fluent-popover my-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
         <div class="flex items-start justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <AppIcon :icon="pending.app.icon" :accent="pending.app.accent" size="md" class="shrink-0" />
@@ -21,7 +21,7 @@
           </button>
         </div>
 
-        <div class="app-subpanel rounded-xl p-3 text-xs text-zinc-300 space-y-1">
+        <div class="my-subpanel rounded-xl p-3 text-xs text-zinc-300 space-y-1">
           <div v-if="pending.app.compose_stack" class="font-mono text-zinc-200">
             Compose 栈：{{ pending.app.compose_stack }}
           </div>
@@ -34,7 +34,7 @@
           </p>
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
+        <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
           <button type="button" class="btn-ghost btn-sm" @click="openRawUrl">仍要打开</button>
           <button type="button" class="btn-secondary btn-sm" @click="goDocker">前往 Docker</button>
 

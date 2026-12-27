@@ -17,7 +17,7 @@
     @click="expandDock"
   >
     <span
-      class="dock-reveal-bar w-20 h-1 rounded-full shadow-sm transition-all duration-200 hover:w-28"
+      class="my-dock-reveal-bar w-20 h-1 rounded-full shadow-sm transition-all duration-200 hover:w-28"
     />
   </button>
 
@@ -81,7 +81,7 @@
       <button
         type="button"
         :aria-label="t('dock.home')"
-        class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent shrink-0"
+        class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.home'))"
         @focus="scheduleTooltip($event, t('dock.home'))"
         @mouseleave="hideTooltip"
@@ -89,14 +89,14 @@
         @click="goHome"
       >
         <span
-          class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
-          :class="route.path === '/' && !portal.activeModalAppPath ? 'dock-util-tile-active' : 'dock-util-tile'"
+          class="my-dock-tile my-dock-util-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
+          :data-active="route.path === '/' && !portal.activeModalAppPath"
         >
           <Home class="w-5 h-5" />
         </span>
         <span
           v-if="route.path === '/' && !portal.activeModalAppPath"
-          class="dock-active-dot absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
+          class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
@@ -104,7 +104,7 @@
       <button
         type="button"
         :aria-label="t('dock.allApps')"
-        class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent shrink-0"
+        class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.allApps'))"
         @focus="scheduleTooltip($event, t('dock.allApps'))"
         @mouseleave="hideTooltip"
@@ -112,14 +112,14 @@
         @click="openAllApps"
       >
         <span
-          class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
-          :class="isAllAppsActive ? 'dock-util-tile-active' : 'dock-util-tile'"
+          class="my-dock-tile my-dock-util-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
+          :data-active="isAllAppsActive"
         >
           <LayoutGrid class="w-5 h-5" />
         </span>
         <span
           v-if="isAllAppsActive"
-          class="dock-active-dot absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
+          class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
@@ -132,7 +132,7 @@
         type="button"
         :draggable="portal.customizeMode && !portal.isMobile"
         :aria-label="localizeAppTitle(item)"
-        class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent select-none shrink-0"
+        class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent select-none shrink-0"
         :class="[
           portal.customizeMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
           draggingId === item.id
@@ -152,7 +152,7 @@
         @dragend="onDockDragEnd"
       >
         <span
-          class="block rounded-[22.5%] dock-tile-motion pointer-events-none"
+          class="my-dock-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
           :class="[
             dragOverId === item.id && draggingId !== item.id && !dragOutside
               ? 'ring-2 ring-blue-400/80 scale-105'
@@ -183,7 +183,7 @@
         <!-- 活跃应用底部指示点 -->
         <span
           v-if="isItemActive(item) && draggingId !== item.id"
-          class="dock-active-dot absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
+          class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
         />
       </button>
 
@@ -192,7 +192,7 @@
         <button
           type="button"
           :aria-label="t('dock.moreApps')"
-          class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent shrink-0"
+          class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent shrink-0"
           @mouseenter="scheduleTooltip($event, t('dock.moreApps'))"
           @focus="scheduleTooltip($event, t('dock.moreApps'))"
           @mouseleave="hideTooltip"
@@ -200,8 +200,8 @@
           @click="toggleOverflowMenu"
         >
           <span
-            class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss dock-tile-motion pointer-events-none"
-            :class="overflowMenuOpen || hasActiveOverflow ? 'dock-util-tile-active' : 'dock-util-tile'"
+            class="my-dock-tile my-dock-util-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
+            :data-active="overflowMenuOpen || hasActiveOverflow"
           >
             <MoreHorizontal class="w-5 h-5" />
           </span>
@@ -212,7 +212,7 @@
           </span>
           <span
             v-if="hasActiveOverflow"
-            class="dock-active-dot absolute -bottom-[7px] left-1/2 -translate-x-1/2 w-[5px] h-[5px] rounded-full pointer-events-none"
+            class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
           />
         </button>
 
@@ -272,7 +272,7 @@
       <button
         type="button"
         :aria-label="t('dock.search')"
-        class="dock-item-btn group relative flex items-center justify-center p-0 bg-transparent shrink-0"
+        class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent shrink-0"
         @mouseenter="scheduleTooltip($event, t('dock.search'))"
         @focus="scheduleTooltip($event, t('dock.search'))"
         @mouseleave="hideTooltip"
@@ -280,7 +280,7 @@
         @click="openPalette"
       >
         <span
-          class="keep-light-text flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-util-tile dock-icon-gloss dock-tile-motion pointer-events-none"
+          class="my-dock-tile my-dock-util-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
         >
           <Search class="w-5 h-5" />
         </span>

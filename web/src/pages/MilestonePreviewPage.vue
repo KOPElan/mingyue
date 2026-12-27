@@ -1,5 +1,5 @@
 <template>
-  <div class="fluent-acrylic rounded-2xl p-8 space-y-5">
+  <div class="fluent-acrylic my-glass rounded-2xl p-8 space-y-5">
     <div class="flex items-center gap-4">
       <AppIcon :icon="meta.icon" :accent="meta.accent" size="lg" />
       <div>

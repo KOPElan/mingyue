@@ -55,7 +55,7 @@
       v-if="dragActive"
       class="absolute inset-0 z-40 rounded-2xl bg-sky-500/15 flex items-center justify-center pointer-events-none"
     >
-      <div class="app-panel rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+      <div class="my-panel rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-9 h-9 text-sky-400 mx-auto" />
         <p class="text-base font-semibold text-white">
           {{ t('anydrop.dropTitle', { topic: localizeTopicName(activeTopic?.name) }) }}
@@ -65,10 +65,10 @@
     </div>
 
     <!-- 一体化多栏工作台：左侧主题轨道 + 中间对话主栏 + 右侧检索抽屉 -->
-    <div class="app-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative">
+    <div class="my-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative">
     <!-- 左侧主题列表轨道 -->
     <aside
-      class="app-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)] transition-[width] duration-200 ease-out"
+      class="my-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--my-canvas-border)] transition-[width] duration-200 ease-out"
       :class="[
         mobileSidebarOpen
           ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl w-56 lg:w-60'
@@ -80,7 +80,7 @@
     >
       <!-- 侧边栏头 + 新建主题 + 折叠按钮 -->
       <div
-        class="border-b border-[var(--canvas-border)] shrink-0"
+        class="border-b border-[var(--my-canvas-border)] shrink-0"
         :class="
           isSidebarCompact
             ? 'py-2 px-1.5 flex flex-col items-center gap-1.5'
@@ -171,9 +171,9 @@
             v-for="tp in activeTopics"
             :key="tp.id"
             type="button"
-            class="app-nav-item flex items-center rounded-xl text-left cursor-pointer"
+            class="my-nav-item flex items-center rounded-xl text-left cursor-pointer"
             :class="[
-              tp.id === activeTopicId ? 'app-nav-item-active' : '',
+              tp.id === activeTopicId ? 'is-active' : '',
               isSidebarCompact
                 ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
                 : 'w-full gap-2.5 px-2.5 py-2',
@@ -231,10 +231,10 @@
         </div>
 
         <!-- 已归档主题折叠分组 -->
-        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--canvas-border)]">
+        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
           <button
             type="button"
-            class="app-nav-item flex items-center rounded-xl text-xs cursor-pointer"
+            class="my-nav-item flex items-center rounded-xl text-xs cursor-pointer"
             :class="
               isSidebarCompact
                 ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
@@ -274,9 +274,9 @@
               v-for="tp in archivedTopics"
               :key="tp.id"
               type="button"
-              class="app-nav-item flex items-center rounded-xl text-left text-xs cursor-pointer"
+              class="my-nav-item flex items-center rounded-xl text-left text-xs cursor-pointer"
               :class="[
-                tp.id === activeTopicId ? 'app-nav-item-active' : '',
+                tp.id === activeTopicId ? 'is-active' : '',
                 isSidebarCompact
                   ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
                   : 'w-full gap-2.5 px-2.5 py-2',
@@ -313,7 +313,7 @@
 
       <!-- 底部存储路径提示 -->
       <div
-        class="border-t border-[var(--canvas-border)] text-[11px] text-zinc-500 flex items-center shrink-0"
+        class="border-t border-[var(--my-canvas-border)] text-[11px] text-zinc-500 flex items-center shrink-0"
         :class="isSidebarCompact ? 'py-2.5 justify-center' : 'px-3.5 py-2 gap-2'"
         @mouseenter="
           showSidebarHover($event, {
@@ -337,7 +337,7 @@
         v-if="searchMode"
         class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
       >
-        <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--canvas-border)] space-y-3">
+        <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--my-canvas-border)] space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <button
@@ -444,7 +444,7 @@
               v-for="item in drawerResults"
               :key="item.id"
               type="button"
-              class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] hover:border-sky-400/60 bg-black/40 aspect-square text-left cursor-pointer"
+              class="group relative rounded-xl overflow-hidden border border-[var(--my-canvas-border)] hover:border-sky-400/60 bg-black/40 aspect-square text-left cursor-pointer"
               @click="jumpToMessage(item.id)"
             >
               <img
@@ -467,7 +467,7 @@
               v-for="item in drawerResults"
               :key="item.id"
               type="button"
-              class="app-subpanel w-full rounded-xl hover:border-sky-400/45 p-3 text-left transition-all space-y-1.5 cursor-pointer"
+              class="my-subpanel w-full rounded-xl hover:border-sky-400/45 p-3 text-left transition-all space-y-1.5 cursor-pointer"
               @click="jumpToMessage(item.id)"
             >
               <div class="flex items-center justify-between gap-2 text-[10px]">
@@ -502,9 +502,9 @@
         >
           <!-- 移动端左上角悬浮主题切换按钮（桌面端左侧主题栏常驻，左上角保持留白） -->
           <button
-            v-liquid-glass
+            v-my-glass
             type="button"
-            class="md:hidden liquid-glass liquid-pill liquid-glass-popover pointer-events-auto h-[38px] px-2.5 inline-flex items-center gap-1.5 max-w-[46%] min-w-0"
+            class="md:hidden my-glass my-pill my-glass-popover pointer-events-auto h-[38px] px-2.5 inline-flex items-center gap-1.5 max-w-[46%] min-w-0"
             :aria-label="t('anydrop.topics', { count: activeTopics.length })"
             @click="mobileSidebarOpen = !mobileSidebarOpen"
           >
@@ -517,8 +517,8 @@
 
           <!-- 右上角悬浮液态玻璃操作组（仅图标：多选 / 手机扫码 / 更多操作） -->
           <div
-            v-liquid-glass
-            class="liquid-glass liquid-pill liquid-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
+            v-my-glass
+            class="my-glass my-pill my-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
           >
             <button
               type="button"
@@ -530,7 +530,7 @@
               <CheckSquare class="w-4 h-4 text-sky-400" />
             </button>
 
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+            <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
             <button
               type="button"
@@ -542,7 +542,7 @@
               <QrCode class="w-4 h-4 text-violet-400" />
             </button>
 
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+            <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
             <button
               ref="topicMenuBtnRef"
@@ -562,8 +562,8 @@
           class="absolute top-3 inset-x-3 sm:top-3.5 sm:inset-x-4 z-20"
         >
           <div
-            v-liquid-glass
-            class="liquid-glass liquid-pill liquid-glass-popover h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
+            v-my-glass
+            class="my-glass my-pill my-glass-popover h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
           >
             <div class="flex items-center gap-2 min-w-0">
               <button
@@ -575,7 +575,7 @@
               >
                 <X class="w-4 h-4" />
               </button>
-              <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+              <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
               <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
                 {{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}
               </span>
@@ -591,7 +591,7 @@
                 <span>{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
               </button>
 
-              <div class="h-4 w-px bg-[var(--canvas-border)] mx-1 shrink-0" />
+              <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
 
               <button
                 type="button"
@@ -661,12 +661,12 @@
           <div class="max-w-xl w-full space-y-1.5">
             <!-- 聊天气泡主体（子画布层次，兼顾明暗双主题对比度） -->
             <div
-              class="app-subpanel rounded-2xl overflow-hidden transition-all duration-200"
+              class="my-subpanel rounded-2xl overflow-hidden transition-all duration-200"
               :class="[
                 highlightedId === msg.id
                   ? 'ring-2 ring-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.28)] scale-[1.01]'
                   : selectMode && selectedIds.has(msg.id)
-                    ? 'ring-1 ring-[var(--accent-top)]'
+                    ? 'ring-1 ring-[var(--my-accent-top)]'
                     : msg.pinned
                       ? 'ring-1 ring-amber-400/45'
                       : '',
@@ -819,8 +819,8 @@
       <div class="absolute bottom-3 inset-x-3 sm:bottom-4 sm:inset-x-4 z-20 pointer-events-none space-y-2">
         <div
           v-if="uploading"
-          v-liquid-glass
-          class="liquid-glass liquid-glass-popover pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
+          v-my-glass
+          class="my-glass my-glass-popover pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
         >
           <div class="flex justify-between text-xs ui-accent-text">
             <span>正在流式上传附件到「{{ activeTopic?.name }}」({{ uploadPercent }}%)...</span>
@@ -834,8 +834,8 @@
         </div>
 
         <div
-          v-liquid-glass
-          class="liquid-glass liquid-pill liquid-glass-popover !rounded-[24px] pointer-events-auto px-2 py-1.5 flex items-end gap-1.5"
+          v-my-glass
+          class="my-glass my-pill my-glass-popover !rounded-[24px] pointer-events-auto px-2 py-1.5 flex items-end gap-1.5"
         >
           <div class="flex items-center gap-0.5 pb-0.5 shrink-0">
             <button
@@ -906,12 +906,12 @@
       />
       <div
         v-if="topicMenuOpen && activeTopic"
-        class="fluent-popover fixed z-50 w-48 rounded-2xl p-1.5 text-xs space-y-0.5"
+        class="fluent-popover my-popover fixed z-50 w-48 rounded-2xl p-1.5 text-xs space-y-0.5"
         :style="{ top: `${topicMenuPos.top}px`, right: `${topicMenuPos.right}px` }"
       >
         <button
           type="button"
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--canvas-row-hover)] text-left transition-colors cursor-pointer"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--my-canvas-row-hover)] text-left transition-colors cursor-pointer"
           @click="openEditTopicModal"
         >
           <Pencil class="w-3.5 h-3.5 text-sky-400" />
@@ -920,13 +920,13 @@
         <button
           v-if="!activeTopic.is_default"
           type="button"
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--canvas-row-hover)] text-left transition-colors cursor-pointer"
+          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--my-canvas-row-hover)] text-left transition-colors cursor-pointer"
           @click="toggleArchiveTopic"
         >
           <Archive class="w-3.5 h-3.5 text-amber-400" />
           <span>{{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}</span>
         </button>
-        <div class="my-1 border-t border-[var(--canvas-border)]" />
+        <div class="my-1 border-t border-[var(--my-canvas-border)]" />
         <button
           type="button"
           :disabled="activeTopic.is_default"
@@ -948,11 +948,11 @@
     <Teleport to="body">
       <div
         v-if="topicModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="topicModalOpen = false"
       >
         <form
-          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
+          class="fluent-popover my-popover w-full max-w-md rounded-2xl p-6 space-y-4"
           @submit.prevent="saveTopic"
         >
           <div class="flex items-center justify-between">
@@ -994,7 +994,7 @@
                 :class="
                   topicForm.icon === opt.value
                     ? 'ui-accent-active'
-                    : 'app-subpanel text-zinc-400 hover:text-white'
+                    : 'my-subpanel text-zinc-400 hover:text-white'
                 "
                 @click="topicForm.icon = opt.value"
               >
@@ -1004,7 +1004,7 @@
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
+          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
             <button
               type="button"
               class="btn-ghost"
@@ -1028,10 +1028,10 @@
     <Teleport to="body">
       <div
         v-if="deleteTopicModal.open && activeTopic"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="deleteTopicModal.open = false"
       >
-        <div class="fluent-popover w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
           <div class="flex items-start gap-3">
             <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
               <AlertTriangle class="w-5 h-5 text-rose-300" />
@@ -1046,7 +1046,7 @@
             </div>
           </div>
 
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
+          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
             <button
               type="button"
               :disabled="deleteTopicModal.busy"
@@ -1083,10 +1083,10 @@
     <Teleport to="body">
       <div
         v-if="qrModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
+        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
         @click.self="qrModalOpen = false"
       >
-        <div class="fluent-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="fluent-popover my-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-semibold text-white">{{ t('anydrop.qrModalTitle') }}</h3>
             <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="qrModalOpen = false">
@@ -1135,7 +1135,7 @@
           </div>
 
           <!-- iOS 快捷指令 / 脚本投递示例 -->
-          <div class="app-subpanel rounded-xl p-3.5 space-y-2">
+          <div class="my-subpanel rounded-xl p-3.5 space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
               <button

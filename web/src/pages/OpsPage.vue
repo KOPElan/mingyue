@@ -100,7 +100,7 @@
     <!-- 顶部悬浮液态水晶导航栏 -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <MySegmented
-        class="app-section-tabs max-w-full overflow-x-auto no-scrollbar"
+        responsive
         :model-value="activeTab"
         :options="[
           { value: 'processes', label: t('ops.tabProcesses') },

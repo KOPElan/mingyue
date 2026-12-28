@@ -6,13 +6,12 @@
     :title="t(appMeta.titleKey)"
     :back-label="t('layout.portalHome')"
     :flex-content="isChatApp || isFilesApp"
+    compact-title
     wrap-center
     @back="router.push('/')"
   >
     <template #icon>
-      <span class="hidden min-[380px]:inline-flex shrink-0">
-        <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" bare />
-      </span>
+      <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" bare />
     </template>
 
     <template #actions>
@@ -68,11 +67,3 @@ const appMeta = computed<{ titleKey: MessageKey; subtitleKey: MessageKey; icon: 
   }
 })
 </script>
-
-<style scoped>
-@media (width < 380px) {
-  :deep(.my-navbar-segment[data-has-back] > .my-divider) {
-    display: none;
-  }
-}
-</style>

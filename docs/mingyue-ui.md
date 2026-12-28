@@ -52,7 +52,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 | --- | --- |
 | 38 处 `MyCard`、112 处 `MyPanel` | [功能授权卡](../web/src/components/FeatureGateCard.vue)和[商店应用卡](../web/src/pages/AppStorePage.vue)用插槽分离内容与操作。功能状态使用 `MyBadge`。设置页、运维、磁盘、共享等按分区组织卡片。简单面板用 `as`、`sub` 保留原生表单、链接、按钮和折叠详情的行为。 |
 | 21 处 `MyCapsule`、3 处 `MySegmented` | 门户、文件、应用、快传等共用工具栏胶囊。Docker 拉取仍为可按 Enter 提交的表单。Docker、共享、运维保留各自切换视图后的加载逻辑。文件列表与网格使用带名称、按下状态的图标按钮。 |
-| [应用页](../web/src/layouts/AppPageLayout.vue)与[系统设置](../web/src/layouts/SystemLayout.vue) | `MyAppShell` 提供全屏顶栏、搜索和操作挂载点。原有窗口保留 `MyNavbar` 和窗口控制。系统设置用 `MySplitLayout` 配合吸顶的 `MyPanel as="aside"` 与 `MyNavList`，手机保留横向路由链接。 |
+| [应用页](../web/src/layouts/AppPageLayout.vue)与[系统设置](../web/src/layouts/SystemLayout.vue) | `MyAppShell` 提供全屏顶栏、搜索和操作挂载点。原有窗口保留 `MyNavbar` 和窗口控制。系统设置用 `MySplitLayout`、`MySidebar` 和 `MyNavList`，桌面常驻侧栏，窄屏使用抽屉。 |
 | [Agent Hub 与快传共用布局](../web/src/components/AppWorkspace.vue)、[文件管理](../web/src/pages/FilesPage.vue) | `MySplitLayout` 和 `MySidebar` 负责主栏、侧栏与抽屉遮罩。桌面折叠后保留 60px 图标栏。Agent Hub 和快传在 48rem 以下切换为抽屉。文件管理在 64rem 以下保留横向快捷位置与收藏夹，在 48rem 以下随页面滚动。 |
 
 仍使用框架样式类的场景包括分栏根节点与空状态的面板材质、提及编辑器的原生定位锚点、主题图标的动态选中样式。保留这些节点可以避免增加容器或改变 DOM 引用。
@@ -87,6 +87,8 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 | [快捷 Dock](../web/src/components/PortalDock.vue) | `MyDock` 支持 `fit`、内联布局、受控显隐与菜单、按项拖拽、独立操作和溢出图标。内置 `MyMenu` 管理键盘和焦点。 | 移除重复的定制行、菜单与容量估算。以 `--my-dock-size`、`--my-dock-gap`、`--my-dock-padding`、`--my-dock-radius` 配置尺寸。触屏唤醒、480ms 隐藏、启动、排序持久化和失败回滚仍由门户管理。 |
 | [侧栏导航](../web/src/components/AppSidebarNav.vue) | `MyNavList` 提供副标题、状态信息、徽标、紧凑及横向布局。`item-action` 与主按钮同级，`item-enter` 和 `item-leave` 覆盖鼠标及键盘焦点。 | 快传主题、Agent Hub 范围与项目、文件常用位置与收藏共用组件。删除独立行模板、绝对定位的副标题和 DOM 事件代理。文件小屏横排，其他两页保留抽屉。 |
 
+系统设置在视口宽度小于 64rem 时，顶部显示当前栏目和返回门户入口。点击栏目打开左侧抽屉，八个入口与桌面共用同一份导航，横屏时可纵向滚动。选中栏目、按 Esc 或点击遮罩后收起抽屉并恢复焦点。商店详情页保持“商店设置”高亮。
+
 本轮三个回补项均已接入。路由、未读来源、项目归档权限、拖拽移除判定与持久化留在业务层。文档站示例见 `#/window-header`、`#/dock` 和 `#/nav-list`。
 
 ## 回归检查
@@ -96,7 +98,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
+npm run test -- SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。

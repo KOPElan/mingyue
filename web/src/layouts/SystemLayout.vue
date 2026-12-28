@@ -12,79 +12,97 @@
       class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex-col lg:flex-row gap-4 sm:gap-6"
     >
       <template #left>
-        <MyPanel as="aside" class="w-full lg:w-64 lg:self-start shrink-0 rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
-          <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium my-accent-text hover:opacity-85 transition-opacity cursor-pointer"
-              @click="router.push('/')"
-            >
-              <ArrowLeft class="w-4 h-4" />
-              <span>{{ t('layout.backHome') }}</span>
-            </button>
-            <MyBadge>{{ t('common.system') }}</MyBadge>
-          </div>
-
-          <!-- 移动端横向滚动导航 -->
-          <nav class="flex lg:hidden gap-1 overflow-x-auto no-scrollbar p-[3px] -m-[3px]">
-            <RouterLink
-              v-for="item in navItems"
-              :key="item.to"
-              :to="item.to"
-              class="flex items-center justify-between px-3 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 transition-colors"
-              :class="
-                route.path === item.to
-                  ? 'my-accent-active font-medium'
-                  : 'my-nav-item w-auto'
-              "
-            >
-              <div class="flex items-center gap-2">
-                <component :is="item.icon" class="w-4 h-4 shrink-0" />
-                <span>{{ t(item.labelKey) }}</span>
-              </div>
-            </RouterLink>
-          </nav>
-
-          <!-- 桌面端垂直分组导航（复用 @mingyue-ui/vue MyNavList） -->
-          <MyNavList
-            class="hidden lg:flex"
-            :model-value="route.path"
-            :groups="navGroups"
-            :aria-label="t('layout.systemSettings')"
-            @select="(item) => router.push(item.id)"
+        <MyPanel
+          v-if="narrow"
+          class="system-toolbar sticky top-2 z-20 flex items-center justify-between gap-2 rounded-2xl p-2"
+        >
+          <MyButton
+            variant="soft" size="sm" class="min-w-0"
+            aria-controls="system-navigation"
+            aria-haspopup="dialog"
+            :aria-expanded="drawerOpen"
+            :aria-label="t('layout.systemSettings') + ' · ' + t(currentItem.labelKey)"
+            @click="drawerOpen = true"
           >
-            <template #item-icon="{ item }">
-              <component :is="navIconMap[item.id]" class="w-4 h-4 shrink-0" />
-            </template>
-
-            <template #footer>
-              <div class="space-y-3 pt-2">
-                <!-- 实时服务器摘要小卡片 -->
-                <MyPanel sub
-                  v-if="telemetry.snapshot"
-                  class="rounded-xl p-3 space-y-2 text-xs"
-                >
-                  <div class="flex items-center justify-between text-zinc-400">
-                    <span class="truncate font-medium text-zinc-200">
-                      {{ telemetry.snapshot.hostname || 'Local Host' }}
-                    </span>
-                    <span class="text-emerald-400">● {{ t('common.online') }}</span>
-                  </div>
-                  <div class="flex items-center justify-between text-zinc-400">
-                    <span>CPU {{ telemetry.snapshot.cpu_percent.toFixed(0) }}%</span>
-                    <span>{{ t('home.memory', { percent: telemetry.snapshot.mem_percent.toFixed(0) }) }}</span>
-                  </div>
-                </MyPanel>
-
-                <!-- 版本号标识 -->
-                <div class="flex items-center justify-between px-2 text-[11px] text-zinc-500">
-                  <span>MingYue</span>
-                  <span v-if="appVersion" class="font-mono">v{{ appVersion.replace(/^v/i, '') }}</span>
-                </div>
-              </div>
-            </template>
-          </MyNavList>
+            <Menu class="size-4 shrink-0" />
+            <span class="truncate">{{ t(currentItem.labelKey) }}</span>
+          </MyButton>
+          <RouterLink to="/" class="my-btn shrink-0" data-variant="ghost" data-size="sm" :aria-label="t('layout.backHome')">
+            <ArrowLeft class="hidden size-4 sm:block" />
+            <span class="hidden sm:inline">{{ t('layout.backHome') }}</span>
+            <House class="size-4 sm:hidden" />
+          </RouterLink>
         </MyPanel>
+
+        <!-- 抽屉挂到 body，覆盖整个视口与 Dock，不随设置页的滚动高度拉伸。 -->
+        <Teleport to="body" :disabled="!narrow">
+          <div :class="narrow ? ['fixed inset-0 z-[100]', { 'pointer-events-none': !drawerOpen }] : 'contents'">
+            <MySidebar
+              id="system-navigation"
+              v-model:mobile-open="drawerOpen"
+              :drawer="narrow"
+              :role="narrow ? 'dialog' : undefined"
+              :aria-modal="narrow || undefined"
+              :aria-label="t('layout.systemSettings')"
+              :width="narrow ? '19rem' : '16rem'"
+              :class="narrow ? 'system-drawer rounded-r-2xl' : 'my-panel sticky top-6 self-start rounded-2xl'"
+              class="p-3.5 gap-4"
+            >
+              <div class="flex items-center justify-between px-2 pt-0.5">
+                <template v-if="narrow">
+                  <h2 class="text-sm font-semibold">{{ t('layout.systemSettings') }}</h2>
+                  <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="drawerOpen = false">
+                    <X class="size-4" />
+                  </MyButton>
+                </template>
+                <template v-else>
+                  <RouterLink to="/" class="inline-flex items-center gap-2 text-sm font-medium my-accent-text hover:opacity-85">
+                    <ArrowLeft class="size-4" />
+                    <span>{{ t('layout.backHome') }}</span>
+                  </RouterLink>
+                  <MyBadge>{{ t('common.system') }}</MyBadge>
+                </template>
+              </div>
+              <MyNavList
+                class="min-h-0 overflow-y-auto overscroll-contain"
+                :model-value="currentItem.to"
+                :groups="navGroups"
+                :aria-label="t('layout.systemSettings')"
+                @update:model-value="navigate"
+              >
+                <template #item-icon="{ item }">
+                  <component :is="navIconMap[item.id]" class="size-4 shrink-0" />
+                </template>
+                <template #footer>
+                  <div class="space-y-3 pt-2">
+                    <!-- 实时服务器摘要小卡片 -->
+                    <MyPanel sub
+                      v-if="telemetry.snapshot"
+                      class="rounded-xl p-3 space-y-2 text-xs"
+                    >
+                      <div class="flex items-center justify-between text-zinc-400">
+                        <span class="truncate font-medium text-zinc-200">
+                          {{ telemetry.snapshot.hostname || 'Local Host' }}
+                        </span>
+                        <span class="text-emerald-400">● {{ t('common.online') }}</span>
+                      </div>
+                      <div class="flex items-center justify-between text-zinc-400">
+                        <span>CPU {{ telemetry.snapshot.cpu_percent.toFixed(0) }}%</span>
+                        <span>{{ t('home.memory', { percent: telemetry.snapshot.mem_percent.toFixed(0) }) }}</span>
+                      </div>
+                    </MyPanel>
+
+                    <!-- 版本号标识 -->
+                    <div class="flex items-center justify-between px-2 text-[11px] text-zinc-500">
+                      <span>MingYue</span>
+                      <span v-if="appVersion" class="font-mono">v{{ appVersion.replace(/^v/i, '') }}</span>
+                    </div>
+                  </div>
+                </template>
+              </MyNavList>
+            </MySidebar>
+          </div>
+        </Teleport>
       </template>
 
       <!-- 右侧系统管理主视图 -->
@@ -96,9 +114,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { ArrowLeft, Bot, DatabaseBackup, Image, LayoutGrid, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
-import { MyBadge, MyNavList, MyPanel, MySplitLayout, type MyNavListGroup } from '@mingyue-ui/vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ArrowLeft, Bot, DatabaseBackup, House, Image, LayoutGrid, Menu, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog, X } from 'lucide-vue-next'
+import { MyBadge, MyButton, MyNavList, MyPanel, MySidebar, MySplitLayout, type MyNavListGroup } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { useI18n, type MessageKey } from '@/i18n'
@@ -128,6 +146,27 @@ const navItems: { to: string; labelKey: MessageKey; icon: typeof ShieldCheck }[]
   { to: '/system/maintenance', labelKey: 'layout.navMaintenance', icon: DatabaseBackup },
 ]
 
+const currentItem = computed(() => navItems.find(item =>
+  route.path === item.to || route.path.startsWith(item.to + '/'),
+) ?? navItems[0]!)
+
+const breakpoint = window.matchMedia?.('(width < 64rem)')
+const narrow = ref(breakpoint?.matches ?? false)
+const drawerOpen = ref(false)
+
+function onBreakpoint(event: MediaQueryListEvent) {
+  drawerOpen.value = false
+  narrow.value = event.matches
+}
+breakpoint?.addEventListener('change', onBreakpoint)
+onUnmounted(() => breakpoint?.removeEventListener('change', onBreakpoint))
+watch(() => route.fullPath, () => { drawerOpen.value = false })
+
+function navigate(path: string) {
+  drawerOpen.value = false
+  if (path !== route.path) void router.push(path)
+}
+
 const navIconMap: Record<string, typeof ShieldCheck> = Object.fromEntries(
   navItems.map((item) => [item.to, item.icon]),
 )
@@ -135,7 +174,7 @@ const navIconMap: Record<string, typeof ShieldCheck> = Object.fromEntries(
 const navGroups = computed<MyNavListGroup[]>(() => [
   {
     id: 'system',
-    label: t('layout.systemSettings'),
+    label: narrow.value ? undefined : t('layout.systemSettings'),
     items: navItems.map((item) => ({
       id: item.to,
       label: t(item.labelKey),
@@ -143,3 +182,15 @@ const navGroups = computed<MyNavListGroup[]>(() => [
   },
 ])
 </script>
+
+<style scoped>
+.system-toolbar {
+  background: var(--my-canvas-bg);
+}
+:global(.system-drawer .my-nav-item) {
+  min-height: 2.75rem;
+}
+:global(html:has(.system-drawer[data-open="true"])) {
+  overflow: hidden;
+}
+</style>

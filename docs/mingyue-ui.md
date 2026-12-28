@@ -1,6 +1,6 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.5 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.5)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.3.0 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.0)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
@@ -52,8 +52,8 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 | --- | --- |
 | 38 处 `MyCard`、112 处 `MyPanel` | [功能授权卡](../web/src/components/FeatureGateCard.vue)和[商店应用卡](../web/src/pages/AppStorePage.vue)用插槽分离内容与操作。功能状态使用 `MyBadge`。设置页、运维、磁盘、共享等按分区组织卡片。简单面板用 `as`、`sub` 保留原生表单、链接、按钮和折叠详情的行为。 |
 | 21 处 `MyCapsule`、3 处 `MySegmented` | 门户、文件、应用、快传等共用工具栏胶囊。Docker 拉取仍为可按 Enter 提交的表单。Docker、共享、运维保留各自切换视图后的加载逻辑。文件列表与网格使用带名称、按下状态的图标按钮。 |
-| [应用页](../web/src/layouts/AppPageLayout.vue)与[系统设置](../web/src/layouts/SystemLayout.vue) | `MyAppShell` 提供全屏顶栏、搜索和操作挂载点。原有窗口保留 `MyNavbar` 和窗口控制。系统设置用 `MySplitLayout`、`MySidebar` 和 `MyNavList`，桌面常驻侧栏，窄屏使用抽屉。 |
-| [Agent Hub 与快传共用布局](../web/src/components/AppWorkspace.vue)、[文件管理](../web/src/pages/FilesPage.vue) | `MySplitLayout` 和 `MySidebar` 负责主栏、侧栏与抽屉遮罩。桌面折叠后保留 60px 图标栏。Agent Hub 和快传在 48rem 以下切换为抽屉。文件管理在 64rem 以下保留横向快捷位置与收藏夹，在 48rem 以下随页面滚动。 |
+| [应用页](../web/src/layouts/AppPageLayout.vue)与[系统设置](../web/src/layouts/SystemLayout.vue) | `MyAppShell` 提供全屏顶栏、搜索和操作挂载点。原有窗口保留 `MyNavbar` 和窗口控制。系统设置用 `MySplitLayout` 和 `MyResponsiveNav`，桌面常驻侧栏，窄屏使用抽屉。 |
+| [Agent Hub 与快传共用布局](../web/src/components/AppWorkspace.vue)、[文件管理](../web/src/pages/FilesPage.vue) | `MySplitLayout` 和 `MySidebar` 负责桌面分栏，`MyDrawer` 负责窄屏导航。桌面折叠后保留 60px 图标栏。Agent Hub 和快传在 48rem 以下切换为抽屉。文件管理在 64rem 以下将常用位置与收藏夹收入抽屉。 |
 
 仍使用框架样式类的场景包括分栏根节点与空状态的面板材质、提及编辑器的原生定位锚点、主题图标的动态选中样式。保留这些节点可以避免增加容器或改变 DOM 引用。
 
@@ -85,11 +85,27 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 | --- | --- | --- |
 | [应用窗口](../web/src/components/AppWindowModal.vue) | `MyWindowModal` 新增 `labels`、`zIndex`、`minHeight`、`bottomInset`。窗口标题作为对话框名称，最小高度受可用空间限制。 | 移除按按钮顺序改写 DOM 的译文适配与遮罩样式覆盖。传入五个本地化标签和层级 30，保留 Dock 在上、文件目录继承、终端 Esc 及全部应用的遮罩关闭策略。 |
 | [快捷 Dock](../web/src/components/PortalDock.vue) | `MyDock` 支持 `fit`、内联布局、受控显隐与菜单、按项拖拽、独立操作和溢出图标。内置 `MyMenu` 管理键盘和焦点。 | 移除重复的定制行、菜单与容量估算。以 `--my-dock-size`、`--my-dock-gap`、`--my-dock-padding`、`--my-dock-radius` 配置尺寸。触屏唤醒、480ms 隐藏、启动、排序持久化和失败回滚仍由门户管理。 |
-| [侧栏导航](../web/src/components/AppSidebarNav.vue) | `MyNavList` 提供副标题、状态信息、徽标、紧凑及横向布局。`item-action` 与主按钮同级，`item-enter` 和 `item-leave` 覆盖鼠标及键盘焦点。 | 快传主题、Agent Hub 范围与项目、文件常用位置与收藏共用组件。删除独立行模板、绝对定位的副标题和 DOM 事件代理。文件小屏横排，其他两页保留抽屉。 |
+| [侧栏导航](../web/src/components/AppSidebarNav.vue) | `MyNavList` 提供副标题、状态信息、徽标、紧凑及横向布局。`item-action` 与主按钮同级，`item-enter` 和 `item-leave` 覆盖鼠标及键盘焦点。 | 快传主题、Agent Hub 范围与项目、文件常用位置与收藏共用组件。删除独立行模板、绝对定位的副标题和 DOM 事件代理。从 0.3.0 起三页均使用窄屏抽屉。 |
 
 系统设置在视口宽度小于 64rem 时，顶部显示当前栏目和返回门户入口。点击栏目打开左侧抽屉，八个入口与桌面共用同一份导航，横屏时可纵向滚动。选中栏目、按 Esc 或点击遮罩后收起抽屉并恢复焦点。商店详情页保持“商店设置”高亮。
 
 本轮三个回补项均已接入。路由、未读来源、项目归档权限、拖拽移除判定与持久化留在业务层。文档站示例见 `#/window-header`、`#/dock` 和 `#/nav-list`。
+
+## 0.3.0 接入
+
+| 范围 | 行为和边界 |
+| --- | --- |
+| [系统导航](../web/src/layouts/SystemLayout.vue)与[应用工作区](../web/src/components/AppWorkspace.vue) | 设置页用 `MyResponsiveNav` 的外部触发按钮显示当前栏目。文件管理与设置页断点为 64rem，快传和 Agent Hub 为 48rem。抽屉传送到 body，打开时禁用背景交互。桌面图标栏复用 `MyNavList` 标题与 `MyTooltip`。 |
+| [文件管理](../web/src/pages/FilesPage.vue)、磁盘、系统中心、运维与 Docker | 8 处 `MyDataTable` 在容器窄于 40rem 时切换为卡片。`MyToolbar` 组织磁盘工具和文件批量操作，后者按空间收纳命令，保留选中数和打包下载。Shift 跨行选择和隐藏项保留由原选择逻辑处理。 |
+| 表单与输入 | 30 处提交使用 `MyForm`，登录、初始化、账户、门户和应用编辑使用字段校验。其他弹窗通过 `:novalidate="false"` 保留原生约束提示。ZIP 下载继续用原生 POST。密码显隐使用 `MyPasswordInput`，Docker 拉取与告警阈值使用 `MyInputGroup`，快传按日检索使用 `MyDatePicker`。 |
+| 设置与加载 | 门户、应用权限、共享、通知和账户令牌使用 `MyList` 与 `MyListItem`。原有即时保存和显式提交方式不变。页面加载使用 `MyLoading`，本地商店使用 `MySkeleton`。 |
+
+### 待框架评估
+
+- `MyDatePicker` 根节点使用横向尺寸容器查询。在可换行的 flex 行内没有明确宽度时输入区会收缩，传入的 class 作用于内部 input。快传暂用宽度 13rem 的容器包裹，建议框架提供根节点宽度选项或默认基准宽度。
+- `MyToolbar` 按数组顺序收纳纯文字操作。建议增加图标插槽和常驻优先级，并让收纳菜单保留相同的无障碍名称。
+- `createMingYueLocale` 在启动时读取语言。建议允许响应式切换内置文案与每周起始日，当前切换语言后日历等内置译文需要刷新。
+- `MyForm` 建议显式支持保留浏览器校验提示，避免依赖根表单透传属性。
 
 ## 回归检查
 
@@ -107,7 +123,7 @@ npm run test -- SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGa
 
 在文件列表中单选后按 Shift 跨行勾选，筛选后全选和取消全选不应改变隐藏项。在 320px 和 390px 下从批量操作菜单打开移动弹窗，按 Esc 后焦点应回到菜单按钮。用键盘从快传主题菜单打开编辑弹窗，重复同一检查。商店安装时先关闭预检，底层安装页应保留。检查 Agent 输入法选字不会触发提及确认或提交。
 
-桌面端分别折叠 Agent Hub、快传和文件管理侧栏，再切换到手机宽度。前两页应能用 Esc 和遮罩关闭抽屉，焦点返回打开按钮。文件管理应保留横向导航。恢复桌面宽度后仍为图标栏。检查两种主题下授权状态可读、卡片页脚操作可用，切换 Docker、共享和运维标签时选中状态与内容一致。
+桌面端分别折叠 Agent Hub、快传和文件管理侧栏，再切换到手机宽度。三页均应能用 Esc 和遮罩关闭抽屉，焦点返回打开按钮。文件管理应能从抽屉访问收藏夹。恢复桌面宽度后仍为图标栏。检查两种主题下授权状态可读、卡片页脚操作可用，切换 Docker、共享和运维标签时选中状态与内容一致。
 
 检查浅色模式下两组胶囊按钮与分类筛选，再切换到暗色模式对照。用 Tab 确认焦点可见。打开桌面与 Dock 管理，背景时钟和图标不应干扰列表阅读，窄屏下两个开关均应可操作。文件视图切换支持方向键、Home 和 End，刷新后保留所选视图。
 

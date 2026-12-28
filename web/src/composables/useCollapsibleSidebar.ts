@@ -1,4 +1,4 @@
-import { markRaw, onUnmounted, reactive, ref, type Component } from 'vue'
+import { ref, shallowRef, type Component } from 'vue'
 
 export interface SidebarHoverPayload {
   label: string
@@ -15,12 +15,6 @@ export interface SidebarEntry extends SidebarHoverPayload {
   detail?: boolean
   time?: string
   running?: string
-}
-
-export interface SidebarHoverState extends SidebarHoverPayload {
-  visible: boolean
-  x: number
-  y: number
 }
 
 export interface CollapsibleSidebarOptions {
@@ -51,71 +45,22 @@ export function useCollapsibleSidebar(
   options: CollapsibleSidebarOptions = {},
 ) {
   const minDesktopWidth = options.minDesktopWidth ?? 768
-  const showDelayMs = options.showDelayMs ?? 60
-
   const collapsed = ref<boolean>(readStoredCollapsed(storageKey))
+  // MyNavList handles item hints. Only independent rail buttons need an anchor.
+  const hover = shallowRef<(SidebarHoverPayload & { anchor: HTMLElement; delay: number }) | null>(null)
 
-  const hover = reactive<SidebarHoverState>({
-    visible: false,
-    label: '',
-    subtitle: '',
-    icon: null,
-    iconClass: '',
-    iconWrapClass: '',
-    badge: '',
-    badgeClass: '',
-    x: 0,
-    y: 0,
-  })
-
-  let hoverTimer: ReturnType<typeof setTimeout> | null = null
-
-  function clearHoverTimer() {
-    if (hoverTimer !== null) {
-      clearTimeout(hoverTimer)
-      hoverTimer = null
+  function showHover(event: Event, payload: SidebarHoverPayload) {
+    if (!collapsed.value || window.innerWidth < minDesktopWidth) return
+    if (!(event.currentTarget instanceof HTMLElement)) return
+    hover.value = {
+      ...payload,
+      anchor: event.currentTarget,
+      delay: event.type === 'focus' ? 0 : options.showDelayMs ?? 60,
     }
-  }
-
-  function applyHover(x: number, y: number, payload: SidebarHoverPayload) {
-    hover.x = x
-    hover.y = y
-    hover.label = payload.label
-    hover.subtitle = payload.subtitle ?? ''
-    hover.icon = payload.icon ? markRaw(payload.icon) : null
-    hover.iconClass = payload.iconClass ?? ''
-    hover.iconWrapClass = payload.iconWrapClass ?? ''
-    hover.badge = payload.badge ?? ''
-    hover.badgeClass = payload.badgeClass ?? ''
-    hover.visible = true
-  }
-
-  function showHover(e: Event, payload: SidebarHoverPayload, anchor?: HTMLElement) {
-    if (!collapsed.value) return
-    if (typeof window !== 'undefined' && window.innerWidth < minDesktopWidth) return
-    const el = anchor ?? (e.currentTarget as HTMLElement | null)
-    if (!el) return
-
-    const rect = el.getBoundingClientRect()
-    const nextX = rect.right + 10
-    const nextY = rect.top + rect.height / 2
-
-    clearHoverTimer()
-    if (hover.visible) {
-      applyHover(nextX, nextY, payload)
-      return
-    }
-
-    hoverTimer = setTimeout(() => {
-      hoverTimer = null
-      if (!collapsed.value) return
-      applyHover(nextX, nextY, payload)
-    }, showDelayMs)
   }
 
   function hideHover() {
-    clearHoverTimer()
-    hover.visible = false
+    hover.value = null
   }
 
   function setCollapsed(next: boolean) {
@@ -127,10 +72,6 @@ export function useCollapsibleSidebar(
   function toggleCollapsed() {
     setCollapsed(!collapsed.value)
   }
-
-  onUnmounted(() => {
-    clearHoverTimer()
-  })
 
   return {
     collapsed,

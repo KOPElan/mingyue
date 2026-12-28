@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent } from 'vue'
 import { mount } from '@vue/test-utils'
 import { useCollapsibleSidebar } from './useCollapsibleSidebar'
@@ -41,23 +41,8 @@ function mountSidebar(storageKey: string, minDesktopWidth = 768) {
   return { wrapper, api }
 }
 
-function makeFakeEvent(rect: Partial<DOMRect>): Event {
-  return {
-    currentTarget: {
-      getBoundingClientRect: () => ({
-        x: 0,
-        y: 0,
-        left: 0,
-        top: 100,
-        right: 52,
-        bottom: 140,
-        width: 52,
-        height: 40,
-        toJSON: () => ({}),
-        ...rect,
-      }),
-    },
-  } as unknown as Event
+function makeFakeEvent(type = 'mouseenter'): Event {
+  return { type, currentTarget: document.createElement('button') } as unknown as Event
 }
 
 describe('useCollapsibleSidebar', () => {
@@ -65,7 +50,6 @@ describe('useCollapsibleSidebar', () => {
   const originalLocalStorage = globalThis.localStorage
 
   beforeEach(() => {
-    vi.useFakeTimers()
     Object.defineProperty(globalThis, 'localStorage', {
       value: createMemoryStorage(),
       configurable: true,
@@ -74,7 +58,6 @@ describe('useCollapsibleSidebar', () => {
   })
 
   afterEach(() => {
-    vi.useRealTimers()
     Object.defineProperty(window, 'innerWidth', { value: originalWidth, configurable: true })
     Object.defineProperty(globalThis, 'localStorage', {
       value: originalLocalStorage,
@@ -89,14 +72,13 @@ describe('useCollapsibleSidebar', () => {
     const { wrapper, api } = mountSidebar(key)
     expect(api.collapsed.value).toBe(true)
 
-    api.showHover(makeFakeEvent({ right: 50, top: 20, height: 40 }), { label: 'Overview' })
-    vi.advanceTimersByTime(60)
-    expect(api.hover.visible).toBe(true)
+    api.showHover(makeFakeEvent(), { label: 'Overview' })
+    expect(api.hover.value).toBeTruthy()
 
     api.toggleCollapsed()
     expect(api.collapsed.value).toBe(false)
     expect(localStorage.getItem(key)).toBe('0')
-    expect(api.hover.visible).toBe(false)
+    expect(api.hover.value).toBeNull()
 
     api.toggleCollapsed()
     expect(api.collapsed.value).toBe(true)
@@ -104,40 +86,37 @@ describe('useCollapsibleSidebar', () => {
     wrapper.unmount()
   })
 
-  it('ignores hover when expanded or below minDesktopWidth and positions pill when collapsed', () => {
+  it('ignores hover when expanded or below minDesktopWidth and delegates positioning when collapsed', () => {
     const { wrapper, api } = mountSidebar('test.sidebar.hover', 1024)
 
-    api.showHover(makeFakeEvent({}), { label: 'Files' })
-    vi.advanceTimersByTime(100)
-    expect(api.hover.visible).toBe(false)
+    api.showHover(makeFakeEvent(), { label: 'Files' })
+    expect(api.hover.value).toBeNull()
 
     api.setCollapsed(true)
     Object.defineProperty(window, 'innerWidth', { value: 800, configurable: true })
-    api.showHover(makeFakeEvent({}), { label: 'Files' })
-    vi.advanceTimersByTime(100)
-    expect(api.hover.visible).toBe(false)
+    api.showHover(makeFakeEvent(), { label: 'Files' })
+    expect(api.hover.value).toBeNull()
 
     Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true })
-    api.showHover(makeFakeEvent({ right: 60, top: 100, height: 40 }), {
+    api.showHover(makeFakeEvent(), {
       label: 'Anydrop 文件库',
       subtitle: '/home/elan/Anydrop',
       badge: 3,
     })
-    vi.advanceTimersByTime(60)
-    expect(api.hover.visible).toBe(true)
-    expect(api.hover.x).toBe(70)
-    expect(api.hover.y).toBe(120)
-    expect(api.hover.label).toBe('Anydrop 文件库')
-    expect(api.hover.subtitle).toBe('/home/elan/Anydrop')
-    expect(api.hover.badge).toBe(3)
+    expect(api.hover.value).toBeTruthy()
+    expect(api.hover.value?.anchor).toBeInstanceOf(HTMLElement)
+    expect(api.hover.value?.delay).toBe(60)
+    expect(api.hover.value?.label).toBe('Anydrop 文件库')
+    expect(api.hover.value?.subtitle).toBe('/home/elan/Anydrop')
+    expect(api.hover.value?.badge).toBe(3)
 
-    // Gliding to another icon updates immediately while already visible
-    api.showHover(makeFakeEvent({ right: 60, top: 160, height: 40 }), { label: '主目录 (~)' })
-    expect(api.hover.label).toBe('主目录 (~)')
-    expect(api.hover.y).toBe(180)
+    // Keyboard focus bypasses the pointer delay.
+    api.showHover(makeFakeEvent('focus'), { label: '主目录 (~)' })
+    expect(api.hover.value?.label).toBe('主目录 (~)')
+    expect(api.hover.value?.delay).toBe(0)
 
     api.hideHover()
-    expect(api.hover.visible).toBe(false)
+    expect(api.hover.value).toBeNull()
     wrapper.unmount()
   })
 })

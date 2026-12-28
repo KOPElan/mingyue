@@ -44,6 +44,11 @@
       >
         <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
         <MyCapsule class="h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
+          <MyButton class="lg:hidden shrink-0" size="icon-sm" variant="ghost"
+            :aria-label="t('files.quickRoots')" :aria-expanded="mobileSidebarOpen"
+            aria-haspopup="dialog" @click="mobileSidebarOpen = true">
+            <PanelLeftOpen class="size-4" />
+          </MyButton>
           <MyButton
             v-if="returnContext"
             variant="soft" size="xs" class="shrink-0"
@@ -244,111 +249,104 @@
     </div>
 
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
-    <MySplitLayout class="file-workspace my-panel rounded-2xl flex-col lg:flex-row flex-1 min-h-[420px] md:min-h-0">
-      <template #left>
-        <MySidebar
-          :collapsed="sidebarCollapsed"
-          width="14rem"
-          collapsed-width="60px"
-          class="max-lg:w-full max-lg:border-r-0 max-lg:border-b max-lg:border-[var(--my-canvas-border)]"
+    <AppWorkspace
+      v-model:mobile-open="mobileSidebarOpen"
+      class="file-workspace min-h-[420px] md:min-h-0"
+      desktop-width="14rem" drawer-below="lg"
+      :drawer-title="t('files.quickRoots')" :compact="sidebarCollapsed"
+      @breakpoint="hideSidebarHover"
+    >
+      <template #sidebar>
+        <div
+          class="lg:p-3 space-y-3 lg:space-y-4 lg:overflow-y-auto lg:min-h-0"
+          :class="{ 'lg:px-2': sidebarCollapsed }"
+          @scroll="hideSidebarHover"
         >
-          <div
-            class="p-3 space-y-3 lg:space-y-4 lg:overflow-y-auto lg:min-h-0"
-            :class="{ 'lg:px-2': sidebarCollapsed }"
-            @scroll="hideSidebarHover"
-          >
-            <div class="space-y-1.5 lg:space-y-1">
-              <!-- 标题与桌面端折叠/展开按钮 -->
+          <div class="space-y-1.5 lg:space-y-1">
+            <!-- 标题与桌面端折叠/展开按钮 -->
+            <div
+              class="hidden lg:flex items-center px-2"
+              :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:pb-1' : 'justify-between'"
+            >
               <div
-                class="flex items-center px-2"
-                :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:pb-1' : 'justify-between'"
-              >
-                <div
-                  class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 truncate"
-                  :class="sidebarCollapsed ? 'lg:hidden' : ''"
-                >
-                  {{ t('files.quickRoots') }}
-                </div>
-                <MyButton
-                  variant="ghost" size="icon-xs" class="hidden lg:inline-flex shrink-0"
-                  :title="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
-                  :aria-label="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
-                  @mouseenter="
-                    showSidebarHover($event, {
-                      label: t('common.expandSidebar'),
-                      icon: PanelLeftOpen,
-                      iconClass: 'text-zinc-300',
-                    })
-                  "
-                  @focus="
-                    showSidebarHover($event, {
-                      label: t('common.expandSidebar'),
-                      icon: PanelLeftOpen,
-                      iconClass: 'text-zinc-300',
-                    })
-                  "
-                  @mouseleave="hideSidebarHover"
-                  @blur="hideSidebarHover"
-                  @click="toggleSidebarCollapsed"
-                >
-                  <PanelLeftOpen v-if="sidebarCollapsed" class="w-3.5 h-3.5" />
-                  <PanelLeftClose v-else class="w-3.5 h-3.5" />
-                </MyButton>
-              </div>
-              <AppSidebarNav
-                :label="t('files.quickRoots')"
-                :items="rootNav"
-                :selected="currentPath"
-                :compact="sidebarCollapsed"
-                horizontal-on-mobile
-                @hover="showSidebarHover"
-                @leave="hideSidebarHover"
-                @select="loadDir($event.id)"
-              />
-            </div>
-
-            <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
-              <div
-                class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
+                class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 truncate"
                 :class="sidebarCollapsed ? 'lg:hidden' : ''"
               >
-                {{ t('files.bookmarks', { count: bookmarks.length }) }}
+                {{ t('files.quickRoots') }}
               </div>
-              <AppSidebarNav
-                :label="t('files.bookmarks', { count: bookmarks.length })"
-                :items="bookmarkNav"
-                :selected="currentPath"
-                :compact="sidebarCollapsed"
-                horizontal-on-mobile
-                @hover="showSidebarHover"
-                @leave="hideSidebarHover"
-                @select="loadDir($event.id)"
+              <MyButton
+                variant="ghost" size="icon-xs" class="hidden lg:inline-flex shrink-0"
+                :title="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
+                :aria-label="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
+                @mouseenter="
+                  showSidebarHover($event, {
+                    label: t('common.expandSidebar'),
+                    icon: PanelLeftOpen,
+                    iconClass: 'text-zinc-300',
+                  })
+                "
+                @focus="
+                  showSidebarHover($event, {
+                    label: t('common.expandSidebar'),
+                    icon: PanelLeftOpen,
+                    iconClass: 'text-zinc-300',
+                  })
+                "
+                @mouseleave="hideSidebarHover"
+                @blur="hideSidebarHover"
+                @click="toggleSidebarCollapsed"
               >
-                <template #actions="{ item }">
-                  <MyButton
-                    :title="t('common.delete') + ' ' + item.label"
-                    variant="ghost" size="icon-xs" class="hover:!text-rose-400"
-                    @click="removeBookmark(item.bookmarkId)"
-                  >
-                    <X class="w-3.5 h-3.5" />
-                  </MyButton>
-                </template>
-              </AppSidebarNav>
+                <PanelLeftOpen v-if="sidebarCollapsed" class="w-3.5 h-3.5" />
+                <PanelLeftClose v-else class="w-3.5 h-3.5" />
+              </MyButton>
             </div>
+            <AppSidebarNav
+              :label="t('files.quickRoots')"
+              :items="rootNav"
+              :selected="currentPath"
+              :compact="sidebarCollapsed && !mobileSidebarOpen"
+              @select="mobileSidebarOpen = false; loadDir($event.id)"
+            />
+          </div>
+
+          <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
             <div
-              v-else
-              class="hidden space-y-1 pt-2 border-t border-[var(--my-canvas-border)]"
-              :class="sidebarCollapsed ? '' : 'lg:block'"
+              class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
+              :class="sidebarCollapsed ? 'lg:hidden' : ''"
             >
-              <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-                {{ t('files.bookmarks', { count: 0 }) }}
-              </div>
-              <div class="px-2 py-2 text-[11px] text-zinc-500">
-                {{ t('files.bookmarksEmpty') }}
-              </div>
+              {{ t('files.bookmarks', { count: bookmarks.length }) }}
+            </div>
+            <AppSidebarNav
+              :label="t('files.bookmarks', { count: bookmarks.length })"
+              :items="bookmarkNav"
+              :selected="currentPath"
+              :compact="sidebarCollapsed && !mobileSidebarOpen"
+              @select="mobileSidebarOpen = false; loadDir($event.id)"
+            >
+              <template #actions="{ item }">
+                <MyButton
+                  :title="t('common.delete') + ' ' + item.label"
+                  variant="ghost" size="icon-xs" class="hover:!text-rose-400"
+                  @click="removeBookmark(item.bookmarkId)"
+                >
+                  <X class="w-3.5 h-3.5" />
+                </MyButton>
+              </template>
+            </AppSidebarNav>
+          </div>
+          <div
+            v-else
+            class="hidden space-y-1 pt-2 border-t border-[var(--my-canvas-border)]"
+            :class="sidebarCollapsed ? '' : 'lg:block'"
+          >
+            <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              {{ t('files.bookmarks', { count: 0 }) }}
+            </div>
+            <div class="px-2 py-2 text-[11px] text-zinc-500">
+              {{ t('files.bookmarksEmpty') }}
             </div>
           </div>
-        </MySidebar>
+        </div>
       </template>
 
       <!-- 右侧文件列表 -->
@@ -575,7 +573,7 @@
           <span class="shrink-0 font-mono">{{ filteredEntries.length }}</span>
         </footer>
       </section>
-    </MySplitLayout>
+    </AppWorkspace>
 
     <!-- 隐藏原生表单用于零内存流式打包下载 .zip -->
     <form
@@ -840,7 +838,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyBadge, MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MySegmented, MySidebar, MySplitLayout, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -881,6 +879,7 @@ import {
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
@@ -905,6 +904,7 @@ const batchModalModeFormId = useId()
 const webdavFormId = useId()
 const archiveFormId = useId()
 
+const mobileSidebarOpen = ref(false)
 const fileColumns = computed<MyTableColumn[]>(() => [
   { key: 'name', label: t('files.colName') },
   { key: 'size', label: t('files.colSize'), class: 'max-[380px]:hidden', width: '7rem' },
@@ -1569,7 +1569,7 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* 窄屏文件导航保留横向快捷目录，列表随页面滚动。 */
+/* 手机端文件列表随页面滚动。 */
 @media (width < 48rem) {
   .file-workspace :deep(.my-split-main) {
     flex: auto;

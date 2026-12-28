@@ -67,6 +67,7 @@
       v-model:mobile-open="mobileSidebarOpen"
       :compact="sidebarCollapsed"
       desktop-width="16rem"
+      :drawer-title="t('layout.navAgents')"
       @breakpoint="hideSidebarHover"
     >
       <template #sidebar>
@@ -113,8 +114,6 @@
           :items="scopeNav"
           :selected="activeTaskDetail ? '' : activeView"
           :compact="isSidebarCompact"
-          @hover="showSidebarHover"
-          @leave="hideSidebarHover"
           @select="selectScope($event.id, 0)"
         />
 
@@ -191,8 +190,6 @@
                 :items="group.items"
                 :selected="activeView === 'project' && !activeTaskDetail ? String(selectedProjectId) : ''"
                 :compact="isSidebarCompact"
-                @hover="showSidebarHover"
-                @leave="hideSidebarHover"
                 @select="selectScope('project', $event.project.id)"
               >
                 <template #actions="{ item }">

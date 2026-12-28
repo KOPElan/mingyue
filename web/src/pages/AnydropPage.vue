@@ -55,6 +55,7 @@
       v-model:mobile-open="mobileSidebarOpen"
       :compact="sidebarCollapsed"
       desktop-width="15rem"
+      :drawer-title="t('anydrop.topics', { count: activeTopics.length })"
       @breakpoint="hideSidebarHover"
     >
       <template #sidebar>
@@ -148,8 +149,6 @@
             :items="topicNav"
             :selected="String(activeTopicId)"
             :compact="isSidebarCompact"
-            @hover="showSidebarHover"
-            @leave="hideSidebarHover"
             @select="selectTopic($event.topicId)"
           />
 
@@ -200,8 +199,6 @@
               :items="archiveNav"
               :selected="String(activeTopicId)"
               :compact="isSidebarCompact"
-              @hover="showSidebarHover"
-              @leave="hideSidebarHover"
               @select="selectTopic($event.topicId)"
             />
           </div>

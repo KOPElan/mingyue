@@ -18,7 +18,7 @@
         >
           <MyButton
             variant="soft" size="sm" class="min-w-0"
-            aria-controls="system-navigation"
+            :aria-controls="drawerOpen ? 'system-navigation' : undefined"
             aria-haspopup="dialog"
             :aria-expanded="drawerOpen"
             :aria-label="t('layout.systemSettings') + ' · ' + t(currentItem.labelKey)"
@@ -34,79 +34,61 @@
           </RouterLink>
         </MyPanel>
 
-        <!-- 抽屉挂到 body，覆盖整个视口与 Dock，不随设置页的滚动高度拉伸。 -->
-        <Teleport to="body" :disabled="!narrow">
-          <div :class="narrow ? ['fixed inset-0 z-[100]', { 'pointer-events-none': !drawerOpen }] : 'contents'">
-            <MySidebar
-              id="system-navigation"
-              v-model:mobile-open="drawerOpen"
-              :drawer="narrow"
-              :role="narrow ? 'dialog' : undefined"
-              :aria-modal="narrow || undefined"
-              :aria-label="t('layout.systemSettings')"
-              :width="narrow ? '19rem' : '16rem'"
-              :class="narrow ? 'system-drawer rounded-r-2xl' : 'my-panel sticky top-6 self-start rounded-2xl'"
-              class="p-3.5 gap-4"
-            >
-              <div class="flex items-center justify-between px-2 pt-0.5">
-                <template v-if="narrow">
-                  <h2 class="text-sm font-semibold">{{ t('layout.systemSettings') }}</h2>
-                  <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="drawerOpen = false">
-                    <X class="size-4" />
-                  </MyButton>
-                </template>
-                <template v-else>
-                  <RouterLink to="/" class="inline-flex items-center gap-2 text-sm font-medium my-accent-text hover:opacity-85">
-                    <ArrowLeft class="size-4" />
-                    <span>{{ t('layout.backHome') }}</span>
-                  </RouterLink>
-                  <MyBadge>{{ t('common.system') }}</MyBadge>
-                </template>
-              </div>
-              <MyNavList
-                class="min-h-0 overflow-y-auto overscroll-contain"
-                :model-value="currentItem.to"
-                :groups="navGroups"
-                :aria-label="t('layout.systemSettings')"
-                @update:model-value="navigate"
-              >
-                <template #item-icon="{ item }">
-                  <component :is="navIconMap[item.id]" class="size-4 shrink-0" />
-                </template>
-                <template #footer>
-                  <div class="space-y-3 pt-2">
-                    <!-- 实时服务器摘要小卡片 -->
-                    <MyPanel sub
-                      v-if="telemetry.snapshot"
-                      class="rounded-xl p-3 space-y-2 text-xs"
-                    >
-                      <div class="flex items-center justify-between text-zinc-400">
-                        <span class="truncate font-medium text-zinc-200">
-                          {{ telemetry.snapshot.hostname || 'Local Host' }}
-                        </span>
-                        <span class="text-emerald-400">● {{ t('common.online') }}</span>
-                      </div>
-                      <div class="flex items-center justify-between text-zinc-400">
-                        <span>CPU {{ telemetry.snapshot.cpu_percent.toFixed(0) }}%</span>
-                        <span>{{ t('home.memory', { percent: telemetry.snapshot.mem_percent.toFixed(0) }) }}</span>
-                      </div>
-                    </MyPanel>
-
-                    <!-- 版本号标识 -->
-                    <div class="flex items-center justify-between px-2 text-[11px] text-zinc-500">
-                      <span>MingYue</span>
-                      <span v-if="appVersion" class="font-mono">v{{ appVersion.replace(/^v/i, '') }}</span>
-                    </div>
-                  </div>
-                </template>
-              </MyNavList>
-            </MySidebar>
+        <aside :class="narrow ? 'contents' : 'my-panel sticky top-6 self-start w-64 shrink-0 rounded-2xl p-3.5 space-y-4'">
+          <div v-if="!narrow" class="flex items-center justify-between px-2 pt-0.5">
+            <RouterLink to="/" class="inline-flex items-center gap-2 text-sm font-medium my-accent-text hover:opacity-85">
+              <ArrowLeft class="size-4" />
+              <span>{{ t('layout.backHome') }}</span>
+            </RouterLink>
+            <MyBadge>{{ t('common.system') }}</MyBadge>
           </div>
-        </Teleport>
+          <MyResponsiveNav
+            id="system-navigation"
+            v-model:open="drawerOpen"
+            external-trigger
+            :mode="narrow ? 'drawer' : 'inline'"
+            :model-value="currentItem.to"
+            :groups="navGroups"
+            :title="t('layout.systemSettings')"
+            :close-label="t('common.close')"
+            :class="narrow ? 'system-nav-mobile' : 'max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain'"
+            @update:model-value="navigate"
+          >
+            <template #item-icon="{ item }">
+              <component :is="navIconMap[item.id]" class="size-4 shrink-0" />
+            </template>
+            <template #footer>
+              <div class="space-y-3 pt-2">
+                <!-- 实时服务器摘要小卡片 -->
+                <MyPanel sub
+                  v-if="telemetry.snapshot"
+                  class="rounded-xl p-3 space-y-2 text-xs"
+                >
+                  <div class="flex items-center justify-between text-zinc-400">
+                    <span class="truncate font-medium text-zinc-200">
+                      {{ telemetry.snapshot.hostname || 'Local Host' }}
+                    </span>
+                    <span class="text-emerald-400">● {{ t('common.online') }}</span>
+                  </div>
+                  <div class="flex items-center justify-between text-zinc-400">
+                    <span>CPU {{ telemetry.snapshot.cpu_percent.toFixed(0) }}%</span>
+                    <span>{{ t('home.memory', { percent: telemetry.snapshot.mem_percent.toFixed(0) }) }}</span>
+                  </div>
+                </MyPanel>
+
+                <!-- 版本号标识 -->
+                <div class="flex items-center justify-between px-2 text-[11px] text-zinc-500">
+                  <span>MingYue</span>
+                  <span v-if="appVersion" class="font-mono">v{{ appVersion.replace(/^v/i, '') }}</span>
+                </div>
+              </div>
+            </template>
+          </MyResponsiveNav>
+        </aside>
       </template>
 
       <!-- 右侧系统管理主视图 -->
-      <main class="flex-1 min-w-0">
+      <main class="flex-1 min-w-0" :inert="drawerOpen || undefined">
         <RouterView />
       </main>
     </MySplitLayout>
@@ -114,9 +96,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { ArrowLeft, Bot, DatabaseBackup, House, Image, LayoutGrid, Menu, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog, X } from 'lucide-vue-next'
-import { MyBadge, MyButton, MyNavList, MyPanel, MySidebar, MySplitLayout, type MyNavListGroup } from '@mingyue-ui/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { ArrowLeft, Bot, DatabaseBackup, House, Image, LayoutGrid, Menu, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
+import { MyBadge, MyButton, MyPanel, MyResponsiveNav, MySplitLayout, useBreakpoint, type MyNavListGroup } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { useI18n, type MessageKey } from '@/i18n'
@@ -150,16 +132,8 @@ const currentItem = computed(() => navItems.find(item =>
   route.path === item.to || route.path.startsWith(item.to + '/'),
 ) ?? navItems[0]!)
 
-const breakpoint = window.matchMedia?.('(width < 64rem)')
-const narrow = ref(breakpoint?.matches ?? false)
+const narrow = useBreakpoint('lg')
 const drawerOpen = ref(false)
-
-function onBreakpoint(event: MediaQueryListEvent) {
-  drawerOpen.value = false
-  narrow.value = event.matches
-}
-breakpoint?.addEventListener('change', onBreakpoint)
-onUnmounted(() => breakpoint?.removeEventListener('change', onBreakpoint))
 watch(() => route.fullPath, () => { drawerOpen.value = false })
 
 function navigate(path: string) {
@@ -187,10 +161,7 @@ const navGroups = computed<MyNavListGroup[]>(() => [
 .system-toolbar {
   background: var(--my-canvas-bg);
 }
-:global(.system-drawer .my-nav-item) {
-  min-height: 2.75rem;
-}
-:global(html:has(.system-drawer[data-open="true"])) {
-  overflow: hidden;
+:global(.system-nav-mobile .my-nav-item) {
+  min-height: var(--my-touch-size);
 }
 </style>

@@ -1,4 +1,4 @@
-import { mount, enableAutoUnmount } from '@vue/test-utils'
+import { mount, enableAutoUnmount, flushPromises } from '@vue/test-utils'
 import { h } from 'vue'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Folder } from 'lucide-vue-next'
@@ -14,11 +14,12 @@ it('anchors hints to the focused button and keeps the original item on selection
   expect(nav.get('nav').attributes('aria-label')).toBe('导航')
   expect(button.text()).toContain(item.label)
   button.element.focus()
-  const [, entry, anchor] = nav.emitted('hover')[0]
-  expect(entry.id).toBe(item.id)
-  expect(anchor).toBe(button.element)
+  await flushPromises()
+  const hints = document.querySelectorAll('[role="tooltip"]')
+  expect(hints).toHaveLength(1)
+  expect(hints[0].textContent).toContain(item.label)
+  expect(hints[0].textContent).toContain(item.subtitle)
   await button.trigger('click')
-  expect(nav.emitted('leave')).toHaveLength(1)
   expect(nav.emitted('select')[0][0]).toEqual(item)
 })
 

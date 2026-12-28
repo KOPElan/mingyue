@@ -4,12 +4,9 @@
     :items="entries"
     :aria-label="label"
     :model-value="selected"
-    :compact="compact && !horizontal"
-    :horizontal="horizontal"
+    :compact="compact"
     :accent="false"
     @update:model-value="select"
-    @item-enter="hover"
-    @item-leave="emit('leave')"
   >
     <template #item-icon="{ item }">
       <span
@@ -33,7 +30,7 @@
 </template>
 
 <script setup lang="ts" generic="T extends SidebarEntry">
-import { computed, onUnmounted, ref } from 'vue'
+import { computed } from 'vue'
 import { MyNavList, type MyNavListItem } from '@mingyue-ui/vue'
 import type { SidebarEntry } from '@/composables/useCollapsibleSidebar'
 
@@ -42,23 +39,10 @@ const props = defineProps<{
   items: T[]
   selected: string
   compact: boolean
-  horizontalOnMobile?: boolean
 }>()
 const emit = defineEmits<{
   select: [item: T]
-  hover: [event: Event, item: T, anchor?: HTMLElement]
-  leave: []
 }>()
-
-const media = props.horizontalOnMobile && typeof window !== 'undefined'
-  ? window.matchMedia?.('(width < 64rem)') : undefined
-const horizontal = ref(media?.matches ?? false)
-function onResize(event: MediaQueryListEvent) {
-  horizontal.value = event.matches
-  emit('leave')
-}
-media?.addEventListener('change', onResize)
-onUnmounted(() => media?.removeEventListener('change', onResize))
 
 const entries = computed(() => props.items.map(item => ({
   id: item.id, label: item.label, badge: item.badge,
@@ -70,15 +54,8 @@ function entry(item: MyNavListItem) {
 }
 
 function select(id: string) {
-  emit('leave')
   const item = byId.value.get(id)
   if (item) emit('select', item)
-}
-
-function hover(event: MouseEvent | FocusEvent, item: MyNavListItem) {
-  if (props.compact && !horizontal.value && event.currentTarget instanceof HTMLElement) {
-    emit('hover', event, entry(item), event.currentTarget)
-  }
 }
 </script>
 

@@ -1,5 +1,5 @@
 <template>
-  <AppActionMenu v-model:open="open" panel-class="!min-w-32 max-h-[70dvh]" :label="t('common.language')">
+  <MyMenu placement="bottom-end" v-model:open="open" panel-class="!min-w-32 max-h-[70dvh]" :label="t('common.language')">
     <template #trigger>
       <MyButton
         :title="t('common.language')"
@@ -24,12 +24,11 @@
       <span>{{ opt.nativeLabel }}</span>
       <Check v-if="locale === opt.id" class="w-3.5 h-3.5" />
     </button>
-  </AppActionMenu>
+  </MyMenu>
 </template>
 
 <script setup lang="ts">
-import { MyButton } from '@mingyue-ui/vue'
-import AppActionMenu from './AppActionMenu.vue'
+import { MyButton, MyMenu } from '@mingyue-ui/vue'
 import { computed, ref } from 'vue'
 import { Check, Languages } from 'lucide-vue-next'
 import { useI18n, type Locale } from '@/i18n'

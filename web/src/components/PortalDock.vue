@@ -188,7 +188,7 @@
       </button>
 
       <!-- 溢出应用弹出菜单按钮（类似 macOS Dock 折叠，绝不显示滚动条） -->
-      <AppActionMenu
+      <MyMenu
         v-if="overflowDockApps.length > 0"
         v-model:open="overflowMenuOpen"
         :label="t('dock.moreApps')"
@@ -247,7 +247,7 @@
             <X class="w-3 h-3" />
           </button>
         </div>
-      </AppActionMenu>
+      </MyMenu>
 
       <div class="h-7 w-px bg-white/22 mx-0.5 shrink-0" />
       <button
@@ -310,8 +310,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { ChevronUp, Home, LayoutGrid, MoreHorizontal, Search, Trash2, X } from 'lucide-vue-next'
-import AppActionMenu from './AppActionMenu.vue'
-import { vMyGlass } from '@mingyue-ui/vue'
+import { MyMenu, vMyGlass } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'

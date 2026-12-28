@@ -475,7 +475,7 @@
             />
             <span class="truncate">{{ enabledProfiles.length }} {{ t('agents.activeAgents') }}</span>
           </span>
-          <AppActionMenu
+          <MyMenu
             v-model:open="agentStatusPopoverOpen"
             info
             :label="t('agents.engineStatusTitle')"
@@ -605,7 +605,7 @@
                 {{ t('agents.noAvailableAgents') }}
               </p>
             </div>
-          </AppActionMenu>
+          </MyMenu>
         </div>
       </aside>
 
@@ -2097,7 +2097,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput, MyModal, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyInput, MyMenu, MyModal, MySelect } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -2142,7 +2142,6 @@ import type { components } from '@/api/generated/schema'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
 import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
-import AppActionMenu from '@/components/AppActionMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'

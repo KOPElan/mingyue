@@ -528,7 +528,8 @@
 
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-            <AppActionMenu
+            <MyMenu
+              placement="bottom-end"
               v-if="activeTopic"
               v-model:open="topicMenuOpen"
               :label="t('anydrop.topicActions')"
@@ -567,7 +568,7 @@
                 <Trash2 class="w-3.5 h-3.5" />
                 {{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}
               </button>
-            </AppActionMenu>
+            </MyMenu>
           </div>
         </div>
 
@@ -1083,7 +1084,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput, MyModal, MyProgress, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyInput, MyMenu, MyModal, MyProgress, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
@@ -1127,7 +1128,6 @@ import {
   type AnydropTopic,
 } from '@/api/client'
 import { useRoute, useRouter } from 'vue-router'
-import AppActionMenu from '@/components/AppActionMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'

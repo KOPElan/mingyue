@@ -658,7 +658,7 @@
                 </div>
                 <a
                   :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                  class="my-btn-secondary my-btn-icon-sm shrink-0"
+                  class="my-btn shrink-0" data-variant="secondary" data-size="icon-sm"
                   title="下载文件"
                 >
                   <Download class="w-4 h-4" />

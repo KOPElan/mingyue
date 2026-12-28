@@ -642,7 +642,7 @@
             </MyButton>
             <a
               :href="rawUrl(previewEntry.path, true)"
-              class="my-btn-secondary my-btn-sm"
+              class="my-btn" data-variant="secondary" data-size="sm"
             >
               {{ t('common.download') }}
             </a>
@@ -686,7 +686,7 @@
           <p class="text-sm text-zinc-300">{{ t('files.noPreview') }}</p>
           <a
             :href="rawUrl(previewEntry.path, true)"
-            class="my-btn-primary"
+            class="my-btn" data-variant="primary"
           >
             {{ t('files.downloadNow', { size: formatBytes(previewEntry.size) }) }}
           </a>

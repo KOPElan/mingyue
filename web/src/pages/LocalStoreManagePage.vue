@@ -62,7 +62,7 @@
             </MyButton>
             <a
               :href="`/api/v1/appstore/local/${encodeURIComponent(storeId)}/export`"
-              class="my-btn-secondary my-btn-sm"
+              class="my-btn" data-variant="secondary" data-size="sm"
             >
               <Download class="w-3.5 h-3.5" />
               <span>{{ t('storeSettings.exportZip') }}</span>

@@ -763,17 +763,17 @@
                             class="keep-light-text rounded-lg app-code-surface border border-white/10 p-2.5 text-[11px] font-mono text-zinc-200 max-h-40 overflow-auto"
                           >{{ appr.diff }}</pre>
                           <div class="flex flex-wrap items-center gap-2 pt-1">
-                            <button
+                            <MyButton
                               v-for="choice in approvalChoices(appr)"
                               :key="choice.decision"
                               type="button"
-                              class="my-btn-xs"
-                              :class="choice.style"
+                              size="xs"
+                              :variant="choice.variant"
                               :disabled="submittingApprovalId === appr.approval_id"
                               @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, choice.decision)"
                             >
                               {{ choice.name }}
-                            </button>
+                            </MyButton>
                           </div>
                         </div>
 
@@ -1208,17 +1208,17 @@
                           cwd: {{ appr.cwd }}
                         </div>
                         <div class="flex flex-wrap items-center gap-2 pt-0.5">
-                          <button
+                          <MyButton
                             v-for="choice in approvalChoices(appr)"
                             :key="choice.decision"
                             type="button"
-                            class="my-btn-xs"
-                            :class="choice.style"
+                            size="xs"
+                            :variant="choice.variant"
                             :disabled="submittingApprovalId === appr.approval_id"
                             @click="respondApproval(task.id, appr.approval_id, choice.decision)"
                           >
                             {{ choice.name }}
-                          </button>
+                          </MyButton>
                         </div>
                       </div>
                     </div>
@@ -1801,7 +1801,7 @@
             </MyButton>
             <a
               :href="`/api/v1/files/raw?path=${encodeURIComponent(filePreviewModal.path)}&download=1`"
-              class="my-btn-secondary my-btn-xs"
+              class="my-btn" data-variant="secondary" data-size="xs"
             >
               <Download class="w-3.5 h-3.5" />
               <span>{{ t('common.download') }}</span>
@@ -1854,7 +1854,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
+import { type MyButtonVariant, MyHeaderPortal, useAppHeader, MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -3030,21 +3030,21 @@ async function dispatchLatestToAgent(agentSlug: string) {
   }
 }
 
-function approvalChoices(request: ApprovalRequest) {
+function approvalChoices(request: ApprovalRequest): { decision: string; name: string; variant: MyButtonVariant }[] {
   if (request.options?.length) {
     return [
       ...request.options.map((option) => ({
         decision: 'acp:' + option.optionId,
         name: option.name,
-        style: option.kind.startsWith('reject') ? 'my-btn-danger' : option.kind === 'allow_once' ? 'my-btn-primary' : 'my-btn-soft',
-      })),
-      { decision: 'cancel', name: t('common.cancel'), style: 'my-btn-soft' },
+        variant: option.kind.startsWith('reject') ? 'danger' : option.kind === 'allow_once' ? 'primary' : 'soft',
+      } as const)),
+      { decision: 'cancel', name: t('common.cancel'), variant: 'soft' },
     ]
   }
   return [
-    { decision: 'accept', name: t('agents.approveOnce'), style: 'my-btn-primary' },
-    { decision: 'acceptForSession', name: t('agents.approveSession'), style: 'my-btn-soft' },
-    { decision: 'decline', name: t('agents.decline'), style: 'my-btn-danger' },
+    { decision: 'accept', name: t('agents.approveOnce'), variant: 'primary' },
+    { decision: 'acceptForSession', name: t('agents.approveSession'), variant: 'soft' },
+    { decision: 'decline', name: t('agents.decline'), variant: 'danger' },
   ]
 }
 

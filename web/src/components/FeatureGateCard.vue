@@ -1,5 +1,6 @@
 <template>
-  <MyCard as="article"
+  <MyCard
+    as="article"
     class="rounded-2xl p-5 app-section gap-3 border transition-colors"
     :class="
       feature.enabled
@@ -8,7 +9,7 @@
     "
   >
     <template #header>
-      <div class="flex items-start justify-between gap-3">
+      <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span class="text-[11px] uppercase tracking-wider text-zinc-400">
             {{ localizeFeatureField(feature.id, 'category', feature.category) }}
@@ -17,20 +18,10 @@
             {{ localizeFeatureField(feature.id, 'title', feature.title) }}
           </h3>
         </div>
-        <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shrink-0"
-          :class="
-            feature.enabled
-              ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-              : 'bg-zinc-800/80 text-zinc-300 ring-1 ring-white/10'
-          "
-        >
-          <span
-            class="w-1.5 h-1.5 rounded-full"
-            :class="feature.enabled ? 'bg-emerald-400' : 'bg-zinc-500'"
-          />
+        <MyBadge :tone="feature.enabled ? 'success' : 'neutral'" class="shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-current" />
           {{ feature.enabled ? t('gate.unlocked') : t('gate.locked') }}
-        </span>
+        </MyBadge>
       </div>
     </template>
 
@@ -40,7 +31,7 @@
 
     <!-- 依赖二进制检查状态 -->
     <MyPanel sub class="rounded-xl p-3 text-xs space-y-1.5">
-      <div class="flex items-center justify-between">
+      <div class="flex flex-wrap items-center justify-between gap-1">
         <span class="text-zinc-400">{{ t('gate.depsLabel') }}</span>
         <span v-if="feature.deps_satisfied" class="text-emerald-400 font-medium">
           {{ t('gate.depsReady') }}
@@ -56,7 +47,7 @@
         {{ t('gate.autoInstall') }}
         <code class="text-sky-300">{{ (feature.install_pkgs ?? []).join(' ') }}</code>
       </div>
-      <p class="text-zinc-400/90 leading-snug pt-0.5">
+      <p class="text-zinc-400 leading-snug pt-0.5">
         {{ localizeFeatureField(feature.id, 'notes', feature.config_notes) }}
       </p>
     </MyPanel>
@@ -110,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
 import { ref } from 'vue'
 import { Check, Copy } from 'lucide-vue-next'
 import { apiClient, type FeatureStatus } from '@/api/client'

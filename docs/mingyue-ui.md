@@ -1,6 +1,6 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.3.1 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.1)。三个包均在 npm 公开后，在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.3.2 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.2)。三个包均在 npm 公开后，在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
@@ -120,16 +120,37 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 | `MyForm` 的 `nativeValidation` | 23 处表单改用显式属性。计划任务等弹窗仍可用固定页脚提交，字段内联错误仍为其他表单的默认行为。 |
 | `createMingYueLocale` 的响应式 locale | 入口传入读取当前语言的 getter。日历、默认按钮文案和数字格式随语言更新。业务显式指定的标签优先。 |
 
-[发布流程](https://github.com/KOPElan/mingyue-ui/actions/runs/52285919963)生成三个 npm 待审包。发布前通过匹配分阶段发布内容摘要的本地 tarball 进行联调，锁文件使用公共 registry 地址。文档站交互示例见 `#/responsive-table`、`#/toolbar`、`#/date-picker` 和 `#/form`。
+[发布流程](https://github.com/KOPElan/mingyue-ui/actions/runs/52285919963)发布的 0.3.1 三个包已通过公共 registry 全新安装验证。文档站交互示例见 `#/responsive-table`、`#/toolbar`、`#/date-picker` 和 `#/form`。
 
 ### 第八阶段视觉与交互验收
 
 - 门户在 400px 以下将搜索与系统操作移到第二行。应用页在 380px 以下让出图标和分隔线的空间，优先显示标题。
 - 运维、Docker 和共享使用同一套分段导航规则。父容器不足 24rem 时收紧间距并优先保留文字。运维趋势指标可换行，长命令行不撑宽列表。本地商店操作能换行，搜索可缩窄，保留添加按钮。
 - 快传使用三种语言的单行短提示，悬停和辅助技术仍可获取完整说明。横屏空状态图标保持正方形。
-- 后续框架候选为 `MySegmented` 的容器自适应间距和图标收纳，以及 `MyAppShell` 的紧凑标题区。先在业务端验证，保留图标模式和长标签滚动能力。
+- 第八阶段验证的分段导航和紧凑标题区已在第十阶段回补到框架。
 
 复测覆盖门户、11 个应用页和 9 个系统页面。使用 320×640、390×844、572×746、839×900、1366×850 和 667×375 六种视口检查明暗主题，关注整页横向滚动和嵌套模糊。在独立开发实例中使用模拟文件、Agent、Docker 与本地商店数据检查布局。实际部署、发布商店和文件写入不在这次视觉验收范围内。
+
+## 0.3.2 迁移收尾与框架回补
+
+### 第九阶段
+
+- 删除未接入路由的里程碑占位页及标题栏组件与组合函数的转发层。应用直接导入 `MyHeaderPortal` 和 `useAppHeader`。
+- 页面底色和正文使用 Core 主题变量。命令、日志、编辑器和终端用 `app-code-surface` 配合 `keep-light-text` 维持固定深底。移除依赖颜色字面值的选择器。
+- 审批操作与 Dock 移除操作使用 `MyButton`。下载与导出保留原生链接，使用 `my-btn` 和 `data-variant`、`data-size`。
+- 明月继续管理审批决策、系统设置、Dock 排序、文件传输和图片预览数据。主题色与壁纸选择保留专门的色板和图片缩略图。
+
+### 第十阶段
+
+| 组件和文档路径 | 使用方式 |
+| --- | --- |
+| `MySegmented` · `#/segmented` | Docker、共享与运维开启 `responsive`。父容器小于 384px 时收起装饰图标并缩小间距，超长标签可滚动。仅图标模式保留图标。 |
+| `MyAppShell` · `#/window-header` | 全屏页开启 `compactTitle`。标题栏小于 380px 时隐藏图标和分隔线。原有 `wrapCenter` 控制搜索栏换行。 |
+| `MyRadioGroup` · `#/form-radio` | 门户语言、启动方式和主题使用 `variant="card"`。保留单选键盘行为，使用 `icon` 插槽展示主题图标。 |
+
+[0.3.2 发布流水线](https://github.com/KOPElan/mingyue-ui/actions/runs/52298089593)提交三个分阶段发布包。锁文件指向公共 registry，联调包摘要与发布日志一致。
+
+回归时在门户设置修改标题和启动方式，用方向键切换主题并更改语言，确认草稿仍在，保存后刷新核对。分别在 320px 竖屏和 667px 横屏下切换应用标签，并在浅色主题检查命令和复制按钮的对比度。
 
 ## 回归检查
 
@@ -138,7 +159,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
+npm run test -- SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test PortalSettingsPage.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。

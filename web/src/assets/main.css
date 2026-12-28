@@ -106,35 +106,25 @@ html.light .system-mica-page {
     backdrop-filter: blur(48px) saturate(185%);
   }
 
-  /* Spring zoom transition for floating app window modal */
-  .app-win-enter-active {
-    transition: opacity 0.22s ease-out;
-  }
-  .app-win-leave-active {
-    transition: opacity 0.15s ease-in;
-  }
-  .app-win-enter-active .my-window-shell {
-    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease-out;
-  }
-  .app-win-leave-active .my-window-shell {
-    transition: transform 0.15s ease-in, opacity 0.14s ease-in;
-  }
-  .app-win-enter-from,
-  .app-win-leave-to {
-    opacity: 0;
-  }
-  .app-win-enter-from .my-window-shell {
-    transform: scale(0.97) translateY(8px);
-    opacity: 0.92;
-  }
-  .app-win-leave-to .my-window-shell {
-    transform: scale(0.985) translateY(4px);
-    opacity: 0.9;
-  }
 }
 
-html.light .app-modal-backdrop {
-  background-color: rgba(15, 23, 42, 0.2);
+/* 窗口位于 Dock (40) 下方，普通业务弹窗仍使用框架默认层级。 */
+.my-modal-backdrop:has(> .my-window-shell) {
+  z-index: 30;
+}
+
+.my-modal-backdrop > .my-window-shell {
+  min-height: min(500px, 100%) !important;
+  max-height: 100%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .my-modal-backdrop > .my-window-shell {
+    animation: app-window-open 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@keyframes app-window-open {
+  from { transform: scale(0.97) translateY(8px); opacity: 0; }
 }
 
 @layer components {

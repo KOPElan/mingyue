@@ -70,6 +70,31 @@ async function tick(ms: number) {
   await nextTick()
 }
 
+describe('AppWindowModal', () => {
+  it('keeps terminal Escape, limits backdrop dismissal to All Apps and restores Files paths', async () => {
+    const { portal, router } = await setup('/')
+    mount(AppWindowModal, { global: { plugins: [router], stubs: { AppIcon: true } } })
+    portal.openModalApp('/apps/terminal')
+    await nextTick()
+    const shell = document.querySelector('.my-window-shell')!
+    expect(shell.getAttribute('aria-label')).toBe(shell.querySelector('h2')!.textContent)
+    expect(shell.querySelector('header button:last-child')!.getAttribute('title')).toBe('Close Window')
+    shell.parentElement!.click()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(portal.activeModalAppPath).toBe('/apps/terminal')
+    portal.openModalApp('/apps/all')
+    await nextTick()
+    shell.parentElement!.click()
+    expect(portal.activeModalAppPath).toBeNull()
+    portal.openModalApp('/apps/files')
+    portal.lastOpenedFilesDir = '/data/项目'
+    await nextTick()
+    shell.querySelector<HTMLButtonElement>('header button')!.click()
+    await vi.waitFor(() => expect(router.currentRoute.value.query.path).toBe('/data/项目'))
+    expect(router.currentRoute.value.path).toBe('/apps/files')
+  })
+})
+
 describe('PortalDock auto-hide', () => {
   it('tracks routes, maximization, restoration and user preference', async () => {
     const { portal, router, visible, hover } = await setup('/')
@@ -142,11 +167,11 @@ describe('PortalDock auto-hide', () => {
 
   it('closes only the menu on Escape and clears the popup on maximization', async () => {
     const { portal, router, more, menu, visible } = await setup('/')
-    const modal = mount(AppWindowModal, {
+    mount(AppWindowModal, {
       global: {
         plugins: [router],
         directives: { 'my-glass': {} },
-        stubs: { AppHeaderActions: true, AppIcon: true },
+        stubs: { AppIcon: true },
       },
     })
     portal.openModalApp('/apps/docker')
@@ -159,7 +184,8 @@ describe('PortalDock auto-hide', () => {
     expect(portal.activeModalAppPath).toBe('/apps/docker')
     expect(document.activeElement).toBe(more().element)
     await more().trigger('click')
-    await modal.get('header button:nth-of-type(2)').trigger('click')
+    document.querySelector<HTMLButtonElement>('.my-window-shell header button:nth-of-type(2)')!.click()
+    await nextTick()
     expect(portal.modalMaximized).toBe(true)
     expect(visible()).toBe(false)
     expect(menu()).toBeNull()

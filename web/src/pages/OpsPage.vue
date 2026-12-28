@@ -56,7 +56,7 @@
       body-class="gap-[inherit]" class="rounded-2xl p-4 gap-3"
     >
       <template #header>
-        <div class="flex items-center justify-between text-xs">
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
           <span class="font-semibold text-white">{{ t('trends.title') }}</span>
           <span v-if="telemetry.snapshot" class="text-zinc-400 font-mono">
             CPU {{ telemetry.snapshot.cpu_percent.toFixed(1) }}% · MEM {{ telemetry.snapshot.mem_percent.toFixed(1) }}%
@@ -100,7 +100,7 @@
     <!-- 顶部悬浮液态水晶导航栏 -->
     <div class="flex flex-wrap items-center justify-between gap-2">
       <MySegmented
-        class="max-w-full overflow-x-auto no-scrollbar"
+        class="app-section-tabs max-w-full overflow-x-auto no-scrollbar"
         :model-value="activeTab"
         :options="[
           { value: 'processes', label: t('ops.tabProcesses') },
@@ -182,7 +182,7 @@
             <span class="font-mono text-zinc-300 whitespace-nowrap">{{ proc.pid }}</span>
           </template>
           <template #cell-name="{ row: proc }">
-            <div class="max-w-[260px] sm:max-w-md">
+            <div class="min-w-0 max-w-[260px] sm:max-w-md">
               <div class="flex items-center gap-1.5">
                 <span class="font-medium text-white truncate">{{ proc.name }}</span>
                 <span

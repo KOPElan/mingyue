@@ -4,7 +4,7 @@
     <AppHeaderPortal position="center">
       <MySegmented
         variant="glass"
-        class="max-w-full overflow-x-auto no-scrollbar"
+        class="app-section-tabs max-w-full overflow-x-auto no-scrollbar"
         :model-value="activeTab"
         :options="[
           { value: 'samba', label: t('shares.tabSamba', { count: sambaShares.length }) },

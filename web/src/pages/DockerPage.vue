@@ -7,7 +7,7 @@
     >
       <MySegmented
         variant="glass"
-        class="max-w-full overflow-x-auto no-scrollbar"
+        class="app-section-tabs max-w-full overflow-x-auto no-scrollbar"
         :model-value="activeTab"
         :options="[
           { value: 'containers', label: t('docker.tabContainers', { count: containers.length }) },

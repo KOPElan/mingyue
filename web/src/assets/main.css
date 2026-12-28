@@ -24,6 +24,21 @@
 }
 
 @layer components {
+  /* The center slot can be narrower than the viewport in split headers and windows. */
+  div:has(> .app-section-tabs) {
+    container: app-sections / inline-size;
+  }
+
+  @container app-sections (width < 24rem) {
+    .app-section-tabs > .my-tab {
+      padding-inline: clamp(0.25rem, 6cqi - 0.75rem, 0.625rem);
+    }
+
+    .app-section-tabs > .my-tab > svg {
+      display: none;
+    }
+  }
+
   /* Naked desktop app icons floating directly on wallpaper (pure transform spring bounce) */
   .home-app-icon-motion {
     will-change: transform;

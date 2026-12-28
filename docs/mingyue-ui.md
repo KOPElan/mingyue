@@ -1,6 +1,6 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.3.2 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.2)。三个包均已在 npm 公开，在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)锁定三个包的 [0.3.3 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.3)。在 `web` 目录执行 `npm ci`，无需相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
@@ -170,6 +170,11 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 文件管理器、全部应用、应用商店、快传、Agent Hub、运维中心和计划任务共用 [AppHeaderSearch](../web/src/components/AppHeaderSearch.vue)。它通过 `MyHeaderPortal` 将搜索入口放入操作区，将输入框放入中间区域。低于 `md` 断点时，点击图标展开并聚焦，点击外部收起并保留筛选。已有关键词时图标显示圆点。宽屏和桌面应用窗口常显搜索框。
 
 在 320px 和 572px 下检查搜索、清空与收起，确认全部应用的排序按钮、商店的 `/` 快捷键和快传的筛选按钮仍然可用。门户定制栏的两个添加按钮均使用 `secondary` 样式。
+
+## 0.3.3 维护更新
+
+- [发布记录](https://github.com/KOPElan/mingyue-ui/actions/runs/52320961933)包含 `MyUpload` 的排队取消、在途请求等待，以及 `MyDatePicker` 的时间边界修复。
+- 快传的日期筛选仍使用日期模式。文件管理器继续使用现有的上传接口和进度回调。
 
 ## 回归检查
 

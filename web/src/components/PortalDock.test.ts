@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PortalApp } from '@/api/client'
+import { t } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import AppWindowModal from './AppWindowModal.vue'
 import PortalDock from './PortalDock.vue'
@@ -22,7 +23,7 @@ vi.mock('@/utils/coreApps', async (importOriginal) => {
 enableAutoUnmount(afterEach)
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal('innerWidth', 800)
+  vi.stubGlobal('innerWidth', 540)
   setActivePinia(createPinia())
 })
 afterEach(() => {
@@ -78,7 +79,7 @@ describe('AppWindowModal', () => {
     await nextTick()
     const shell = document.querySelector('.my-window-shell')!
     expect(shell.getAttribute('aria-label')).toBe(shell.querySelector('h2')!.textContent)
-    expect(shell.querySelector('header button:last-child')!.getAttribute('title')).toBe('Close Window')
+    expect(shell.querySelector('header button:last-child')!.getAttribute('title')).toBe(t('window.close'))
     shell.parentElement!.click()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     expect(portal.activeModalAppPath).toBe('/apps/terminal')
@@ -108,6 +109,22 @@ describe('PortalDock auto-hide', () => {
     await remove.trigger('click')
     expect(unpin.mock.calls[0]?.[0].id).toBe(0)
     expect(launch).toHaveBeenCalledTimes(1)
+  })
+
+  it('unpins from overflow without launching the app or leaving the menu open', async () => {
+    const { portal, more, menu } = await setup('/')
+    const launch = vi.spyOn(portal, 'launchApp').mockImplementation(() => {})
+    const unpin = vi.spyOn(portal, 'unpinFromDock').mockImplementation(async app => app)
+    portal.customizeMode = true
+    await nextTick()
+    await more().trigger('click')
+    const remove = document.querySelector<HTMLButtonElement>('[role=menu] button[aria-label]')!
+    await tick(1)
+    remove.click()
+    await nextTick()
+    expect(launch).not.toHaveBeenCalled()
+    expect(unpin).toHaveBeenCalledTimes(1)
+    expect(menu()).toBeNull()
   })
 
   it('rolls back a failed reorder even after dragend clears transient state', async () => {

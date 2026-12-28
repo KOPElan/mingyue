@@ -108,16 +108,6 @@ html.light .system-mica-page {
 
 }
 
-/* 窗口位于 Dock (40) 下方，普通业务弹窗仍使用框架默认层级。 */
-.my-modal-backdrop:has(> .my-window-shell) {
-  z-index: 30;
-}
-
-.my-modal-backdrop > .my-window-shell {
-  min-height: min(500px, 100%) !important;
-  max-height: 100%;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .my-modal-backdrop > .my-window-shell {
     animation: app-window-open 0.26s cubic-bezier(0.22, 1, 0.36, 1);

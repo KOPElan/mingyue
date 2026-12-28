@@ -4,6 +4,14 @@
     open
     v-model:maximized="portal.modalMaximized"
     :title="t(currentApp.titleKey)"
+    :z-index="30"
+    :labels="{
+      refresh: t('common.refresh'),
+      fullscreen: t('window.fullscreenTitle'),
+      maximize: t('window.maximize'),
+      restore: t('window.restore'),
+      close: t('window.close'),
+    }"
     :flex-content="isFlexApp"
     :close-on-backdrop="currentApp.path === '/apps/all'"
     :close-on-esc="false"
@@ -11,9 +19,7 @@
     @fullscreen="openFullscreenPage"
   >
     <template #icon>
-      <span ref="windowIcon" class="inline-flex" aria-hidden="true">
-        <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" bare />
-      </span>
+      <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" bare />
     </template>
     <Suspense>
       <component :is="currentApp.component" :key="currentApp.path" />
@@ -27,9 +33,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, provide, ref, watch, watchPostEffect } from 'vue'
+import { computed, onMounted, onUnmounted, provide, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { MyWindowModal, useAppHeaderSlot } from '@mingyue-ui/vue'
+import { MyWindowModal } from '@mingyue-ui/vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
@@ -72,32 +78,6 @@ const isFlexApp = computed(
     currentApp.value?.path === '/apps/agents' ||
     currentApp.value?.path === '/apps/files',
 )
-
-// 0.2.4 的内置窗口按钮尚无翻译参数。仅补齐当前实例的标题和可访问名称，
-// 不改写窗口行为，也不触碰应用 Teleport 到工具区的自定义按钮。
-const windowIcon = ref<HTMLElement | null>(null)
-const header = useAppHeaderSlot('modal')
-watchPostEffect(() => {
-  const shell = windowIcon.value?.closest('.my-window-shell')
-  if (!shell || !currentApp.value) return
-  shell.setAttribute('aria-label', t(currentApp.value.titleKey))
-  const extra = shell.querySelector('#my-app-header-extra-modal')
-  if (!extra) return
-  const labels = [
-    t('window.fullscreenTitle'),
-    portal.modalMaximized ? t('window.restore') : t('window.maximize'),
-    t('window.close'),
-  ]
-  const buttons = extra.parentElement?.querySelectorAll(':scope > button')
-  if (header.active.value) {
-    labels.unshift(header.title.value || header.label.value || t('common.refresh'))
-  }
-  if (buttons?.length !== labels.length) return
-  buttons.forEach((button, i) => {
-    button.setAttribute('title', labels[i]!)
-    button.setAttribute('aria-label', labels[i]!)
-  })
-})
 
 function openFullscreenPage() {
   const path = currentApp.value?.path

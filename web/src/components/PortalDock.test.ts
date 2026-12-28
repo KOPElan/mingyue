@@ -51,7 +51,7 @@ async function setup(path = '/apps/docker', mobile = false) {
     },
   })
   const nav = wrapper.get('nav')
-  const root = nav.element.parentElement!
+  const root = nav.element.closest('.portal-dock')!
   const visible = () => root.classList.contains('opacity-100')
   const hover = async () => {
     wrapper.get('.my-dock-reveal-bar').element.parentElement!.dispatchEvent(new MouseEvent('mouseenter'))
@@ -60,7 +60,7 @@ async function setup(path = '/apps/docker', mobile = false) {
     await nextTick()
   }
   const leave = () => root.dispatchEvent(new MouseEvent('mouseleave'))
-  const more = () => nav.get('button[aria-haspopup="menu"]')
+  const more = () => wrapper.get('button[aria-haspopup="menu"]')
   const menu = () => document.querySelector('.my-popover button')
   return { portal, router, wrapper, nav, root, visible, hover, leave, more, menu }
 }
@@ -96,6 +96,34 @@ describe('AppWindowModal', () => {
 })
 
 describe('PortalDock auto-hide', () => {
+  it('uses framework items for launches and separates editing controls from launch buttons', async () => {
+    const { portal, nav } = await setup('/')
+    const launch = vi.spyOn(portal, 'launchApp').mockImplementation(() => {})
+    await nav.findAll('button.my-dock-item')[2]!.trigger('click')
+    expect(launch.mock.calls[0]?.[0].id).toBe(0)
+    portal.customizeMode = true
+    await nextTick()
+    const unpin = vi.spyOn(portal, 'unpinFromDock').mockImplementation(async app => app)
+    const remove = nav.get('button[draggable] + button')
+    await remove.trigger('click')
+    expect(unpin.mock.calls[0]?.[0].id).toBe(0)
+    expect(launch).toHaveBeenCalledTimes(1)
+  })
+
+  it('rolls back a failed reorder even after dragend clears transient state', async () => {
+    const { portal, nav } = await setup('/')
+    portal.customizeMode = true
+    await nextTick()
+    vi.spyOn(portal, 'reorderApps').mockRejectedValue(new Error('offline'))
+    const [first, second] = nav.findAll('button[draggable]')
+    await first!.trigger('dragstart')
+    await second!.trigger('dragover')
+    expect(portal.dockApps[0]?.id).toBe(1)
+    await first!.trigger('dragend', { clientX: 0, clientY: 0 })
+    await nextTick()
+    expect(portal.dockApps[0]?.id).toBe(0)
+  })
+
   it('tracks routes, maximization, restoration and user preference', async () => {
     const { portal, router, visible, hover } = await setup('/')
     expect(visible()).toBe(true)

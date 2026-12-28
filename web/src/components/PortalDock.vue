@@ -35,7 +35,8 @@
   </button>
 
   <div
-    class="fixed left-1/2 -translate-x-1/2 z-40 px-2 transition-all duration-250 ease-out"
+    ref="dockRoot"
+    class="portal-dock fixed left-1/2 -translate-x-1/2 z-40 px-2 transition-all duration-250 ease-out"
     :class="[
       portal.isMobile ? 'bottom-3' : 'bottom-5',
       isDockVisible
@@ -70,247 +71,146 @@
       </div>
     </Transition>
 
-    <nav
-      ref="dockNavRef"
-      v-my-glass
-      aria-label="明月快捷 Dock"
-      class="my-glass rounded-[26px] px-3 sm:px-3.5 py-2.5 flex items-center gap-2 sm:gap-2.5 max-w-[calc(100vw-16px)] overflow-visible transition-colors duration-150"
-      :class="draggingId !== null && dragOutside ? 'ring-1 ring-rose-400/45' : ''"
+    <MyDock
+      :key="portal.isMobile && isDockVisible ? 'touch' : 'default'"
+      :items="dockItems"
+      @select="selectDockItem"
     >
-      <!-- 门户桌面主页按钮 -->
-      <button
-        type="button"
-        :aria-label="t('dock.home')"
-        class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent shrink-0"
-        @mouseenter="scheduleTooltip($event, t('dock.home'))"
-        @focus="scheduleTooltip($event, t('dock.home'))"
-        @mouseleave="hideTooltip"
-        @blur="hideTooltip"
-        @click="goHome"
-      >
-        <span
-          class="my-dock-tile my-dock-util-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
-          :data-active="route.path === '/' && !portal.activeModalAppPath"
-        >
-          <Home class="w-5 h-5" />
-        </span>
-        <span
-          v-if="route.path === '/' && !portal.activeModalAppPath"
-          class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
-        />
-      </button>
-
-      <!-- 固定「全部应用」入口（不可拖动、不可删除，窗口模式打开全部应用） -->
-      <button
-        type="button"
-        :aria-label="t('dock.allApps')"
-        class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent shrink-0"
-        @mouseenter="scheduleTooltip($event, t('dock.allApps'))"
-        @focus="scheduleTooltip($event, t('dock.allApps'))"
-        @mouseleave="hideTooltip"
-        @blur="hideTooltip"
-        @click="openAllApps"
-      >
-        <span
-          class="my-dock-tile my-dock-util-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
-          :data-active="isAllAppsActive"
-        >
-          <LayoutGrid class="w-5 h-5" />
-        </span>
-        <span
-          v-if="isAllAppsActive"
-          class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
-        />
-      </button>
-
-      <div class="h-7 w-px bg-white/22 mx-0.5 shrink-0" />
-
-      <!-- 固定的 Dock 应用项（定制模式下可拖动排序 · 拖出或点角标移除） -->
-      <button
-        v-for="item in visibleDockApps"
-        :key="item.id"
-        type="button"
-        :draggable="portal.customizeMode && !portal.isMobile"
-        :aria-label="localizeAppTitle(item)"
-        class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent select-none shrink-0"
-        :class="[
-          portal.customizeMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer',
-          draggingId === item.id
-            ? dragOutside
-              ? 'is-dragging opacity-30 scale-75'
-              : 'is-dragging opacity-40 scale-90'
-            : '',
-        ]"
-        @mouseenter="scheduleTooltip($event, localizeAppTitle(item))"
-        @focus="scheduleTooltip($event, localizeAppTitle(item))"
-        @mouseleave="hideTooltip"
-        @blur="hideTooltip"
-        @click="openApp(item)"
-        @dragstart="onDockDragStart($event, item)"
-        @dragover.prevent="onDockDragOver($event, item)"
-        @drop.prevent="onDockDrop"
-        @dragend="onDockDragEnd"
-      >
-        <span
-          class="my-dock-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
-          :class="[
-            dragOverId === item.id && draggingId !== item.id && !dragOutside
-              ? 'ring-2 ring-blue-400/80 scale-105'
-              : '',
-            draggingId === item.id && dragOutside ? 'ring-2 ring-rose-400/75' : '',
-          ]"
-        >
-          <AppIcon :icon="item.icon" :accent="item.accent" size="dock" />
-        </span>
-        <span
-          v-if="!portal.customizeMode && item.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
-          class="keep-light-text absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-md pointer-events-none"
-        >
-          {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
-        </span>
-        <!-- 定制模式快捷移除角标 -->
-        <span
-          v-if="portal.customizeMode && draggingId === null"
-          role="button"
-          tabindex="0"
-          :title="t('common.delete')"
-          class="keep-light-text absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110"
-          @mousedown.stop
-          @click.stop="removeFromDock(item)"
-        >
-          <X class="w-2.5 h-2.5" />
-        </span>
-        <!-- 活跃应用底部指示点 -->
-        <span
-          v-if="isItemActive(item) && draggingId !== item.id"
-          class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
-        />
-      </button>
-
-      <!-- 溢出应用弹出菜单按钮（类似 macOS Dock 折叠，绝不显示滚动条） -->
-      <MyMenu
-        v-if="overflowDockApps.length > 0"
-        v-model:open="overflowMenuOpen"
-        :label="t('dock.moreApps')"
-        placement="top-end"
-        :offset="12"
-        panel-class="w-56 max-h-[60dvh]"
-      >
-        <template #trigger>
-          <button
-            type="button"
-            :aria-label="t('dock.moreApps')"
-            class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent shrink-0"
-            @mouseenter="scheduleTooltip($event, t('dock.moreApps'))"
-            @focus="scheduleTooltip($event, t('dock.moreApps'))"
-            @mouseleave="hideTooltip"
-            @blur="hideTooltip"
-            aria-haspopup="menu"
-            :aria-expanded="overflowMenuOpen"
-            @click="hideTooltip"
-          >
-            <span
-              class="my-dock-tile my-dock-util-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
-              :data-active="overflowMenuOpen || hasActiveOverflow"
+      <template #item-icon="{ item }">
+        <Home v-if="item.id === 'home'" class="w-5 h-5" />
+        <LayoutGrid v-else-if="item.id === 'all'" class="w-5 h-5" />
+        <AppIcon v-else-if="appById.has(item.id)" :icon="appById.get(item.id)!.icon" :accent="appById.get(item.id)!.accent" size="dock" />
+      </template>
+      <template #trailing>
+        <!-- 定制态需要原生拖拽事件和独立的移除按钮，避免在启动按钮内嵌套按钮。 -->
+        <template v-if="editing">
+          <div v-for="item in visibleDockApps" :key="item.id" class="relative flex shrink-0">
+            <button
+              type="button"
+              :draggable="!portal.isMobile"
+              :aria-label="localizeAppTitle(item)"
+              :title="localizeAppTitle(item)"
+              class="my-dock-item select-none cursor-grab active:cursor-grabbing"
+              :class="{
+                'is-dragging opacity-40 scale-90': draggingId === item.id,
+                'ring-2 ring-blue-400/80': dragOverId === item.id && draggingId !== item.id && !dragOutside,
+              }"
+              @click="openApp(item)"
+              @dragstart="onDockDragStart($event, item)"
+              @dragover.prevent="onDockDragOver($event, item)"
+              @drop.prevent="onDockDrop"
+              @dragend="onDockDragEnd"
             >
-              <MoreHorizontal class="w-5 h-5" />
-            </span>
-            <span
-              class="keep-light-text absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-sky-500/90 text-[10px] font-semibold text-white flex items-center justify-center shadow pointer-events-none"
+              <span class="my-dock-tile pointer-events-none">
+                <AppIcon :icon="item.icon" :accent="item.accent" size="dock" />
+              </span>
+              <span v-if="isItemActive(item) && draggingId !== item.id" class="my-dock-dot" />
+            </button>
+            <button
+              v-if="draggingId === null"
+              type="button"
+              :aria-label="t('common.delete') + ' ' + localizeAppTitle(item)"
+              class="keep-light-text absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-md cursor-pointer transition-transform hover:scale-110"
+              @click="removeFromDock(item)"
             >
-              {{ overflowDockApps.length }}
-            </span>
-            <span
-              v-if="hasActiveOverflow"
-              class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
-            />
-          </button>
-        </template>
-        <div v-for="item in overflowDockApps" :key="item.id" class="flex items-center gap-1">
-          <button
-            type="button" role="menuitem"
-            class="my-menu-item flex-1 min-w-0 text-xs"
-            :class="{ 'my-accent-active': isItemActive(item) }"
-            @click="openOverflowApp(item)"
-          >
-            <AppIcon :icon="item.icon" :accent="item.accent" size="sm" class="shrink-0" />
-            <span class="flex-1 truncate text-left">{{ localizeAppTitle(item) }}</span>
-            <span v-if="isItemActive(item)" class="w-1.5 h-1.5 rounded-full my-accent-dot shrink-0" />
-          </button>
-          <button
-            v-if="portal.customizeMode"
-            type="button" role="menuitem"
-            :aria-label="t('common.delete') + ' ' + localizeAppTitle(item)"
-            class="my-btn-ghost my-btn-icon-xs text-rose-400"
-            @click="removeFromDock(item)"
-          >
-            <X class="w-3 h-3" />
-          </button>
-        </div>
-      </MyMenu>
-
-      <div class="h-7 w-px bg-white/22 mx-0.5 shrink-0" />
-      <button
-        type="button"
-        :aria-label="t('dock.search')"
-        class="my-dock-item group relative flex items-center justify-center p-0 bg-transparent shrink-0"
-        @mouseenter="scheduleTooltip($event, t('dock.search'))"
-        @focus="scheduleTooltip($event, t('dock.search'))"
-        @mouseleave="hideTooltip"
-        @blur="hideTooltip"
-        @click="openPalette"
-      >
-        <span
-          class="my-dock-tile my-dock-util-tile w-10 h-10 sm:w-11 sm:h-11 pointer-events-none"
-        >
-          <Search class="w-5 h-5" />
-        </span>
-      </button>
-
-      <!-- 实时连接指示灯 -->
-      <div
-        class="flex items-center gap-1.5 pl-1.5 pr-1 text-[11px] text-zinc-400 select-none shrink-0"
-        :title="telemetry.sseConnected ? t('dock.sseConnected') : t('dock.sseReconnecting')"
-      >
-        <span
-          class="w-2 h-2 rounded-full"
-          :class="telemetry.sseConnected ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-amber-400'"
-        />
-        <span class="hidden sm:inline">{{ telemetry.sseConnected ? t('dock.live') : t('dock.syncing') }}</span>
-      </div>
-    </nav>
-
-    <!-- 上方毛玻璃悬浮标题（Teleport 至 body，避免被 Dock 横向滚动容器裁剪；仅纯淡入，不发生位移） -->
-    <Teleport to="body">
-      <Transition
-        enter-active-class="transition-opacity duration-150 ease-out"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition-opacity duration-100 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
-        <div
-          v-if="tooltip.visible && draggingId === null"
-          class="fixed z-50 pointer-events-none -translate-x-1/2 -translate-y-full"
-          :style="{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }"
-        >
-          <div
-            v-my-glass
-            class="my-glass my-popover rounded-full px-3 py-1 text-xs font-medium text-white whitespace-nowrap"
-          >
-            {{ tooltip.label }}
+              <X class="w-2.5 h-2.5" />
+            </button>
           </div>
+        </template>
+
+        <!-- 溢出应用弹出菜单按钮（类似 macOS Dock 折叠，绝不显示滚动条） -->
+        <MyMenu
+          v-if="overflowDockApps.length > 0"
+          v-model:open="overflowMenuOpen"
+          :label="t('dock.moreApps')"
+          placement="top-end"
+          :offset="12"
+          panel-class="w-56 max-h-[60dvh]"
+        >
+          <template #trigger>
+            <button
+              type="button"
+              :aria-label="t('dock.moreApps')"
+              :title="t('dock.moreApps')"
+              class="my-dock-item"
+              aria-haspopup="menu"
+              :aria-expanded="overflowMenuOpen"
+            >
+              <span
+                class="my-dock-tile my-dock-util-tile"
+                :data-active="overflowMenuOpen || hasActiveOverflow"
+              >
+                <MoreHorizontal class="w-5 h-5" />
+              </span>
+              <span
+                class="keep-light-text absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-sky-500/90 text-[10px] font-semibold text-white flex items-center justify-center shadow pointer-events-none"
+              >
+                {{ overflowDockApps.length }}
+              </span>
+              <span
+                v-if="hasActiveOverflow"
+                class="my-dock-dot -bottom-[7px] w-[5px] h-[5px] rounded-full pointer-events-none"
+              />
+            </button>
+          </template>
+          <div v-for="item in overflowDockApps" :key="item.id" class="flex items-center gap-1">
+            <button
+              type="button" role="menuitem"
+              class="my-menu-item flex-1 min-w-0 text-xs"
+              :class="{ 'my-accent-active': isItemActive(item) }"
+              @click="openOverflowApp(item)"
+            >
+              <AppIcon :icon="item.icon" :accent="item.accent" size="sm" class="shrink-0" />
+              <span class="flex-1 truncate text-left">{{ localizeAppTitle(item) }}</span>
+              <span v-if="isItemActive(item)" class="w-1.5 h-1.5 rounded-full my-accent-dot shrink-0" />
+            </button>
+            <button
+              v-if="portal.customizeMode"
+              type="button" role="menuitem"
+              :aria-label="t('common.delete') + ' ' + localizeAppTitle(item)"
+              class="my-btn-ghost my-btn-icon-xs text-rose-400"
+              @click="removeFromDock(item)"
+            >
+              <X class="w-3 h-3" />
+            </button>
+          </div>
+        </MyMenu>
+
+        <div class="my-dock-divider" />
+        <button
+          type="button"
+          :aria-label="t('dock.search')"
+          :title="t('dock.search')"
+          class="my-dock-item"
+          @click="openPalette"
+        >
+          <span
+            class="my-dock-tile my-dock-util-tile"
+          >
+            <Search class="w-5 h-5" />
+          </span>
+        </button>
+
+        <!-- 实时连接指示灯 -->
+        <div
+          class="flex items-center gap-1.5 pl-1.5 pr-1 text-[11px] text-zinc-400 select-none shrink-0"
+          :title="telemetry.sseConnected ? t('dock.sseConnected') : t('dock.sseReconnecting')"
+        >
+          <span
+            class="w-2 h-2 rounded-full"
+            :class="telemetry.sseConnected ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-amber-400'"
+          />
+          <span class="hidden sm:inline">{{ telemetry.sseConnected ? t('dock.live') : t('dock.syncing') }}</span>
         </div>
-      </Transition>
-    </Teleport>
+      </template>
+    </MyDock>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ChevronUp, Home, LayoutGrid, MoreHorizontal, Search, Trash2, X } from 'lucide-vue-next'
-import { MyMenu, vMyGlass } from '@mingyue-ui/vue'
+import { MyDock, type MyDockItem, MyMenu, vMyGlass } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
@@ -327,13 +227,13 @@ const portal = usePortalStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
-const dockNavRef = ref<HTMLElement | null>(null)
+const dockRoot = ref<HTMLElement | null>(null)
+const dockNavRef = computed(() => dockRoot.value?.querySelector('nav'))
 const overflowMenuOpen = ref(false)
 const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
 
 function handleViewportResize() {
   viewportWidth.value = window.innerWidth
-  hideTooltip()
 }
 
 onMounted(() => {
@@ -352,13 +252,13 @@ const maxDockSlots = computed(() => {
 const visibleDockApps = computed(() => {
   const all = portal.dockApps
   if (all.length <= maxDockSlots.value) return all
-  return all.slice(0, Math.max(1, maxDockSlots.value - 1))
+  return all.slice(0, maxDockSlots.value - 1)
 })
 
 const overflowDockApps = computed(() => {
   const all = portal.dockApps
   if (all.length <= maxDockSlots.value) return []
-  return all.slice(Math.max(1, maxDockSlots.value - 1))
+  return all.slice(maxDockSlots.value - 1)
 })
 
 const hasActiveOverflow = computed(() => overflowDockApps.value.some((item) => isItemActive(item)))
@@ -403,13 +303,11 @@ const isAllAppsActive = computed(
 )
 
 function openAllApps() {
-  hideTooltip()
   if (portal.isMobile) collapseDockNow()
   portal.openAllApps(router)
 }
 
 async function removeFromDock(item: PortalApp) {
-  hideTooltip()
   try {
     await portal.unpinFromDock(item)
     toast.success(t('dock.removed', { title: localizeAppTitle(item) }))
@@ -433,7 +331,7 @@ function revealDock() {
 async function expandDock() {
   revealDock()
   await nextTick()
-  dockNavRef.value?.querySelector('button')?.focus({ preventScroll: true })
+  if (!portal.isMobile) dockNavRef.value?.querySelector('button')?.focus({ preventScroll: true })
 }
 
 function scheduleHideDock() {
@@ -451,7 +349,6 @@ function collapseDockNow() {
   dockHovered = false
   overflowMenuOpen.value = false
   dockRevealed.value = false
-  hideTooltip()
 }
 
 function onDockMouseEnter() {
@@ -465,15 +362,6 @@ function onDockMouseLeave() {
   scheduleHideDock()
 }
 
-// 上方悬浮标题状态（等待图标 150ms 上浮到位后再显示，且锚定静止按钮坐标，绝不抖动）
-const tooltip = reactive({
-  visible: false,
-  label: '',
-  x: 0,
-  y: 0,
-})
-let tooltipTimer: ReturnType<typeof setTimeout> | null = null
-
 // Dock 拖拽排序 & 拖出移除状态
 const draggingId = ref<number | null>(null)
 const draggingTitle = ref('')
@@ -486,43 +374,35 @@ let preDragDockIds: number[] = []
 
 const OUTSIDE_MARGIN_PX = 36
 
-function clearTooltipTimer() {
-  if (tooltipTimer !== null) {
-    clearTimeout(tooltipTimer)
-    tooltipTimer = null
+const editing = computed(() => portal.customizeMode || draggingId.value !== null)
+const appById = computed(() => new Map(visibleDockApps.value.map(app => [String(app.id), app])))
+const dockItems = computed<MyDockItem[]>(() => {
+  const items: MyDockItem[] = [
+    { id: 'home', title: t('dock.home'), util: true, active: route.path === '/' && !portal.activeModalAppPath },
+    { id: 'all', title: t('dock.allApps'), util: true, active: isAllAppsActive.value, dividerAfter: true },
+  ]
+  if (!editing.value) {
+    for (const [id, app] of appById.value) {
+      const unread = app.url === '/apps/anydrop' ? telemetry.anydropUnread : 0
+      items.push({
+        id, title: localizeAppTitle(app), active: isItemActive(app),
+        badge: unread > 99 ? '99+' : unread,
+      })
+    }
   }
-}
+  return items
+})
 
-function scheduleTooltip(e: Event, label: string) {
-  if (draggingId.value !== null || portal.isMobile) return
-  const el = e.currentTarget as HTMLElement | null
-  if (!el) return
-  clearTooltipTimer()
-  tooltip.visible = false
-
-  const rect = el.getBoundingClientRect()
-  const nextX = rect.left + rect.width / 2
-  const nextY = rect.top - 14
-
-  tooltipTimer = setTimeout(() => {
-    if (draggingId.value !== null) return
-    tooltip.label = label
-    tooltip.x = nextX
-    tooltip.y = nextY
-    tooltip.visible = true
-    tooltipTimer = null
-  }, 160)
-}
-
-function hideTooltip() {
-  clearTooltipTimer()
-  tooltip.visible = false
+function selectDockItem(item: MyDockItem) {
+  if (item.id === 'home') return goHome()
+  if (item.id === 'all') return openAllApps()
+  const app = appById.value.get(item.id)
+  if (app) openApp(app)
 }
 
 watch(
   () => route.fullPath,
   () => {
-    hideTooltip()
     if (portal.isMobile) {
       collapseDockNow()
     }
@@ -538,7 +418,6 @@ function detachWindowDragListeners() {
 }
 
 onUnmounted(() => {
-  clearTooltipTimer()
   cancelHideDock()
   detachWindowDragListeners()
   window.removeEventListener('resize', handleViewportResize)
@@ -563,7 +442,7 @@ function handleWindowDragOver(e: DragEvent) {
   const outside = isPointOutsideDock(e.clientX, e.clientY)
   dragOutside.value = outside
   if (e.dataTransfer) {
-    e.dataTransfer.dropEffect = outside ? 'move' : 'move'
+    e.dataTransfer.dropEffect = 'move'
   }
 }
 
@@ -584,7 +463,6 @@ function isItemActive(item: PortalApp): boolean {
 }
 
 function goHome() {
-  hideTooltip()
   if (portal.isMobile) collapseDockNow()
   portal.closeModalApp()
   if (route.path !== '/') {
@@ -594,19 +472,16 @@ function goHome() {
 
 function openApp(item: PortalApp) {
   if (justDragged.value) return
-  hideTooltip()
   if (portal.isMobile) collapseDockNow()
   portal.launchApp(item, router)
 }
 
 function openPalette() {
-  hideTooltip()
   if (portal.isMobile) collapseDockNow()
   portal.paletteOpen = true
 }
 
 function onDockDragStart(e: DragEvent, item: PortalApp) {
-  hideTooltip()
   draggingId.value = item.id
   draggingTitle.value = localizeAppTitle(item)
   draggingAppSnapshot = { ...item }
@@ -648,13 +523,14 @@ function onDockDragOver(e: DragEvent, target: PortalApp) {
 async function persistDockOrder() {
   if (!dragDirty.value) return
   dragDirty.value = false
+  const originalIds = preDragDockIds
   const orderedIds = portal.dockApps.map((a) => a.id)
   try {
     await portal.reorderApps('dock', orderedIds)
     toast.success(t('dock.orderSaved'))
   } catch (err) {
-    if (preDragDockIds.length > 0) {
-      portal.applyLocalOrder('dock', preDragDockIds)
+    if (originalIds.length > 0) {
+      portal.applyLocalOrder('dock', originalIds)
     }
     toast.error(err instanceof Error ? err.message : t('dock.orderFailed'))
   }
@@ -704,3 +580,30 @@ function onDockDragEnd(e: DragEvent) {
   }, 150)
 }
 </script>
+
+<style scoped>
+/* 定位、隐藏与热区由外层统一控制，避免 MyDock 重复平移。 */
+.portal-dock :deep(.my-dock-wrapper) {
+  display: contents;
+}
+.portal-dock :deep(.my-dock) {
+  display: flex;
+  width: max-content;
+  padding-block: 0.625rem;
+  border-radius: 1.625rem;
+  overflow: visible;
+}
+.portal-dock :deep(.my-dock-tile) {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+@media (min-width: 640px) {
+  .portal-dock :deep(.my-dock) {
+    gap: 0.625rem;
+  }
+  .portal-dock :deep(.my-dock-tile) {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+</style>

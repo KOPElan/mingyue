@@ -1,10 +1,23 @@
+<a href="https://mingyue.pidanlabs.com/en/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/public/mingyue.svg">
+    <img src="web/public/mingyue-light.svg" width="112" alt="MingYue">
+  </picture>
+</a>
+
 # MingYue — Private Linux Server Manager & Personal Cloud Portal
 
-**[简体中文](README.md) | [English](README.en.md)**
+**[简体中文](README.md) | [English](README.en.md) | [Website](https://mingyue.pidanlabs.com/en/)**
 
 > Single-binary delivery · Zero-intrusion start · Dual-process least-privilege isolation · On-demand CLI bootstrap · Liquid Glass desktop portal
 
 MingYue is a single-binary server manager and personal cloud portal built for **personal / home Linux servers** (Ubuntu / Debian / Fedora / Arch / Proxmox LXC / homelab mini-PCs). The entire frontend (Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) Liquid Glass design system) and pure-Go database (`modernc.org/sqlite`, zero CGO) are embedded into **one standalone executable**.
+
+## v1.2.1 · A new crescent for the portal and CLI
+
+The [MingYue website](https://mingyue.pidanlabs.com/en/), setup wizard, sign-in screen, default portal icon and browser tab now share a character-based crescent. Custom portal icons are preserved.
+
+Interactive terminals show the ASCII crescent on `mingyue --help`, `mingyue doctor` and successful installation. Set `NO_COLOR=1` to disable logo colors. Pipes, redirected output, `doctor --json` and `version` retain their previous formats.
 
 ## v1.2.0 · A unified interface and better mobile navigation
 

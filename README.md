@@ -1,10 +1,23 @@
+<a href="https://mingyue.pidanlabs.com/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/public/mingyue.svg">
+    <img src="web/public/mingyue-light.svg" width="112" alt="MingYue">
+  </picture>
+</a>
+
 # 明月 MingYue — 私人 Linux 服务器管家与个人云门户
 
-**[简体中文](README.md) | [English](README.en.md)**
+**[简体中文](README.md) | [English](README.en.md) | [官网](https://mingyue.pidanlabs.com/)**
 
 > 单二进制交付 · 零侵入起步 · 双进程最小特权分离 · CLI 按需一键自举 · Liquid Glass 液态玻璃门户桌面
 
 MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) 液态玻璃设计系统）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
+
+## v1.2.1 · 字符月牙与终端标识
+
+[明月官网](https://mingyue.pidanlabs.com/)、首次设置、登录页、默认门户图标和浏览器标签统一使用字符月牙。已自定义的门户图标不变。
+
+在交互终端运行 `mingyue --help`、`mingyue doctor` 或成功安装后可看到 ASCII 月牙。设置 `NO_COLOR=1` 可关闭标识颜色。重定向、管道、`doctor --json` 和 `version` 保留原输出格式。
 
 ## v1.2.0 · 全新界面体系与移动端体验升级
 

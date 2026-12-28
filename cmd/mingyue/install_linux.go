@@ -103,6 +103,7 @@ func newInstallCmd() *cobra.Command {
 				}
 			}
 
+			printMoon(cmd.OutOrStdout())
 			fmt.Println("✔ MingYue 安装成功！(双进程特权分离架构已就绪)")
 			fmt.Printf("  • Web 主服务运行身份 : %s:%s (NoNewPrivileges=true，文件属主与日常账号天然一致)\n", runUser, groupName)
 			fmt.Printf("  • 特权 Helper 监听   : /run/mingyue/helper.sock (systemd 按需唤醒，空闲 0 内存占用)\n")

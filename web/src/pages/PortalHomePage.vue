@@ -10,12 +10,7 @@
           size="sm"
           class="shrink-0"
         />
-        <div
-          v-else
-          class="keep-light-text w-9 h-9 rounded-[22.5%] bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-md shadow-sky-500/20 shrink-0"
-        >
-          <Moon class="w-4 h-4 text-white" />
-        </div>
+        <span v-else class="mingyue-mark w-9 h-9 shrink-0" aria-hidden="true"></span>
         <div class="min-w-0">
           <h1 class="text-sm font-semibold text-white tracking-wide truncate">
             {{ portal.settings.title }}

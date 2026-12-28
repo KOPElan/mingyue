@@ -401,3 +401,11 @@ html[data-keyboard] :is(.mobile-dock-trigger, .portal-dock) {
 @media (prefers-reduced-motion: reduce) {
   .home-app-tile:is(:hover, :active) .home-app-icon-motion { transform: none; }
 }
+
+.mingyue-mark {
+  background-color: #79fa99;
+  -webkit-mask: url("/mingyue.svg") center / contain no-repeat;
+  mask: url("/mingyue.svg") center / contain no-repeat;
+}
+
+html.light .mingyue-mark { background-color: #057847; }

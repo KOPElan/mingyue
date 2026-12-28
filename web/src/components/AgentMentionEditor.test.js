@@ -14,6 +14,7 @@ it('keeps the caret and ignores composition Enter while choosing a mention', asy
     },
   })
   const editor = w.get('[role=textbox]')
+  expect(editor.attributes('aria-label')).toBeTruthy()
   await w.findAll('button').find(button => button.text().includes('提及')).trigger('mousedown')
   const list = document.getElementById(editor.attributes('aria-controls'))
   expect(list.getAttribute('role')).toBe('listbox')
@@ -37,6 +38,7 @@ it('allows a pointer selection without moving focus and cancels suggestions on E
     },
   })
   const editor = w.get('[role=textbox]')
+  expect(editor.attributes('aria-label')).toBeTruthy()
   const mention = w.findAll('button').find(button => button.text().includes('提及'))
   await mention.trigger('mousedown')
   await editor.trigger('keydown', { key: 'ArrowDown' })

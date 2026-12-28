@@ -19,6 +19,8 @@
         ref="editorRef"
         :contenteditable="!disabled"
         role="textbox"
+        :aria-label="placeholder || t('agents.commentPlaceholder')"
+        :aria-disabled="disabled || undefined"
         aria-multiline="true"
         aria-autocomplete="list"
         :aria-controls="showSuggestions ? menuId : undefined"

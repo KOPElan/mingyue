@@ -6,7 +6,7 @@
     @drop.prevent="handleDropFiles"
   >
     <!-- 顶部标题栏居中搜索框 -->
-    <AppHeaderPortal position="center">
+    <MyHeaderPortal position="center">
       <SearchInput
         v-model="searchQuery"
         variant="glass"
@@ -14,7 +14,7 @@
         :clear-label="t('common.clear')"
         class="w-full max-w-md min-w-0"
       />
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
     <!-- 拖拽上传高亮遮罩 -->
     <div
@@ -804,7 +804,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyHeaderPortal, useAppHeader, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -840,13 +840,11 @@ import {
   Upload,
   X,
 } from 'lucide-vue-next'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import {
   apiClient,

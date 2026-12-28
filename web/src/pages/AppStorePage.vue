@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部标题栏居中搜索框 + 右侧商店管理按钮 -->
-    <AppHeaderPortal position="center">
+    <MyHeaderPortal position="center">
       <SearchInput
         ref="searchInputRef"
         v-model="searchQuery"
@@ -13,9 +13,9 @@
         @input="debouncedLoadApps"
         @clear="clearSearch"
       />
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
-    <AppHeaderPortal>
+    <MyHeaderPortal>
       <MyButton
         variant="secondary" size="icon-sm" class="shrink-0"
         :title="t('store.sourcesBtn')"
@@ -24,7 +24,7 @@
       >
         <Settings2 class="w-4 h-4" />
       </MyButton>
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
     <!-- 来源切换 + 分类筛选模块 -->
     <MyCard
@@ -710,16 +710,14 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCard, MyCheckbox, MyChip, MyChipGroup, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyHeaderPortal, useAppHeader, MyButton, MyCard, MyCheckbox, MyChip, MyChipGroup, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError, type PortalApp } from '@/api/client'
 import AppImagePreview from '@/components/AppImagePreview.vue'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import SearchInput from '@/components/SearchInput.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'

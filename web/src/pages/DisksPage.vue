@@ -415,11 +415,10 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyForm, MyPasswordInput, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyToolbar, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
+import { useAppHeader, MyButton, MyForm, MyPasswordInput, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyToolbar, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,
   extractApiError,

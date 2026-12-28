@@ -1,7 +1,7 @@
 <template>
   <div class="lp-root flex flex-col min-h-[420px] select-none" :class="{ 'is-editing': editMode }">
     <!-- 顶部标题栏居中搜索框 -->
-    <AppHeaderPortal position="center">
+    <MyHeaderPortal position="center">
       <SearchInput
         v-model="searchQuery"
         variant="glass"
@@ -19,7 +19,7 @@
           </MyButton>
         </template>
       </SearchInput>
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
     <!-- 顶部操作区：居中分类筛选胶囊 + 右侧合并编辑/新建按钮组 -->
     <section class="pt-1 pb-4 flex flex-wrap items-center justify-center gap-2.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
@@ -207,13 +207,12 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyChip, MyChipGroup } from '@mingyue-ui/vue'
+import { MyHeaderPortal, MyButton, MyCapsule, MyChip, MyChipGroup } from '@mingyue-ui/vue'
 import { computed, ref } from 'vue'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n } from '@/i18n'

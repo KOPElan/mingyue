@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部悬浮液态玻璃分段标签栏 -->
-    <AppHeaderPortal
+    <MyHeaderPortal
       v-if="enabled && helperReachable && running && !errorMessage"
       position="center"
     >
@@ -16,7 +16,7 @@
         ]"
         @update:model-value="switchTab"
       />
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
     <!-- 初始加载态 -->
     <AppLoadingState v-if="!initialized" />
@@ -536,7 +536,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyForm, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,
@@ -563,10 +563,8 @@ import {
   type PortalAppInput,
 } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'

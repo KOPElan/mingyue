@@ -6,7 +6,7 @@
     @drop.prevent="handleDrop"
   >
     <!-- 顶部标题栏居中搜索框（点击或输入自动切换为检索页面） -->
-    <AppHeaderPortal position="center">
+    <MyHeaderPortal position="center">
       <SearchInput
         ref="searchInputRef"
         v-model="drawerQuery"
@@ -34,7 +34,7 @@
           </MyButton>
         </template>
       </SearchInput>
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
     <!-- 全区拖拽上传高亮层 -->
     <div
@@ -974,7 +974,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import {
+import { MyHeaderPortal, useAppHeader,
   MyBadge, MyButton, MyForm, MyDatePicker, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
   MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea, type MyMenuItem,
 } from '@mingyue-ui/vue'
@@ -1023,11 +1023,9 @@ import {
 import { useRoute, useRouter } from 'vue-router'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { localizeTopicName, useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'

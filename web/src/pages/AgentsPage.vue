@@ -1,7 +1,7 @@
 <template>
   <div class="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden">
     <!-- 顶部标题栏居中搜索框 + 右侧 AI Agent 设置按钮 -->
-    <AppHeaderPortal position="center">
+    <MyHeaderPortal position="center">
       <SearchInput
         v-if="featureEnabled"
         v-model="searchQuery"
@@ -11,9 +11,9 @@
         class="w-full max-w-md min-w-0"
         @keydown="onHeaderSearchKeydown"
       />
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
-    <AppHeaderPortal>
+    <MyHeaderPortal>
       <MyButton
         variant="secondary" size="icon-sm" class="shrink-0"
         :title="t('layout.navAgents')"
@@ -22,7 +22,7 @@
       >
         <Settings2 class="w-4 h-4" />
       </MyButton>
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
     <!-- 初始加载态 -->
     <AppLoadingState v-if="!statusLoaded" fill />
@@ -1854,7 +1854,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
+import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -1901,13 +1901,11 @@ import AgentRichText from '@/components/AgentRichText.vue'
 import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { useI18n } from '@/i18n'
 import {

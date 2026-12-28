@@ -1,14 +1,14 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部标题栏居中搜索框 -->
-    <AppHeaderPortal position="center">
+    <MyHeaderPortal position="center">
       <SearchInput
         v-model="searchQuery"
         variant="glass"
         :placeholder="t('ops.searchCron')"
         class="w-full max-w-md min-w-0"
       />
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -318,13 +318,11 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyForm, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
+import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { apiClient, extractApiError, type CronRun, type CronTask } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'

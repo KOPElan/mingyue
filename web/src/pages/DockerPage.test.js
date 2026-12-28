@@ -37,7 +37,7 @@ it('pulls a trimmed image once and keeps edits made while the pull is running', 
 
 it('loads stacks only when switching to Compose through the header tabs', async () => {
   const { w, s, get } = await setup(DockerPage, {
-    AppHeaderPortal: { template: '<div><slot /></div>' },
+    MyHeaderPortal: { template: '<div><slot /></div>' },
     MySegmented: false,
   })
   get.mockImplementation(async (url) => ({

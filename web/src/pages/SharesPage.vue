@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部悬浮液态玻璃协议切换栏 -->
-    <AppHeaderPortal position="center">
+    <MyHeaderPortal position="center">
       <MySegmented
         variant="glass"
         class="app-section-tabs max-w-full overflow-x-auto no-scrollbar"
@@ -17,7 +17,7 @@
           <Network v-else class="w-3.5 h-3.5 text-violet-400" />
         </template>
       </MySegmented>
-    </AppHeaderPortal>
+    </MyHeaderPortal>
 
     <AppLoadingState v-if="!initialized" />
 
@@ -420,13 +420,11 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyForm, MyPasswordInput, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
+import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyPasswordInput, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,
   extractApiError,

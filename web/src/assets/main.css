@@ -24,6 +24,11 @@
 }
 
 @layer components {
+  /* 让分区卡片的标题间距和内容间距随同一个 gap 工具类变化。 */
+  .app-section > .my-card-body {
+    gap: inherit;
+  }
+
   /* Naked desktop app icons floating directly on wallpaper (pure transform spring bounce) */
   .home-app-icon-motion {
     will-change: transform;

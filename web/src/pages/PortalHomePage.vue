@@ -44,9 +44,9 @@
         </button>
 
         <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
-        <div
-          v-my-glass
-          class="my-glass my-pill h-9 px-1 flex items-center gap-0.5 shrink-0"
+        <MyCapsule
+          glass
+          class="h-9 px-1 flex items-center gap-0.5 shrink-0"
         >
           <NotificationBell compact />
 
@@ -93,7 +93,7 @@
           >
             <LogOut class="w-3.5 h-3.5" />
           </MyButton>
-        </div>
+        </MyCapsule>
       </div>
     </header>
 
@@ -223,9 +223,9 @@
         </div>
 
         <!-- 紧凑双按钮胶囊：添加 + 全部应用 -->
-        <div
-          v-my-glass
-          class="my-glass my-pill h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
+        <MyCapsule
+          glass
+          class="h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
         >
           <MyButton
             variant="secondary" size="icon-sm" class="!w-7 !h-7"
@@ -243,7 +243,7 @@
             <LayoutGrid class="w-3.5 h-3.5 my-accent-text" />
             <span>{{ t('home.allAppsBtn') }}</span>
           </MyButton>
-        </div>
+        </MyCapsule>
       </div>
 
       <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-4 sm:gap-x-5 sm:gap-y-5 pt-1">
@@ -380,11 +380,11 @@
             </span>
           </div>
           <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-            <button
+            <MyPanel as="button"
               v-for="item in widgetCatalog2Col"
               :key="item.type"
               type="button"
-              class="group relative md:col-span-2 text-left my-panel rounded-2xl p-4 sm:p-5 overflow-hidden border border-white/10 hover:border-sky-400/50 hover:ring-2 hover:ring-sky-400/25 transition-all cursor-pointer"
+              class="group relative md:col-span-2 text-left rounded-2xl p-4 sm:p-5 overflow-hidden border border-white/10 hover:border-sky-400/50 hover:ring-2 hover:ring-sky-400/25 transition-all cursor-pointer"
               @click="addWidget(item.type, item.span)"
             >
               <div class="pointer-events-none">
@@ -396,7 +396,7 @@
                 <Plus class="w-3.5 h-3.5" />
                 <span>{{ t('home.widgetClickAdd') }}</span>
               </div>
-            </button>
+            </MyPanel>
           </div>
         </div>
         <div class="space-y-2.5">
@@ -407,11 +407,11 @@
             </span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            <button
+            <MyPanel as="button"
               v-for="item in widgetCatalog1Col"
               :key="item.type"
               type="button"
-              class="group relative col-span-1 text-left my-panel rounded-2xl p-3.5 overflow-hidden border border-white/10 hover:border-emerald-400/50 hover:ring-2 hover:ring-emerald-400/25 transition-all cursor-pointer min-h-[120px]"
+              class="group relative col-span-1 text-left rounded-2xl p-3.5 overflow-hidden border border-white/10 hover:border-emerald-400/50 hover:ring-2 hover:ring-emerald-400/25 transition-all cursor-pointer min-h-[120px]"
               @click="addWidget(item.type, item.span)"
             >
               <div class="pointer-events-none h-full">
@@ -423,7 +423,7 @@
                 <Plus class="w-3 h-3" />
                 <span>{{ t('home.widgetClickAdd') }}</span>
               </div>
-            </button>
+            </MyPanel>
           </div>
         </div>
       </div>
@@ -541,7 +541,7 @@ import {
   Sun,
   X,
 } from 'lucide-vue-next'
-import { MyButton, MyCard, MyChip, MyModal, MySwitch, vMyGlass } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyCard, MyChip, MyModal, MyPanel, MySwitch, vMyGlass } from '@mingyue-ui/vue'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput, PortalWidget } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'

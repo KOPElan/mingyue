@@ -1,27 +1,29 @@
 <template>
   <div class="space-y-5">
     <!-- 1. 版本信息与更新检测 -->
-    <section class="my-panel rounded-2xl p-5 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2.5">
-            <h2 class="text-base font-semibold text-white">{{ t('maint.versionTitle') }}</h2>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-400/25">
-              v{{ versionInfo.current_version.replace(/^v/i, '') }}
-            </span>
+    <MyCard class="rounded-2xl p-5 sm:p-6 app-section gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-base font-semibold text-white">{{ t('maint.versionTitle') }}</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-400/25">
+                v{{ versionInfo.current_version.replace(/^v/i, '') }}
+              </span>
+            </div>
+            <p class="text-xs text-zinc-400">{{ t('maint.versionSub') }}</p>
           </div>
-          <p class="text-xs text-zinc-400">{{ t('maint.versionSub') }}</p>
-        </div>
 
-        <MyButton
-          :disabled="checkingUpdate"
-          variant="primary" size="sm" class="shrink-0"
-          @click="checkUpdate"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="checkingUpdate ? 'animate-spin' : ''" />
-          <span>{{ checkingUpdate ? t('maint.checking') : t('maint.checkUpdateBtn') }}</span>
-        </MyButton>
-      </div>
+          <MyButton
+            :disabled="checkingUpdate"
+            variant="primary" size="sm" class="shrink-0"
+            @click="checkUpdate"
+          >
+            <RefreshCw class="w-3.5 h-3.5" :class="checkingUpdate ? 'animate-spin' : ''" />
+            <span>{{ checkingUpdate ? t('maint.checking') : t('maint.checkUpdateBtn') }}</span>
+          </MyButton>
+        </div>
+      </template>
 
       <!-- 检测结果 -->
       <div
@@ -70,18 +72,20 @@
           </div>
         </div>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 2. 数据备份与恢复 -->
-    <section class="my-panel rounded-2xl p-5 sm:p-6 space-y-4">
-      <div class="space-y-1">
-        <h3 class="text-base font-semibold text-white">{{ t('maint.backupTitle') }}</h3>
-        <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupSub') }}</p>
-      </div>
+    <MyCard class="rounded-2xl p-5 sm:p-6 app-section gap-4">
+      <template #header>
+        <div class="space-y-1">
+          <h3 class="text-base font-semibold text-white">{{ t('maint.backupTitle') }}</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupSub') }}</p>
+        </div>
+      </template>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <!-- 导出备份 -->
-        <div class="my-subpanel rounded-xl p-4 flex flex-col justify-between gap-3">
+        <MyPanel sub class="rounded-xl p-4 flex flex-col justify-between gap-3">
           <div class="space-y-1">
             <div class="text-sm font-medium text-white">{{ t('maint.exportTitle') }}</div>
             <p class="text-xs text-zinc-400">{{ t('maint.exportDesc') }}</p>
@@ -90,10 +94,10 @@
             <Download class="w-3.5 h-3.5" />
             <span>{{ t('maint.exportBtn') }}</span>
           </MyButton>
-        </div>
+        </MyPanel>
 
         <!-- 恢复备份 -->
-        <div class="my-subpanel rounded-xl p-4 flex flex-col justify-between gap-3">
+        <MyPanel sub class="rounded-xl p-4 flex flex-col justify-between gap-3">
           <div class="space-y-1">
             <div class="text-sm font-medium text-white">{{ t('maint.restoreTitle') }}</div>
             <p class="text-xs text-zinc-400">{{ t('maint.restoreDesc') }}</p>
@@ -115,15 +119,15 @@
               <span>{{ restoring ? t('common.saving') : t('maint.restoreBtn') }}</span>
             </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
 import { onMounted, reactive, ref } from 'vue'
 import { Copy, Download, ExternalLink, RefreshCw, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'

@@ -49,13 +49,13 @@
       v-if="dragActive"
       class="absolute inset-0 z-40 rounded-2xl bg-sky-500/15 flex items-center justify-center pointer-events-none"
     >
-      <div class="my-panel rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+      <MyPanel class="rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-9 h-9 text-sky-400 mx-auto" />
         <p class="text-base font-semibold text-white">
           {{ t('anydrop.dropTitle', { topic: localizeTopicName(activeTopic?.name) }) }}
         </p>
         <p class="text-xs text-zinc-400">{{ t('anydrop.dropSub') }}</p>
-      </div>
+      </MyPanel>
     </div>
 
     <!-- 一体化多栏工作台：左侧主题轨道 + 中间对话主栏 + 右侧检索抽屉 -->
@@ -449,11 +449,11 @@
 
           <!-- 文本 / 链接 / 视频 / 文件 / 全部：结果卡片列表，点击直达聊天位置 -->
           <div v-else class="space-y-2.5">
-            <button
+            <MyPanel as="button" sub
               v-for="item in drawerResults"
               :key="item.id"
               type="button"
-              class="my-subpanel w-full rounded-xl hover:border-sky-400/45 p-3 text-left transition-all space-y-1.5 cursor-pointer"
+              class="w-full rounded-xl hover:border-sky-400/45 p-3 text-left transition-all space-y-1.5 cursor-pointer"
               @click="jumpToMessage(item.id)"
             >
               <div class="flex items-center justify-between gap-2 text-[10px]">
@@ -471,7 +471,7 @@
                 <span>{{ item.file_size ? formatBytes(item.file_size) : item.device_label }}</span>
                 <span>{{ t('anydrop.jumpTo') }}</span>
               </div>
-            </button>
+            </MyPanel>
           </div>
         </div>
       </section>
@@ -502,9 +502,9 @@
           <div class="hidden md:block" />
 
           <!-- 右上角悬浮液态玻璃操作组（仅图标：多选 / 手机扫码 / 更多操作） -->
-          <div
-            v-my-glass
-            class="my-glass my-pill my-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
+          <MyCapsule
+            glass
+            class="my-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
           >
             <MyButton
               variant="ghost" size="icon-sm" class="shrink-0"
@@ -569,16 +569,16 @@
                 {{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}
               </button>
             </MyMenu>
-          </div>
+          </MyCapsule>
         </div>
 
         <div
           v-else
           class="absolute top-3 inset-x-3 sm:top-3.5 sm:inset-x-4 z-20"
         >
-          <div
-            v-my-glass
-            class="my-glass my-pill my-glass-popover h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
+          <MyCapsule
+            glass
+            class="my-glass-popover h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
           >
             <div class="flex items-center gap-2 min-w-0">
               <MyButton
@@ -615,7 +615,7 @@
                 <span>{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
               </MyButton>
             </div>
-          </div>
+          </MyCapsule>
         </div>
 
         <!-- 中间可滚动聊天时间流 -->
@@ -671,8 +671,8 @@
 
           <div class="max-w-xl w-full space-y-1.5">
             <!-- 聊天气泡主体（子画布层次，兼顾明暗双主题对比度） -->
-            <div
-              class="my-subpanel rounded-2xl overflow-hidden transition-all duration-200"
+            <MyPanel sub
+              class="rounded-2xl overflow-hidden transition-all duration-200"
               :class="[
                 highlightedId === msg.id
                   ? 'ring-2 ring-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.28)] scale-[1.01]'
@@ -782,7 +782,7 @@
                 v-else
                 class="text-[13.5px] text-zinc-100 whitespace-pre-wrap break-words font-sans leading-relaxed"
               >{{ msg.content }}</pre>
-            </div>
+            </MyPanel>
 
             <!-- 气泡下方时间戳 + 设备来源 + 悬浮快捷操作 -->
             <div class="flex items-center justify-between gap-2 px-1 text-[11px] text-zinc-500">
@@ -841,9 +841,9 @@
           />
         </div>
 
-        <div
-          v-my-glass
-          class="my-glass my-pill my-glass-popover my-input-group !rounded-[24px] pointer-events-auto px-2 py-1.5 items-end gap-1.5"
+        <MyCapsule
+          glass
+          class="my-glass-popover my-input-group !rounded-[24px] pointer-events-auto px-2 py-1.5 items-end gap-1.5"
         >
           <div class="flex items-center gap-0.5 pb-0.5 shrink-0">
             <MyButton
@@ -896,7 +896,7 @@
           >
             <ArrowUp class="w-4 h-4 stroke-[2.5]" />
           </MyButton>
-        </div>
+        </MyCapsule>
       </div>
       </section>
     </div>
@@ -1053,7 +1053,7 @@
             </div>
           </div>
         </div>
-        <div class="my-subpanel rounded-xl p-3.5 space-y-2">
+        <MyPanel sub class="rounded-xl p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
             <button
@@ -1074,7 +1074,7 @@
               <Copy class="w-3.5 h-3.5" />
             </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </div>
     </MyModal>
 
@@ -1084,7 +1084,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput, MyMenu, MyModal, MyProgress, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,

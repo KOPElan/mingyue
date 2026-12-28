@@ -1,29 +1,31 @@
 <template>
   <div class="space-y-6">
     <!-- 架构与宿主机环境横幅 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-1">
-          <h2 class="text-xl font-semibold text-white flex items-center gap-2">
-            <ShieldCheck class="w-5 h-5 my-accent-text" />
-            <span>{{ t('features.title') }}</span>
-          </h2>
-          <p class="text-xs text-zinc-400 leading-relaxed max-w-3xl">
-            {{ t('features.subtitle') }}
-          </p>
-        </div>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1">
+            <h2 class="text-xl font-semibold text-white flex items-center gap-2">
+              <ShieldCheck class="w-5 h-5 my-accent-text" />
+              <span>{{ t('features.title') }}</span>
+            </h2>
+            <p class="text-xs text-zinc-400 leading-relaxed max-w-3xl">
+              {{ t('features.subtitle') }}
+            </p>
+          </div>
 
-        <MyButton
-          variant="secondary"
-          @click="refreshAll"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
-          <span>{{ t('features.refreshBtn') }}</span>
-        </MyButton>
-      </div>
+          <MyButton
+            variant="secondary"
+            @click="refreshAll"
+          >
+            <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
+            <span>{{ t('features.refreshBtn') }}</span>
+          </MyButton>
+        </div>
+      </template>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-        <div class="my-subpanel rounded-xl px-4 py-3 space-y-1">
+        <MyPanel sub class="rounded-xl px-4 py-3 space-y-1">
           <span class="text-zinc-400">{{ t('features.distroLabel') }}</span>
           <div class="text-sm font-medium text-white truncate">
             {{ telemetry.distro?.pretty_name || t('features.detecting') }}
@@ -33,9 +35,9 @@
             <code class="text-sky-300">{{ telemetry.distro?.package_manager || 'unknown' }}</code>
             · systemd: {{ telemetry.distro?.has_systemd ? t('features.systemdOk') : t('features.systemdDev') }}
           </div>
-        </div>
+        </MyPanel>
 
-        <div class="my-subpanel rounded-xl px-4 py-3 space-y-1">
+        <MyPanel sub class="rounded-xl px-4 py-3 space-y-1">
           <span class="text-zinc-400">{{ t('features.socketLabel') }}</span>
           <div class="flex items-center gap-2 text-sm font-medium">
             <span
@@ -49,9 +51,9 @@
           <div class="text-zinc-400 font-mono truncate" :title="telemetry.helperSocket">
             {{ telemetry.helperSocket || '/run/mingyue/helper.sock' }}
           </div>
-        </div>
+        </MyPanel>
 
-        <div class="my-subpanel rounded-xl px-4 py-3 space-y-1">
+        <MyPanel sub class="rounded-xl px-4 py-3 space-y-1">
           <span class="text-zinc-400">{{ t('features.lockFileLabel') }}</span>
           <div class="text-sm font-medium text-white">
             {{ t('features.unlockedCount', { enabled: enabledCount, total: telemetry.features.length }) }}
@@ -59,9 +61,9 @@
           <div class="text-zinc-400 font-mono truncate" :title="telemetry.featuresFile">
             {{ telemetry.featuresFile || '/etc/mingyue/features.json' }}
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 5 大可插拔特权模块卡片网格 -->
     <section class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -74,16 +76,18 @@
     </section>
 
     <!-- 特权与安全审计日志面板 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('features.auditTitle') }}</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">
-            {{ t('features.auditDesc') }}
-          </p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('features.auditTitle') }}</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">
+              {{ t('features.auditDesc') }}
+            </p>
+          </div>
+          <span class="text-xs text-zinc-400">{{ t('features.auditRecent', { count: auditEntries.length }) }}</span>
         </div>
-        <span class="text-xs text-zinc-400">{{ t('features.auditRecent', { count: auditEntries.length }) }}</span>
-      </div>
+      </template>
 
       <MyDataTable
         :columns="auditColumns"
@@ -108,12 +112,12 @@
           <div class="text-zinc-400 max-w-xs truncate">{{ row.detail || row.target || '-' }}</div>
         </template>
       </MyDataTable>
-    </section>
+    </MyCard>
   </div>
 </template>
 
 <script setup lang="ts">
-import { MyBadge, MyButton, MyDataTable } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCard, MyDataTable, MyPanel } from '@mingyue-ui/vue'
 import { computed, onMounted, ref } from 'vue'
 import { RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import { apiClient, type AuditEntry } from '@/api/client'

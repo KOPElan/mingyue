@@ -12,7 +12,7 @@
 
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="my-capsule h-[38px] px-3.5 inline-flex items-center gap-2 text-xs">
+      <MyCapsule class="h-[38px] px-3.5 gap-2 text-xs">
         <Clock class="w-3.5 h-3.5 text-teal-400 shrink-0" />
         <span class="text-zinc-200 font-medium truncate">
           {{ t('ops.cronZeroPrivBadge', { user: cronOSUser || 'mingyue' }) }}
@@ -21,7 +21,7 @@
         <span class="text-zinc-300 font-mono font-medium tabular-nums">
           {{ filteredCronTasks.length }}
         </span>
-      </div>
+      </MyCapsule>
 
       <MyButton variant="primary" class="h-[38px] px-4 shrink-0" @click="openCronModal()">
         <Plus class="w-3.5 h-3.5" />
@@ -30,7 +30,7 @@
     </div>
 
     <!-- 任务列表卡片 -->
-    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
+    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
       <div v-if="!initialized" class="py-12 flex flex-col items-center justify-center gap-2.5">
         <Loader2 class="w-5 h-5 my-accent-text animate-spin" />
         <span class="text-xs sm:text-sm text-zinc-400">{{ t('common.loading') }}</span>
@@ -47,10 +47,10 @@
       </MyEmptyState>
 
       <div v-else class="space-y-3">
-        <div
+        <MyPanel sub
           v-for="task in filteredCronTasks"
           :key="task.id"
-          class="my-subpanel rounded-2xl p-4 space-y-3 hover:border-white/15 transition-colors"
+          class="rounded-2xl p-4 space-y-3 hover:border-white/15 transition-colors"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0 flex-1 space-y-1.5">
@@ -136,9 +136,9 @@
               </MyButton>
             </div>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 弹窗 1：新建 / 编辑计划任务 -->
     <MyModal
@@ -287,10 +287,10 @@
       <div class="space-y-3">
         <MyEmptyState v-if="cronRuns.length === 0" title="" :description="t('ops.cronHistoryEmpty')" />
 
-        <div
+        <MyPanel sub
           v-for="run in cronRuns"
           :key="run.id"
-          class="my-subpanel rounded-xl p-3.5 space-y-2"
+          class="rounded-xl p-3.5 space-y-2"
         >
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2">
@@ -310,7 +310,7 @@
             v-if="run.output"
             class="text-xs font-mono text-zinc-200 bg-[#090b10] rounded-lg p-3 max-h-60 overflow-auto whitespace-pre-wrap break-all border border-white/6"
           >{{ run.output }}</pre>
-        </div>
+        </MyPanel>
       </div>
     </MyModal>
   </div>
@@ -318,7 +318,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyEmptyState, MyInput, MyModal, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'

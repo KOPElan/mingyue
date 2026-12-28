@@ -27,9 +27,9 @@
     </AppHeaderPortal>
 
     <!-- 来源切换 + 分类筛选模块 -->
-    <section
+    <MyCard
       v-if="enabledSources.length > 0 || orderedCategories.length > 0"
-      class="my-panel rounded-2xl p-3.5 sm:p-4 space-y-2.5"
+      class="rounded-2xl p-3.5 sm:p-4 app-section gap-2.5"
     >
       <div class="flex flex-col gap-2.5">
         <div
@@ -154,7 +154,7 @@
           </div>
         </div>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 应用网格 -->
     <AppLoadingState v-if="!initialized || (appsLoading && apps.length === 0)" />
@@ -170,10 +170,10 @@
     </MyEmptyState>
 
     <section v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-      <div
+      <MyCard as="article"
         v-for="item in apps"
         :key="item.id"
-        class="my-panel rounded-2xl p-4 flex flex-col justify-between gap-3 hover:border-sky-400/35 transition-colors cursor-pointer"
+        class="rounded-2xl p-4 gap-3 min-w-0 hover:border-sky-400/35 transition-colors cursor-pointer"
         @click="openDetail(item)"
       >
         <div class="flex items-start gap-3.5 min-w-0">
@@ -217,36 +217,38 @@
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2 pt-1 border-t border-[var(--my-canvas-border)]">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 truncate">{{ categoryLabel(item.category) }}</span>
-            <span
-              class="px-1.5 py-0.5 rounded-full text-[10px] font-mono uppercase shrink-0"
-              :class="adapterBadgeClass(item.source_adapter)"
+        <template #footer>
+          <div class="flex items-center justify-between gap-2 pt-1 w-full min-w-0 border-t border-[var(--my-canvas-border)]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 truncate">{{ categoryLabel(item.category) }}</span>
+              <span
+                class="px-1.5 py-0.5 rounded-full text-[10px] font-mono uppercase shrink-0"
+                :class="adapterBadgeClass(item.source_adapter)"
+              >
+                {{ item.source_adapter || 'native' }}
+              </span>
+            </div>
+            <MyButton
+              v-if="getInstalledInfo(item)"
+              type="button"
+              class="shrink-0" size="xs"
+              :variant="getInstalledInfo(item)?.portalApp?.url ? 'soft' : 'secondary'"
+              @click.stop="openInstalledApp(getInstalledInfo(item)!)"
             >
-              {{ item.source_adapter || 'native' }}
-            </span>
+              <ExternalLink v-if="getInstalledInfo(item)?.portalApp?.url" class="w-3 h-3" />
+              <Wrench v-else class="w-3 h-3" />
+              <span>{{ getInstalledInfo(item)?.portalApp?.url ? '打开' : '管理' }}</span>
+            </MyButton>
+            <MyButton
+              v-else
+              variant="soft" size="xs" class="shrink-0"
+              @click.stop="openDetail(item, 'install')"
+            >
+              {{ t('store.installBtn') }}
+            </MyButton>
           </div>
-          <button
-            v-if="getInstalledInfo(item)"
-            type="button"
-            class="my-btn-xs shrink-0 inline-flex items-center gap-1"
-            :class="getInstalledInfo(item)?.portalApp?.url ? 'my-btn-soft' : 'my-btn-secondary'"
-            @click.stop="openInstalledApp(getInstalledInfo(item)!)"
-          >
-            <ExternalLink v-if="getInstalledInfo(item)?.portalApp?.url" class="w-3 h-3" />
-            <Wrench v-else class="w-3 h-3" />
-            <span>{{ getInstalledInfo(item)?.portalApp?.url ? '打开' : '管理' }}</span>
-          </button>
-          <MyButton
-            v-else
-            variant="soft" size="xs" class="shrink-0"
-            @click.stop="openDetail(item, 'install')"
-          >
-            {{ t('store.installBtn') }}
-          </MyButton>
-        </div>
-      </div>
+        </template>
+      </MyCard>
     </section>
 
     <!-- 分页栏 -->
@@ -520,9 +522,9 @@
         </div>
 
         <!-- 一键部署进行中进度条 -->
-        <div
+        <MyPanel sub
           v-if="deploying"
-          class="my-subpanel rounded-xl !border-sky-400/30 bg-sky-500/8 p-4 space-y-2.5"
+          class="rounded-xl !border-sky-400/30 bg-sky-500/8 p-4 space-y-2.5"
         >
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2 text-xs font-medium text-sky-200 min-w-0">
@@ -539,7 +541,7 @@
           <p class="text-[11px] text-zinc-400">
             首次拉取镜像可能需要 1–3 分钟，请稍候且勿关闭窗口。
           </p>
-        </div>
+        </MyPanel>
 
         <!-- 部署失败原因常驻面板（避免 toast 自动消失） -->
         <div
@@ -711,7 +713,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyCheckbox, MyChip, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'

@@ -1,115 +1,119 @@
 <template>
   <div class="space-y-5">
     <!-- 顶部商店管理栏 -->
-    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0 space-y-1">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 text-xs my-accent-text hover:opacity-85 transition-opacity"
-            @click="router.push('/system/store')"
-          >
-            <ArrowLeft class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.backToStores') }}</span>
-          </button>
-          <div class="flex flex-wrap items-center gap-2 pt-0.5">
-            <h1 class="text-lg font-semibold text-white truncate">{{ storeName || storeId }}</h1>
-            <MyButton
-              variant="ghost" size="icon-sm" class="!w-6 !h-6"
-              title="编辑商店信息"
-              aria-label="编辑商店信息"
-              @click="openEditStoreModal"
+    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-3">
+      <template #header>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 space-y-1">
+            <button
+              type="button"
+              class="inline-flex items-center gap-1.5 text-xs my-accent-text hover:opacity-85 transition-opacity"
+              @click="router.push('/system/store')"
             >
-              <Pencil class="w-3.5 h-3.5" />
-            </MyButton>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/15 text-emerald-300">
-              local
-            </span>
-            <span
-              class="px-1.5 py-0.5 rounded text-[10px] font-medium"
-              :class="storeEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-700/60 text-zinc-400'"
-            >
-              {{ storeEnabled ? '已启用' : '已停用' }}
-            </span>
-            <span v-if="gitStatus.initialized" class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/8 text-zinc-300">
-              {{ gitStatus.branch || 'main' }}
-              <template v-if="gitStatus.dirty_count > 0"> · {{ gitStatus.dirty_count }} {{ t('storeSettings.gitDirty') }}</template>
-            </span>
+              <ArrowLeft class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.backToStores') }}</span>
+            </button>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <h1 class="text-lg font-semibold text-white truncate">{{ storeName || storeId }}</h1>
+              <MyButton
+                variant="ghost" size="icon-sm" class="!w-6 !h-6"
+                title="编辑商店信息"
+                aria-label="编辑商店信息"
+                @click="openEditStoreModal"
+              >
+                <Pencil class="w-3.5 h-3.5" />
+              </MyButton>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/15 text-emerald-300">
+                local
+              </span>
+              <span
+                class="px-1.5 py-0.5 rounded text-[10px] font-medium"
+                :class="storeEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-700/60 text-zinc-400'"
+              >
+                {{ storeEnabled ? '已启用' : '已停用' }}
+              </span>
+              <span v-if="gitStatus.initialized" class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/8 text-zinc-300">
+                {{ gitStatus.branch || 'main' }}
+                <template v-if="gitStatus.dirty_count > 0"> · {{ gitStatus.dirty_count }} {{ t('storeSettings.gitDirty') }}</template>
+              </span>
+            </div>
+            <div class="text-[11px] font-mono text-zinc-400 break-all">{{ localPath }}</div>
+            <div v-if="gitRemote" class="text-[11px] font-mono text-sky-300/90 break-all">Git: {{ gitRemote }} ({{ gitBranch }})</div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-zinc-400">
+              <span>最后索引：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastIndexedAt) }}</span></span>
+              <span>最后拉取：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPulledAt) }}</span></span>
+              <span>最后推送：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPushedAt) }}</span></span>
+              <span>最后发布：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPublishedAt) }}</span></span>
+            </div>
           </div>
-          <div class="text-[11px] font-mono text-zinc-400 break-all">{{ localPath }}</div>
-          <div v-if="gitRemote" class="text-[11px] font-mono text-sky-300/90 break-all">Git: {{ gitRemote }} ({{ gitBranch }})</div>
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-zinc-400">
-            <span>最后索引：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastIndexedAt) }}</span></span>
-            <span>最后拉取：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPulledAt) }}</span></span>
-            <span>最后推送：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPushedAt) }}</span></span>
-            <span>最后发布：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPublishedAt) }}</span></span>
-          </div>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <MyButton :disabled="reindexing" variant="secondary" size="sm" @click="reindexStore">
-            <RefreshCw class="w-3.5 h-3.5" :class="reindexing ? 'animate-spin' : ''" />
-            <span>{{ t('storeSettings.reindexBtn') }}</span>
-          </MyButton>
-          <MyButton v-if="gitStatus.initialized && gitRemote" :disabled="pulling" variant="secondary" size="sm" @click="pullFromGit">
-            <GitPullRequestArrow class="w-3.5 h-3.5" :class="pulling ? 'animate-spin' : ''" />
-            <span>{{ t('storeSettings.pullBtn') }}</span>
-          </MyButton>
-          <MyButton variant="secondary" size="sm" @click="openPublishModal">
-            <UploadCloud class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.publishBtn') }}</span>
-          </MyButton>
-          <a
-            :href="`/api/v1/appstore/local/${encodeURIComponent(storeId)}/export`"
-            class="my-btn-secondary my-btn-sm"
-          >
-            <Download class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.exportZip') }}</span>
-          </a>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <MyButton :disabled="reindexing" variant="secondary" size="sm" @click="reindexStore">
+              <RefreshCw class="w-3.5 h-3.5" :class="reindexing ? 'animate-spin' : ''" />
+              <span>{{ t('storeSettings.reindexBtn') }}</span>
+            </MyButton>
+            <MyButton v-if="gitStatus.initialized && gitRemote" :disabled="pulling" variant="secondary" size="sm" @click="pullFromGit">
+              <GitPullRequestArrow class="w-3.5 h-3.5" :class="pulling ? 'animate-spin' : ''" />
+              <span>{{ t('storeSettings.pullBtn') }}</span>
+            </MyButton>
+            <MyButton variant="secondary" size="sm" @click="openPublishModal">
+              <UploadCloud class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.publishBtn') }}</span>
+            </MyButton>
+            <a
+              :href="`/api/v1/appstore/local/${encodeURIComponent(storeId)}/export`"
+              class="my-btn-secondary my-btn-sm"
+            >
+              <Download class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.exportZip') }}</span>
+            </a>
+          </div>
         </div>
-      </div>
-    </section>
+      </template>
+    </MyCard>
 
     <!-- 应用列表 -->
-    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <h2 class="text-sm font-semibold text-white shrink-0">
-          {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
-        </h2>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <div class="flex-1 sm:w-64">
-            <SearchInput
-              v-model="appSearchQuery"
-              size="sm"
-              placeholder="搜索名称、Slug 或分类..."
-            />
+    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-3">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <h2 class="text-sm font-semibold text-white shrink-0">
+            {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
+          </h2>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <div class="flex-1 sm:w-64">
+              <SearchInput
+                v-model="appSearchQuery"
+                size="sm"
+                placeholder="搜索名称、Slug 或分类..."
+              />
+            </div>
+            <MyButton variant="primary" size="sm" class="shrink-0" @click="openNewLocalApp">
+              <Plus class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.addAppBtn') }}</span>
+            </MyButton>
           </div>
-          <MyButton variant="primary" size="sm" class="shrink-0" @click="openNewLocalApp">
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.addAppBtn') }}</span>
-          </MyButton>
         </div>
-      </div>
+      </template>
 
       <div v-if="loading" class="text-xs text-zinc-400 py-6 text-center">{{ t('common.loading') }}</div>
 
-      <div v-else-if="localApps.length === 0" class="my-subpanel rounded-xl p-10 text-center space-y-3">
+      <MyPanel sub v-else-if="localApps.length === 0" class="rounded-xl p-10 text-center space-y-3">
         <p class="text-xs text-zinc-400">{{ t('storeSettings.noLocalApps') }}</p>
         <MyButton variant="primary" size="sm" @click="openNewLocalApp">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('storeSettings.addAppBtn') }}</span>
         </MyButton>
-      </div>
+      </MyPanel>
 
-      <div v-else-if="filteredApps.length === 0" class="my-subpanel rounded-xl p-8 text-center text-xs text-zinc-400">
+      <MyPanel sub v-else-if="filteredApps.length === 0" class="rounded-xl p-8 text-center text-xs text-zinc-400">
         没有找到匹配的应用
-      </div>
+      </MyPanel>
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div
+        <MyPanel sub
           v-for="app in filteredApps"
           :key="app.slug"
-          class="my-subpanel rounded-xl p-4 flex flex-col justify-between gap-3"
+          class="rounded-xl p-4 flex flex-col justify-between gap-3"
         >
           <div class="flex items-start gap-3 min-w-0">
             <div class="w-10 h-10 rounded-[22.5%] bg-white/95 p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
@@ -146,9 +150,9 @@
               </MyButton>
             </div>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 添加 / 编辑私有商店应用弹窗 -->
     <MyModal
@@ -457,10 +461,10 @@
             暂无自定义配置变量（PUID / PGID / TZ / UMASK / AppID 为系统内置变量，无需添加）。
           </div>
 
-          <div
+          <MyPanel sub
             v-for="(field, idx) in appForm.fields"
             :key="idx"
-            class="my-subpanel rounded-xl p-3 space-y-2"
+            class="rounded-xl p-3 space-y-2"
           >
             <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
               <div class="sm:col-span-4">
@@ -495,7 +499,7 @@
               <MyInput v-model="field.label_en" placeholder="English Label" size="sm" />
               <MyInput v-model="field.desc_zh" placeholder="说明（可选）" size="sm" />
             </div>
-          </div>
+          </MyPanel>
         </div>
 
         <!-- Docker Compose -->
@@ -604,7 +608,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyInput, MyModal, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref } from 'vue'
 import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
 import SearchInput from '@/components/SearchInput.vue'

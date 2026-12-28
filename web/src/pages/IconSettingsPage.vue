@@ -1,63 +1,65 @@
 <template>
   <div class="space-y-5">
     <!-- 1. dashboard-icons 图标库同步卡片 -->
-    <section class="my-panel rounded-2xl p-5 sm:p-6 space-y-5">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2">
-            <h2 class="text-base font-semibold text-white">{{ t('icons.pageTitle') }}</h2>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-sky-500/15 text-sky-300 border border-sky-400/20">
-              SVG
-            </span>
+    <MyCard class="rounded-2xl p-5 sm:p-6 app-section gap-5">
+      <template #header>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-semibold text-white">{{ t('icons.pageTitle') }}</h2>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-sky-500/15 text-sky-300 border border-sky-400/20">
+                SVG
+              </span>
+            </div>
+            <p class="text-xs text-zinc-400 leading-relaxed max-w-2xl">
+              {{ t('icons.pageSub') }}
+            </p>
           </div>
-          <p class="text-xs text-zinc-400 leading-relaxed max-w-2xl">
-            {{ t('icons.pageSub') }}
-          </p>
-        </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <MyButton
-            v-if="status.installed"
-            :disabled="status.syncing"
-            variant="danger" size="sm"
-            @click="clearLibrary"
-          >
-            <Trash2 class="w-3.5 h-3.5" />
-            <span>{{ t('icons.clearBtn') }}</span>
-          </MyButton>
-          <MyButton
-            :disabled="status.syncing"
-            variant="primary" size="sm"
-            @click="syncLibrary"
-          >
-            <RefreshCw class="w-3.5 h-3.5" :class="status.syncing ? 'animate-spin' : ''" />
-            <span>{{ status.syncing ? t('icons.syncing') : status.installed ? t('icons.updateBtn') : t('icons.syncBtn') }}</span>
-          </MyButton>
+          <div class="flex items-center gap-2 shrink-0">
+            <MyButton
+              v-if="status.installed"
+              :disabled="status.syncing"
+              variant="danger" size="sm"
+              @click="clearLibrary"
+            >
+              <Trash2 class="w-3.5 h-3.5" />
+              <span>{{ t('icons.clearBtn') }}</span>
+            </MyButton>
+            <MyButton
+              :disabled="status.syncing"
+              variant="primary" size="sm"
+              @click="syncLibrary"
+            >
+              <RefreshCw class="w-3.5 h-3.5" :class="status.syncing ? 'animate-spin' : ''" />
+              <span>{{ status.syncing ? t('icons.syncing') : status.installed ? t('icons.updateBtn') : t('icons.syncBtn') }}</span>
+            </MyButton>
+          </div>
         </div>
-      </div>
+      </template>
 
       <!-- 状态统计 -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="my-subpanel rounded-xl p-3.5 space-y-1">
+        <MyPanel sub class="rounded-xl p-3.5 space-y-1">
           <div class="text-[11px] text-zinc-400">{{ t('icons.statStatus') }}</div>
           <div class="text-sm font-semibold" :class="status.syncing ? 'text-sky-300' : status.installed ? 'text-emerald-300' : 'text-zinc-300'">
             {{ status.syncing ? t('icons.syncing') : status.installed ? t('icons.statusInstalled') : t('icons.statusEmpty') }}
           </div>
-        </div>
-        <div class="my-subpanel rounded-xl p-3.5 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3.5 space-y-1">
           <div class="text-[11px] text-zinc-400">{{ t('icons.statCount') }}</div>
           <div class="text-sm font-semibold text-white font-mono">{{ status.count.toLocaleString() }}</div>
-        </div>
-        <div class="my-subpanel rounded-xl p-3.5 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3.5 space-y-1">
           <div class="text-[11px] text-zinc-400">{{ t('icons.statSize') }}</div>
           <div class="text-sm font-semibold text-white font-mono">{{ formatBytes(status.size_bytes) }}</div>
-        </div>
-        <div class="my-subpanel rounded-xl p-3.5 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3.5 space-y-1">
           <div class="text-[11px] text-zinc-400">{{ t('icons.statUpdated') }}</div>
           <div class="text-xs font-medium text-zinc-200 truncate">
             {{ status.last_synced_at ? formatDate(status.last_synced_at) : '—' }}
           </div>
-        </div>
+        </MyPanel>
       </div>
 
       <div
@@ -66,20 +68,22 @@
       >
         {{ t('icons.syncError', { error: status.last_error }) }}
       </div>
-    </section>
+    </MyCard>
 
     <!-- 2. 系统核心应用图标配置 -->
-    <section class="my-panel rounded-2xl p-5 sm:p-6 space-y-4">
-      <div class="space-y-0.5">
-        <h3 class="text-sm font-semibold text-white">{{ t('icons.systemAppsTitle') }}</h3>
-        <p class="text-xs text-zinc-400">{{ t('icons.systemAppsSub') }}</p>
-      </div>
+    <MyCard class="rounded-2xl p-5 sm:p-6 app-section gap-4">
+      <template #header>
+        <div class="space-y-0.5">
+          <h3 class="text-sm font-semibold text-white">{{ t('icons.systemAppsTitle') }}</h3>
+          <p class="text-xs text-zinc-400">{{ t('icons.systemAppsSub') }}</p>
+        </div>
+      </template>
 
       <div class="space-y-2.5">
-        <div
+        <MyPanel sub
           v-for="app in systemApps"
           :key="app.id"
-          class="my-subpanel rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          class="rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div class="flex items-center gap-3 min-w-0 sm:w-56 shrink-0">
             <div class="min-w-0">
@@ -111,15 +115,15 @@
               </option>
             </MySelect>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, onUnmounted, reactive } from 'vue'
 import { RefreshCw, Trash2 } from 'lucide-vue-next'
 import { apiClient, type PortalApp } from '@/api/client'

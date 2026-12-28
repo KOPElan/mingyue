@@ -40,7 +40,15 @@ export async function setup(component, stubs = {}) {
     global: {
       plugins: [router],
       directives: { 'my-glass': {} },
-      stubs: { teleport: true, AgentMentionEditor: false, MySuggestionList: false, ...stubs },
+      stubs: {
+        teleport: true,
+        AgentMentionEditor: false,
+        MySuggestionList: false,
+        MyCard: false,
+        MyPanel: false,
+        MyCapsule: false,
+        ...stubs,
+      },
     },
   })
   await flushPromises()

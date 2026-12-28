@@ -48,16 +48,17 @@
       </div>
       <span v-else class="hidden sm:block" />
 
-      <div class="my-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0 sm:justify-self-end">
-        <button
-          type="button"
-          :class="editMode ? 'my-btn-primary !h-[28px] !px-3' : 'my-btn-ghost my-btn-sm'"
+      <MyCapsule class="h-[36px] px-1 gap-0.5 shrink-0 sm:justify-self-end">
+        <MyButton
+          :variant="editMode ? 'primary' : 'ghost'"
+          size="sm"
+          :aria-pressed="editMode"
           @click="toggleEditMode"
         >
           <Check v-if="editMode" class="w-3.5 h-3.5" />
           <Pencil v-else class="w-3.5 h-3.5" />
           <span>{{ editMode ? t('allApps.doneEdit') : t('allApps.editMode') }}</span>
-        </button>
+        </MyButton>
 
         <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
@@ -68,7 +69,7 @@
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('allApps.newApp') }}</span>
         </MyButton>
-      </div>
+      </MyCapsule>
     </section>
 
     <!-- macOS Launchpad 无边框大图标网格 -->
@@ -103,9 +104,9 @@
           />
 
           <!-- 编辑模式右上角：统一玻璃胶囊操作按钮组（稳固不随图标微摇） -->
-          <div
+          <MyCapsule
             v-if="editMode"
-            class="absolute top-1.5 right-1.5 z-20 my-capsule h-7 px-0.5 inline-flex items-center gap-0.5"
+            class="absolute top-1.5 right-1.5 z-20 h-7 px-0.5 gap-0.5"
             @click.stop
           >
             <MyButton
@@ -126,7 +127,7 @@
             >
               <Trash2 class="w-3 h-3" />
             </MyButton>
-          </div>
+          </MyCapsule>
 
           <div class="lp-squircle-wrap relative">
             <!-- Squircle 应用大图标 -->
@@ -171,7 +172,7 @@
 
     <!-- 底部悬浮批量删除胶囊 -->
     <div v-if="editMode && selectedDeletableCount > 0" class="pb-3 flex justify-center">
-      <div class="my-capsule h-[38px] px-1.5 inline-flex items-center gap-1 text-xs">
+      <MyCapsule class="h-[38px] px-1.5 gap-1 text-xs">
         <span class="px-2.5 font-medium text-zinc-200">
           {{ t('allApps.selectedCount', { count: selectedDeletableCount }) }}
         </span>
@@ -191,7 +192,7 @@
         >
           {{ t('common.cancel') }}
         </MyButton>
-      </div>
+      </MyCapsule>
     </div>
 
     <AppFormModal
@@ -205,7 +206,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyChip } from '@mingyue-ui/vue'
 import { computed, ref } from 'vue'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

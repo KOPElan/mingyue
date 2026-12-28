@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-4xl">
     <!-- 页面标题 -->
-    <section class="my-panel rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+    <MyPanel as="section" class="rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="text-lg font-semibold text-white">{{ t('agentSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
@@ -18,29 +18,31 @@
           <span>{{ t('common.refresh') }}</span>
         </MyButton>
       </div>
-    </section>
+    </MyPanel>
 
     <!-- 1. Agent 实例管理（昵称 / @标识 / CLI / 模型 / 思考强度） -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <AppIcon icon="bot" accent="violet" size="sm" />
-          <div>
-            <h3 class="text-base font-semibold text-white">{{ t('agentSet.profilesTitle') }}</h3>
-            <p class="text-xs text-zinc-400">{{ t('agentSet.profilesSub') }}</p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <AppIcon icon="bot" accent="violet" size="sm" />
+            <div>
+              <h3 class="text-base font-semibold text-white">{{ t('agentSet.profilesTitle') }}</h3>
+              <p class="text-xs text-zinc-400">{{ t('agentSet.profilesSub') }}</p>
+            </div>
           </div>
+          <MyButton variant="primary" size="sm" @click="openProfileModal()">
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('agentSet.newProfile') }}</span>
+          </MyButton>
         </div>
-        <MyButton variant="primary" size="sm" @click="openProfileModal()">
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('agentSet.newProfile') }}</span>
-        </MyButton>
-      </div>
+      </template>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div
+        <MyPanel sub
           v-for="prof in profiles"
           :key="prof.id"
-          class="my-subpanel rounded-2xl p-4 space-y-2.5 transition-colors"
+          class="rounded-2xl p-4 space-y-2.5 transition-colors"
           :class="prof.enabled ? '' : 'opacity-60'"
         >
           <div class="flex items-start justify-between gap-2">
@@ -87,35 +89,37 @@
           <p v-if="prof.system_prompt" class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
             {{ prof.system_prompt }}
           </p>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 2. 宿主机 CLI 运行环境与路径配置 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <AppIcon icon="terminal" accent="obsidian" size="sm" />
-          <div>
-            <h3 class="text-base font-semibold text-white">{{ t('agentSet.cliTitle') }}</h3>
-            <p class="text-xs text-zinc-400">{{ t('agentSet.cliSub') }}</p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <AppIcon icon="terminal" accent="obsidian" size="sm" />
+            <div>
+              <h3 class="text-base font-semibold text-white">{{ t('agentSet.cliTitle') }}</h3>
+              <p class="text-xs text-zinc-400">{{ t('agentSet.cliSub') }}</p>
+            </div>
           </div>
+          <MyButton
+            variant="secondary" size="sm"
+            @click="router.push('/apps/terminal')"
+          >
+            <Terminal class="w-3.5 h-3.5" />
+            <span>{{ t('agents.loginTerminal') }}</span>
+          </MyButton>
         </div>
-        <MyButton
-          variant="secondary" size="sm"
-          @click="router.push('/apps/terminal')"
-        >
-          <Terminal class="w-3.5 h-3.5" />
-          <span>{{ t('agents.loginTerminal') }}</span>
-        </MyButton>
-      </div>
+      </template>
 
       <!-- CLI 探测状态列表 -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div
+        <MyPanel sub
           v-for="ag in detectedAgents"
           :key="ag.id"
-          class="my-subpanel rounded-xl p-3.5 space-y-1.5"
+          class="rounded-xl p-3.5 space-y-1.5"
         >
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-semibold text-white truncate">{{ ag.name }}</span>
@@ -154,11 +158,11 @@
             <span>登录:</span>
             <code class="px-1.5 py-0.5 rounded bg-black/30 font-mono text-zinc-300">{{ ag.login_command }}</code>
           </div>
-        </div>
+        </MyPanel>
       </div>
 
       <!-- 路径与默认策略表单 -->
-      <form class="my-subpanel rounded-xl p-4 space-y-3.5" @submit.prevent="saveSettings">
+      <MyPanel as="form" sub class="rounded-xl p-4 space-y-3.5" @submit.prevent="saveSettings">
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.defaultProjectsDir') }}</label>
           <PathInput
@@ -219,8 +223,8 @@
             {{ savingSettings ? t('common.saving') : t('common.save') }}
           </MyButton>
         </div>
-      </form>
-    </section>
+      </MyPanel>
+    </MyCard>
 
     <!-- 新建/编辑 Agent 实例弹窗 -->
     <MyModal
@@ -306,7 +310,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyInput, MyModal, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { useId, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-vue-next'

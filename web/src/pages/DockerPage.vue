@@ -5,35 +5,17 @@
       v-if="enabled && helperReachable && running && !errorMessage"
       position="center"
     >
-      <div
-        v-my-glass
-        class="my-glass my-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
-      >
-        <button
-          type="button"
-          class="my-pill-tab"
-          :class="activeTab === 'containers' ? 'is-active' : ''"
-          @click="activeTab = 'containers'"
-        >
-          {{ t('docker.tabContainers', { count: containers.length }) }}
-        </button>
-        <button
-          type="button"
-          class="my-pill-tab"
-          :class="activeTab === 'compose' ? 'is-active' : ''"
-          @click="switchToCompose"
-        >
-          {{ t('docker.tabCompose', { count: composeStacks.length }) }}
-        </button>
-        <button
-          type="button"
-          class="my-pill-tab"
-          :class="activeTab === 'images' ? 'is-active' : ''"
-          @click="activeTab = 'images'"
-        >
-          {{ t('docker.tabImages', { count: images.length }) }}
-        </button>
-      </div>
+      <MySegmented
+        variant="glass"
+        class="max-w-full overflow-x-auto no-scrollbar"
+        :model-value="activeTab"
+        :options="[
+          { value: 'containers', label: t('docker.tabContainers', { count: containers.length }) },
+          { value: 'compose', label: t('docker.tabCompose', { count: composeStacks.length }) },
+          { value: 'images', label: t('docker.tabImages', { count: images.length }) },
+        ]"
+        @update:model-value="switchTab"
+      />
     </AppHeaderPortal>
 
     <!-- 初始加载态 -->
@@ -45,15 +27,17 @@
     </section>
 
     <!-- 已启用但 Docker 服务异常提示 -->
-    <section
+    <MyCard
       v-else-if="enabled && (!helperReachable || !running || errorMessage)"
-      class="my-panel rounded-2xl p-6 space-y-2 border border-amber-400/30"
+      class="rounded-2xl p-6 app-section gap-2 border border-amber-400/30"
     >
-      <div class="text-sm font-semibold text-amber-200">{{ t('docker.unavailableTitle') }}</div>
+      <template #header>
+        <div class="text-sm font-semibold text-amber-200">{{ t('docker.unavailableTitle') }}</div>
+      </template>
       <p class="text-xs text-zinc-300">
         {{ errorMessage || t('docker.unavailableDefault') }}
       </p>
-    </section>
+    </MyCard>
 
     <!-- 容器与镜像管理主工作区 -->
     <template v-else-if="enabled">
@@ -65,18 +49,18 @@
             : 'flex flex-wrap items-center justify-between gap-2.5'
         "
       >
-        <div
+        <MyCapsule
           v-if="running"
-          class="my-capsule h-[36px] px-3.5 inline-flex items-center gap-2 text-xs text-zinc-200 font-medium lg:justify-self-start"
+          class="h-[36px] px-3.5 gap-2 text-xs text-zinc-200 font-medium lg:justify-self-start"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.65)] shrink-0" />
           <span>Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}</span>
-        </div>
+        </MyCapsule>
         <span v-else class="lg:justify-self-start" />
 
-        <form
+        <MyCapsule as="form"
           v-if="activeTab === 'images'"
-          class="my-capsule my-input-group h-[36px] pl-3.5 pr-1 flex gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center"
+          class="my-input-group h-[36px] pl-3.5 pr-1 flex gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center"
           @submit.prevent="pullImage"
         >
           <MyInput
@@ -94,7 +78,7 @@
             <Download class="w-3.5 h-3.5" />
             <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
           </MyButton>
-        </form>
+        </MyCapsule>
 
         <MyButton
           v-if="activeTab === 'images'"
@@ -120,10 +104,10 @@
       <section v-if="activeTab === 'containers'" class="space-y-3">
         <MyEmptyState v-if="containers.length === 0" title="" :description="t('docker.emptyContainers')" class="my-panel rounded-2xl" />
 
-        <div
+        <MyPanel
           v-for="c in containers"
           :key="c.id"
-          class="my-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
+          class="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
         >
           <div class="space-y-1 min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -228,7 +212,7 @@
               <Trash2 class="w-3.5 h-3.5" />
             </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </section>
 
       <!-- Compose 栈列表 -->
@@ -243,10 +227,10 @@
           </template>
         </MyEmptyState>
 
-        <div
+        <MyPanel
           v-for="st in composeStacks"
           :key="st.name"
-          class="my-panel rounded-2xl overflow-hidden"
+          class="rounded-2xl overflow-hidden"
         >
           <div class="p-4 flex flex-wrap items-center justify-between gap-4">
             <button
@@ -357,10 +341,10 @@
             <div v-if="stackContainers(st.name).length === 0" class="text-xs text-zinc-500 py-2 text-center">
               {{ t('docker.composeNoContainers') }}
             </div>
-            <div
+            <MyPanel
               v-for="c in stackContainers(st.name)"
               :key="c.id"
-              class="my-panel flex flex-wrap items-center justify-between gap-3 rounded-xl hover:bg-[var(--my-canvas-row-hover)] px-3 py-2 text-xs transition-colors"
+              class="flex flex-wrap items-center justify-between gap-3 rounded-xl hover:bg-[var(--my-canvas-row-hover)] px-3 py-2 text-xs transition-colors"
             >
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <span
@@ -425,13 +409,13 @@
                   <Sparkles class="w-3.5 h-3.5" />
                 </MyButton>
               </div>
-            </div>
+            </MyPanel>
           </div>
-        </div>
+        </MyPanel>
       </section>
 
       <!-- 镜像列表 -->
-      <section v-else class="my-panel rounded-2xl overflow-hidden">
+      <MyPanel as="section" v-else class="rounded-2xl overflow-hidden">
         <MyEmptyState v-if="images.length === 0" title="" :description="t('docker.emptyImages')" />
         <MyDataTable
           v-else
@@ -464,7 +448,7 @@
             </MyButton>
           </template>
         </MyDataTable>
-      </section>
+      </MyPanel>
     </template>
 
     <!-- 容器日志弹窗 -->
@@ -558,7 +542,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,
@@ -719,9 +703,10 @@ async function loadComposeStacks() {
   }
 }
 
-function switchToCompose() {
-  activeTab.value = 'compose'
-  void loadComposeStacks()
+function switchTab(tab: string) {
+  if (tab !== 'containers' && tab !== 'compose' && tab !== 'images') return
+  activeTab.value = tab
+  if (tab === 'compose') void loadComposeStacks()
 }
 
 async function pullImage() {

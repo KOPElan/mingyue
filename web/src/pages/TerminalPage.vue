@@ -28,19 +28,21 @@
         <FeatureGateCard v-if="terminalFeature" :feature="terminalFeature" @probed="loadStatus" />
 
         <!-- 两种权限模式显式指引卡片 -->
-        <section class="my-panel rounded-2xl p-5 space-y-4">
-          <div class="space-y-1">
-            <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <TerminalIcon class="w-4 h-4 my-accent-text" />
-              <span>{{ t('term.boundaryTitle') }}</span>
-            </h3>
-            <p class="text-xs text-zinc-400 leading-relaxed">
-              {{ t('term.boundaryDesc') }}
-            </p>
-          </div>
+        <MyCard class="rounded-2xl p-5 app-section gap-4">
+          <template #header>
+            <div class="space-y-1">
+              <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                <TerminalIcon class="w-4 h-4 my-accent-text" />
+                <span>{{ t('term.boundaryTitle') }}</span>
+              </h3>
+              <p class="text-xs text-zinc-400 leading-relaxed">
+                {{ t('term.boundaryDesc') }}
+              </p>
+            </div>
+          </template>
 
           <div class="space-y-3">
-            <div class="my-subpanel rounded-xl !border-emerald-400/25 p-3.5 space-y-2">
+            <MyPanel sub class="rounded-xl !border-emerald-400/25 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-emerald-300">{{ t('term.mode1Title') }}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">{{ t('term.mode1Badge') }}</span>
@@ -58,9 +60,9 @@
                   <span>{{ t('common.copy') }}</span>
                 </MyButton>
               </div>
-            </div>
+            </MyPanel>
 
-            <div class="my-subpanel rounded-xl !border-amber-400/25 p-3.5 space-y-2">
+            <MyPanel sub class="rounded-xl !border-amber-400/25 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-amber-200">{{ t('term.mode2Title') }}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{{ t('term.mode2Badge') }}</span>
@@ -78,16 +80,16 @@
                   <span>{{ t('common.copy') }}</span>
                 </MyButton>
               </div>
-            </div>
+            </MyPanel>
           </div>
-        </section>
+        </MyCard>
       </div>
     </template>
 
     <!-- 已解锁：全宽多标签仿真终端工作台 -->
     <template v-else>
-      <section
-        class="my-panel rounded-2xl overflow-hidden flex flex-col"
+      <MyPanel as="section"
+        class="rounded-2xl overflow-hidden flex flex-col"
         :class="inAppModal ? 'flex-1 min-h-0' : ''"
       >
         <!-- 顶部多标签与工具栏 -->
@@ -265,13 +267,13 @@
             <span v-else class="text-rose-300">○ {{ activeTab.closeReason || t('term.disconnected') }}</span>
           </div>
         </div>
-      </section>
+      </MyPanel>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import { MyButton } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   Copy,

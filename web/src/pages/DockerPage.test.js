@@ -34,3 +34,22 @@ it('pulls a trimmed image once and keeps edits made while the pull is running', 
   await flushPromises()
   expect(input.element.value).toBe('')
 })
+
+it('loads stacks only when switching to Compose through the header tabs', async () => {
+  const { w, s, get } = await setup(DockerPage, {
+    AppHeaderPortal: { template: '<div><slot /></div>' },
+    MySegmented: false,
+  })
+  get.mockImplementation(async (url) => ({
+    data: url.endsWith('/summary') ? { enabled: true, helper_reachable: true, running: true } : {},
+  }))
+  await s.loadSummary()
+  get.mockClear()
+  const tabs = w.findAll('[role="tab"]')
+  expect(tabs).toHaveLength(3)
+  await tabs[1].trigger('click')
+  expect(tabs[1].attributes('aria-selected')).toBe('true')
+  await tabs[2].trigger('click')
+  expect(w.find('form.my-capsule').exists()).toBe(true)
+  expect(get.mock.calls.filter(([path]) => path.endsWith('/compose'))).toHaveLength(1)
+})

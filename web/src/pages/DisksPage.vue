@@ -5,7 +5,7 @@
     <template v-else>
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="my-capsule h-[38px] px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
+      <MyCapsule class="h-[38px] px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
         <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
           <HardDrive class="w-3.5 h-3.5" />
           <span>{{ t('disks.devicesCount', { count: devices.length }) }}</span>
@@ -25,7 +25,7 @@
           />
           <span>{{ diskFeatureEnabled ? t('disks.unlocked') : t('disks.readOnlyMode') }}</span>
         </span>
-      </div>
+      </MyCapsule>
 
       <MyButton
         v-if="diskFeatureEnabled"
@@ -43,24 +43,26 @@
     </section>
 
     <!-- 物理磁盘与分区树 -->
-    <section class="my-panel rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('disks.topologyTitle') }}</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">
-            {{ t('disks.topologySub') }}
-          </p>
+    <MyCard class="rounded-2xl p-5 app-section gap-4">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('disks.topologyTitle') }}</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">
+              {{ t('disks.topologySub') }}
+            </p>
+          </div>
+          <span class="text-xs text-zinc-400">{{ t('disks.topDevices', { count: devices.length }) }}</span>
         </div>
-        <span class="text-xs text-zinc-400">{{ t('disks.topDevices', { count: devices.length }) }}</span>
-      </div>
+      </template>
 
       <MyEmptyState v-if="devices.length === 0" title="" :description="t('disks.emptyDevices')" />
 
       <div v-else class="space-y-3">
-        <div
+        <MyPanel sub
           v-for="dev in devices"
           :key="dev.path"
-          class="my-subpanel rounded-2xl p-4 space-y-3"
+          class="rounded-2xl p-4 space-y-3"
         >
           <!-- 整盘信息头 -->
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -170,16 +172,18 @@
               <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.sysPart') }}</span>
             </template>
           </MyDataTable>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 当前活跃挂载点（含本地/CIFS/NFS） -->
-    <section class="my-panel rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold text-white">{{ t('disks.activeMountsTitle') }}</h3>
-        <span class="text-xs text-zinc-400">{{ t('disks.mountsBadge', { count: mounts.length }) }}</span>
-      </div>
+    <MyCard class="rounded-2xl p-5 app-section gap-4">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold text-white">{{ t('disks.activeMountsTitle') }}</h3>
+          <span class="text-xs text-zinc-400">{{ t('disks.mountsBadge', { count: mounts.length }) }}</span>
+        </div>
+      </template>
 
       <MyDataTable
         :columns="mountColumns"
@@ -225,7 +229,7 @@
           <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.protected') }}</span>
         </template>
       </MyDataTable>
-    </section>
+    </MyCard>
     </template>
 
     <!-- 弹窗 1：新建挂载向导 -->
@@ -333,24 +337,24 @@
         </div>
         <template v-else-if="smartData">
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div class="my-subpanel rounded-xl p-3">
+            <MyPanel sub class="rounded-xl p-3">
               <div class="text-zinc-400">总体健康</div>
               <div class="text-base font-semibold mt-1" :class="smartData.health_ok ? 'text-emerald-400' : 'text-rose-400'">
                 {{ smartData.health_ok ? '✔ 健康' : '⚠ 异常警告' }}
               </div>
-            </div>
-            <div class="my-subpanel rounded-xl p-3">
+            </MyPanel>
+            <MyPanel sub class="rounded-xl p-3">
               <div class="text-zinc-400">当前温度</div>
               <div class="text-base font-semibold text-white mt-1">{{ smartData.temperature_c || '-' }} ℃</div>
-            </div>
-            <div class="my-subpanel rounded-xl p-3">
+            </MyPanel>
+            <MyPanel sub class="rounded-xl p-3">
               <div class="text-zinc-400">累计通电</div>
               <div class="text-base font-semibold text-white mt-1">{{ smartData.power_on_hours }} 小时</div>
-            </div>
-            <div class="my-subpanel rounded-xl p-3">
+            </MyPanel>
+            <MyPanel sub class="rounded-xl p-3">
               <div class="text-zinc-400">通电次数</div>
               <div class="text-base font-semibold text-white mt-1">{{ smartData.power_cycles }} 次</div>
-            </div>
+            </MyPanel>
           </div>
 
           <MyDataTable
@@ -378,10 +382,10 @@
       width="24rem"
       :z-index="50"
     >
-      <div class="my-subpanel rounded-xl text-center space-y-1">
+      <MyPanel sub class="rounded-xl text-center space-y-1">
         <div class="text-xs text-zinc-400">当前硬盘电源状态</div>
         <div class="text-lg font-semibold text-sky-300 font-mono">{{ powerMode || '读取中...' }}</div>
-      </div>
+      </MyPanel>
 
       <template #footer>
         <MyButton
@@ -403,7 +407,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'

@@ -21,11 +21,11 @@
       v-if="dragActive"
       class="fixed inset-0 z-50 bg-sky-950/60 flex items-center justify-center pointer-events-none"
     >
-      <div class="my-panel rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+      <MyPanel class="rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-10 h-10 text-sky-300 mx-auto" />
         <p class="text-lg font-semibold text-white">{{ t('files.dropTitle') }}</p>
         <p class="text-xs text-zinc-300 font-mono">{{ currentPath }}</p>
-      </div>
+      </MyPanel>
     </div>
 
     <!-- 顶部悬浮液态水晶胶囊导航与工具栏（多选时原地等高替换为批量操作条，避免列表抖动） -->
@@ -43,7 +43,7 @@
         class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5"
       >
         <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
-        <div class="my-capsule h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
+        <MyCapsule class="h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
           <MyButton
             v-if="returnContext"
             variant="soft" size="xs" class="shrink-0"
@@ -92,17 +92,18 @@
           >
             <Star class="w-3.5 h-3.5 text-amber-400" />
           </MyButton>
-        </div>
+        </MyCapsule>
 
         <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
         <div class="flex flex-wrap items-center gap-2 max-w-full">
-          <div class="my-capsule h-[40px] p-1 inline-flex items-center gap-0.5 shrink-0" role="group">
+          <MyCapsule class="h-[40px] p-1 gap-0.5 shrink-0" role="group">
             <button
               type="button"
               :title="t('files.listView')"
               :aria-label="t('files.listView')"
               class="my-pill-tab !h-[32px] !px-2.5"
-              :class="viewMode === 'list' ? 'is-active' : ''"
+              :aria-pressed="viewMode === 'list'"
+              :data-active="viewMode === 'list'"
               @click="setViewMode('list')"
             >
               <List class="w-3.5 h-3.5" />
@@ -112,14 +113,15 @@
               :title="t('files.gridView')"
               :aria-label="t('files.gridView')"
               class="my-pill-tab !h-[32px] !px-2.5"
-              :class="viewMode === 'grid' ? 'is-active' : ''"
+              :aria-pressed="viewMode === 'grid'"
+              :data-active="viewMode === 'grid'"
               @click="setViewMode('grid')"
             >
               <LayoutGrid class="w-3.5 h-3.5" />
             </button>
-          </div>
+          </MyCapsule>
 
-          <div class="my-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
+          <MyCapsule class="h-[40px] px-1.5 gap-0.5 shrink-0">
             <MyButton
               variant="ghost" size="sm"
               @click="promptMkdir"
@@ -141,7 +143,7 @@
                 class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]"
               />
             </MyButton>
-          </div>
+          </MyCapsule>
 
           <MyButton
             variant="primary" class="h-10 w-10 sm:w-auto px-0 sm:px-4 shrink-0"
@@ -155,9 +157,9 @@
       </div>
 
       <!-- 多选批量操作等高单条胶囊栏（原地替换顶部工具栏，零位移） -->
-      <div
+      <MyCapsule
         v-else
-        class="my-capsule h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
+        class="h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
       >
         <div class="flex items-center gap-2 min-w-0">
           <MyButton
@@ -232,10 +234,10 @@
             <span class="hidden min-[380px]:inline">{{ t('files.batchZip') }}</span>
           </MyButton>
         </div>
-      </div>
+      </MyCapsule>
 
       <!-- 上传实时进度条 -->
-      <div v-if="uploading" class="my-panel rounded-2xl px-4 py-2.5 space-y-1.5">
+      <MyPanel v-if="uploading" class="rounded-2xl px-4 py-2.5 space-y-1.5">
         <div class="flex items-center justify-between text-xs text-sky-300">
           <span>{{ t('files.uploadingProgress', { percent: uploadPercent }) }}</span>
           <span>{{ t('files.uploadingNote') }}</span>
@@ -246,7 +248,7 @@
           height="0.375rem"
           fill="linear-gradient(90deg, var(--color-sky-400), var(--color-cyan-300))"
         />
-      </div>
+      </MyPanel>
     </div>
 
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
@@ -439,8 +441,8 @@
                 @click.stop="toggleRowSelection(item, idx, $event)"
               />
 
-              <div
-                class="absolute top-1.5 right-1.5 z-10 my-capsule h-7 px-0.5 inline-flex items-center gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150"
+              <MyCapsule
+                class="absolute top-1.5 right-1.5 z-10 h-7 px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150"
                 @click.stop
               >
                 <MyButton
@@ -473,7 +475,7 @@
                 >
                   <Trash2 class="w-3 h-3" />
                 </MyButton>
-              </div>
+              </MyCapsule>
 
               <!-- 统一高度视觉舞台：图片为相框缩略图，文件夹与其他文件为 Squircle 图标 -->
               <div class="w-full h-[78px] sm:h-[84px] flex items-center justify-center">
@@ -806,9 +808,9 @@
             class="font-mono"
           />
         </div>
-        <div
+        <MyPanel sub
           v-if="webdavForm.enabled"
-          class="my-subpanel rounded-xl p-3 text-xs space-y-1"
+          class="rounded-xl p-3 text-xs space-y-1"
         >
           <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
           <div class="flex items-center justify-between gap-2">
@@ -820,7 +822,7 @@
               {{ t('common.copy') }}
             </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </form>
 
       <template #footer>
@@ -887,7 +889,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

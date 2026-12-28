@@ -1,30 +1,32 @@
 <template>
   <div class="space-y-6 max-w-3xl">
     <!-- 当前管理员账户概览 -->
-    <section class="my-panel rounded-2xl p-6 space-y-3">
-      <div>
-        <h2 class="text-lg font-semibold text-white">{{ t('account.title') }}</h2>
-        <p class="text-xs text-zinc-400 mt-0.5">{{ t('account.subtitle') }}</p>
-      </div>
+    <MyCard class="rounded-2xl p-6 app-section gap-3">
+      <template #header>
+        <div>
+          <h2 class="text-lg font-semibold text-white">{{ t('account.title') }}</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('account.subtitle') }}</p>
+        </div>
+      </template>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-        <div class="my-subpanel rounded-xl px-4 py-3 space-y-1">
+        <MyPanel sub class="rounded-xl px-4 py-3 space-y-1">
           <div class="text-zinc-400">{{ t('account.currentUser') }}</div>
           <div class="text-sm font-semibold text-sky-300 font-mono">
             {{ session.user?.username || '-' }}
           </div>
-        </div>
-        <div class="my-subpanel rounded-xl px-4 py-3 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl px-4 py-3 space-y-1">
           <div class="text-zinc-400">{{ t('account.displayName') }}</div>
           <div class="text-sm font-semibold text-white">
             {{ session.user?.display_name || session.user?.username || '-' }}
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 修改管理员登录密码 -->
-    <form class="my-panel rounded-2xl p-6 space-y-4" @submit.prevent="saveNewPassword">
+    <MyPanel as="form" class="rounded-2xl p-6 space-y-4" @submit.prevent="saveNewPassword">
       <div>
         <h3 class="text-base font-semibold text-white">{{ t('account.changePwdTitle') }}</h3>
         <p class="text-xs text-zinc-400 mt-0.5">{{ t('account.changePwdDesc') }}</p>
@@ -61,14 +63,16 @@
           {{ savingPwd ? t('common.submitting') : t('account.updatePwdBtn') }}
         </MyButton>
       </div>
-    </form>
+    </MyPanel>
 
     <!-- 个人访问令牌 (PAT) -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div>
-        <h3 class="text-base font-semibold text-white">{{ t('pat.title') }}</h3>
-        <p class="text-xs text-zinc-400 mt-0.5">{{ t('pat.subtitle') }}</p>
-      </div>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div>
+          <h3 class="text-base font-semibold text-white">{{ t('pat.title') }}</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('pat.subtitle') }}</p>
+        </div>
+      </template>
 
       <!-- 新签发令牌明文一次性展示条 -->
       <div
@@ -122,10 +126,10 @@
       <MyEmptyState v-if="tokens.length === 0" title="" :description="t('pat.empty')" />
 
       <div v-else class="space-y-2 pt-1">
-        <div
+        <MyPanel sub
           v-for="tok in tokens"
           :key="tok.id"
-          class="my-subpanel rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+          class="rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
         >
           <div class="min-w-0 space-y-0.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -142,13 +146,15 @@
           <MyButton variant="danger" size="xs" @click="revokeToken(tok)">
             {{ t('pat.revoke') }}
           </MyButton>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- CLI 应急重置提示 -->
-    <section class="my-panel rounded-2xl p-5 space-y-2.5">
-      <div class="text-sm font-medium text-white">{{ t('account.resetTitle') }}</div>
+    <MyCard class="rounded-2xl p-5 app-section gap-2.5">
+      <template #header>
+        <div class="text-sm font-medium text-white">{{ t('account.resetTitle') }}</div>
+      </template>
       <p class="text-xs text-zinc-400 leading-relaxed">
         {{ t('account.resetDesc') }}
       </p>
@@ -162,13 +168,13 @@
           <span>{{ t('common.copy') }}</span>
         </MyButton>
       </div>
-    </section>
+    </MyCard>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyEmptyState, MyFormField, MyInput, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyEmptyState, MyFormField, MyInput, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
 import { apiClient, extractApiError, type APIToken } from '@/api/client'

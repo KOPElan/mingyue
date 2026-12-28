@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-4xl">
     <!-- 页面标题 -->
-    <section class="my-panel rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+    <MyPanel as="section" class="rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="text-lg font-semibold text-white">{{ t('appSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
@@ -15,22 +15,24 @@
         <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
         <span>{{ t('appSet.refresh') }}</span>
       </MyButton>
-    </section>
+    </MyPanel>
 
     <!-- 1. 应用商店与 Docker 默认数据目录 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="box" accent="blue" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">应用商店与 Docker 数据目录</h3>
-          <p class="text-xs text-zinc-400">
-            统一存放每个应用的 compose.yml 与持久化数据（&lt;目录&gt;/&lt;应用名&gt;/），备份迁移只需打包此目录
-          </p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="box" accent="blue" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">应用商店与 Docker 数据目录</h3>
+            <p class="text-xs text-zinc-400">
+              统一存放每个应用的 compose.yml 与持久化数据（&lt;目录&gt;/&lt;应用名&gt;/），备份迁移只需打包此目录
+            </p>
+          </div>
         </div>
-      </div>
+      </template>
 
-      <form
-        class="my-subpanel rounded-xl p-4 space-y-3"
+      <MyPanel as="form" sub
+        class="rounded-xl p-4 space-y-3"
         @submit.prevent="saveAppSettings('默认应用数据目录已保存')"
       >
         <div class="flex flex-wrap gap-2">
@@ -64,20 +66,22 @@
         >
           当前数据目录已被使用（检测到 {{ appsDataRootAppCount }} 个应用目录），暂不支持修改。如需更换路径，请先删除所有相关容器并清理该目录下的应用后再修改。
         </p>
-      </form>
-    </section>
+      </MyPanel>
+    </MyCard>
 
     <!-- 2. 文件管理设置 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="folder-open" accent="amber" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('appSet.filesTitle') }}</h3>
-          <p class="text-xs text-zinc-400">{{ t('appSet.filesSubtitle') }}</p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="folder-open" accent="amber" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('appSet.filesTitle') }}</h3>
+            <p class="text-xs text-zinc-400">{{ t('appSet.filesSubtitle') }}</p>
+          </div>
         </div>
-      </div>
+      </template>
 
-      <div class="my-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+      <MyPanel sub class="rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
         <div class="space-y-1 max-w-xl">
           <div class="text-sm font-medium text-white">{{ t('appSet.filesAllowSys') }}</div>
           <p class="text-xs text-zinc-400 leading-relaxed">
@@ -92,20 +96,22 @@
           @update:model-value="saveAppSettings('文件管理目录访问策略已更新')"
           class="shrink-0"
         />
-      </div>
-    </section>
+      </MyPanel>
+    </MyCard>
 
     <!-- 2. Anydrop 快传存储目录与迁移 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="send" accent="violet" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('appSet.anydropTitle') }}</h3>
-          <p class="text-xs text-zinc-400">{{ t('appSet.anydropSubtitle') }}</p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="send" accent="violet" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('appSet.anydropTitle') }}</h3>
+            <p class="text-xs text-zinc-400">{{ t('appSet.anydropSubtitle') }}</p>
+          </div>
         </div>
-      </div>
+      </template>
 
-      <div class="my-subpanel rounded-xl p-4 space-y-4">
+      <MyPanel sub class="rounded-xl p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="text-zinc-400">{{ t('appSet.anydropCurrentDir') }}</span>
           <code class="px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-200 font-mono">
@@ -157,68 +163,70 @@
             </div>
           </div>
         </form>
-      </div>
-    </section>
+      </MyPanel>
+    </MyCard>
 
     <!-- 3. 终端管理 sudo 状态与切换指引 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <AppIcon icon="terminal" accent="obsidian" size="sm" />
-          <div>
-            <h3 class="text-base font-semibold text-white">{{ t('appSet.terminalTitle') }}</h3>
-            <p class="text-xs text-zinc-400">{{ t('appSet.terminalSubtitle') }}</p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <AppIcon icon="terminal" accent="obsidian" size="sm" />
+            <div>
+              <h3 class="text-base font-semibold text-white">{{ t('appSet.terminalTitle') }}</h3>
+              <p class="text-xs text-zinc-400">{{ t('appSet.terminalSubtitle') }}</p>
+            </div>
           </div>
-        </div>
 
-        <span
-          class="px-3 py-1 rounded-full text-xs font-medium"
-          :class="
-            !termStatus.enabled
-              ? 'bg-zinc-800 text-zinc-300 ring-1 ring-white/10'
-              : termStatus.allow_sudo
-                ? 'bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/35'
-                : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-          "
-        >
-          {{
-            !termStatus.enabled
-              ? t('appSet.termLocked')
-              : termStatus.allow_sudo
-                ? t('appSet.termSudo')
-                : t('appSet.termRestricted')
-          }}
-        </span>
-      </div>
+          <span
+            class="px-3 py-1 rounded-full text-xs font-medium"
+            :class="
+              !termStatus.enabled
+                ? 'bg-zinc-800 text-zinc-300 ring-1 ring-white/10'
+                : termStatus.allow_sudo
+                  ? 'bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/35'
+                  : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+            "
+          >
+            {{
+              !termStatus.enabled
+                ? t('appSet.termLocked')
+                : termStatus.allow_sudo
+                  ? t('appSet.termSudo')
+                  : t('appSet.termRestricted')
+            }}
+          </span>
+        </div>
+      </template>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div class="my-subpanel rounded-xl p-3 space-y-1">
+        <MyPanel sub class="rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termGate') }}</div>
           <div class="font-semibold" :class="termStatus.enabled ? 'text-emerald-300' : 'text-zinc-300'">
             {{ termStatus.enabled ? t('appSet.termUnlocked') : t('appSet.termDefaultLock') }}
           </div>
-        </div>
-        <div class="my-subpanel rounded-xl p-3 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termKernelSudo') }}</div>
           <div class="font-semibold" :class="termStatus.allow_sudo ? 'text-amber-300' : 'text-emerald-300'">
             {{ termStatus.allow_sudo ? t('appSet.termSudoAllowed') : t('appSet.termSudoDenied') }}
           </div>
-        </div>
-        <div class="my-subpanel rounded-xl p-3 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termIdentity') }}</div>
           <div class="font-mono text-zinc-100 truncate">
             {{ termStatus.os_user || '-' }} · {{ termStatus.shell || '-' }}
           </div>
-        </div>
-        <div class="my-subpanel rounded-xl p-3 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termSessions') }}</div>
           <div class="font-mono text-sky-300">
             {{ termStatus.active_sessions }} / {{ termStatus.max_sessions }}
           </div>
-        </div>
+        </MyPanel>
       </div>
 
-      <div class="my-subpanel rounded-xl p-4 space-y-3">
+      <MyPanel sub class="rounded-xl p-4 space-y-3">
         <p class="text-xs text-zinc-400 leading-relaxed">
           {{ t('appSet.termGuide') }}
         </p>
@@ -242,23 +250,25 @@
             </MyButton>
           </div>
         </div>
-      </div>
-    </section>
+      </MyPanel>
+    </MyCard>
 
     <!-- 4. 共享管理外部配置策略 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="share-2" accent="indigo" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('appSet.sharesTitle') }}</h3>
-          <p class="text-xs text-zinc-400">
-            {{ t('appSet.sharesSubtitle') }}
-          </p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="share-2" accent="indigo" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('appSet.sharesTitle') }}</h3>
+            <p class="text-xs text-zinc-400">
+              {{ t('appSet.sharesSubtitle') }}
+            </p>
+          </div>
         </div>
-      </div>
+      </template>
 
       <div class="space-y-3">
-        <div class="my-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <MyPanel sub class="rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
           <div class="space-y-1 max-w-xl">
             <div class="text-sm font-medium text-white">{{ t('appSet.sharesInclude') }}</div>
             <p class="text-xs text-zinc-400 leading-relaxed">
@@ -272,10 +282,10 @@
             @update:model-value="onIncludeExternalChanged"
             class="shrink-0"
           />
-        </div>
+        </MyPanel>
 
-        <div
-          class="my-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 transition-opacity"
+        <MyPanel sub
+          class="rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 transition-opacity"
           :class="
             appCfg.shares_include_external
               ? '!border-amber-400/30 opacity-100'
@@ -298,28 +308,30 @@
             @update:model-value="saveAppSettings('外部共享纳管策略已更新')"
             class="shrink-0"
           />
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 5. 站内通知与外部 Webhook 告警策略 -->
-    <section class="my-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="activity" accent="rose" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('alerts.title') }}</h3>
-          <p class="text-xs text-zinc-400">{{ t('alerts.subtitle') }}</p>
+    <MyCard class="rounded-2xl p-6 app-section gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="activity" accent="rose" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('alerts.title') }}</h3>
+            <p class="text-xs text-zinc-400">{{ t('alerts.subtitle') }}</p>
+          </div>
         </div>
-      </div>
+      </template>
 
-      <div class="my-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
+      <MyPanel sub class="rounded-xl p-4 flex items-center justify-between gap-4">
         <span class="text-sm font-medium text-white">{{ t('alerts.enabled') }}</span>
         <MySwitch
           v-model="alertCfg.enabled"
           :aria-label="t('alerts.enabled')"
           class="shrink-0"
         />
-      </div>
+      </MyPanel>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
@@ -340,14 +352,14 @@
         </div>
       </div>
 
-      <div class="my-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
+      <MyPanel sub class="rounded-xl p-4 flex items-center justify-between gap-4">
         <span class="text-xs sm:text-sm text-zinc-200">{{ t('alerts.notifyCronFailure') }}</span>
         <MySwitch
           v-model="alertCfg.notify_cron_failure"
           :aria-label="t('alerts.notifyCronFailure')"
           class="shrink-0"
         />
-      </div>
+      </MyPanel>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
@@ -379,13 +391,13 @@
           {{ t('alerts.testBtn') }}
         </MyButton>
       </div>
-    </section>
+    </MyCard>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyInput, MySelect, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyCheckbox, MyInput, MyPanel, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'

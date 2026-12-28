@@ -2,30 +2,21 @@
   <div class="space-y-4">
     <!-- 顶部悬浮液态玻璃协议切换栏 -->
     <AppHeaderPortal position="center">
-      <div
-        v-my-glass
-        class="my-glass my-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
+      <MySegmented
+        variant="glass"
+        class="max-w-full overflow-x-auto no-scrollbar"
+        :model-value="activeTab"
+        :options="[
+          { value: 'samba', label: t('shares.tabSamba', { count: sambaShares.length }) },
+          { value: 'nfs', label: t('shares.tabNfs', { count: nfsExports.length }) },
+        ]"
+        @update:model-value="switchTab"
       >
-        <button
-          type="button"
-          class="my-pill-tab"
-          :class="activeTab === 'samba' ? 'is-active' : ''"
-          @click="switchTab('samba')"
-        >
-          <Share2 class="w-3.5 h-3.5 text-sky-400" />
-          <span>{{ t('shares.tabSamba', { count: sambaShares.length }) }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="my-pill-tab"
-          :class="activeTab === 'nfs' ? 'is-active' : ''"
-          @click="switchTab('nfs')"
-        >
-          <Network class="w-3.5 h-3.5 text-violet-400" />
-          <span>{{ t('shares.tabNfs', { count: nfsExports.length }) }}</span>
-        </button>
-      </div>
+        <template #item-icon="{ option }">
+          <Share2 v-if="option.value === 'samba'" class="w-3.5 h-3.5 text-sky-400" />
+          <Network v-else class="w-3.5 h-3.5 text-violet-400" />
+        </template>
+      </MySegmented>
     </AppHeaderPortal>
 
     <AppLoadingState v-if="!initialized" />
@@ -39,34 +30,36 @@
       <template v-else>
         <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 sm:gap-5">
           <!-- Samba 共享列表 -->
-          <section class="my-panel rounded-2xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <div>
-                <h3 class="text-base font-semibold text-white">{{ t('shares.sambaTitle') }}</h3>
-                <p class="text-xs text-zinc-400 mt-0.5">
-                  <code class="text-sky-300">/etc/samba/smb.conf.d/mingyue.conf</code> · <code class="text-sky-300">testparm</code>
-                </p>
+          <MyCard class="rounded-2xl p-5 app-section gap-4">
+            <template #header>
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div>
+                  <h3 class="text-base font-semibold text-white">{{ t('shares.sambaTitle') }}</h3>
+                  <p class="text-xs text-zinc-400 mt-0.5">
+                    <code class="text-sky-300">/etc/samba/smb.conf.d/mingyue.conf</code> · <code class="text-sky-300">testparm</code>
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span
+                    class="px-2.5 py-1 rounded-full text-xs font-medium"
+                    :class="
+                      sambaActive
+                        ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                        : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                    "
+                  >
+                    smbd {{ sambaActive ? t('shares.running') : t('shares.stopped') }}
+                  </span>
+                  <MyButton
+                    variant="primary" size="sm"
+                    @click="openSambaModal(null)"
+                  >
+                    <Plus class="w-3.5 h-3.5" />
+                    <span>{{ t('shares.newSamba') }}</span>
+                  </MyButton>
+                </div>
               </div>
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-2.5 py-1 rounded-full text-xs font-medium"
-                  :class="
-                    sambaActive
-                      ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                      : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-                  "
-                >
-                  smbd {{ sambaActive ? t('shares.running') : t('shares.stopped') }}
-                </span>
-                <MyButton
-                  variant="primary" size="sm"
-                  @click="openSambaModal(null)"
-                >
-                  <Plus class="w-3.5 h-3.5" />
-                  <span>{{ t('shares.newSamba') }}</span>
-                </MyButton>
-              </div>
-            </div>
+            </template>
 
             <div v-if="sambaError" class="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200">
               {{ sambaError }}
@@ -75,10 +68,10 @@
             <MyEmptyState v-if="sambaShares.length === 0" title="" :description="t('shares.sambaEmpty')" />
 
             <div v-else class="space-y-3">
-              <div
+              <MyPanel sub
                 v-for="sh in sambaShares"
                 :key="sh.name"
-                class="my-subpanel rounded-2xl p-4 space-y-3"
+                class="rounded-2xl p-4 space-y-3"
               >
                 <div class="flex items-start justify-between gap-3">
                   <div class="space-y-1 min-w-0">
@@ -152,12 +145,12 @@
                     <span>smb://{{ hostIP }}/{{ sh.name }}</span>
                   </MyButton>
                 </div>
-              </div>
+              </MyPanel>
             </div>
-          </section>
+          </MyCard>
 
           <!-- Samba 独立访问账号面板 -->
-          <aside class="my-panel rounded-2xl p-5 space-y-4 h-fit">
+          <MyPanel as="aside" class="rounded-2xl p-5 space-y-4 h-fit">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('shares.sambaUsersTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">
@@ -190,10 +183,10 @@
             <div class="space-y-1.5 pt-2 border-t border-[var(--my-canvas-border)]">
               <div class="text-[11px] text-zinc-500">{{ t('shares.existingUsers', { count: sambaUsers.length }) }}</div>
               <div v-if="sambaUsers.length === 0" class="text-xs text-zinc-500 py-2">{{ t('shares.noSmbUsers') }}</div>
-              <div
+              <MyPanel sub
                 v-for="u in sambaUsers"
                 :key="u.username"
-                class="my-subpanel flex items-center justify-between px-3 py-2 rounded-xl text-xs"
+                class="flex items-center justify-between px-3 py-2 rounded-xl text-xs"
               >
                 <span class="font-mono text-zinc-100">{{ u.username }}</span>
                 <button
@@ -204,9 +197,9 @@
                 >
                   <Trash2 class="w-3.5 h-3.5" />
                 </button>
-              </div>
+              </MyPanel>
             </div>
-          </aside>
+          </MyPanel>
         </div>
       </template>
     </template>
@@ -217,34 +210,36 @@
         <FeatureGateCard :feature="nfsFeature" @probed="loadNFS" />
       </section>
 
-      <section v-else class="my-panel rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div>
-            <h3 class="text-base font-semibold text-white">{{ t('shares.nfsTitle') }}</h3>
-            <p class="text-xs text-zinc-400 mt-0.5">
-              <code class="text-violet-300">/etc/exports.d/mingyue.exports</code> · <code class="text-violet-300">exportfs -ra</code>
-            </p>
+      <MyCard v-else class="rounded-2xl p-5 app-section gap-4">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <h3 class="text-base font-semibold text-white">{{ t('shares.nfsTitle') }}</h3>
+              <p class="text-xs text-zinc-400 mt-0.5">
+                <code class="text-violet-300">/etc/exports.d/mingyue.exports</code> · <code class="text-violet-300">exportfs -ra</code>
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span
+                class="px-2.5 py-1 rounded-full text-xs font-medium"
+                :class="
+                  nfsActive
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                "
+              >
+                nfs-server {{ nfsActive ? t('shares.running') : t('shares.stopped') }}
+              </span>
+              <MyButton
+                variant="primary" size="sm"
+                @click="openNFSModal(null)"
+              >
+                <Plus class="w-3.5 h-3.5" />
+                <span>{{ t('shares.newNfs') }}</span>
+              </MyButton>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span
-              class="px-2.5 py-1 rounded-full text-xs font-medium"
-              :class="
-                nfsActive
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-              "
-            >
-              nfs-server {{ nfsActive ? t('shares.running') : t('shares.stopped') }}
-            </span>
-            <MyButton
-              variant="primary" size="sm"
-              @click="openNFSModal(null)"
-            >
-              <Plus class="w-3.5 h-3.5" />
-              <span>{{ t('shares.newNfs') }}</span>
-            </MyButton>
-          </div>
-        </div>
+        </template>
 
         <div v-if="nfsError" class="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200">
           {{ nfsError }}
@@ -253,10 +248,10 @@
         <MyEmptyState v-if="nfsExports.length === 0" title="" :description="t('shares.nfsEmpty')" />
 
         <div v-else class="space-y-3">
-          <div
+          <MyPanel sub
             v-for="ex in nfsExports"
             :key="ex.name"
-            class="my-subpanel rounded-2xl p-4 space-y-2.5"
+            class="rounded-2xl p-4 space-y-2.5"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="space-y-1 min-w-0">
@@ -311,9 +306,9 @@
               <Copy class="w-3 h-3" />
               <span>sudo mount -t nfs {{ hostIP }}:{{ ex.path }} /mnt/{{ ex.name }}</span>
             </MyButton>
-          </div>
+          </MyPanel>
         </div>
-      </section>
+      </MyCard>
     </template>
 
     <!-- 弹窗 1：新建/编辑 Samba 共享 -->
@@ -424,7 +419,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyEmptyState, MyInput, MyModal } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
@@ -587,7 +582,8 @@ async function refreshCurrentTab() {
   else await loadNFS()
 }
 
-function switchTab(tab: 'samba' | 'nfs') {
+function switchTab(tab: string) {
+  if (tab !== 'samba' && tab !== 'nfs') return
   activeTab.value = tab
   refreshCurrentTab()
 }

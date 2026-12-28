@@ -20,7 +20,7 @@
       </div>
     </template>
 
-    <div class="my-subpanel rounded-xl text-xs text-zinc-300 space-y-1">
+    <MyPanel sub class="rounded-xl text-xs text-zinc-300 space-y-1">
       <div v-if="pending.app.compose_stack" class="font-mono text-zinc-200">
         Compose 栈：{{ pending.app.compose_stack }}
       </div>
@@ -31,7 +31,7 @@
             : '如果这是迁移后的门户布局，请先将备份的应用数据目录拷回后到 Docker 页面恢复；否则可直接前往应用商店重新安装。'
         }}
       </p>
-    </div>
+    </MyPanel>
 
     <template #footer>
       <MyButton variant="ghost" size="sm" @click="openRawUrl">仍要打开</MyButton>
@@ -58,7 +58,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyModal } from '@mingyue-ui/vue'
+import { MyButton, MyModal, MyPanel } from '@mingyue-ui/vue'
 import { computed, ref } from 'vue'
 import { useI18n } from '@/i18n'
 import { useRouter } from 'vue-router'

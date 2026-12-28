@@ -51,32 +51,34 @@
     </section>
 
     <!-- 顶部实时资源趋势折线图 -->
-    <section
+    <MyCard
       v-if="telemetry.history.length > 1"
-      class="my-panel rounded-2xl p-4 space-y-3"
+      class="rounded-2xl p-4 app-section gap-3"
     >
-      <div class="flex items-center justify-between text-xs">
-        <span class="font-semibold text-white">{{ t('trends.title') }}</span>
-        <span v-if="telemetry.snapshot" class="text-zinc-400 font-mono">
-          CPU {{ telemetry.snapshot.cpu_percent.toFixed(1) }}% · MEM {{ telemetry.snapshot.mem_percent.toFixed(1) }}%
-        </span>
-      </div>
+      <template #header>
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-white">{{ t('trends.title') }}</span>
+          <span v-if="telemetry.snapshot" class="text-zinc-400 font-mono">
+            CPU {{ telemetry.snapshot.cpu_percent.toFixed(1) }}% · MEM {{ telemetry.snapshot.mem_percent.toFixed(1) }}%
+          </span>
+        </div>
+      </template>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div class="my-subpanel rounded-xl p-3 space-y-1.5">
+        <MyPanel sub class="rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.cpu') }}</span>
             <span class="font-mono text-sky-300">{{ (telemetry.snapshot?.cpu_percent ?? 0).toFixed(1) }}%</span>
           </div>
           <SparklineChart :values="cpuSeries" :max="100" color="#38bdf8" :height="52" show-grid />
-        </div>
-        <div class="my-subpanel rounded-xl p-3 space-y-1.5">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.mem') }}</span>
             <span class="font-mono text-violet-300">{{ (telemetry.snapshot?.mem_percent ?? 0).toFixed(1) }}%</span>
           </div>
           <SparklineChart :values="memSeries" :max="100" color="#a78bfa" :height="52" show-grid />
-        </div>
-        <div class="my-subpanel rounded-xl p-3 space-y-1.5">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.net') }}</span>
             <span class="font-mono text-emerald-300">
@@ -91,86 +93,75 @@
             :height="52"
             show-grid
           />
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 顶部悬浮液态水晶导航栏 -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="my-segmented overflow-x-auto max-w-full">
-        <button
-          type="button"
-          class="my-tab"
-          :class="activeTab === 'processes' ? 'is-active' : ''"
-          @click="switchTab('processes')"
-        >
-          <Cpu class="w-3.5 h-3.5" />
-          <span>{{ t('ops.tabProcesses') }}</span>
-        </button>
-        <button
-          type="button"
-          class="my-tab"
-          :class="activeTab === 'services' ? 'is-active' : ''"
-          @click="switchTab('services')"
-        >
-          <Server class="w-3.5 h-3.5" />
-          <span>{{ t('ops.tabServices') }}</span>
-        </button>
-        <button
-          type="button"
-          class="my-tab"
-          :class="activeTab === 'network' ? 'is-active' : ''"
-          @click="switchTab('network')"
-        >
-          <Network class="w-3.5 h-3.5" />
-          <span>{{ t('ops.tabNetwork') }}</span>
-        </button>
-      </div>
+      <MySegmented
+        class="max-w-full overflow-x-auto no-scrollbar"
+        :model-value="activeTab"
+        :options="[
+          { value: 'processes', label: t('ops.tabProcesses') },
+          { value: 'services', label: t('ops.tabServices') },
+          { value: 'network', label: t('ops.tabNetwork') },
+        ]"
+        @update:model-value="switchTab"
+      >
+        <template #item-icon="{ option }">
+          <Cpu v-if="option.value === 'processes'" class="w-3.5 h-3.5" />
+          <Server v-else-if="option.value === 'services'" class="w-3.5 h-3.5" />
+          <Network v-else class="w-3.5 h-3.5" />
+        </template>
+      </MySegmented>
     </div>
 
     <!-- ====================================================================== -->
     <!-- TAB 1: 进程管理 -->
     <!-- ====================================================================== -->
     <template v-if="activeTab === 'processes'">
-      <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="px-3 py-1 rounded-full bg-white/8 text-zinc-200 font-medium">
-              {{ t('ops.procCount', { count: filteredProcesses.length }) }}
-            </span>
-            <span v-if="currentOSUser" class="px-3 py-1 rounded-full bg-white/6 text-zinc-300 font-mono">
-              {{ t('ops.currentUser', { user: currentOSUser }) }}
-            </span>
-            <span
-              class="px-3 py-1 rounded-full font-medium"
-              :class="
-                opsFeatureEnabled
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-              "
-            >
-              {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
-            </span>
-            <MyButton
-              v-if="!opsFeatureEnabled && opsFeature"
-              variant="ghost" size="xs"
-              @click="showOpsGate = !showOpsGate"
-            >
-              <Shield class="w-3 h-3" />
-              <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </MyButton>
-          </div>
+      <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-3 py-1 rounded-full bg-white/8 text-zinc-200 font-medium">
+                {{ t('ops.procCount', { count: filteredProcesses.length }) }}
+              </span>
+              <span v-if="currentOSUser" class="px-3 py-1 rounded-full bg-white/6 text-zinc-300 font-mono">
+                {{ t('ops.currentUser', { user: currentOSUser }) }}
+              </span>
+              <span
+                class="px-3 py-1 rounded-full font-medium"
+                :class="
+                  opsFeatureEnabled
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                "
+              >
+                {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
+              </span>
+              <MyButton
+                v-if="!opsFeatureEnabled && opsFeature"
+                variant="ghost" size="xs"
+                @click="showOpsGate = !showOpsGate"
+              >
+                <Shield class="w-3 h-3" />
+                <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
+              </MyButton>
+            </div>
 
-          <MySegmented
-            v-model="procSortBy"
-            size="sm"
-            :options="[
-              { value: 'cpu', label: t('ops.sortCpu') },
-              { value: 'mem', label: t('ops.sortMem') },
-              { value: 'pid', label: t('ops.sortPid') },
-            ]"
-          />
-        </div>
+            <MySegmented
+              v-model="procSortBy"
+              size="sm"
+              :options="[
+                { value: 'cpu', label: t('ops.sortCpu') },
+                { value: 'mem', label: t('ops.sortMem') },
+                { value: 'pid', label: t('ops.sortPid') },
+              ]"
+            />
+          </div>
+        </template>
 
         <div v-if="!opsFeatureEnabled && showOpsGate && opsFeature" class="max-w-3xl">
           <FeatureGateCard :feature="opsFeature" @probed="loadProcesses" />
@@ -242,69 +233,71 @@
             </div>
           </template>
         </MyDataTable>
-      </section>
+      </MyCard>
     </template>
 
     <!-- ====================================================================== -->
     <!-- TAB 2: Systemd 服务与日志 -->
     <!-- ====================================================================== -->
     <template v-else-if="activeTab === 'services'">
-      <section v-if="!servicesSupported && !loading" class="my-panel rounded-2xl p-8 text-center space-y-2">
+      <MyCard v-if="!servicesSupported && !loading" class="rounded-2xl p-8 text-center app-section gap-2">
         <Server class="w-9 h-9 text-zinc-400 mx-auto" />
         <h3 class="text-base font-semibold text-white">{{ t('ops.servicesUnsupportedTitle') }}</h3>
         <p class="text-xs text-zinc-400 max-w-md mx-auto">{{ t('ops.servicesUnsupportedDesc') }}</p>
-      </section>
+      </MyCard>
 
-      <section v-else class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <MyChip
-              :active="svcFilter === 'all'"
-              @click="svcFilter = 'all'"
-            >
-              {{ t('ops.filterAll', { count: services.length }) }}
-            </MyChip>
-            <MyChip
-              :active="svcFilter === 'active'"
-              @click="svcFilter = 'active'"
-            >
-              {{ t('ops.filterActive', { count: svcCounts.active }) }}
-            </MyChip>
-            <MyChip
-              :active="svcFilter === 'failed'"
-              @click="svcFilter = 'failed'"
-            >
-              {{ t('ops.filterFailed', { count: svcCounts.failed }) }}
-            </MyChip>
-            <MyChip
-              :active="svcFilter === 'inactive'"
-              @click="svcFilter = 'inactive'"
-            >
-              {{ t('ops.filterInactive', { count: svcCounts.inactive }) }}
-            </MyChip>
-          </div>
+      <MyCard v-else class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <MyChip
+                :active="svcFilter === 'all'"
+                @click="svcFilter = 'all'"
+              >
+                {{ t('ops.filterAll', { count: services.length }) }}
+              </MyChip>
+              <MyChip
+                :active="svcFilter === 'active'"
+                @click="svcFilter = 'active'"
+              >
+                {{ t('ops.filterActive', { count: svcCounts.active }) }}
+              </MyChip>
+              <MyChip
+                :active="svcFilter === 'failed'"
+                @click="svcFilter = 'failed'"
+              >
+                {{ t('ops.filterFailed', { count: svcCounts.failed }) }}
+              </MyChip>
+              <MyChip
+                :active="svcFilter === 'inactive'"
+                @click="svcFilter = 'inactive'"
+              >
+                {{ t('ops.filterInactive', { count: svcCounts.inactive }) }}
+              </MyChip>
+            </div>
 
-          <div class="flex items-center gap-2 text-xs">
-            <span
-              class="px-3 py-1 rounded-full font-medium"
-              :class="
-                opsFeatureEnabled
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-              "
-            >
-              {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
-            </span>
-            <MyButton
-              v-if="!opsFeatureEnabled && opsFeature"
-              variant="ghost" size="xs"
-              @click="showOpsGate = !showOpsGate"
-            >
-              <Shield class="w-3 h-3" />
-              <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </MyButton>
+            <div class="flex items-center gap-2 text-xs">
+              <span
+                class="px-3 py-1 rounded-full font-medium"
+                :class="
+                  opsFeatureEnabled
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                "
+              >
+                {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
+              </span>
+              <MyButton
+                v-if="!opsFeatureEnabled && opsFeature"
+                variant="ghost" size="xs"
+                @click="showOpsGate = !showOpsGate"
+              >
+                <Shield class="w-3 h-3" />
+                <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
+              </MyButton>
+            </div>
           </div>
-        </div>
+        </template>
 
         <div v-if="!opsFeatureEnabled && showOpsGate && opsFeature" class="max-w-3xl">
           <FeatureGateCard :feature="opsFeature" @probed="loadServices" />
@@ -313,10 +306,10 @@
         <MyEmptyState v-if="filteredServices.length === 0" title="" :description="t('ops.emptyServices')" />
 
         <div v-else class="space-y-2">
-          <div
+          <MyPanel sub
             v-for="svc in filteredServices"
             :key="svc.unit"
-            class="my-subpanel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 hover:border-white/15 transition-colors"
+            class="rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 hover:border-white/15 transition-colors"
           >
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex flex-wrap items-center gap-2">
@@ -389,9 +382,9 @@
                 </MyButton>
               </template>
             </div>
-          </div>
+          </MyPanel>
         </div>
-      </section>
+      </MyCard>
     </template>
 
     <!-- ====================================================================== -->
@@ -399,42 +392,44 @@
     <!-- ====================================================================== -->
     <template v-else-if="activeTab === 'network'">
       <!-- 网卡区块 -->
-      <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <h3 class="text-sm sm:text-base font-semibold text-white">
-            {{ t('ops.ifacesTitle', { count: filteredInterfaces.length }) }}
-          </h3>
-          <div class="flex items-center gap-2 text-xs">
-            <span
-              class="px-3 py-1 rounded-full font-medium"
-              :class="
-                networkFeatureEnabled
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-              "
-            >
-              {{ networkFeatureEnabled ? t('ops.networkUnlocked') : t('ops.networkReadOnly') }}
-            </span>
-            <MyButton
-              v-if="!networkFeatureEnabled && networkFeature"
-              variant="ghost" size="xs"
-              @click="showNetworkGate = !showNetworkGate"
-            >
-              <Shield class="w-3 h-3" />
-              <span>{{ showNetworkGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </MyButton>
+      <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <h3 class="text-sm sm:text-base font-semibold text-white">
+              {{ t('ops.ifacesTitle', { count: filteredInterfaces.length }) }}
+            </h3>
+            <div class="flex items-center gap-2 text-xs">
+              <span
+                class="px-3 py-1 rounded-full font-medium"
+                :class="
+                  networkFeatureEnabled
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                "
+              >
+                {{ networkFeatureEnabled ? t('ops.networkUnlocked') : t('ops.networkReadOnly') }}
+              </span>
+              <MyButton
+                v-if="!networkFeatureEnabled && networkFeature"
+                variant="ghost" size="xs"
+                @click="showNetworkGate = !showNetworkGate"
+              >
+                <Shield class="w-3 h-3" />
+                <span>{{ showNetworkGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
+              </MyButton>
+            </div>
           </div>
-        </div>
+        </template>
 
         <div v-if="!networkFeatureEnabled && showNetworkGate && networkFeature" class="max-w-3xl">
           <FeatureGateCard :feature="networkFeature" @probed="loadNetwork" />
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div
+          <MyPanel sub
             v-for="ifa in filteredInterfaces"
             :key="ifa.name"
-            class="my-subpanel rounded-2xl p-4 space-y-3"
+            class="rounded-2xl p-4 space-y-3"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -517,15 +512,17 @@
                 <span class="text-sky-300 font-mono ml-1">{{ formatBytes(ifa.bytes_sent) }}</span>
               </div>
             </div>
-          </div>
+          </MyPanel>
         </div>
-      </section>
+      </MyCard>
 
       <!-- 监听端口区块 -->
-      <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <h3 class="text-sm sm:text-base font-semibold text-white">
-          {{ t('ops.portsTitle', { count: filteredPorts.length }) }}
-        </h3>
+      <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+        <template #header>
+          <h3 class="text-sm sm:text-base font-semibold text-white">
+            {{ t('ops.portsTitle', { count: filteredPorts.length }) }}
+          </h3>
+        </template>
 
         <MyEmptyState v-if="filteredPorts.length === 0" title="" :description="t('ops.emptyPorts')" />
 
@@ -565,7 +562,7 @@
             </div>
           </template>
         </MyDataTable>
-      </section>
+      </MyCard>
     </template>
 
     <!-- ====================================================================== -->
@@ -629,7 +626,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyDataTable, MyEmptyState, MyModal, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyChip, MyDataTable, MyEmptyState, MyModal, MyPanel, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,
@@ -896,7 +893,8 @@ async function loadNetwork() {
   }
 }
 
-function switchTab(tab: OpsTab) {
+function switchTab(tab: string) {
+  if (tab !== 'processes' && tab !== 'services' && tab !== 'network') return
   activeTab.value = tab
   searchQuery.value = ''
   void refreshActiveTab()

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 顶部标题 -->
-    <section class="my-panel rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <MyPanel as="section" class="rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
       <div class="space-y-1">
         <h1 class="text-lg font-semibold text-white">{{ t('storeSettings.title') }}</h1>
         <p class="text-xs text-zinc-400">{{ t('storeSettings.subtitle') }}</p>
@@ -16,26 +16,28 @@
           <span>{{ syncing ? t('store.syncing') : t('store.syncBtn') }}</span>
         </MyButton>
       </div>
-    </section>
+    </MyPanel>
 
     <!-- 商店源 -->
-    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.remoteTitle') }}</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.remoteSub') }}</p>
+    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.remoteTitle') }}</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.remoteSub') }}</p>
+          </div>
+          <MyButton variant="primary" size="sm" class="shrink-0" @click="openAddSourceModal">
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('store.addSourceBtn') }}</span>
+          </MyButton>
         </div>
-        <MyButton variant="primary" size="sm" class="shrink-0" @click="openAddSourceModal">
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('store.addSourceBtn') }}</span>
-        </MyButton>
-      </div>
+      </template>
 
       <div class="space-y-2.5">
-        <div
+        <MyPanel sub
           v-for="src in remoteSources"
           :key="src.id"
-          class="my-subpanel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
+          class="rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
         >
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -82,36 +84,38 @@
               <Trash2 class="w-3.5 h-3.5" />
             </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 本地私有商店 -->
-    <section class="my-panel rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.localTitle') }}</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.localSub') }}</p>
+    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.localTitle') }}</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.localSub') }}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <MyButton variant="secondary" size="sm" @click="openImportModal">
+              <FolderInput class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.importBtn') }}</span>
+            </MyButton>
+            <MyButton variant="primary" size="sm" @click="openCreateLocalModal">
+              <FolderPlus class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.createLocalBtn') }}</span>
+            </MyButton>
+          </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <MyButton variant="secondary" size="sm" @click="openImportModal">
-            <FolderInput class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.importBtn') }}</span>
-          </MyButton>
-          <MyButton variant="primary" size="sm" @click="openCreateLocalModal">
-            <FolderPlus class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.createLocalBtn') }}</span>
-          </MyButton>
-        </div>
-      </div>
+      </template>
 
       <MyEmptyState v-if="localSources.length === 0" title="" :description="t('storeSettings.localEmpty')" class="my-subpanel rounded-xl" compact />
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div
+        <MyPanel sub
           v-for="src in localSources"
           :key="src.id"
-          class="my-subpanel rounded-xl p-4 flex items-start justify-between gap-3 hover:border-sky-400/40 transition-colors cursor-pointer"
+          class="rounded-xl p-4 flex items-start justify-between gap-3 hover:border-sky-400/40 transition-colors cursor-pointer"
           @click="router.push(`/system/store/${encodeURIComponent(src.id)}`)"
         >
           <div class="min-w-0 flex-1 space-y-1">
@@ -153,9 +157,9 @@
               <Trash2 class="w-3.5 h-3.5" />
             </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 添加商店源弹窗（固定 MingYue Store 格式，不可选适配器） -->
     <MyModal
@@ -369,7 +373,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyChip, MyEmptyState, MyInput, MyModal, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

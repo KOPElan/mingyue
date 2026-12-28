@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-3xl">
     <!-- 1. 门户基础信息、语言与打开方式 -->
-    <form class="my-panel rounded-2xl p-5 sm:p-6 space-y-5" @submit.prevent="savePortalConfig">
+    <MyPanel as="form" class="rounded-2xl p-5 sm:p-6 space-y-5" @submit.prevent="savePortalConfig">
       <div>
         <h2 class="text-lg font-semibold text-white">{{ t('portalSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
@@ -35,7 +35,7 @@
 
 
       <!-- 天气显示与地区配置（Open-Meteo 免费免 Key） -->
-      <div class="my-subpanel rounded-xl p-4 space-y-3">
+      <MyPanel sub class="rounded-xl p-4 space-y-3">
         <div class="flex items-center justify-between gap-4">
           <div class="space-y-0.5 min-w-0">
             <div class="text-xs font-medium text-zinc-200">{{ t('weather.settingsTitle') }}</div>
@@ -77,8 +77,8 @@
             </button>
           </div>
 
-          <div v-if="weatherResults.length > 0"
-            class="my-subpanel rounded-xl divide-y divide-[var(--my-canvas-border)] max-h-48 overflow-y-auto">
+          <MyPanel sub v-if="weatherResults.length > 0"
+            class="rounded-xl divide-y divide-[var(--my-canvas-border)] max-h-48 overflow-y-auto">
             <button v-for="loc in weatherResults" :key="`${loc.latitude}-${loc.longitude}`" type="button"
               class="w-full px-3 py-2 text-left text-xs hover:bg-white/10 flex items-center justify-between gap-2 transition-colors"
               @click="pickWeatherCity(loc)">
@@ -91,9 +91,9 @@
                 {{ loc.latitude.toFixed(2) }}, {{ loc.longitude.toFixed(2) }}
               </span>
             </button>
-          </div>
+          </MyPanel>
         </div>
-      </div>
+      </MyPanel>
 
       <!-- 界面语言配置 -->
       <div class="space-y-2.5 pt-3 border-t border-white/10">
@@ -158,7 +158,7 @@
         </div>
 
         <!-- 底部 Dock 栏自动隐藏开关 -->
-        <div class="my-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
+        <MyPanel sub class="rounded-xl p-4 flex items-center justify-between gap-4">
           <div class="space-y-0.5 min-w-0">
             <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.dockAutoHide') }}</div>
             <p class="text-[11px] text-zinc-400 leading-relaxed">
@@ -171,7 +171,7 @@
             @update:model-value="syncLiveWallpaperPreview"
             class="shrink-0"
           />
-        </div>
+        </MyPanel>
       </div>
 
       <!-- 2. 外观主题模式与主题色 -->
@@ -201,7 +201,7 @@
         </div>
 
         <!-- 主题强调色选择器 -->
-        <div class="my-subpanel rounded-xl p-4 space-y-3">
+        <MyPanel sub class="rounded-xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.accentTitle') }}</div>
@@ -226,10 +226,10 @@
               <span class="text-[11px] text-zinc-300 truncate max-w-full">{{ accentLabel(pal.id) }}</span>
             </button>
           </div>
-        </div>
+        </MyPanel>
 
         <!-- 毛玻璃材质调节（全局实时生效） -->
-        <div class="my-subpanel rounded-xl p-4 space-y-3 mt-2">
+        <MyPanel sub class="rounded-xl p-4 space-y-3 mt-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="space-y-1">
               <div class="flex flex-wrap items-center gap-2">
@@ -295,7 +295,7 @@
           </div>
 
           <p class="text-[11px] text-zinc-500">{{ t('portalSet.glassHint') }}</p>
-        </div>
+        </MyPanel>
       </div>
 
       <!-- 3. 背景图像 / 壁纸配置 -->
@@ -347,8 +347,8 @@
         </div>
 
         <!-- 壁纸实时调节滑块（仅当使用图片壁纸时展示） -->
-        <div v-if="hasCustomImage"
-          class="my-subpanel rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <MyPanel sub v-if="hasCustomImage"
+          class="rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs">
               <span class="text-zinc-300">{{ t('portalSet.wallpaperBlur') }}</span>
@@ -366,7 +366,7 @@
             <MyRange v-model="portalForm.wallpaper_dim" :min="0" :max="80" :step="5"
               :aria-label="t('portalSet.wallpaperDim')" class="w-full cursor-pointer" @update:model-value="syncLiveWallpaperPreview" />
           </div>
-        </div>
+        </MyPanel>
       </div>
 
       <div class="pt-2">
@@ -374,12 +374,12 @@
           {{ savingPortal ? t('common.saving') : t('portalSet.saveBtn') }}
         </MyButton>
       </div>
-    </form>
+    </MyPanel>
   </div>
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyInput, MyRange, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyInput, MyPanel, MyRange, MySwitch } from '@mingyue-ui/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'

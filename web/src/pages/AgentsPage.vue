@@ -36,9 +36,9 @@
     <AppLoadingState v-if="!statusLoaded" fill />
 
     <!-- 未解锁门禁提示 -->
-    <section
+    <MyPanel as="section"
       v-else-if="!featureEnabled"
-      class="my-panel rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto my-auto text-center space-y-4 border border-violet-400/25"
+      class="rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto my-auto text-center space-y-4 border border-violet-400/25"
     >
       <div class="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30 mx-auto flex items-center justify-center">
         <Bot class="w-7 h-7" />
@@ -67,7 +67,7 @@
           <span>{{ t('layout.navAgents') }}</span>
         </MyButton>
       </div>
-    </section>
+    </MyPanel>
 
     <!-- 已解锁一体化工作台：左侧导航轨道 + 右侧独立滚动主内容区 -->
     <div
@@ -274,12 +274,12 @@
             </MyButton>
           </div>
 
-          <div
+          <MyPanel sub
             v-if="projects.length === 0 && !isSidebarCompact"
-            class="my-subpanel rounded-xl p-3 text-xs text-zinc-400 leading-relaxed"
+            class="rounded-xl p-3 text-xs text-zinc-400 leading-relaxed"
           >
             {{ t('agents.emptyProjects') }}
-          </div>
+          </MyPanel>
 
           <div v-else-if="projects.length > 0" class="space-y-1">
             <div
@@ -612,10 +612,10 @@
       <!-- 右侧主内容区：独立 relative 容器挂载右侧收起后的悬浮操作胶囊 -->
       <div class="flex-1 min-w-0 flex flex-col min-h-0 relative overflow-hidden">
         <!-- PR 顶部操作胶囊：统一悬浮定位，收起摘要时常驻，展开摘要时随滚动淡出 -->
-        <div
+        <MyCapsule
           v-if="activeTaskDetail"
-          v-my-glass
-          class="my-glass my-pill my-glass-popover absolute top-5 right-5 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5 transition-[opacity,transform] duration-150"
+          glass
+          class="my-glass-popover absolute top-5 right-5 sm:right-6 z-30 h-[36px] px-1 inline-flex items-center gap-0.5 transition-[opacity,transform] duration-150"
           :class="
             prSidebarCollapsed || !taskPaneScrolled
               ? 'opacity-100 translate-y-0 pointer-events-auto'
@@ -687,7 +687,7 @@
           >
             <Trash2 class="w-4 h-4" />
           </MyButton>
-        </div>
+        </MyCapsule>
 
         <section
           ref="taskPaneRef"
@@ -784,7 +784,7 @@
                       <User class="w-4 h-4" />
                     </div>
                   </div>
-                  <article class="my-subpanel rounded-2xl overflow-hidden">
+                  <MyPanel as="article" sub class="rounded-2xl overflow-hidden">
                     <div class="px-4 py-2.5 bg-[var(--my-canvas-surface)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
                       <div class="flex items-center gap-2 min-w-0">
                         <span class="font-semibold text-white">#1 · @{{ currentUserNickname }}</span>
@@ -876,21 +876,21 @@
                                 {{ att.filename }}
                               </div>
                             </button>
-                            <a
+                            <MyPanel as="a"
                               v-else
                               :href="att.url"
                               target="_blank"
-                              class="my-panel inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
+                              class="inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
                             >
                               <Paperclip class="w-3.5 h-3.5 text-sky-400 shrink-0" />
                               <span class="truncate max-w-[220px]">{{ att.filename }}</span>
                               <span class="text-[10px] font-mono text-zinc-500">{{ formatSize(att.size_bytes) }}</span>
-                            </a>
+                            </MyPanel>
                           </template>
                         </div>
                       </template>
                     </div>
-                  </article>
+                  </MyPanel>
                 </div>
 
                 <!-- #2..N 楼层时间线 -->
@@ -916,8 +916,8 @@
                     </div>
                   </div>
 
-                  <article
-                    class="my-subpanel rounded-2xl overflow-hidden border"
+                  <MyPanel as="article" sub
+                    class="rounded-2xl overflow-hidden border"
                     :class="entryCardBorderClass(entry)"
                   >
                     <div class="px-4 py-2.5 bg-[var(--my-canvas-surface)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1027,10 +1027,10 @@
                         </div>
 
                         <div v-if="liveState.steps.length > 0" class="space-y-1.5">
-                          <div
+                          <MyPanel
                             v-for="step in liveState.steps"
                             :key="step.item_id"
-                            class="my-panel rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2"
+                            class="rounded-xl px-3 py-2 text-xs flex items-center justify-between gap-2"
                           >
                             <span class="inline-flex items-center gap-2 min-w-0 text-zinc-200">
                               <Loader2 v-if="step.status === 'running'" class="w-3.5 h-3.5 text-violet-400 animate-spin shrink-0" />
@@ -1038,17 +1038,17 @@
                               <span class="font-mono truncate">{{ step.title || step.command || step.kind }}</span>
                             </span>
                             <span class="text-[10px] text-zinc-500 uppercase shrink-0">{{ step.status || 'done' }}</span>
-                          </div>
+                          </MyPanel>
                         </div>
 
-                        <details v-if="liveState.reasoning" class="my-panel rounded-xl px-3 py-2 text-xs">
+                        <MyPanel as="details" v-if="liveState.reasoning" class="rounded-xl px-3 py-2 text-xs">
                           <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
                             思考过程（实时）
                           </summary>
                           <div class="mt-2 text-zinc-300 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto font-mono text-[11px]">
                             {{ liveState.reasoning }}
                           </div>
-                        </details>
+                        </MyPanel>
 
                         <div v-if="liveState.text" class="text-zinc-100">
                           <AgentRichText
@@ -1066,9 +1066,9 @@
 
                       <!-- 已完成楼层 -->
                       <template v-else>
-                        <details
+                        <MyPanel as="details"
                           v-if="entry.kind === 'agent_reply' && (parseSummary(entry).steps?.length ?? 0) > 0"
-                          class="my-panel rounded-xl px-3 py-2 text-xs"
+                          class="rounded-xl px-3 py-2 text-xs"
                         >
                           <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
                             {{ t('agents.stepsCount', { count: parseSummary(entry).steps?.length ?? 0 }) }}
@@ -1083,7 +1083,7 @@
                               <span class="text-zinc-500 shrink-0">{{ step.status || 'done' }}</span>
                             </div>
                           </div>
-                        </details>
+                        </MyPanel>
 
                         <div v-if="entry.content" class="text-sm text-zinc-100">
                           <AgentRichText
@@ -1111,21 +1111,21 @@
                                 {{ att.filename }}
                               </div>
                             </button>
-                            <a
+                            <MyPanel as="a"
                               v-else
                               :href="att.url"
                               target="_blank"
-                              class="my-panel inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
+                              class="inline-flex items-center gap-2 rounded-xl hover:border-sky-400/40 px-3 py-2 text-xs text-zinc-200 transition-colors"
                             >
                               <Paperclip class="w-3.5 h-3.5 text-sky-400 shrink-0" />
                               <span class="truncate max-w-[220px]">{{ att.filename }}</span>
                               <span class="text-[10px] font-mono text-zinc-500">{{ formatSize(att.size_bytes) }}</span>
-                            </a>
+                            </MyPanel>
                           </template>
                         </div>
                       </template>
                     </div>
-                  </article>
+                  </MyPanel>
                 </div>
 
                 <!-- 底部评论 / 验收派发框 -->
@@ -1135,7 +1135,7 @@
                       <MessageSquare class="w-3.5 h-3.5" />
                     </div>
                   </div>
-                  <section class="my-subpanel rounded-2xl p-4 space-y-3">
+                  <MyPanel as="section" sub class="rounded-2xl p-4 space-y-3">
                     <AgentMentionEditor
                       v-model="commentText"
                       :profiles="enabledProfiles"
@@ -1174,14 +1174,14 @@
                         </span>
                       </MyButton>
                     </div>
-                  </section>
+                  </MyPanel>
                 </div>
               </div>
 
               <!-- 右侧粘性 PR 属性栏 -->
-              <aside
+              <MyPanel as="aside" sub
                 v-if="!prSidebarCollapsed"
-                class="xl:sticky xl:top-4 my-subpanel rounded-2xl p-4 divide-y divide-[var(--my-canvas-border)] text-xs"
+                class="xl:sticky xl:top-4 rounded-2xl p-4 divide-y divide-[var(--my-canvas-border)] text-xs"
               >
                 <div class="pb-3.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
@@ -1272,7 +1272,7 @@
                     <span>{{ t('agents.openProjectDir') }}</span>
                   </MyButton>
                 </div>
-              </aside>
+              </MyPanel>
             </div>
           </template>
 
@@ -1315,9 +1315,9 @@
             <div class="px-5 sm:px-6 pt-4 pb-6 space-y-6">
               <!-- 上半部分：系统统计信息 -->
               <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <button
+                <MyPanel as="button" sub
                   type="button"
-                  class="my-subpanel rounded-2xl p-4 text-left transition-all hover:border-amber-400/50 cursor-pointer space-y-2"
+                  class="rounded-2xl p-4 text-left transition-all hover:border-amber-400/50 cursor-pointer space-y-2"
                   :class="summary.waiting_approval_count > 0 ? 'ring-1 ring-amber-400/35' : ''"
                   @click="jumpToAllWithFilter('waiting_approval')"
                 >
@@ -1328,11 +1328,11 @@
                   <div class="text-2xl font-bold font-mono text-white">
                     {{ summary.waiting_approval_count }}
                   </div>
-                </button>
+                </MyPanel>
 
-                <button
+                <MyPanel as="button" sub
                   type="button"
-                  class="my-subpanel rounded-2xl p-4 text-left transition-all hover:border-violet-400/50 cursor-pointer space-y-2"
+                  class="rounded-2xl p-4 text-left transition-all hover:border-violet-400/50 cursor-pointer space-y-2"
                   @click="jumpToAllWithFilter('open_group')"
                 >
                   <div class="flex items-center justify-between text-xs text-zinc-400">
@@ -1345,11 +1345,11 @@
                   <div class="text-2xl font-bold font-mono text-white">
                     {{ summary.running_count }}
                   </div>
-                </button>
+                </MyPanel>
 
-                <button
+                <MyPanel as="button" sub
                   type="button"
-                  class="my-subpanel rounded-2xl p-4 text-left transition-all hover:border-emerald-400/50 cursor-pointer space-y-2"
+                  class="rounded-2xl p-4 text-left transition-all hover:border-emerald-400/50 cursor-pointer space-y-2"
                   @click="jumpToAllWithFilter('in_review')"
                 >
                   <div class="flex items-center justify-between text-xs text-zinc-400">
@@ -1359,11 +1359,11 @@
                   <div class="text-2xl font-bold font-mono text-white">
                     {{ summary.in_review_count }}
                   </div>
-                </button>
+                </MyPanel>
 
-                <button
+                <MyPanel as="button" sub
                   type="button"
-                  class="my-subpanel rounded-2xl p-4 text-left transition-all hover:border-sky-400/50 cursor-pointer space-y-2"
+                  class="rounded-2xl p-4 text-left transition-all hover:border-sky-400/50 cursor-pointer space-y-2"
                   @click="jumpToAllWithFilter('open_group')"
                 >
                   <div class="flex items-center justify-between text-xs text-zinc-400">
@@ -1376,7 +1376,7 @@
                       / {{ summary.closed_count }} {{ t('agents.statusClosed') }}
                     </span>
                   </div>
-                </button>
+                </MyPanel>
               </div>
 
               <!-- 下半部分 1：最新待审批事项 -->
@@ -1394,19 +1394,19 @@
                   </div>
                 </div>
 
-                <div
+                <MyPanel sub
                   v-if="waitingApprovalTasks.length === 0"
-                  class="my-subpanel rounded-2xl p-6 flex items-center justify-center gap-2.5 text-xs text-zinc-400"
+                  class="rounded-2xl p-6 flex items-center justify-center gap-2.5 text-xs text-zinc-400"
                 >
                   <CheckCircle2 class="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>{{ t('agents.noPendingApprovals') }}</span>
-                </div>
+                </MyPanel>
 
                 <div v-else class="space-y-3">
-                  <div
+                  <MyPanel sub
                     v-for="task in waitingApprovalTasks"
                     :key="task.id"
-                    class="my-subpanel rounded-2xl p-4 border border-amber-400/35 space-y-3"
+                    class="rounded-2xl p-4 border border-amber-400/35 space-y-3"
                   >
                     <div class="flex flex-wrap items-start justify-between gap-3">
                       <div class="min-w-0 flex-1 space-y-1">
@@ -1469,7 +1469,7 @@
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </MyPanel>
                 </div>
               </section>
 
@@ -1483,7 +1483,7 @@
                   </span>
                 </div>
 
-                <div class="my-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
+                <MyPanel sub class="rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
                   <div
                     v-for="task in activeWorkTasks"
                     :key="task.id"
@@ -1513,7 +1513,7 @@
                     </div>
                     <ChevronRight class="w-4 h-4 text-zinc-500 shrink-0" />
                   </div>
-                </div>
+                </MyPanel>
               </section>
             </div>
           </template>
@@ -1563,7 +1563,7 @@
                   </div>
                 </div>
 
-                <div class="my-capsule h-[36px] px-1 inline-flex items-center gap-0.5 shrink-0">
+                <MyCapsule class="h-[36px] px-1 gap-0.5 shrink-0">
                   <MyButton
                     variant="ghost" size="icon-sm"
                     :title="t('common.edit')"
@@ -1597,45 +1597,45 @@
                     <Plus class="w-3.5 h-3.5" />
                     <span>{{ t('agents.newTask') }}</span>
                   </MyButton>
-                </div>
+                </MyCapsule>
               </div>
 
               <!-- 项目级 KPI 指标卡（点击直切下方筛选） -->
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                <button
+                <MyPanel as="button" sub
                   type="button"
-                  class="my-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-amber-400/45 transition-colors cursor-pointer"
+                  class="rounded-xl px-3.5 py-2.5 text-left hover:border-amber-400/45 transition-colors cursor-pointer"
                   @click="setStatusFilter('waiting_approval')"
                 >
                   <div class="text-[11px] text-zinc-400">{{ t('widget.agentsWaiting') }}</div>
                   <div class="text-lg font-bold font-mono text-amber-400 mt-0.5">{{ scopeTaskCounts.waiting_approval }}</div>
-                </button>
-                <button
+                </MyPanel>
+                <MyPanel as="button" sub
                   type="button"
-                  class="my-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-violet-400/45 transition-colors cursor-pointer"
+                  class="rounded-xl px-3.5 py-2.5 text-left hover:border-violet-400/45 transition-colors cursor-pointer"
                   @click="setStatusFilter('open_group')"
                 >
                   <div class="text-[11px] text-zinc-400">{{ t('widget.agentsRunning') }}</div>
                   <div class="text-lg font-bold font-mono text-violet-400 mt-0.5">{{ scopeTaskCounts.running }}</div>
-                </button>
-                <button
+                </MyPanel>
+                <MyPanel as="button" sub
                   type="button"
-                  class="my-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-emerald-400/45 transition-colors cursor-pointer"
+                  class="rounded-xl px-3.5 py-2.5 text-left hover:border-emerald-400/45 transition-colors cursor-pointer"
                   @click="setStatusFilter('in_review')"
                 >
                   <div class="text-[11px] text-zinc-400">{{ t('widget.agentsReview') }}</div>
                   <div class="text-lg font-bold font-mono text-emerald-400 mt-0.5">{{ scopeTaskCounts.in_review }}</div>
-                </button>
-                <button
+                </MyPanel>
+                <MyPanel as="button" sub
                   type="button"
-                  class="my-subpanel rounded-xl px-3.5 py-2.5 text-left hover:border-sky-400/45 transition-colors cursor-pointer"
+                  class="rounded-xl px-3.5 py-2.5 text-left hover:border-sky-400/45 transition-colors cursor-pointer"
                   @click="setStatusFilter('')"
                 >
                   <div class="text-[11px] text-zinc-400">{{ t('agents.statusClosed') }} / {{ t('agents.totalTasks') }}</div>
                   <div class="text-lg font-bold font-mono text-white mt-0.5">
                     {{ scopeTaskCounts.closed }} <span class="text-xs text-zinc-500">/ {{ scopeTaskCounts.total }}</span>
                   </div>
-                </button>
+                </MyPanel>
               </div>
             </header>
 
@@ -1654,16 +1654,16 @@
                 </MyChip>
               </div>
 
-              <div v-if="filteredTasks.length === 0" class="my-subpanel rounded-2xl py-12 text-center space-y-3">
+              <MyPanel sub v-if="filteredTasks.length === 0" class="rounded-2xl py-12 text-center space-y-3">
                 <Bot class="w-9 h-9 text-zinc-500 mx-auto" />
                 <p class="text-xs text-zinc-400">{{ t('agents.emptyTasks') }}</p>
                 <MyButton variant="primary" size="sm" @click="openTaskModal()">
                   <Plus class="w-3.5 h-3.5" />
                   <span>{{ t('agents.newTask') }}</span>
                 </MyButton>
-              </div>
+              </MyPanel>
 
-              <div v-else class="my-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
+              <MyPanel sub v-else class="rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
                 <div
                   v-for="task in filteredTasks"
                   :key="task.id"
@@ -1693,7 +1693,7 @@
                   </div>
                   <ChevronRight class="w-4 h-4 text-zinc-500 shrink-0" />
                 </div>
-              </div>
+              </MyPanel>
             </div>
           </template>
 
@@ -1741,7 +1741,7 @@
             </header>
 
             <div class="px-5 sm:px-6 pt-3 pb-6">
-              <div v-if="filteredTasks.length === 0" class="my-subpanel rounded-2xl py-12 text-center space-y-3">
+              <MyPanel sub v-if="filteredTasks.length === 0" class="rounded-2xl py-12 text-center space-y-3">
                 <Bot class="w-9 h-9 text-zinc-500 mx-auto" />
                 <p class="text-xs text-zinc-400">
                   {{ projects.length === 0 ? t('agents.emptyProjects') : t('agents.emptyTasks') }}
@@ -1762,9 +1762,9 @@
                   <Plus class="w-3.5 h-3.5" />
                   <span>{{ t('agents.newTask') }}</span>
                 </MyButton>
-              </div>
+              </MyPanel>
 
-              <div v-else class="my-subpanel rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
+              <MyPanel sub v-else class="rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
                 <div
                   v-for="task in filteredTasks"
                   :key="task.id"
@@ -1795,7 +1795,7 @@
                   </div>
                   <ChevronRight class="w-4 h-4 text-zinc-500 shrink-0" />
                 </div>
-              </div>
+              </MyPanel>
             </div>
           </template>
         </section>
@@ -1955,14 +1955,14 @@
         </div>
         <template v-else>
           <div v-if="(diffData.files?.length ?? 0) > 0" class="flex flex-wrap gap-1.5">
-            <span
+            <MyPanel as="span" sub
               v-for="f in diffData.files"
               :key="f.path"
-              class="my-subpanel px-2 py-1 rounded-lg text-xs font-mono inline-flex items-center gap-1.5"
+              class="px-2 py-1 rounded-lg text-xs font-mono inline-flex items-center gap-1.5"
             >
               <span class="text-amber-400 font-semibold">{{ f.status }}</span>
               <span class="text-zinc-200">{{ f.path }}</span>
-            </span>
+            </MyPanel>
           </div>
 
           <div class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-3 font-mono text-xs overflow-x-auto leading-relaxed">
@@ -1990,10 +1990,10 @@
       <div class="space-y-2 font-mono text-xs">
         <div v-if="loadingLog" class="py-8 text-center text-zinc-400">{{ t('common.loading') }}</div>
         <div v-else-if="entryLogEvents.length === 0" class="py-8 text-center text-zinc-500">暂无日志记录</div>
-        <div
+        <MyPanel sub
           v-for="ev in entryLogEvents"
           :key="ev.seq"
-          class="my-subpanel rounded-lg px-3 py-2 space-y-1"
+          class="rounded-lg px-3 py-2 space-y-1"
         >
           <div class="flex items-center justify-between text-[10px] text-zinc-500">
             <span class="text-sky-400 uppercase">{{ ev.type }}</span>
@@ -2001,7 +2001,7 @@
           </div>
           <div v-if="ev.title || ev.command" class="text-zinc-200">{{ ev.title }} {{ ev.command }}</div>
           <div v-if="ev.text" class="text-zinc-300 whitespace-pre-wrap break-all">{{ ev.text }}</div>
-        </div>
+        </MyPanel>
       </div>
     </MyModal>
 
@@ -2097,7 +2097,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput, MyMenu, MyModal, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

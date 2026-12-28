@@ -9,7 +9,7 @@
     <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex flex-col lg:flex-row gap-4 sm:gap-6">
       <!-- 系统管理工作台导航栏（平静 Mica 侧栏） -->
       <aside class="w-full lg:w-64 shrink-0">
-        <div class="my-panel rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
+        <MyPanel class="rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
           <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">
             <button
               type="button"
@@ -57,9 +57,9 @@
             <template #footer>
               <div class="space-y-3 pt-2">
                 <!-- 实时服务器摘要小卡片 -->
-                <div
+                <MyPanel sub
                   v-if="telemetry.snapshot"
-                  class="my-subpanel rounded-xl p-3 space-y-2 text-xs"
+                  class="rounded-xl p-3 space-y-2 text-xs"
                 >
                   <div class="flex items-center justify-between text-zinc-400">
                     <span class="truncate font-medium text-zinc-200">
@@ -71,7 +71,7 @@
                     <span>CPU {{ telemetry.snapshot.cpu_percent.toFixed(0) }}%</span>
                     <span>{{ t('home.memory', { percent: telemetry.snapshot.mem_percent.toFixed(0) }) }}</span>
                   </div>
-                </div>
+                </MyPanel>
 
                 <!-- 版本号标识 -->
                 <div class="flex items-center justify-between px-2 text-[11px] text-zinc-500">
@@ -81,7 +81,7 @@
               </div>
             </template>
           </MyNavList>
-        </div>
+        </MyPanel>
       </aside>
 
       <!-- 右侧系统管理主视图 -->
@@ -95,7 +95,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ArrowLeft, Bot, DatabaseBackup, Image, LayoutGrid, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
-import { MyNavList, type MyNavListGroup } from '@mingyue-ui/vue'
+import { MyNavList, MyPanel, type MyNavListGroup } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { useI18n, type MessageKey } from '@/i18n'

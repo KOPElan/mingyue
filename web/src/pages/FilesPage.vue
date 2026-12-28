@@ -121,10 +121,11 @@
           <MyCapsule class="h-[40px] px-1.5 gap-0.5 shrink-0">
             <MyButton
               variant="ghost" size="sm"
+              :title="t('files.newFolder')"
               @click="promptMkdir"
             >
               <FolderPlus class="w-3.5 h-3.5 text-sky-400" />
-              <span>{{ t('files.newFolder') }}</span>
+              <span class="max-[360px]:sr-only">{{ t('files.newFolder') }}</span>
             </MyButton>
 
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />

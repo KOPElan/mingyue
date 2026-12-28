@@ -456,7 +456,7 @@
                   <MyButton
                     variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                     :aria-label="t('common.expandSidebar')"
-                    :aria-expanded="mobileSidebarOpen"
+                    aria-haspopup="dialog" :aria-expanded="mobileSidebarOpen"
                     @click="mobileSidebarOpen = true"
                   >
                     <Menu class="w-4 h-4" />
@@ -1034,7 +1034,7 @@
                 <MyButton
                   variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                   :aria-label="t('common.expandSidebar')"
-                  :aria-expanded="mobileSidebarOpen"
+                  aria-haspopup="dialog" :aria-expanded="mobileSidebarOpen"
                   @click="mobileSidebarOpen = true"
                 >
                   <Menu class="w-4 h-4" />
@@ -1280,7 +1280,7 @@
                   <MyButton
                     variant="ghost" size="icon-sm" class="md:hidden shrink-0 mt-0.5"
                     :aria-label="t('common.expandSidebar')"
-                    :aria-expanded="mobileSidebarOpen"
+                    aria-haspopup="dialog" :aria-expanded="mobileSidebarOpen"
                     @click="mobileSidebarOpen = true"
                   >
                     <Menu class="w-4 h-4" />
@@ -1460,7 +1460,7 @@
                   <MyButton
                     variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                     :aria-label="t('common.expandSidebar')"
-                    :aria-expanded="mobileSidebarOpen"
+                    aria-haspopup="dialog" :aria-expanded="mobileSidebarOpen"
                     @click="mobileSidebarOpen = true"
                   >
                     <Menu class="w-4 h-4" />

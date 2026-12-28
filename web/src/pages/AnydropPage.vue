@@ -234,7 +234,7 @@
               <MyButton
                 variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                 :aria-label="t('anydrop.topics', { count: activeTopics.length })"
-                :aria-expanded="mobileSidebarOpen"
+                aria-haspopup="dialog" :aria-expanded="mobileSidebarOpen"
                 @click="mobileSidebarOpen = true"
               >
                 <Menu class="w-4 h-4" />
@@ -285,12 +285,15 @@
               </MyChip>
             </MyChipGroup>
 
-            <MyDatePicker
-              v-model="drawerDate" clearable
-              :aria-label="t('anydrop.dateSearch')" :picker-label="t('anydrop.dateSearch')"
-              :clear-label="t('common.clear')" class="max-w-full"
-              @update:model-value="onExactDatePicked"
-            />
+            <!-- 日期控件按自身宽度做容器查询，提供独立的 flex 基准宽度。 -->
+            <div class="w-52 max-w-full">
+              <MyDatePicker
+                v-model="drawerDate" clearable
+                :aria-label="t('anydrop.dateSearch')" :picker-label="t('anydrop.dateSearch')"
+                :clear-label="t('common.clear')"
+                @update:model-value="onExactDatePicked"
+              />
+            </div>
 
             <button
               v-if="drawerDatePreset !== 'all' || drawerDate"
@@ -394,7 +397,7 @@
             type="button"
             class="md:hidden my-glass-popover pointer-events-auto h-[38px] px-2.5 inline-flex items-center gap-1.5 max-w-[46%] min-w-0"
             :aria-label="t('anydrop.topics', { count: activeTopics.length })"
-            :aria-expanded="mobileSidebarOpen"
+            aria-haspopup="dialog" :aria-expanded="mobileSidebarOpen"
             @click="mobileSidebarOpen = true"
           >
             <Menu class="w-4 h-4 shrink-0" />

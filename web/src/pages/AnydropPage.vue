@@ -817,11 +817,11 @@
 
         <div
           v-my-glass
-          class="my-glass my-pill my-glass-popover !rounded-[24px] pointer-events-auto px-2 py-1.5 flex items-end gap-1.5"
+          class="my-glass my-pill my-glass-popover my-input-group !rounded-[24px] pointer-events-auto px-2 py-1.5 items-end gap-1.5"
         >
           <div class="flex items-center gap-0.5 pb-0.5 shrink-0">
             <MyButton
-              title="发送图片或视频"
+              :title="t('anydrop.media')"
               variant="ghost" size="icon-sm" class="hover:!text-sky-400"
               @click="mediaInputRef?.click()"
             >
@@ -837,7 +837,7 @@
             />
 
             <MyButton
-              title="发送任意文件附件"
+              :title="t('anydrop.file')"
               variant="ghost" size="icon-sm" class="hover:!text-sky-400"
               @click="fileInputRef?.click()"
             >
@@ -852,19 +852,19 @@
             />
           </div>
 
-          <textarea
+          <MyTextarea
             v-model="draftText"
-            rows="1"
+            :rows="1"
+            :aria-label="t('anydrop.message')"
             :placeholder="t('anydrop.composerPlaceholder')"
-            class="flex-1 bg-transparent text-[13.5px] text-white placeholder-zinc-400 py-1.5 px-1 focus:outline-none resize-none max-h-32 leading-relaxed"
-            @keydown.ctrl.enter.prevent="sendText"
-            @keydown.meta.enter.prevent="sendText"
+            class="text-[13.5px] py-1.5 px-1 max-h-32 leading-relaxed"
+            @keydown.enter="onComposerEnter"
             @paste="handlePaste"
           />
 
           <MyButton
             :disabled="sending || !draftText.trim()"
-            title="发送 (Ctrl + Enter)"
+            :title="t('anydrop.send')"
             variant="primary" class="!p-0 w-8 h-8 shrink-0"
             @click="sendText"
           >
@@ -1140,7 +1140,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyInput, MyTextarea } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
@@ -1626,6 +1626,12 @@ watch(drawerQuery, (val) => {
     enterSearchMode()
   }
 })
+
+function onComposerEnter(event: KeyboardEvent) {
+  if (event.isComposing || !(event.ctrlKey || event.metaKey)) return
+  event.preventDefault()
+  void sendText()
+}
 
 async function sendText() {
   const topic = activeTopicId.value

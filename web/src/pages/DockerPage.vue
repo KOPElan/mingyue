@@ -76,14 +76,15 @@
 
         <form
           v-if="activeTab === 'images'"
-          class="my-capsule h-[36px] pl-3.5 pr-1 flex items-center gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center focus-within:ring-2 focus-within:ring-[var(--my-accent-ring)]"
+          class="my-capsule my-input-group h-[36px] pl-3.5 pr-1 flex gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center"
           @submit.prevent="pullImage"
         >
-          <input
+          <MyInput
             v-model="pullImageRef"
-            type="text"
+            size="sm"
+            :aria-label="t('docker.imageLabel')"
             :placeholder="t('docker.pullPlaceholder')"
-            class="flex-1 min-w-0 bg-transparent text-xs font-mono text-white placeholder-zinc-400 focus:outline-none"
+            class="font-mono"
           />
           <MyButton
             type="submit"
@@ -728,7 +729,7 @@ function switchToCompose() {
 
 async function pullImage() {
   const refName = pullImageRef.value.trim()
-  if (!refName) return
+  if (pullingImage.value || !refName) return
   pullingImage.value = true
   try {
     const { error } = await apiClient.POST('/api/v1/docker/images/pull', {
@@ -739,7 +740,7 @@ async function pullImage() {
       return
     }
     toast.success(t('docker.pullSuccess', { image: refName }))
-    pullImageRef.value = ''
+    if (pullImageRef.value.trim() === refName) pullImageRef.value = ''
     await loadSummary()
   } finally {
     pullingImage.value = false

@@ -16,7 +16,7 @@ it('switch to 2, then 1, latest topic wins', async () => {
   expect([s.activeTopicId, s.messages[0].topic_id]).toEqual([1, 1])
 })
 it('Ctrl+Enter while sending posts only once and preserves new text', async () => {
-  const { s, w } = await setup(Any)
+  const { s, w } = await setup(Any, { MyTextarea: false })
   const slow = gate()
   const post = vi.spyOn(apiClient, 'POST').mockReturnValue(slow.promise)
   const input = w.get('textarea')
@@ -110,4 +110,27 @@ it('keeps search open if a historical target was deleted', async () => {
   await s.jumpToMessage(42)
   expect(s.searchMode).toBe(true)
   expect(s.highlightedId).toBeNull()
+})
+
+it('preserves Enter for newlines and IME composition, then sends committed text with Command+Enter', async () => {
+  const { w, s } = await setup(Any, { MyTextarea: false })
+  const post = vi.spyOn(apiClient, 'POST').mockResolvedValue({ data: {} })
+  const input = w.get('textarea.my-textarea')
+  expect(input.attributes('rows')).toBe('1')
+  await input.setValue('草稿')
+  const enter = (options) => input.element.dispatchEvent(new KeyboardEvent('keydown', {
+    key: 'Enter', bubbles: true, cancelable: true, ...options,
+  }))
+  expect(enter({})).toBe(true)
+  await input.trigger('compositionstart')
+  input.element.value = '草稿ming'
+  await input.trigger('input')
+  expect(s.draftText).toBe('草稿')
+  expect(enter({ ctrlKey: true, isComposing: true })).toBe(true)
+  expect(post).not.toHaveBeenCalled()
+  input.element.value = '草稿明'
+  await input.trigger('compositionend')
+  expect(enter({ metaKey: true })).toBe(false)
+  await flushPromises()
+  expect(post).toHaveBeenCalledWith('/api/v1/anydrop/messages', { body: { topic_id: 1, content: '草稿明' } })
 })

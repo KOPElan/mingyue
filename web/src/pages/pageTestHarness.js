@@ -15,7 +15,7 @@ export function gate() {
   let promise = new Promise((r) => (resolve = r))
   return { resolve, promise }
 }
-export async function setup(component) {
+export async function setup(component, stubs = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: {} }],
@@ -39,7 +39,7 @@ export async function setup(component) {
     global: {
       plugins: [router],
       directives: { 'my-glass': {} },
-      stubs: { teleport: true, AgentMentionEditor: false },
+      stubs: { teleport: true, AgentMentionEditor: false, ...stubs },
     },
   })
   await flushPromises()

@@ -36,14 +36,6 @@
       </SearchInput>
     </AppHeaderPortal>
 
-    <!-- 移动端抽屉遮罩（点击空白关闭左侧主题栏） -->
-    <div
-      v-if="mobileSidebarOpen"
-      class="md:hidden fixed inset-0 z-20 bg-black/35"
-      aria-hidden="true"
-      @click="mobileSidebarOpen = false"
-    />
-
     <!-- 全区拖拽上传高亮层 -->
     <div
       v-if="dragActive"
@@ -59,213 +51,104 @@
     </div>
 
     <!-- 一体化多栏工作台：左侧主题轨道 + 中间对话主栏 + 右侧检索抽屉 -->
-    <div class="my-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative">
-    <!-- 左侧主题列表轨道 -->
-    <aside
-      class="my-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--my-canvas-border)] transition-[width] duration-200 ease-out"
-      :class="[
-        mobileSidebarOpen
-          ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl w-56 lg:w-60'
-          : [
-              'hidden md:flex',
-              isSidebarCompact ? 'md:w-[60px]' : 'w-56 lg:w-60',
-            ],
-      ]"
+    <AppWorkspace
+      v-model:mobile-open="mobileSidebarOpen"
+      :compact="sidebarCollapsed"
+      desktop-width="15rem"
+      @breakpoint="hideSidebarHover"
     >
-      <!-- 侧边栏头 + 新建主题 + 折叠按钮 -->
-      <div
-        class="border-b border-[var(--my-canvas-border)] shrink-0"
-        :class="
-          isSidebarCompact
-            ? 'py-2 px-1.5 flex flex-col items-center gap-1.5'
-            : 'px-3.5 py-2.5 flex items-center justify-between gap-2'
-        "
-      >
-        <span v-if="!isSidebarCompact" class="text-[11px] font-medium text-zinc-400 truncate">
-          {{ t('anydrop.topics', { count: activeTopics.length }) }}
-        </span>
+      <template #sidebar>
+        <!-- 侧边栏头 + 新建主题 + 折叠按钮 -->
         <div
-          class="flex items-center gap-0.5 shrink-0"
-          :class="isSidebarCompact ? 'flex-col gap-1.5' : ''"
+          class="border-b border-[var(--my-canvas-border)] shrink-0"
+          :class="
+            isSidebarCompact
+              ? 'py-2 px-1.5 flex flex-col items-center gap-1.5'
+              : 'px-3.5 py-2.5 flex items-center justify-between gap-2'
+          "
         >
-          <MyButton
-            v-if="isSidebarCompact"
-            variant="ghost" size="icon-xs" class="hidden md:inline-flex"
-            :title="t('common.expandSidebar')"
-            :aria-label="t('common.expandSidebar')"
-            @mouseenter="
-              showSidebarHover($event, {
-                label: t('common.expandSidebar'),
-                icon: PanelLeftOpen,
-                iconClass: 'text-zinc-300',
-              })
-            "
-            @focus="
-              showSidebarHover($event, {
-                label: t('common.expandSidebar'),
-                icon: PanelLeftOpen,
-                iconClass: 'text-zinc-300',
-              })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click="toggleSidebarCollapsed"
+          <span v-if="!isSidebarCompact" class="text-[11px] font-medium text-zinc-400 truncate">
+            {{ t('anydrop.topics', { count: activeTopics.length }) }}
+          </span>
+          <div
+            class="flex items-center gap-0.5 shrink-0"
+            :class="isSidebarCompact ? 'flex-col gap-1.5' : ''"
           >
-            <PanelLeftOpen class="w-3.5 h-3.5" />
-          </MyButton>
-          <MyButton
-            :title="t('anydrop.createTopicTitle')"
-            :aria-label="t('anydrop.createTopicTitle')"
-            variant="ghost" size="icon-xs"
-            @mouseenter="
-              showSidebarHover($event, {
-                label: t('anydrop.createTopicTitle'),
-                icon: Plus,
-                iconClass: 'text-sky-400',
-                iconWrapClass: 'bg-sky-500/15',
-              })
-            "
-            @focus="
-              showSidebarHover($event, {
-                label: t('anydrop.createTopicTitle'),
-                icon: Plus,
-                iconClass: 'text-sky-400',
-                iconWrapClass: 'bg-sky-500/15',
-              })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click="hideSidebarHover(); openCreateTopicModal()"
-          >
-            <Plus class="w-3.5 h-3.5" />
-          </MyButton>
-          <MyButton
-            v-if="!isSidebarCompact"
-            variant="ghost" size="icon-xs" class="hidden md:inline-flex"
-            :title="t('common.collapseSidebar')"
-            :aria-label="t('common.collapseSidebar')"
-            @click="toggleSidebarCollapsed"
-          >
-            <PanelLeftClose class="w-3.5 h-3.5" />
-          </MyButton>
-        </div>
-      </div>
-
-      <!-- 活跃主题列表 -->
-      <div
-        class="flex-1 overflow-y-auto space-y-3"
-        :class="isSidebarCompact ? 'p-2 no-scrollbar' : 'p-2.5'"
-        @scroll="hideSidebarHover"
-      >
-        <div class="space-y-1">
-          <button
-            v-for="tp in activeTopics"
-            :key="tp.id"
-            type="button"
-            class="my-nav-item flex items-center rounded-xl text-left cursor-pointer"
-            :class="[
-              tp.id === activeTopicId ? 'is-active' : '',
-              isSidebarCompact
-                ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
-                : 'w-full gap-2.5 px-2.5 py-2',
-            ]"
-            @mouseenter="
-              showSidebarHover($event, {
-                label: localizeTopicName(tp.name),
-                subtitle: tp.last_preview || t('anydrop.noMessages'),
-                icon: topicIconComponent(tp.icon),
-                iconClass: tp.id === activeTopicId ? 'my-accent-text' : 'text-zinc-300',
-                iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
-              })
-            "
-            @focus="
-              showSidebarHover($event, {
-                label: localizeTopicName(tp.name),
-                subtitle: tp.last_preview || t('anydrop.noMessages'),
-                icon: topicIconComponent(tp.icon),
-                iconClass: tp.id === activeTopicId ? 'my-accent-text' : 'text-zinc-300',
-                iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
-              })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click="hideSidebarHover(); selectTopic(tp.id)"
-          >
-            <div
-              class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-              :class="
-                tp.id === activeTopicId
-                  ? 'bg-sky-500/15 my-accent-text'
-                  : 'bg-zinc-500/10 text-zinc-400'
+            <MyButton
+              v-if="isSidebarCompact"
+              variant="ghost" size="icon-xs" class="hidden md:inline-flex"
+              :title="t('common.expandSidebar')"
+              :aria-label="t('common.expandSidebar')"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: t('common.expandSidebar'),
+                  icon: PanelLeftOpen,
+                  iconClass: 'text-zinc-300',
+                })
               "
+              @focus="
+                showSidebarHover($event, {
+                  label: t('common.expandSidebar'),
+                  icon: PanelLeftOpen,
+                  iconClass: 'text-zinc-300',
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              @click="toggleSidebarCollapsed"
             >
-              <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5" />
-            </div>
-
-            <div v-if="!isSidebarCompact" class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-1.5">
-                <span
-                  class="text-[13px] truncate"
-                  :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
-                >
-                  {{ localizeTopicName(tp.name) }}
-                </span>
-                <span class="text-[10px] text-zinc-500 shrink-0">
-                  {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
-                </span>
-              </div>
-              <div class="text-[11px] text-zinc-400 truncate mt-0.5">
-                {{ tp.last_preview || t('anydrop.noMessages') }}
-              </div>
-            </div>
-          </button>
+              <PanelLeftOpen class="w-3.5 h-3.5" />
+            </MyButton>
+            <MyButton
+              :title="t('anydrop.createTopicTitle')"
+              :aria-label="t('anydrop.createTopicTitle')"
+              variant="ghost" size="icon-xs"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: t('anydrop.createTopicTitle'),
+                  icon: Plus,
+                  iconClass: 'text-sky-400',
+                  iconWrapClass: 'bg-sky-500/15',
+                })
+              "
+              @focus="
+                showSidebarHover($event, {
+                  label: t('anydrop.createTopicTitle'),
+                  icon: Plus,
+                  iconClass: 'text-sky-400',
+                  iconWrapClass: 'bg-sky-500/15',
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              @click="hideSidebarHover(); openCreateTopicModal()"
+            >
+              <Plus class="w-3.5 h-3.5" />
+            </MyButton>
+            <MyButton
+              v-if="!isSidebarCompact"
+              variant="ghost" size="icon-xs" class="hidden md:inline-flex"
+              :title="t('common.collapseSidebar')"
+              :aria-label="t('common.collapseSidebar')"
+              @click="toggleSidebarCollapsed"
+            >
+              <PanelLeftClose class="w-3.5 h-3.5" />
+            </MyButton>
+          </div>
         </div>
 
-        <!-- 已归档主题折叠分组 -->
-        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
-          <button
-            type="button"
-            class="my-nav-item flex items-center rounded-xl text-xs cursor-pointer"
-            :class="
-              isSidebarCompact
-                ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
-                : 'w-full justify-between px-2.5 py-1.5'
-            "
-            @mouseenter="
-              showSidebarHover($event, {
-                label: t('anydrop.archived', { count: archivedTopics.length }),
-                icon: Archive,
-                iconClass: 'text-zinc-300',
-              })
-            "
-            @focus="
-              showSidebarHover($event, {
-                label: t('anydrop.archived', { count: archivedTopics.length }),
-                icon: Archive,
-                iconClass: 'text-zinc-300',
-              })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click="showArchived = !showArchived"
-          >
-            <span class="inline-flex items-center gap-2">
-              <Archive class="w-3.5 h-3.5" />
-              <span v-if="!isSidebarCompact">{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
-            </span>
-            <ChevronDown
-              v-if="!isSidebarCompact"
-              class="w-3.5 h-3.5 transition-transform"
-              :class="showArchived ? 'rotate-180' : ''"
-            />
-          </button>
-
-          <div v-if="showArchived" class="space-y-1">
+        <!-- 活跃主题列表 -->
+        <div
+          class="flex-1 overflow-y-auto space-y-3"
+          :class="isSidebarCompact ? 'p-2 no-scrollbar' : 'p-2.5'"
+          @scroll="hideSidebarHover"
+        >
+          <div class="space-y-1">
             <button
-              v-for="tp in archivedTopics"
+              v-for="tp in activeTopics"
               :key="tp.id"
               type="button"
-              class="my-nav-item flex items-center rounded-xl text-left text-xs cursor-pointer"
+              class="my-nav-item flex items-center rounded-xl text-left cursor-pointer"
               :class="[
                 tp.id === activeTopicId ? 'is-active' : '',
                 isSidebarCompact
@@ -277,8 +160,8 @@
                   label: localizeTopicName(tp.name),
                   subtitle: tp.last_preview || t('anydrop.noMessages'),
                   icon: topicIconComponent(tp.icon),
-                  iconClass: 'text-zinc-300',
-                  badge: tp.message_count,
+                  iconClass: tp.id === activeTopicId ? 'my-accent-text' : 'text-zinc-300',
+                  iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
                 })
               "
               @focus="
@@ -286,43 +169,144 @@
                   label: localizeTopicName(tp.name),
                   subtitle: tp.last_preview || t('anydrop.noMessages'),
                   icon: topicIconComponent(tp.icon),
-                  iconClass: 'text-zinc-300',
-                  badge: tp.message_count,
+                  iconClass: tp.id === activeTopicId ? 'my-accent-text' : 'text-zinc-300',
+                  iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
                 })
               "
               @mouseleave="hideSidebarHover"
               @blur="hideSidebarHover"
               @click="hideSidebarHover(); selectTopic(tp.id)"
             >
-              <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
-              <span v-if="!isSidebarCompact" class="truncate flex-1">{{ localizeTopicName(tp.name) }}</span>
-              <span v-if="!isSidebarCompact" class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
+              <div
+                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                :class="
+                  tp.id === activeTopicId
+                    ? 'bg-sky-500/15 my-accent-text'
+                    : 'bg-zinc-500/10 text-zinc-400'
+                "
+              >
+                <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5" />
+              </div>
+
+              <div v-if="!isSidebarCompact" class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-1.5">
+                  <span
+                    class="text-[13px] truncate"
+                    :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
+                  >
+                    {{ localizeTopicName(tp.name) }}
+                  </span>
+                  <span class="text-[10px] text-zinc-500 shrink-0">
+                    {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
+                  </span>
+                </div>
+                <div class="text-[11px] text-zinc-400 truncate mt-0.5">
+                  {{ tp.last_preview || t('anydrop.noMessages') }}
+                </div>
+              </div>
             </button>
           </div>
+
+          <!-- 已归档主题折叠分组 -->
+          <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
+            <button
+              type="button"
+              class="my-nav-item flex items-center rounded-xl text-xs cursor-pointer"
+              :class="
+                isSidebarCompact
+                  ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                  : 'w-full justify-between px-2.5 py-1.5'
+              "
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: t('anydrop.archived', { count: archivedTopics.length }),
+                  icon: Archive,
+                  iconClass: 'text-zinc-300',
+                })
+              "
+              @focus="
+                showSidebarHover($event, {
+                  label: t('anydrop.archived', { count: archivedTopics.length }),
+                  icon: Archive,
+                  iconClass: 'text-zinc-300',
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              @click="showArchived = !showArchived"
+            >
+              <span class="inline-flex items-center gap-2">
+                <Archive class="w-3.5 h-3.5" />
+                <span v-if="!isSidebarCompact">{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
+              </span>
+              <ChevronDown
+                v-if="!isSidebarCompact"
+                class="w-3.5 h-3.5 transition-transform"
+                :class="showArchived ? 'rotate-180' : ''"
+              />
+            </button>
+
+            <div v-if="showArchived" class="space-y-1">
+              <button
+                v-for="tp in archivedTopics"
+                :key="tp.id"
+                type="button"
+                class="my-nav-item flex items-center rounded-xl text-left text-xs cursor-pointer"
+                :class="[
+                  tp.id === activeTopicId ? 'is-active' : '',
+                  isSidebarCompact
+                    ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                    : 'w-full gap-2.5 px-2.5 py-2',
+                ]"
+                @mouseenter="
+                  showSidebarHover($event, {
+                    label: localizeTopicName(tp.name),
+                    subtitle: tp.last_preview || t('anydrop.noMessages'),
+                    icon: topicIconComponent(tp.icon),
+                    iconClass: 'text-zinc-300',
+                    badge: tp.message_count,
+                  })
+                "
+                @focus="
+                  showSidebarHover($event, {
+                    label: localizeTopicName(tp.name),
+                    subtitle: tp.last_preview || t('anydrop.noMessages'),
+                    icon: topicIconComponent(tp.icon),
+                    iconClass: 'text-zinc-300',
+                    badge: tp.message_count,
+                  })
+                "
+                @mouseleave="hideSidebarHover"
+                @blur="hideSidebarHover"
+                @click="hideSidebarHover(); selectTopic(tp.id)"
+              >
+                <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
+                <span v-if="!isSidebarCompact" class="truncate flex-1">{{ localizeTopicName(tp.name) }}</span>
+                <span v-if="!isSidebarCompact" class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
 
-      <!-- 底部存储路径提示 -->
-      <div
-        class="border-t border-[var(--my-canvas-border)] text-[11px] text-zinc-500 flex items-center shrink-0"
-        :class="isSidebarCompact ? 'py-2.5 justify-center' : 'px-3.5 py-2 gap-2'"
-        @mouseenter="
-          showSidebarHover($event, {
-            label: storageDir || '~/Anydrop',
-            icon: FolderOpen,
-            iconClass: 'text-amber-400',
-            iconWrapClass: 'bg-amber-500/15',
-          })
-        "
-        @mouseleave="hideSidebarHover"
-      >
-        <FolderOpen class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-        <span v-if="!isSidebarCompact" class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
-      </div>
-    </aside>
+        <!-- 底部存储路径提示 -->
+        <div
+          class="border-t border-[var(--my-canvas-border)] text-[11px] text-zinc-500 flex items-center shrink-0"
+          :class="isSidebarCompact ? 'py-2.5 justify-center' : 'px-3.5 py-2 gap-2'"
+          @mouseenter="
+            showSidebarHover($event, {
+              label: storageDir || '~/Anydrop',
+              icon: FolderOpen,
+              iconClass: 'text-amber-400',
+              iconWrapClass: 'bg-amber-500/15',
+            })
+          "
+          @mouseleave="hideSidebarHover"
+        >
+          <FolderOpen class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+          <span v-if="!isSidebarCompact" class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
+        </div>
+      </template>
 
-    <!-- 中间主列：聊天时间流 / 检索视图切换 -->
-    <div class="flex-1 min-w-0 flex flex-col min-h-0">
       <!-- 检索与筛选视图（日期筛选 + 消息类别筛选，点击结果直接跳回对应消息） -->
       <section
         v-if="searchMode"
@@ -334,7 +318,8 @@
               <MyButton
                 variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                 :aria-label="t('anydrop.topics', { count: activeTopics.length })"
-                @click="mobileSidebarOpen = !mobileSidebarOpen"
+                :aria-expanded="mobileSidebarOpen"
+                @click="mobileSidebarOpen = true"
               >
                 <Menu class="w-4 h-4" />
               </MyButton>
@@ -487,18 +472,20 @@
           class="absolute top-3 inset-x-3 sm:top-3.5 sm:inset-x-4 z-20 flex items-center justify-between gap-2 pointer-events-none"
         >
           <!-- 移动端左上角悬浮主题切换按钮（桌面端左侧主题栏常驻，左上角保持留白） -->
-          <button
-            v-my-glass
+          <MyCapsule
+            as="button"
+            glass
             type="button"
-            class="md:hidden my-glass my-pill my-glass-popover pointer-events-auto h-[38px] px-2.5 inline-flex items-center gap-1.5 max-w-[46%] min-w-0"
+            class="md:hidden my-glass-popover pointer-events-auto h-[38px] px-2.5 inline-flex items-center gap-1.5 max-w-[46%] min-w-0"
             :aria-label="t('anydrop.topics', { count: activeTopics.length })"
-            @click="mobileSidebarOpen = !mobileSidebarOpen"
+            :aria-expanded="mobileSidebarOpen"
+            @click="mobileSidebarOpen = true"
           >
             <Menu class="w-4 h-4 shrink-0" />
             <span class="text-xs font-semibold text-white truncate">
               {{ localizeTopicName(activeTopic?.name) }}
             </span>
-          </button>
+          </MyCapsule>
           <div class="hidden md:block" />
 
           <!-- 右上角悬浮液态玻璃操作组（仅图标：多选 / 手机扫码 / 更多操作） -->
@@ -825,10 +812,10 @@
 
       <!-- 底部悬浮液态玻璃输入栏 -->
       <div class="absolute bottom-3 inset-x-3 sm:bottom-4 sm:inset-x-4 z-20 pointer-events-none space-y-2">
-        <div
+        <MyGlass
           v-if="uploading"
-          v-my-glass
-          class="my-glass my-glass-popover pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
+          popover
+          class="pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
         >
           <div class="flex justify-between text-xs my-accent-text">
             <span>{{ t('anydrop.uploadProgress', { topic: activeTopic?.name ?? '', percent: uploadPercent }) }}</span>
@@ -839,7 +826,7 @@
             height="0.375rem"
             fill="linear-gradient(90deg, var(--color-sky-400), var(--color-blue-500))"
           />
-        </div>
+        </MyGlass>
 
         <MyCapsule
           glass
@@ -899,8 +886,7 @@
         </MyCapsule>
       </div>
       </section>
-    </div>
-    </div>
+    </AppWorkspace>
 
     <!-- 新建 / 编辑主题弹窗 -->
     <MyModal
@@ -1084,7 +1070,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyChip, MyGlass, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
@@ -1129,6 +1115,7 @@ import {
 } from '@/api/client'
 import { useRoute, useRouter } from 'vue-router'
 import AppImagePreview from '@/components/AppImagePreview.vue'
+import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'

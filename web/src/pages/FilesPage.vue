@@ -252,153 +252,156 @@
     </div>
 
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
-    <div class="my-panel rounded-2xl overflow-hidden flex flex-col lg:flex-row flex-1 min-h-[420px] md:min-h-0">
-      <!-- 快捷位置与收藏夹 -->
-      <aside
-        class="my-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--my-canvas-border)] lg:overflow-y-auto lg:min-h-0 lg:transition-[width] lg:duration-200 lg:ease-out shrink-0"
-        :class="sidebarCollapsed ? 'lg:w-[60px] lg:px-2' : 'lg:w-56'"
-        @scroll="hideSidebarHover"
-      >
-        <div class="space-y-1.5 lg:space-y-1">
-          <!-- 标题与桌面端折叠/展开按钮 -->
+    <MySplitLayout class="file-workspace my-panel rounded-2xl flex-col lg:flex-row flex-1 min-h-[420px] md:min-h-0">
+      <template #left>
+        <MySidebar :width="sidebarCollapsed ? '60px' : '14rem'">
           <div
-            class="flex items-center px-2"
-            :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:pb-1' : 'justify-between'"
+            class="p-3 space-y-3 lg:space-y-4 lg:overflow-y-auto lg:min-h-0"
+            :class="{ 'lg:px-2': sidebarCollapsed }"
+            @scroll="hideSidebarHover"
           >
-            <div
-              class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 truncate"
-              :class="sidebarCollapsed ? 'lg:hidden' : ''"
-            >
-              {{ t('files.quickRoots') }}
-            </div>
-            <MyButton
-              variant="ghost" size="icon-xs" class="hidden lg:inline-flex shrink-0"
-              :title="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
-              :aria-label="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
-              @mouseenter="
-                showSidebarHover($event, {
-                  label: t('common.expandSidebar'),
-                  icon: PanelLeftOpen,
-                  iconClass: 'text-zinc-300',
-                })
-              "
-              @focus="
-                showSidebarHover($event, {
-                  label: t('common.expandSidebar'),
-                  icon: PanelLeftOpen,
-                  iconClass: 'text-zinc-300',
-                })
-              "
-              @mouseleave="hideSidebarHover"
-              @blur="hideSidebarHover"
-              @click="toggleSidebarCollapsed"
-            >
-              <PanelLeftOpen v-if="sidebarCollapsed" class="w-3.5 h-3.5" />
-              <PanelLeftClose v-else class="w-3.5 h-3.5" />
-            </MyButton>
-          </div>
-          <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
-            <button
-              v-for="r in quickRoots"
-              :key="r.path"
-              type="button"
-              class="my-nav-item w-auto flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
-              :class="[
-                currentPath === r.path ? 'is-active' : '',
-                sidebarCollapsed
-                  ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
-                  : 'lg:w-full',
-              ]"
-              @mouseenter="
-                showSidebarHover($event, {
-                  label: r.name,
-                  subtitle: r.path,
-                  icon: quickRootMeta(r).icon,
-                  iconClass: quickRootMeta(r).iconClass,
-                  iconWrapClass: quickRootMeta(r).iconWrapClass,
-                })
-              "
-              @focus="
-                showSidebarHover($event, {
-                  label: r.name,
-                  subtitle: r.path,
-                  icon: quickRootMeta(r).icon,
-                  iconClass: quickRootMeta(r).iconClass,
-                  iconWrapClass: quickRootMeta(r).iconWrapClass,
-                })
-              "
-              @mouseleave="hideSidebarHover"
-              @blur="hideSidebarHover"
-              @click="hideSidebarHover(); loadDir(r.path)"
-            >
-              <component
-                :is="quickRootMeta(r).icon"
-                class="w-4 h-4 shrink-0"
-                :class="quickRootMeta(r).iconClass"
-              />
-              <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ r.name }}</span>
-            </button>
-          </div>
-        </div>
-
-        <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
-          <div
-            class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
-            :class="sidebarCollapsed ? 'lg:hidden' : ''"
-          >
-            {{ t('files.bookmarks', { count: bookmarks.length }) }}
-          </div>
-          <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
-            <div
-              v-for="bm in bookmarks"
-              :key="bm.id"
-              class="my-nav-item group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
-              :class="[
-                currentPath === bm.path ? 'is-active' : '',
-                sidebarCollapsed
-                  ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
-                  : 'justify-between',
-              ]"
-              @mouseenter="
-                showSidebarHover($event, {
-                  label: bm.name,
-                  subtitle: bm.path,
-                  icon: Star,
-                  iconClass: 'text-amber-400 fill-amber-400/25',
-                  iconWrapClass: 'bg-amber-500/15',
-                })
-              "
-              @mouseleave="hideSidebarHover"
-              @click="hideSidebarHover(); loadDir(bm.path)"
-            >
-              <div class="flex items-center gap-2 min-w-0">
-                <Star class="w-3.5 h-3.5 text-amber-400 fill-amber-400/25 shrink-0" />
-                <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ bm.name }}</span>
-              </div>
-              <MyButton
-                title="移除收藏"
-                variant="ghost" size="icon-xs" class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 hover:!text-rose-400"
-                :class="sidebarCollapsed ? 'lg:hidden' : ''"
-                @click.stop="removeBookmark(bm.id)"
+            <div class="space-y-1.5 lg:space-y-1">
+              <!-- 标题与桌面端折叠/展开按钮 -->
+              <div
+                class="flex items-center px-2"
+                :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:pb-1' : 'justify-between'"
               >
-                <X class="w-3.5 h-3.5" />
-              </MyButton>
+                <div
+                  class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 truncate"
+                  :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                >
+                  {{ t('files.quickRoots') }}
+                </div>
+                <MyButton
+                  variant="ghost" size="icon-xs" class="hidden lg:inline-flex shrink-0"
+                  :title="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
+                  :aria-label="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
+                  @mouseenter="
+                    showSidebarHover($event, {
+                      label: t('common.expandSidebar'),
+                      icon: PanelLeftOpen,
+                      iconClass: 'text-zinc-300',
+                    })
+                  "
+                  @focus="
+                    showSidebarHover($event, {
+                      label: t('common.expandSidebar'),
+                      icon: PanelLeftOpen,
+                      iconClass: 'text-zinc-300',
+                    })
+                  "
+                  @mouseleave="hideSidebarHover"
+                  @blur="hideSidebarHover"
+                  @click="toggleSidebarCollapsed"
+                >
+                  <PanelLeftOpen v-if="sidebarCollapsed" class="w-3.5 h-3.5" />
+                  <PanelLeftClose v-else class="w-3.5 h-3.5" />
+                </MyButton>
+              </div>
+              <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
+                <button
+                  v-for="r in quickRoots"
+                  :key="r.path"
+                  type="button"
+                  class="my-nav-item w-auto flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
+                  :class="[
+                    currentPath === r.path ? 'is-active' : '',
+                    sidebarCollapsed
+                      ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
+                      : 'lg:w-full',
+                  ]"
+                  @mouseenter="
+                    showSidebarHover($event, {
+                      label: r.name,
+                      subtitle: r.path,
+                      icon: quickRootMeta(r).icon,
+                      iconClass: quickRootMeta(r).iconClass,
+                      iconWrapClass: quickRootMeta(r).iconWrapClass,
+                    })
+                  "
+                  @focus="
+                    showSidebarHover($event, {
+                      label: r.name,
+                      subtitle: r.path,
+                      icon: quickRootMeta(r).icon,
+                      iconClass: quickRootMeta(r).iconClass,
+                      iconWrapClass: quickRootMeta(r).iconWrapClass,
+                    })
+                  "
+                  @mouseleave="hideSidebarHover"
+                  @blur="hideSidebarHover"
+                  @click="hideSidebarHover(); loadDir(r.path)"
+                >
+                  <component
+                    :is="quickRootMeta(r).icon"
+                    class="w-4 h-4 shrink-0"
+                    :class="quickRootMeta(r).iconClass"
+                  />
+                  <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ r.name }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
+              <div
+                class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
+                :class="sidebarCollapsed ? 'lg:hidden' : ''"
+              >
+                {{ t('files.bookmarks', { count: bookmarks.length }) }}
+              </div>
+              <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
+                <div
+                  v-for="bm in bookmarks"
+                  :key="bm.id"
+                  class="my-nav-item group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
+                  :class="[
+                    currentPath === bm.path ? 'is-active' : '',
+                    sidebarCollapsed
+                      ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
+                      : 'justify-between',
+                  ]"
+                  @mouseenter="
+                    showSidebarHover($event, {
+                      label: bm.name,
+                      subtitle: bm.path,
+                      icon: Star,
+                      iconClass: 'text-amber-400 fill-amber-400/25',
+                      iconWrapClass: 'bg-amber-500/15',
+                    })
+                  "
+                  @mouseleave="hideSidebarHover"
+                  @click="hideSidebarHover(); loadDir(bm.path)"
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <Star class="w-3.5 h-3.5 text-amber-400 fill-amber-400/25 shrink-0" />
+                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ bm.name }}</span>
+                  </div>
+                  <MyButton
+                    title="移除收藏"
+                    variant="ghost" size="icon-xs" class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 hover:!text-rose-400"
+                    :class="sidebarCollapsed ? 'lg:hidden' : ''"
+                    @click.stop="removeBookmark(bm.id)"
+                  >
+                    <X class="w-3.5 h-3.5" />
+                  </MyButton>
+                </div>
+              </div>
+            </div>
+            <div
+              v-else
+              class="hidden space-y-1 pt-2 border-t border-[var(--my-canvas-border)]"
+              :class="sidebarCollapsed ? '' : 'lg:block'"
+            >
+              <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+                {{ t('files.bookmarks', { count: 0 }) }}
+              </div>
+              <div class="px-2 py-2 text-[11px] text-zinc-500">
+                {{ t('files.bookmarksEmpty') }}
+              </div>
             </div>
           </div>
-        </div>
-        <div
-          v-else
-          class="hidden space-y-1 pt-2 border-t border-[var(--my-canvas-border)]"
-          :class="sidebarCollapsed ? '' : 'lg:block'"
-        >
-          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-            {{ t('files.bookmarks', { count: 0 }) }}
-          </div>
-          <div class="px-2 py-2 text-[11px] text-zinc-500">
-            {{ t('files.bookmarksEmpty') }}
-          </div>
-        </div>
-      </aside>
+        </MySidebar>
+      </template>
 
       <!-- 右侧文件列表 -->
       <section class="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
@@ -624,7 +627,7 @@
           <span class="shrink-0 font-mono">{{ filteredEntries.length }}</span>
         </footer>
       </section>
-    </div>
+    </MySplitLayout>
 
     <!-- 隐藏原生表单用于零内存流式打包下载 .zip -->
     <form
@@ -889,7 +892,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MySegmented, MySidebar, MySplitLayout, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -1607,3 +1610,19 @@ onMounted(() => {
   void loadRoots()
 })
 </script>
+
+<style scoped>
+/* 窄屏文件导航保留横向快捷目录，列表随页面滚动。 */
+@media (width < 64rem) {
+  .file-workspace :deep(.my-sidebar) {
+    width: 100%;
+    border-right: 0;
+    border-bottom: 1px solid var(--my-canvas-border);
+  }
+}
+@media (width < 48rem) {
+  .file-workspace :deep(.my-split-main) {
+    flex: auto;
+  }
+}
+</style>

@@ -6,10 +6,9 @@
       aria-hidden="true"
     />
 
-    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex flex-col lg:flex-row gap-4 sm:gap-6">
-      <!-- 系统管理工作台导航栏（平静 Mica 侧栏） -->
-      <aside class="w-full lg:w-64 shrink-0">
-        <MyPanel class="rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
+    <MySplitLayout class="overflow-visible [&>.my-split-main]:overflow-visible relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex-col lg:flex-row gap-4 sm:gap-6">
+      <template #left>
+        <MyPanel as="aside" class="w-full lg:w-64 lg:self-start shrink-0 rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
           <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">
             <button
               type="button"
@@ -19,7 +18,7 @@
               <ArrowLeft class="w-4 h-4" />
               <span>{{ t('layout.backHome') }}</span>
             </button>
-            <span class="my-badge" data-tone="neutral">{{ t('common.system') }}</span>
+            <MyBadge>{{ t('common.system') }}</MyBadge>
           </div>
 
           <!-- 移动端横向滚动导航 -->
@@ -82,20 +81,20 @@
             </template>
           </MyNavList>
         </MyPanel>
-      </aside>
+      </template>
 
       <!-- 右侧系统管理主视图 -->
       <main class="flex-1 min-w-0">
         <RouterView />
       </main>
-    </div>
+    </MySplitLayout>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { ArrowLeft, Bot, DatabaseBackup, Image, LayoutGrid, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
-import { MyNavList, MyPanel, type MyNavListGroup } from '@mingyue-ui/vue'
+import { MyBadge, MyNavList, MyPanel, MySplitLayout, type MyNavListGroup } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { useI18n, type MessageKey } from '@/i18n'

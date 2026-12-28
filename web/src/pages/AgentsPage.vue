@@ -24,14 +24,6 @@
       </MyButton>
     </AppHeaderPortal>
 
-    <!-- 移动端左侧导航抽屉遮罩（无 backdrop-filter，遵循零嵌套约束） -->
-    <div
-      v-if="mobileSidebarOpen"
-      class="md:hidden fixed inset-0 z-20 bg-black/35"
-      aria-hidden="true"
-      @click="mobileSidebarOpen = false"
-    />
-
     <!-- 初始加载态 -->
     <AppLoadingState v-if="!statusLoaded" fill />
 
@@ -70,22 +62,14 @@
     </MyPanel>
 
     <!-- 已解锁一体化工作台：左侧导航轨道 + 右侧独立滚动主内容区 -->
-    <div
+    <AppWorkspace
       v-else
-      class="my-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative"
+      v-model:mobile-open="mobileSidebarOpen"
+      :compact="sidebarCollapsed"
+      desktop-width="16rem"
+      @breakpoint="hideSidebarHover"
     >
-      <!-- 左侧导航轨道 -->
-      <aside
-        class="my-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--my-canvas-border)] transition-[width] duration-200 ease-out"
-        :class="[
-          mobileSidebarOpen
-            ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl w-56 lg:w-64'
-            : [
-                'hidden md:flex',
-                isSidebarCompact ? 'md:w-[60px]' : 'w-56 lg:w-64',
-              ],
-        ]"
-      >
+      <template #sidebar>
         <!-- 顶部折叠/展开控制条 -->
         <div
           class="border-b border-[var(--my-canvas-border)] shrink-0 flex items-center"
@@ -607,10 +591,9 @@
             </div>
           </MyMenu>
         </div>
-      </aside>
+      </template>
 
-      <!-- 右侧主内容区：独立 relative 容器挂载右侧收起后的悬浮操作胶囊 -->
-      <div class="flex-1 min-w-0 flex flex-col min-h-0 relative overflow-hidden">
+      <template #default>
         <!-- PR 顶部操作胶囊：统一悬浮定位，收起摘要时常驻，展开摘要时随滚动淡出 -->
         <MyCapsule
           v-if="activeTaskDetail"
@@ -706,7 +689,9 @@
                 <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
                   <MyButton
                     variant="ghost" size="icon-sm" class="md:hidden shrink-0"
-                    @click="mobileSidebarOpen = !mobileSidebarOpen"
+                    :aria-label="t('common.expandSidebar')"
+                    :aria-expanded="mobileSidebarOpen"
+                    @click="mobileSidebarOpen = true"
                   >
                     <Menu class="w-4 h-4" />
                   </MyButton>
@@ -1282,7 +1267,9 @@
               <div class="flex items-center gap-2.5 min-w-0">
                 <MyButton
                   variant="ghost" size="icon-sm" class="md:hidden shrink-0"
-                  @click="mobileSidebarOpen = !mobileSidebarOpen"
+                  :aria-label="t('common.expandSidebar')"
+                  :aria-expanded="mobileSidebarOpen"
+                  @click="mobileSidebarOpen = true"
                 >
                   <Menu class="w-4 h-4" />
                 </MyButton>
@@ -1526,7 +1513,9 @@
                 <div class="flex items-start gap-3 min-w-0 flex-1">
                   <MyButton
                     variant="ghost" size="icon-sm" class="md:hidden shrink-0 mt-0.5"
-                    @click="mobileSidebarOpen = !mobileSidebarOpen"
+                    :aria-label="t('common.expandSidebar')"
+                    :aria-expanded="mobileSidebarOpen"
+                    @click="mobileSidebarOpen = true"
                   >
                     <Menu class="w-4 h-4" />
                   </MyButton>
@@ -1704,7 +1693,9 @@
                 <div class="flex items-center gap-2.5 min-w-0">
                   <MyButton
                     variant="ghost" size="icon-sm" class="md:hidden shrink-0"
-                    @click="mobileSidebarOpen = !mobileSidebarOpen"
+                    :aria-label="t('common.expandSidebar')"
+                    :aria-expanded="mobileSidebarOpen"
+                    @click="mobileSidebarOpen = true"
                   >
                     <Menu class="w-4 h-4" />
                   </MyButton>
@@ -1799,8 +1790,8 @@
             </div>
           </template>
         </section>
-      </div>
-    </div>
+      </template>
+    </AppWorkspace>
 
     <!-- ================= 弹窗：新建/编辑项目 ================= -->
     <MyModal
@@ -2143,6 +2134,7 @@ import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
 import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
+import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'

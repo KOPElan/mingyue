@@ -35,3 +35,16 @@ it('only opens a matching absolute path from the newest directory response', asy
   await s.applyLaunchTarget('/other', '/new/a.txt')
   expect(s.previewEntry).toBeNull()
 })
+
+it('shows upload progress only while uploading', async () => {
+  const { w, s } = await setup(Files, { MyProgress: false })
+  s.uploading = true
+  s.uploadPercent = 65
+  await w.vm.$nextTick()
+  const bar = w.get('[role="progressbar"]')
+  expect(bar.attributes('aria-label')).toBeTruthy()
+  expect(bar.attributes('aria-valuenow')).toBe('65')
+  s.uploading = false
+  await w.vm.$nextTick()
+  expect(w.find('[role="progressbar"]').exists()).toBe(false)
+})

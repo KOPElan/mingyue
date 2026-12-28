@@ -474,6 +474,7 @@ const zhTW: Record<MessageKey, string> = {
   'anydrop.media': '傳送圖片或影片',
   'anydrop.file': '傳送檔案附件',
   'anydrop.send': '傳送 (Ctrl / ⌘ + Enter)',
+  'anydrop.uploadProgress': '正在上傳附件至「{topic}」({percent}%)…',
   'anydrop.composerPlaceholder': '輸入文字或連結，貼上截圖 (Ctrl+V)，或拖入檔案至聊天視窗... (Ctrl+Enter 傳送)',
   'anydrop.drawerTitle': '主題檢索與歸類',
   'anydrop.drawerSub': '在「{topic}」中搜尋，點擊結果直達聊天位置',

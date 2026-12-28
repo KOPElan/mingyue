@@ -805,14 +805,14 @@
           class="my-glass my-glass-popover pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
         >
           <div class="flex justify-between text-xs my-accent-text">
-            <span>正在流式上传附件到「{{ activeTopic?.name }}」({{ uploadPercent }}%)...</span>
+            <span>{{ t('anydrop.uploadProgress', { topic: activeTopic?.name ?? '', percent: uploadPercent }) }}</span>
           </div>
-          <div class="h-1.5 w-full rounded-full bg-zinc-500/15 overflow-hidden">
-            <div
-              class="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-500 transition-all"
-              :style="{ width: `${uploadPercent}%` }"
-            />
-          </div>
+          <MyProgress
+            :value="uploadPercent"
+            :aria-label="t('common.upload')"
+            height="0.375rem"
+            fill="linear-gradient(90deg, var(--color-sky-400), var(--color-blue-500))"
+          />
         </div>
 
         <div
@@ -1140,7 +1140,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyInput, MyProgress, MyTextarea } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,

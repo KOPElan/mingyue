@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { apiClient } from '@/api/client'
+import * as client from '@/api/client'
 import Any from './AnydropPage.vue'
 import { setup, gate } from './pageTestHarness'
 it('switch to 2, then 1, latest topic wins', async () => {
@@ -18,7 +18,7 @@ it('switch to 2, then 1, latest topic wins', async () => {
 it('Ctrl+Enter while sending posts only once and preserves new text', async () => {
   const { s, w } = await setup(Any, { MyTextarea: false })
   const slow = gate()
-  const post = vi.spyOn(apiClient, 'POST').mockReturnValue(slow.promise)
+  const post = vi.spyOn(client.apiClient, 'POST').mockReturnValue(slow.promise)
   const input = w.get('textarea')
   await input.setValue('first')
   await input.trigger('keydown', { ctrlKey: true, key: 'Enter' })
@@ -52,7 +52,7 @@ it('keeps drafts separate while one topic is sending and allows retry after fail
   const { s } = await setup(Any)
   const slow = gate()
   const post = vi
-    .spyOn(apiClient, 'POST')
+    .spyOn(client.apiClient, 'POST')
     .mockResolvedValueOnce({ error: {} })
     .mockReturnValueOnce(slow.promise)
   s.draftText = 'draft 1'
@@ -114,7 +114,7 @@ it('keeps search open if a historical target was deleted', async () => {
 
 it('preserves Enter for newlines and IME composition, then sends committed text with Command+Enter', async () => {
   const { w, s } = await setup(Any, { MyTextarea: false })
-  const post = vi.spyOn(apiClient, 'POST').mockResolvedValue({ data: {} })
+  const post = vi.spyOn(client.apiClient, 'POST').mockResolvedValue({ data: {} })
   const input = w.get('textarea.my-textarea')
   expect(input.attributes('rows')).toBe('1')
   await input.setValue('草稿')
@@ -133,4 +133,31 @@ it('preserves Enter for newlines and IME composition, then sends committed text 
   expect(enter({ metaKey: true })).toBe(false)
   await flushPromises()
   expect(post).toHaveBeenCalledWith('/api/v1/anydrop/messages', { body: { topic_id: 1, content: '草稿明' } })
+})
+
+it('leaves text paste alone and forwards pasted attachments with accessible progress', async () => {
+  const { w } = await setup(Any, { MyTextarea: false, MyProgress: false })
+  const pending = gate()
+  const upload = vi.spyOn(client, 'uploadMultipartWithProgress').mockImplementation((url, files, onProgress) => {
+    onProgress(37)
+    return pending.promise
+  })
+  const input = w.get('.my-input-group textarea')
+  const paste = (files) => {
+    const event = new Event('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(event, 'clipboardData', { value: { files } })
+    return input.element.dispatchEvent(event)
+  }
+  expect(paste([])).toBe(true)
+  expect(upload).not.toHaveBeenCalled()
+  const files = [new File(['test'], 'demo.txt')]
+  expect(paste(files)).toBe(false)
+  await flushPromises()
+  expect(upload).toHaveBeenCalledWith('/api/v1/anydrop/upload?topic_id=1', files, expect.any(Function))
+  const progress = w.get('[role="progressbar"]')
+  expect(progress.attributes('aria-label')).toBeTruthy()
+  expect(progress.attributes('aria-valuenow')).toBe('37')
+  pending.resolve({})
+  await flushPromises()
+  expect(w.find('[role="progressbar"]').exists()).toBe(false)
 })

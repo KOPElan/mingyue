@@ -236,12 +236,12 @@
           <span>{{ t('files.uploadingProgress', { percent: uploadPercent }) }}</span>
           <span>{{ t('files.uploadingNote') }}</span>
         </div>
-        <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-          <div
-            class="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-200"
-            :style="{ width: `${uploadPercent}%` }"
-          />
-        </div>
+        <MyProgress
+          :value="uploadPercent"
+          :aria-label="t('common.upload')"
+          height="0.375rem"
+          fill="linear-gradient(90deg, var(--color-sky-400), var(--color-cyan-300))"
+        />
       </div>
     </div>
 
@@ -940,7 +940,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyEmptyState, MyInput, MySegmented, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyEmptyState, MyInput, MyProgress, MySegmented, MyTextarea } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

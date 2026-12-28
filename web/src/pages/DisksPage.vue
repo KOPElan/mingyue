@@ -140,12 +140,13 @@
                     <div class="flex items-center gap-2">
                       <span>{{ formatBytes(part.size_bytes) }}</span>
                       <template v-if="part.mount_point">
-                        <div class="w-16 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                          <div
-                            class="h-full bg-emerald-400"
-                            :style="{ width: `${Math.min(100, part.used_percent)}%` }"
-                          />
-                        </div>
+                        <MyProgress
+                          :value="part.used_percent"
+                          :aria-label="`${part.path} ${t('disks.colUsage')}`"
+                          class="w-16"
+                          height="0.375rem"
+                          fill="var(--color-emerald-400)"
+                        />
                         <span class="text-zinc-400">{{ part.used_percent }}%</span>
                       </template>
                     </div>
@@ -442,7 +443,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MySegmented } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyProgress, MySegmented } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus, X } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'

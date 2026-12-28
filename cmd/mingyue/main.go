@@ -63,6 +63,7 @@ func main() {
 		newVersionCmd(),
 	)
 
+	withMoonHelp(rootCmd)
 	if err := rootCmd.Execute(); err != nil {
 		fmt.Fprintf(os.Stderr, "错误: %v\n", err)
 		os.Exit(1)
@@ -195,6 +196,7 @@ func newDoctorCmd(gf *globalFlags) *cobra.Command {
 				})
 			}
 
+			printMoon(cmd.OutOrStdout())
 			fmt.Printf("🌙 MingYue Doctor 环境体检 (%s)\n", config.Version)
 			fmt.Println("────────────────────────────────────────────────────────────")
 			fmt.Printf("系统环境    : %s (包管理器: %s, systemd: %v)\n", distro.PrettyName, distro.PackageManager, distro.HasSystemd)

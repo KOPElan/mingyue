@@ -3,7 +3,6 @@
     <template #left>
       <MySidebar
         v-model:mobile-open="mobileOpen"
-        class="data-[open=false]:shadow-none"
         :collapsed="compact"
         collapsed-width="60px"
         width="var(--workspace-rail-width)"

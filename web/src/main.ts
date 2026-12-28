@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { MingYueUIPlugin, ensureLiquidDefsRoot } from '@mingyue-ui/vue'
+import { ensureLiquidDefsRoot, vMyGlass } from '@mingyue-ui/vue'
 import App from './App.vue'
 import router from './router'
 import './assets/main.css'
@@ -10,7 +10,7 @@ initCachedTheme()
 ensureLiquidDefsRoot()
 
 const app = createApp(App)
-app.use(MingYueUIPlugin)
+app.directive('my-glass', vMyGlass)
 app.use(createPinia())
 app.use(router)
 app.mount('#app')

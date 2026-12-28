@@ -109,7 +109,7 @@
         <span>{{ t('home.customizeBanner') }}</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <MyButton variant="soft" size="sm" @click="widgetModalOpen = true">
+        <MyButton variant="secondary" size="sm" @click="widgetModalOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('home.addWidget') }}</span>
         </MyButton>

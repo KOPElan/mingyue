@@ -518,9 +518,9 @@
 
         <div
           v-else-if="messages.length === 0"
-          class="h-full flex flex-col items-center justify-center text-center space-y-3 py-12"
+          class="min-h-full flex flex-col items-center justify-center text-center space-y-3 py-2"
         >
-          <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center">
+          <div class="w-14 h-14 shrink-0 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center">
             <MessageSquare class="w-7 h-7 text-sky-400" />
           </div>
           <div class="space-y-1">
@@ -770,7 +770,10 @@
             v-model="draftText"
             :rows="1"
             :aria-label="t('anydrop.message')"
-            :placeholder="t('anydrop.composerPlaceholder')"
+            :placeholder="t('anydrop.composerShort')"
+            :title="t('anydrop.composerPlaceholder')"
+            :aria-description="t('anydrop.composerPlaceholder')"
+            aria-keyshortcuts="Control+Enter Meta+Enter"
             class="text-[13.5px] py-1.5 px-1 max-h-32 leading-relaxed"
             @keydown.enter="onComposerEnter"
             @paste="handlePaste"

@@ -117,6 +117,9 @@ it('preserves Enter for newlines and IME composition, then sends committed text 
   const post = vi.spyOn(client.apiClient, 'POST').mockResolvedValue({ data: {} })
   const input = w.get('textarea.my-textarea')
   expect(input.attributes('rows')).toBe('1')
+  expect(input.attributes('aria-keyshortcuts')).toBe('Control+Enter Meta+Enter')
+  expect(input.attributes('aria-description')).toBe(input.attributes('title'))
+  expect(input.attributes('placeholder')).not.toBe(input.attributes('title'))
   await input.setValue('草稿')
   const enter = (options) => input.element.dispatchEvent(new KeyboardEvent('keydown', {
     key: 'Enter', bubbles: true, cancelable: true, ...options,

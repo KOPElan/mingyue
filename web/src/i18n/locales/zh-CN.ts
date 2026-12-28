@@ -485,6 +485,7 @@ const zhCN = {
   'anydrop.file': '发送文件附件',
   'anydrop.send': '发送 (Ctrl / ⌘ + Enter)',
   'anydrop.uploadProgress': '正在上传附件到「{topic}」({percent}%)…',
+  'anydrop.composerShort': '输入文字或链接…',
   'anydrop.composerPlaceholder': '输入文字或链接，粘贴截图 (Ctrl+V)，或拖入文件到聊天窗... (Ctrl+Enter 发送)',
   'anydrop.drawerTitle': '主题检索与归类',
   'anydrop.drawerSub': '在「{topic}」中搜索，点击结果直达聊天位置',

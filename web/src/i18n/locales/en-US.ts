@@ -487,6 +487,7 @@ const enUS: Record<MessageKey, string> = {
   'anydrop.file': 'Attach files',
   'anydrop.send': 'Send (Ctrl / ⌘ + Enter)',
   'anydrop.uploadProgress': 'Uploading attachments to “{topic}” ({percent}%)…',
+  'anydrop.composerShort': 'Message or link…',
   'anydrop.composerPlaceholder': 'Type a message or URL, paste screenshots (Ctrl+V), or drop files... (Ctrl+Enter to send)',
   'anydrop.drawerTitle': 'Search & Media',
   'anydrop.drawerSub': 'Search inside "{topic}" and jump directly to the message',

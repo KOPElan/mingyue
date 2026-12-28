@@ -791,11 +791,11 @@
               :src="rawUrl(previewEntry.path, false)"
               class="w-full h-[70vh] rounded-xl bg-white"
             />
-            <textarea
+            <MyTextarea
               v-else-if="previewEntry.category === 'text'"
               v-model="editorContent"
               spellcheck="false"
-              class="w-full h-[65vh] rounded-xl bg-[#0b0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
+              class="keep-light-text w-full h-[65vh] rounded-xl bg-[#0b0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
             />
             <div v-else class="py-12 text-center space-y-3">
               <FileText class="w-12 h-12 text-zinc-500 mx-auto" />
@@ -841,10 +841,10 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('files.webdavRoot') }}</label>
-            <input
+            <MyInput
               v-model="webdavForm.root_dir"
               required
-              class="my-input font-mono"
+              class="font-mono"
             />
           </div>
 
@@ -903,11 +903,11 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveName') }}</label>
-            <input
+            <MyInput
               v-model="archiveForm.name"
               required
               placeholder="backup"
-              class="my-input font-mono"
+              class="font-mono"
             />
           </div>
 
@@ -940,7 +940,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyEmptyState, MySegmented } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyEmptyState, MyInput, MySegmented, MyTextarea } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

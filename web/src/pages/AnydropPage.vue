@@ -389,10 +389,10 @@
               </MyChip>
             </div>
 
-            <input
+            <MyInput
               v-model="drawerDate"
               type="date"
-              data-size="sm" class="my-input w-auto"
+              size="sm" class="w-auto"
               @change="onExactDatePicked"
             />
 
@@ -945,20 +945,18 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicName') }}</label>
-            <input
+            <MyInput
               v-model="topicForm.name"
               required
               :placeholder="t('anydrop.topicNamePlaceholder')"
-              class="my-input"
             />
           </div>
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicDesc') }}</label>
-            <input
+            <MyInput
               v-model="topicForm.description"
               :placeholder="t('anydrop.topicDescPlaceholder')"
-              class="my-input"
             />
           </div>
 
@@ -1091,7 +1089,7 @@
             <div class="w-full space-y-2">
               <label class="block text-[11px] text-zinc-400">{{ t('anydrop.lanHostLabel') }}</label>
               <div class="flex items-center gap-2">
-                <input v-model="qrTargetUrl" type="text" data-size="sm" class="my-input font-mono flex-1" />
+                <MyInput v-model="qrTargetUrl" type="text" size="sm" class="font-mono flex-1" />
                 <MyButton variant="secondary" size="sm" class="shrink-0" @click="copyQuickText(qrTargetUrl)">
                   <Copy class="w-3.5 h-3.5" />
                 </MyButton>
@@ -1142,7 +1140,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyInput } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,

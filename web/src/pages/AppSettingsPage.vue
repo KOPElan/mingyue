@@ -132,16 +132,9 @@
             </div>
           </div>
 
-          <label class="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer">
-            <input
-              v-model="anydropMoveFiles"
-              type="checkbox"
-              class="rounded accent-blue-500 w-4 h-4 mt-0.5"
-            />
-            <span>
-              {{ t('appSet.anydropMoveFiles') }}
-            </span>
-          </label>
+          <MyCheckbox v-model="anydropMoveFiles" class="text-zinc-300">
+            {{ t('appSet.anydropMoveFiles') }}
+          </MyCheckbox>
 
           <div class="flex flex-wrap items-center gap-3 pt-1">
             <MyButton
@@ -331,19 +324,19 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cpuThreshold') }}</label>
-          <input v-model.number="alertCfg.cpu_threshold" type="number" min="0" max="100" data-size="sm" class="my-input font-mono" />
+          <MyInput v-model.number="alertCfg.cpu_threshold" type="number" min="0" max="100" size="sm" class="font-mono" />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.memThreshold') }}</label>
-          <input v-model.number="alertCfg.mem_threshold" type="number" min="0" max="100" data-size="sm" class="my-input font-mono" />
+          <MyInput v-model.number="alertCfg.mem_threshold" type="number" min="0" max="100" size="sm" class="font-mono" />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.diskThreshold') }}</label>
-          <input v-model.number="alertCfg.disk_threshold" type="number" min="0" max="100" data-size="sm" class="my-input font-mono" />
+          <MyInput v-model.number="alertCfg.disk_threshold" type="number" min="0" max="100" size="sm" class="font-mono" />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cooldown') }}</label>
-          <input v-model.number="alertCfg.cooldown_min" type="number" min="1" max="1440" data-size="sm" class="my-input font-mono" />
+          <MyInput v-model.number="alertCfg.cooldown_min" type="number" min="1" max="1440" size="sm" class="font-mono" />
         </div>
       </div>
 
@@ -392,7 +385,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyInput, MySelect, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyInput, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'

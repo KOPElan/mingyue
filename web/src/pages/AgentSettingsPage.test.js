@@ -40,7 +40,7 @@ async function setup(C) {
   vi.spyOn(apiClient, 'GET').mockImplementation(async (p) => ({ data: p.endsWith('/status') ? data : {} }))
   const w = mount(C, {
     shallow: true,
-    global: { plugins: [router], directives: { 'liquid-glass': {} }, stubs: { teleport: true } },
+    global: { plugins: [router], directives: { 'my-glass': {} }, stubs: { teleport: true } },
   })
   await flushPromises()
   return { w, s: w.vm.$.setupState }

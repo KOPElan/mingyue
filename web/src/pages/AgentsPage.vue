@@ -727,11 +727,11 @@
                     <div class="p-4 sm:p-5 space-y-3">
                       <!-- 1 楼编辑态 -->
                       <form v-if="editingTaskBody" class="space-y-3" @submit.prevent="saveTaskBodyEdit">
-                        <input
+                        <MyInput
                           v-model="editTaskForm.title"
                           type="text"
                           required
-                          class="my-input w-full text-sm font-medium"
+                          class="w-full text-sm font-medium"
                           :placeholder="t('agents.taskTitle')"
                         />
                         <AgentMentionEditor
@@ -1734,13 +1734,13 @@
           <form class="space-y-3.5" @submit.prevent="saveProject">
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.projectName') }}</label>
-              <input
+              <MyInput
                 v-model="projectForm.name"
                 type="text"
                 required
-                class="my-input w-full"
+                class="w-full"
                 placeholder="例如：mingyue"
-                @input="onProjectNameInput"
+                @update:model-value="onProjectNameInput"
               />
             </div>
 
@@ -1757,7 +1757,7 @@
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.projectDesc') }}</label>
-              <input v-model="projectForm.description" type="text" class="my-input w-full" />
+              <MyInput v-model="projectForm.description" type="text" class="w-full" />
             </div>
 
             <div class="space-y-1">
@@ -1800,12 +1800,12 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
-                <select v-model.number="taskForm.project_id" required class="my-select w-full">
+                <MySelect v-model="taskForm.project_id" required class="w-full">
                   <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
                   <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
                     {{ p.name }} (已归档)
                   </option>
-                </select>
+                </MySelect>
               </div>
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agents.dispatchTarget') }}</label>
@@ -1820,7 +1820,7 @@
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
-              <input v-model="taskForm.title" type="text" required class="my-input w-full" placeholder="清晰描述本次要完成的目标" />
+              <MyInput v-model="taskForm.title" type="text" required class="w-full" placeholder="清晰描述本次要完成的目标" />
             </div>
 
             <div class="space-y-1">
@@ -2195,7 +2195,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyInput, MySelect } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

@@ -268,7 +268,7 @@
             <label class="block text-xs text-zinc-400 mb-1">
               {{ mountForm.kind === 'local' ? '块设备或 UUID *' : mountForm.kind === 'cifs' ? 'SMB 共享地址 *' : 'NFS 导出地址 *' }}
             </label>
-            <input
+            <MyInput
               v-model="mountForm.source"
               required
               :placeholder="
@@ -278,7 +278,7 @@
                     ? '//192.168.100.10/media'
                     : '192.168.100.10:/srv/media'
               "
-              class="my-input font-mono"
+              class="font-mono"
             />
           </div>
 
@@ -293,10 +293,10 @@
             </div>
             <div v-if="mountForm.kind === 'local'">
               <label class="block text-xs text-zinc-400 mb-1">文件系统 (留空 auto)</label>
-              <input
+              <MyInput
                 v-model="mountForm.fs_type"
                 placeholder="ext4 / xfs / btrfs / ntfs3"
-                class="my-input font-mono"
+                class="font-mono"
               />
             </div>
           </div>
@@ -304,9 +304,8 @@
           <div v-if="mountForm.kind === 'cifs'" class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-zinc-400 mb-1">SMB 用户名 (留空访客)</label>
-              <input
+              <MyInput
                 v-model="mountForm.username"
-                class="my-input"
               />
             </div>
             <div>

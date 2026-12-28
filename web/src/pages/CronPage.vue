@@ -100,9 +100,9 @@
             <div class="flex flex-wrap items-center gap-2 shrink-0">
               <MySwitch
                 :model-value="task.enabled"
-                :label="task.name"
+                :aria-label="task.name"
                 @update:model-value="toggleCronTask(task)"
-                class="shrink-0 [&>span:last-child]:sr-only"
+                class="shrink-0"
               />
 
               <MyButton
@@ -162,21 +162,20 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldName') }}</label>
-            <input
+            <MyInput
               v-model="cronForm.name"
               required
               :placeholder="t('ops.cronFieldNamePlaceholder')"
-              class="my-input"
             />
           </div>
 
           <div class="space-y-2">
             <label class="block text-xs text-zinc-400">{{ t('ops.cronFieldSchedule') }}</label>
-            <input
+            <MyInput
               v-model="cronForm.schedule"
               required
               placeholder="0 3 * * *"
-              class="my-input font-mono"
+              class="font-mono"
             />
             <div class="flex flex-wrap gap-1.5">
               <MyChip
@@ -206,12 +205,12 @@
           <template v-if="cronForm.kind === 'shell'">
             <div>
               <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldCommand') }}</label>
-              <textarea
+              <MyTextarea
                 v-model="cronForm.command"
                 required
-                rows="3"
+                :rows="3"
                 :placeholder="t('ops.cronFieldCommandPlaceholder')"
-                class="my-textarea font-mono"
+                class="font-mono"
               />
             </div>
             <div>
@@ -250,12 +249,12 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
             <div>
               <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldTimeout') }}</label>
-              <input
+              <MyInput
                 v-model.number="cronForm.timeout_sec"
                 type="number"
                 min="5"
                 max="1800"
-                class="my-input font-mono"
+                class="font-mono"
               />
             </div>
 
@@ -263,8 +262,8 @@
               <span class="text-xs text-zinc-300">{{ t('ops.cronFieldEnabled') }}</span>
               <MySwitch
                 v-model="cronForm.enabled"
-                :label="t('ops.cronFieldEnabled')"
-                class="shrink-0 [&>span:last-child]:sr-only"
+                :aria-label="t('ops.cronFieldEnabled')"
+                class="shrink-0"
               />
             </div>
           </div>
@@ -342,7 +341,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyEmptyState, MyInput, MySegmented, MySelect, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyEmptyState, MyInput, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'

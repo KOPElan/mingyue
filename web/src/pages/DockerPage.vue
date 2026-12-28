@@ -520,23 +520,23 @@
           <div class="p-5 space-y-4 overflow-y-auto flex-1">
             <div>
               <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeName') }}</label>
-              <input
+              <MyInput
                 v-model="composeForm.name"
                 required
                 :readonly="editingCompose"
                 placeholder="my-app"
-                class="my-input font-mono"
+                class="font-mono"
               />
             </div>
 
             <div>
               <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeYaml') }}</label>
-              <textarea
+              <MyTextarea
                 v-model="composeForm.content"
                 required
-                rows="14"
+                :rows="14"
                 spellcheck="false"
-                class="my-textarea font-mono text-xs leading-relaxed"
+                class="font-mono text-xs leading-relaxed"
               />
             </div>
 
@@ -570,7 +570,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyEmptyState } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyEmptyState, MyInput, MyTextarea } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,

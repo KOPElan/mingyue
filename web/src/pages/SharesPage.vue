@@ -166,11 +166,10 @@
             </div>
 
             <form class="space-y-2.5" @submit.prevent="submitSambaUser">
-              <input
+              <MyInput
                 v-model="smbUserForm.username"
                 required
                 placeholder="elan / media"
-                class="my-input"
               />
               <MyInput
                 v-model="smbUserForm.password"
@@ -337,12 +336,12 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">共享名称 *</label>
-            <input
+            <MyInput
               v-model="sambaForm.name"
               required
               :readonly="sambaEditing"
               placeholder="例如 media 或 backup"
-              class="my-input disabled:opacity-60"
+              class="disabled:opacity-60"
             />
           </div>
           <div>
@@ -355,10 +354,9 @@
           </div>
           <div>
             <label class="block text-xs text-zinc-400 mb-1">允许访问的 SMB 用户名（空格分隔，留空不限）</label>
-            <input
+            <MyInput
               v-model="sambaForm.valid_users"
               placeholder="elan"
-              class="my-input"
             />
           </div>
           <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
@@ -399,12 +397,11 @@
 
           <div>
             <label class="block text-xs text-zinc-400 mb-1">导出标识名 *</label>
-            <input
+            <MyInput
               v-model="nfsForm.name"
               required
               :readonly="nfsEditing"
               placeholder="例如 movies"
-              class="my-input"
             />
           </div>
           <div>
@@ -417,11 +414,11 @@
           </div>
           <div>
             <label class="block text-xs text-zinc-400 mb-1">允许访问的客户端网段 *</label>
-            <input
+            <MyInput
               v-model="nfsForm.hosts"
               required
               placeholder="192.168.100.0/24 或 *"
-              class="my-input font-mono"
+              class="font-mono"
             />
           </div>
           <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
@@ -496,7 +493,7 @@ const nfsFeature = computed(() => telemetry.features.find((f) => f.id === 'nfs')
 // Samba modals & user form
 const sambaModalOpen = ref(false)
 const sambaEditing = ref(false)
-const sambaForm = reactive<SambaShare>({
+const sambaForm = reactive<SambaShare & { valid_users: string }>({
   name: '',
   path: '/mnt/',
   comment: '',
@@ -616,6 +613,7 @@ function openSambaModal(existing: SambaShare | null) {
   if (existing) {
     Object.assign(sambaForm, {
       ...existing,
+      valid_users: existing.valid_users ?? '',
       source_file: existing.source_file ?? '',
     })
   } else {

@@ -198,10 +198,10 @@
 
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.extraPaths') }}</label>
-          <textarea
+          <MyTextarea
             v-model="settingsForm.extra_paths_text"
-            rows="3"
-            class="my-textarea font-mono text-xs w-full"
+            :rows="3"
+            class="font-mono text-xs w-full"
             :placeholder="t('agents.extraPathsHint')"
           />
         </div>
@@ -243,16 +243,16 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>
-                <input v-model="profileForm.name" type="text" required class="my-input w-full" placeholder="例如：架构评审" />
+                <MyInput v-model="profileForm.name" type="text" required class="w-full" placeholder="例如：架构评审" />
               </div>
               <div class="space-y-1">
                 <label class="text-xs text-zinc-300">{{ t('agentSet.fieldSlug') }}</label>
-                <input
+                <MyInput
                   v-model="profileForm.slug"
                   type="text"
                   required
                   :disabled="editingIsDefault"
-                  class="my-input font-mono w-full disabled:opacity-60"
+                  class="font-mono w-full disabled:opacity-60"
                   placeholder="例如：codex-arch"
                 />
               </div>
@@ -283,20 +283,20 @@
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agentSet.fieldModel') }}</label>
-              <input
+              <MyInput
                 v-model="profileForm.model"
                 type="text"
-                class="my-input font-mono w-full"
+                class="font-mono w-full"
                 placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / claude-sonnet-4.5 / gemini-4-neon）"
               />
             </div>
 
             <div class="space-y-1">
               <label class="text-xs text-zinc-300">{{ t('agentSet.fieldPrompt') }}</label>
-              <textarea
+              <MyTextarea
                 v-model="profileForm.system_prompt"
-                rows="3"
-                class="my-textarea text-xs w-full resize-y"
+                :rows="3"
+                class="text-xs w-full resize-y"
                 placeholder="可选：为该 Agent 附加固定角色偏好或审查要求..."
               />
             </div>
@@ -320,7 +320,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyInput, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2, X } from 'lucide-vue-next'

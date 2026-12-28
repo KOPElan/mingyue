@@ -38,7 +38,7 @@ export async function setup(component) {
     shallow: true,
     global: {
       plugins: [router],
-      directives: { 'liquid-glass': {} },
+      directives: { 'my-glass': {} },
       stubs: { teleport: true, AgentMentionEditor: false },
     },
   })

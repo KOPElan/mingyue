@@ -609,15 +609,15 @@
             </div>
 
             <div class="flex items-center gap-2">
-              <select
-                v-model.number="logsLines"
-                data-size="sm" class="my-select !w-auto"
+              <MySelect
+                v-model="logsLines"
+                data-size="sm" class="!w-auto"
                 @change="fetchServiceLogs"
               >
                 <option :value="80">{{ t('ops.logsLines', { n: 80 }) }}</option>
                 <option :value="120">{{ t('ops.logsLines', { n: 120 }) }}</option>
                 <option :value="300">{{ t('ops.logsLines', { n: 300 }) }}</option>
-              </select>
+              </MySelect>
               <MyButton variant="secondary" size="icon-sm" @click="fetchServiceLogs">
                 <RefreshCw class="w-3.5 h-3.5" :class="logsLoading ? 'animate-spin' : ''" />
               </MyButton>
@@ -644,7 +644,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyEmptyState, MySegmented } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyEmptyState, MySegmented, MySelect } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,

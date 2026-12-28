@@ -12,11 +12,11 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.portalTitle') }}</label>
-          <input v-model="portalForm.title" required class="my-input" />
+          <MyInput v-model="portalForm.title" required />
         </div>
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.greeting') }}</label>
-          <input v-model="portalForm.greeting" class="my-input" />
+          <MyInput v-model="portalForm.greeting" />
         </div>
       </div>
 
@@ -341,8 +341,8 @@
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.wallpaperUrlLabel') }}</label>
           <div class="flex gap-2">
-            <input v-model="portalForm.wallpaper_url" :placeholder="t('portalSet.wallpaperUrlPlaceholder')"
-              class="my-input flex-1 font-mono" @input="syncLiveWallpaperPreview" />
+            <MyInput v-model="portalForm.wallpaper_url" :placeholder="t('portalSet.wallpaperUrlPlaceholder')"
+              class="flex-1 font-mono" @update:model-value="syncLiveWallpaperPreview" />
           </div>
         </div>
 
@@ -379,7 +379,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyRange, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyInput, MyRange, MySwitch } from '@mingyue-ui/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'

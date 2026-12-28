@@ -87,10 +87,10 @@
 
         <MySwitch
           v-model="appCfg.files_allow_system_dirs"
-          :label="t('appSet.filesAllowSys')"
+          :aria-label="t('appSet.filesAllowSys')"
           :disabled="savingCfg"
           @update:model-value="saveAppSettings('文件管理目录访问策略已更新')"
-          class="shrink-0 [&>span:last-child]:sr-only"
+          class="shrink-0"
         />
       </div>
     </section>
@@ -274,10 +274,10 @@
           </div>
           <MySwitch
             v-model="appCfg.shares_include_external"
-            :label="t('appSet.sharesInclude')"
+            :aria-label="t('appSet.sharesInclude')"
             :disabled="savingCfg"
             @update:model-value="onIncludeExternalChanged"
-            class="shrink-0 [&>span:last-child]:sr-only"
+            class="shrink-0"
           />
         </div>
 
@@ -300,10 +300,10 @@
           </div>
           <MySwitch
             v-model="appCfg.shares_manage_external"
-            :label="t('appSet.sharesManage')"
+            :aria-label="t('appSet.sharesManage')"
             :disabled="savingCfg || !appCfg.shares_include_external"
             @update:model-value="saveAppSettings('外部共享纳管策略已更新')"
-            class="shrink-0 [&>span:last-child]:sr-only"
+            class="shrink-0"
           />
         </div>
       </div>
@@ -323,8 +323,8 @@
         <span class="text-sm font-medium text-white">{{ t('alerts.enabled') }}</span>
         <MySwitch
           v-model="alertCfg.enabled"
-          :label="t('alerts.enabled')"
-          class="shrink-0 [&>span:last-child]:sr-only"
+          :aria-label="t('alerts.enabled')"
+          class="shrink-0"
         />
       </div>
 
@@ -351,8 +351,8 @@
         <span class="text-xs sm:text-sm text-zinc-200">{{ t('alerts.notifyCronFailure') }}</span>
         <MySwitch
           v-model="alertCfg.notify_cron_failure"
-          :label="t('alerts.notifyCronFailure')"
-          class="shrink-0 [&>span:last-child]:sr-only"
+          :aria-label="t('alerts.notifyCronFailure')"
+          class="shrink-0"
         />
       </div>
 

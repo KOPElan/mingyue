@@ -60,11 +60,11 @@
           <div class="flex items-center gap-2 shrink-0">
             <MySwitch
               :model-value="src.enabled"
-              :label="src.name"
+              :aria-label="src.name"
               :disabled="src.id === 'mingyue-official'"
               @update:model-value="toggleSourceEnabled(src)"
               :title="src.id === 'mingyue-official' ? '官方商店源不可停用' : ''"
-              class="shrink-0 [&>span:last-child]:sr-only"
+              class="shrink-0"
             />
             <MyButton
               :disabled="src.syncing || !src.enabled"
@@ -139,11 +139,11 @@
           <div class="flex items-center gap-1.5 shrink-0" @click.stop>
             <MySwitch
               :model-value="src.enabled"
-              :label="src.name"
+              :aria-label="src.name"
               :disabled="src.id === 'mingyue-official'"
               @update:model-value="toggleSourceEnabled(src)"
               :title="src.id === 'mingyue-official' ? '官方商店源不可停用' : ''"
-              class="shrink-0 [&>span:last-child]:sr-only"
+              class="shrink-0"
             />
             <MyButton
               variant="ghost" size="icon-sm" class="hover:!text-rose-400"

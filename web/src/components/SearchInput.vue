@@ -5,6 +5,7 @@
     :placeholder="placeholder"
     :variant="variant"
     :size="size"
+    :input-class="inputClass"
     :shortcut="shortcut"
     :clearable="clearable"
     :clear-label="clearLabel || t('common.clear')"
@@ -23,11 +24,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watchEffect } from 'vue'
+import { computed, ref } from 'vue'
 import { MySearchInput } from '@mingyue-ui/vue'
 import { useI18n } from '@/i18n'
 
-const props = withDefaults(
+withDefaults(
   defineProps<{
     modelValue: string
     placeholder?: string
@@ -63,15 +64,6 @@ const emit = defineEmits<{
 const { t } = useI18n()
 const innerRef = ref<InstanceType<typeof MySearchInput> | null>(null)
 const inputEl = computed<HTMLInputElement | null>(() => innerRef.value?.inputEl ?? null)
-
-// 0.2.0 exposes the input but does not yet forward inputClass.
-watchEffect((onCleanup) => {
-  const input = inputEl.value
-  const classes = props.inputClass.split(/\s+/).filter(Boolean)
-  if (!input || !classes.length) return
-  input.classList.add(...classes)
-  onCleanup(() => input.classList.remove(...classes))
-})
 
 defineExpose({
   focus: () => innerRef.value?.focus(),

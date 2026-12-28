@@ -1,5 +1,5 @@
 <template>
-  <div class="app-page min-h-screen my-canvas-page relative">
+  <div class="app-page my-app-shell min-h-screen my-canvas-page relative">
     <!-- 全屏页面底层毛玻璃背景（与弹窗同款，同级 sibling 避免嵌套 backdrop-filter） -->
     <div
       class="my-window-glass-bg fixed inset-0 z-0 pointer-events-none"
@@ -13,43 +13,36 @@
     />
 
     <!-- 固定悬浮液态玻璃胶囊顶栏（内容在顶栏下方滚动穿越） -->
-    <div class="fixed top-3 sm:top-4 inset-x-0 z-30 pointer-events-none select-none">
-      <MyNavbar
-        variant="split"
-        :sticky="false"
-        :container="false"
-        :title="t(appMeta.titleKey)"
-        show-back
-        :back-label="t('layout.portalHome')"
-        class="max-w-7xl mx-auto px-3 sm:px-6 pointer-events-none [&_.my-navbar-segment]:pointer-events-auto [&_.my-navbar-center>*]:pointer-events-auto"
-        @back="router.push('/')"
-      >
-        <template #icon>
-          <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" bare />
-        </template>
+    <MyNavbar
+      variant="split"
+      wrap-center
+      :center-id="centerTargetId"
+      :sticky="false"
+      :container="false"
+      :title="t(appMeta.titleKey)"
+      show-back
+      :back-label="t('layout.portalHome')"
+      class="fixed top-3 sm:top-4 inset-x-0 z-30 pointer-events-none select-none max-w-7xl mx-auto px-3 sm:px-6"
+      @back="router.push('/')"
+    >
+      <template #icon>
+        <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" bare />
+      </template>
 
-        <template #center>
-          <div
-            :id="centerTargetId"
-            class="app-header-center w-full flex items-center justify-center min-w-0 sm:px-1 pointer-events-none [&>*]:pointer-events-auto"
-          />
-        </template>
-
-        <template #actions>
-          <AppHeaderActions target="page" />
-          <NotificationBell />
-          <MyButton
-            variant="ghost"
-            size="icon-sm"
-            :title="t('layout.systemSettings')"
-            :aria-label="t('layout.systemSettings')"
-            @click="router.push('/system/features')"
-          >
-            <Settings class="w-4 h-4" />
-          </MyButton>
-        </template>
-      </MyNavbar>
-    </div>
+      <template #actions>
+        <AppHeaderActions target="page" />
+        <NotificationBell />
+        <MyButton
+          variant="ghost"
+          size="icon-sm"
+          :title="t('layout.systemSettings')"
+          :aria-label="t('layout.systemSettings')"
+          @click="router.push('/system/features')"
+        >
+          <Settings class="w-4 h-4" />
+        </MyButton>
+      </template>
+    </MyNavbar>
 
     <!-- 独立全宽纯净实心应用内容区 -->
     <div
@@ -112,36 +105,13 @@ const appMeta = computed<{ titleKey: MessageKey; subtitleKey: MessageKey; icon: 
 </script>
 
 <style scoped>
-/* A teleported search or tab strip needs a full row on phones. */
 @media (max-width: 639px) {
-  .app-page :deep(.my-navbar-split) {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .app-page :deep(.my-navbar-segment[data-has-back]) {
-    flex-shrink: 1;
-  }
-
-  .app-page :deep(.my-navbar-center) {
-    order: 1;
-    flex: 0 0 100%;
-  }
-
-  .app-page :deep(.my-navbar-center:not(:has(.app-header-center > *))) {
-    display: none;
-  }
-
-  .app-page:has(.app-header-center > *) {
-    --app-header-extra: 52px;
-  }
-
   .app-page-content {
-    padding-top: calc(76px + var(--app-header-extra, 0px));
+    padding-top: calc(76px + var(--my-header-extra, 0px));
   }
 
   .my-window-top-scrim {
-    height: calc(72px + var(--app-header-extra, 0px));
+    height: calc(72px + var(--my-header-extra, 0px));
   }
 }
 </style>

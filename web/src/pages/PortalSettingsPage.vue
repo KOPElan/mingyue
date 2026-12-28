@@ -45,8 +45,8 @@
           </div>
           <MySwitch
             v-model="portalForm.weather_enabled"
-            :label="t('weather.settingsTitle')"
-            class="shrink-0 [&>span:last-child]:sr-only"
+            :aria-label="t('weather.settingsTitle')"
+            class="shrink-0"
           />
         </div>
 
@@ -167,9 +167,9 @@
           </div>
           <MySwitch
             v-model="portalForm.dock_auto_hide"
-            :label="t('portalSet.dockAutoHide')"
+            :aria-label="t('portalSet.dockAutoHide')"
             @update:model-value="syncLiveWallpaperPreview"
-            class="shrink-0 [&>span:last-child]:sr-only"
+            class="shrink-0"
           />
         </div>
       </div>

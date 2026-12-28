@@ -412,6 +412,7 @@ const enUS: Record<MessageKey, string> = {
   'files.selectedCount': '{count} selected',
   'files.selectedSize': 'Total {size}',
   'files.shiftHint': 'Tip: Hold Shift while clicking checkboxes to select a range',
+  'files.batchActions': 'Bulk actions',
   'files.batchZip': 'Download ZIP',
   'files.batchMove': 'Move to...',
   'files.batchCopy': 'Copy to...',

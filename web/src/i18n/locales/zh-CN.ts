@@ -410,6 +410,7 @@ const zhCN = {
   'files.selectedCount': '已选 {count} 项',
   'files.selectedSize': '文件总计 {size}',
   'files.shiftHint': '提示：按住 Shift 点击复选框可连续多选',
+  'files.batchActions': '批量操作',
   'files.batchZip': '打包下载 (.zip)',
   'files.batchMove': '移动到...',
   'files.batchCopy': '复制到...',

@@ -412,6 +412,7 @@ const zhTW: Record<MessageKey, string> = {
   'files.selectedCount': '已選 {count} 項',
   'files.selectedSize': '檔案總計 {size}',
   'files.shiftHint': '提示：按住 Shift 點擊核取方塊可連續多選',
+  'files.batchActions': '批次操作',
   'files.batchZip': '打包下載 (.zip)',
   'files.batchMove': '移動至...',
   'files.batchCopy': '複製至...',

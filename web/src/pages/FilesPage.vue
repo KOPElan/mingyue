@@ -172,7 +172,7 @@
           <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold my-chip is-active h-auto shrink-0">
             {{ t('files.selectedCount', { count: selectedCount }) }}
           </span>
-          <span v-if="selectedFileBytes > 0" class="text-xs font-mono text-zinc-300 shrink-0">
+          <span v-if="selectedFileBytes > 0" class="hidden sm:inline text-xs font-mono text-zinc-300 shrink-0">
             {{ formatBytes(selectedFileBytes) }}
           </span>
           <span class="hidden xl:inline text-[11px] text-zinc-500 truncate">
@@ -180,52 +180,56 @@
           </span>
         </div>
 
-        <div class="flex items-center gap-0.5 shrink-0 overflow-x-auto no-scrollbar">
-          <MyButton
-            :disabled="batchBusy"
-            variant="ghost" size="sm"
-            @click="openArchiveModal"
-          >
-            <PackagePlus class="w-3.5 h-3.5 text-amber-400" />
-            <span>{{ t('files.batchArchive') }}</span>
-          </MyButton>
-
-          <MyButton
-            :disabled="batchBusy"
-            variant="ghost" size="sm"
-            @click="openBatchDestModal('move')"
-          >
-            <FolderInput class="w-3.5 h-3.5 text-sky-400" />
-            <span>{{ t('files.batchMove') }}</span>
-          </MyButton>
-
-          <MyButton
-            :disabled="batchBusy"
-            variant="ghost" size="sm"
-            @click="openBatchDestModal('copy')"
-          >
-            <Copy class="w-3.5 h-3.5 text-emerald-400" />
-            <span>{{ t('files.batchCopy') }}</span>
-          </MyButton>
-
-          <MyButton
-            :disabled="batchBusy"
-            variant="ghost" size="sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
-            @click="runBatchDelete"
-          >
-            <Trash2 class="w-3.5 h-3.5 text-rose-400" />
-            <span>{{ t('files.batchDelete') }}</span>
-          </MyButton>
-
+        <div class="flex items-center gap-0.5 shrink-0">
+          <div class="hidden md:flex items-center gap-0.5">
+            <MyButton
+              v-for="action in batchActions"
+              :key="action.label"
+              :disabled="batchBusy"
+              variant="ghost" size="sm"
+              :class="{ 'hover:!bg-rose-500/18 hover:!text-rose-400': action.label === 'files.batchDelete' }"
+              @click="action.run()"
+            >
+              <component :is="action.icon" class="w-3.5 h-3.5" :class="action.color" />
+              <span>{{ t(action.label) }}</span>
+            </MyButton>
+          </div>
+          <div class="md:hidden">
+            <AppActionMenu :label="t('files.batchActions')" panel-class="max-h-[65dvh]">
+              <template #trigger="{ open }">
+                <MyButton
+                  variant="ghost" size="icon-sm"
+                  :aria-label="t('files.batchActions')"
+                  aria-haspopup="menu"
+                  :aria-expanded="open"
+                  :disabled="batchBusy"
+                >
+                  <MoreHorizontal class="w-4 h-4" />
+                </MyButton>
+              </template>
+              <button
+                v-for="action in batchActions"
+                :key="action.label"
+                type="button" role="menuitem"
+                class="my-menu-item justify-start"
+                :data-tone="action.label === 'files.batchDelete' ? 'danger' : undefined"
+                :disabled="batchBusy"
+                @click="action.run()"
+              >
+                <component :is="action.icon" class="w-4 h-4" :class="action.color" />
+                {{ t(action.label) }}
+              </button>
+            </AppActionMenu>
+          </div>
           <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
-
           <MyButton
             :disabled="batchBusy"
+            :aria-label="t('files.batchZip')"
             variant="primary" class="h-[32px] px-3.5 shrink-0"
             @click="triggerBatchZipDownload"
           >
             <FileArchive class="w-3.5 h-3.5" />
-            <span>{{ t('files.batchZip') }}</span>
+            <span class="hidden min-[380px]:inline">{{ t('files.batchZip') }}</span>
           </MyButton>
         </div>
       </div>
@@ -904,6 +908,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   List,
+  MoreHorizontal,
   Music,
   PackagePlus,
   PanelLeftClose,
@@ -916,6 +921,7 @@ import {
   Upload,
   X,
 } from 'lucide-vue-next'
+import AppActionMenu from '@/components/AppActionMenu.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
@@ -1072,6 +1078,12 @@ function setViewMode(mode: 'list' | 'grid') {
 const selectedPaths = ref<Set<string>>(new Set())
 const lastSelectedIndex = ref<number | null>(null)
 const batchBusy = ref(false)
+const batchActions = [
+  { label: 'files.batchArchive', icon: PackagePlus, color: 'text-amber-400', run: openArchiveModal },
+  { label: 'files.batchMove', icon: FolderInput, color: 'text-sky-400', run: () => openBatchDestModal('move') },
+  { label: 'files.batchCopy', icon: Copy, color: 'text-emerald-400', run: () => openBatchDestModal('copy') },
+  { label: 'files.batchDelete', icon: Trash2, color: 'text-rose-400', run: runBatchDelete },
+] as const
 const batchModalMode = ref<'move' | 'copy' | null>(null)
 const batchDestDir = ref('')
 const zipFormRef = ref<HTMLFormElement | null>(null)

@@ -96,20 +96,13 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
-          <button v-for="lang in LOCALE_OPTIONS" :key="lang.id" type="button"
-            class="rounded-xl px-3.5 py-2.5 border text-left transition-all flex items-center justify-between gap-2"
-            :class="portalForm.locale === lang.id
-                ? 'my-accent-active'
-                : 'bg-white/4 border-white/10 hover:bg-white/8'
-              " @click="selectLocale(lang.id)">
-            <div class="min-w-0">
-              <div class="text-xs sm:text-sm font-medium text-white truncate">{{ lang.nativeLabel }}</div>
-              <div class="text-[10px] text-zinc-400 font-mono">{{ lang.id }}</div>
-            </div>
-            <span v-if="portalForm.locale === lang.id" class="w-2 h-2 rounded-full my-accent-dot shrink-0" />
-          </button>
-        </div>
+        <MyRadioGroup
+          v-model="portalForm.locale"
+          :aria-label="t('portalSet.languageTitle')"
+          :options="languageOptions"
+          variant="card"
+          @update:model-value="syncLiveWallpaperPreview"
+        />
       </div>
 
       <!-- 核心应用打开方式与 Dock 行为配置 -->
@@ -121,33 +114,16 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-          <button type="button" class="text-left rounded-xl p-3.5 border transition-all" :class="portalForm.app_launch_mode === 'modal'
-              ? 'my-accent-active'
-              : 'bg-white/4 border-white/10 hover:bg-white/8'
-            " @click="portalForm.app_launch_mode = 'modal'">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-medium text-white">{{ t('portalSet.launchModal') }}</span>
-              <span v-if="portalForm.app_launch_mode === 'modal'" class="w-2 h-2 rounded-full my-accent-dot" />
-            </div>
-            <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
-              {{ t('portalSet.launchModalDesc') }}
-            </p>
-          </button>
-
-          <button type="button" class="text-left rounded-xl p-3.5 border transition-all" :class="portalForm.app_launch_mode === 'fullscreen'
-              ? 'my-accent-active'
-              : 'bg-white/4 border-white/10 hover:bg-white/8'
-            " @click="portalForm.app_launch_mode = 'fullscreen'">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-medium text-white">{{ t('portalSet.launchFullscreen') }}</span>
-              <span v-if="portalForm.app_launch_mode === 'fullscreen'" class="w-2 h-2 rounded-full my-accent-dot" />
-            </div>
-            <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
-              {{ t('portalSet.launchFullscreenDesc') }}
-            </p>
-          </button>
-        </div>
+        <MyRadioGroup
+          v-model="portalForm.app_launch_mode"
+          :aria-label="t('portalSet.launchTitle')"
+          :options="[
+            { value: 'modal', label: t('portalSet.launchModal'), description: t('portalSet.launchModalDesc') },
+            { value: 'fullscreen', label: t('portalSet.launchFullscreen'), description: t('portalSet.launchFullscreenDesc') },
+          ]"
+          variant="card"
+          class="[--my-radio-card-min:15rem]"
+        />
 
         <!-- 底部 Dock 栏自动隐藏开关 -->
         <MyList class="my-subpanel rounded-xl p-1" :label="t('portalSet.launchTitle')">
@@ -169,22 +145,18 @@
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <button v-for="opt in themeOptions" :key="opt.value" type="button"
-            class="text-left rounded-xl p-3.5 border transition-all space-y-1.5" :class="portalForm.theme_mode === opt.value
-                ? 'my-accent-active'
-                : 'bg-white/4 border-white/10 hover:bg-white/8'
-              " @click="selectThemeMode(opt.value)">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <component :is="opt.icon" class="w-4 h-4 my-accent-text" />
-                <span class="text-sm font-medium text-white">{{ t(opt.labelKey) }}</span>
-              </div>
-              <span v-if="portalForm.theme_mode === opt.value" class="w-2 h-2 rounded-full my-accent-dot" />
-            </div>
-            <p class="text-[11px] text-zinc-400">{{ t(opt.descKey) }}</p>
-          </button>
-        </div>
+        <MyRadioGroup
+          v-model="portalForm.theme_mode"
+          :aria-label="t('portalSet.themeTitle')"
+          :options="themeOptions"
+          variant="card"
+          class="[--my-radio-card-min:12rem]"
+          @update:model-value="syncLiveWallpaperPreview"
+        >
+          <template #icon="{ option }">
+            <component :is="themeIcons[option.value as ThemeMode]" class="w-4 h-4 my-accent-text" aria-hidden="true" />
+          </template>
+        </MyRadioGroup>
 
         <!-- 主题强调色选择器 -->
         <MyPanel sub class="rounded-xl p-4 space-y-3">
@@ -365,13 +337,13 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyForm, MyFormField, MyList, MyListItem, MyInput, MyPanel, MyRange, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyFormField, MyList, MyListItem, MyInput, MyPanel, MyRadioGroup, MyRange, MySwitch } from '@mingyue-ui/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
 import SearchInput from '@/components/SearchInput.vue'
-import { LOCALE_OPTIONS, normalizeLocale, useI18n, type Locale, type MessageKey } from '@/i18n'
+import { LOCALE_OPTIONS, normalizeLocale, useI18n, type MessageKey } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
 import { isChromiumRefractionSupported } from '@mingyue-ui/core'
@@ -394,11 +366,15 @@ const savingPortal = ref(false)
 const uploadingWallpaper = ref(false)
 const wallpaperInputRef = ref<HTMLInputElement | null>(null)
 
-const themeOptions: { value: ThemeMode; labelKey: MessageKey; descKey: MessageKey; icon: typeof Moon }[] = [
-  { value: 'dark', labelKey: 'portalSet.themeDark', descKey: 'portalSet.themeDarkDesc', icon: Moon },
-  { value: 'light', labelKey: 'portalSet.themeLight', descKey: 'portalSet.themeLightDesc', icon: Sun },
-  { value: 'system', labelKey: 'portalSet.themeSystem', descKey: 'portalSet.themeSystemDesc', icon: Monitor },
-]
+const languageOptions = LOCALE_OPTIONS.map(({ id, nativeLabel }) => ({
+  value: id, label: nativeLabel, description: id,
+}))
+const themeIcons = { dark: Moon, light: Sun, system: Monitor }
+const themeOptions = computed(() => [
+  { value: 'dark', label: t('portalSet.themeDark'), description: t('portalSet.themeDarkDesc') },
+  { value: 'light', label: t('portalSet.themeLight'), description: t('portalSet.themeLightDesc') },
+  { value: 'system', label: t('portalSet.themeSystem'), description: t('portalSet.themeSystemDesc') },
+])
 
 const portalForm = reactive({
   title: portal.settings.title,
@@ -510,8 +486,8 @@ watch(
 )
 
 function syncLiveWallpaperPreview() {
-  portal.settings = {
-    ...portal.settings,
+  // Only a new settings object from the server should reinitialize the draft.
+  Object.assign(portal.settings, {
     dock_auto_hide: portalForm.dock_auto_hide,
     theme_mode: portalForm.theme_mode,
     accent_color: portalForm.accent_color,
@@ -523,7 +499,7 @@ function syncLiveWallpaperPreview() {
     glass_opacity: portalForm.glass_opacity,
     glass_refraction: portalForm.glass_refraction,
     glass_chroma: portalForm.glass_chroma,
-  }
+  })
 }
 
 function resetGlassDefaults() {
@@ -534,18 +510,8 @@ function resetGlassDefaults() {
   syncLiveWallpaperPreview()
 }
 
-function selectThemeMode(mode: ThemeMode) {
-  portalForm.theme_mode = mode
-  syncLiveWallpaperPreview()
-}
-
 function selectAccentColor(color: AccentColor) {
   portalForm.accent_color = color
-  syncLiveWallpaperPreview()
-}
-
-function selectLocale(next: Locale) {
-  portalForm.locale = next
   syncLiveWallpaperPreview()
 }
 

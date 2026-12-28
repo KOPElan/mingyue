@@ -1,6 +1,6 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.3.2 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.2)。三个包均在 npm 公开后，在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.3.2 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.2)。三个包均已在 npm 公开，在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
@@ -148,7 +148,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 | `MyAppShell` · `#/window-header` | 全屏页开启 `compactTitle`。标题栏小于 380px 时隐藏图标和分隔线。原有 `wrapCenter` 控制搜索栏换行。 |
 | `MyRadioGroup` · `#/form-radio` | 门户语言、启动方式和主题使用 `variant="card"`。保留单选键盘行为，使用 `icon` 插槽展示主题图标。 |
 
-[0.3.2 发布流水线](https://github.com/KOPElan/mingyue-ui/actions/runs/52298089593)提交三个分阶段发布包。锁文件指向公共 registry，联调包摘要与发布日志一致。
+[0.3.2 发布流水线](https://github.com/KOPElan/mingyue-ui/actions/runs/52298089593)提交的三个包均已通过审批。npm 正式包与联调包逐字节一致，已使用公共 registry 和锁文件执行 `npm ci` 验证。
 
 回归时在门户设置修改标题和启动方式，用方向键切换主题并更改语言，确认草稿仍在，保存后刷新核对。分别在 320px 竖屏和 667px 横屏下切换应用标签，并在浅色主题检查命令和复制按钮的对比度。
 
@@ -165,6 +165,12 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 - 桌面图标按需合成。浏览器支持相应媒体查询时，减少动态效果会禁用图标弹跳，降低透明度会关闭玻璃模糊并使用主题底色。Agent 提及编辑器提供读屏名称和禁用状态。
 - 这两阶段沿用 0.3.2 的组件和主题变量，视口管理、Dock 避让和文件选择范围由明月负责。
 
+### 应用顶栏搜索
+
+文件管理器、全部应用、应用商店、快传、Agent Hub、运维中心和计划任务共用 [AppHeaderSearch](../web/src/components/AppHeaderSearch.vue)。它通过 `MyHeaderPortal` 将搜索入口放入操作区，将输入框放入中间区域。低于 `md` 断点时，点击图标展开并聚焦，点击外部收起并保留筛选。已有关键词时图标显示圆点。宽屏和桌面应用窗口常显搜索框。
+
+在 320px 和 572px 下检查搜索、清空与收起，确认全部应用的排序按钮、商店的 `/` 快捷键和快传的筛选按钮仍然可用。门户定制栏的两个添加按钮均使用 `secondary` 样式。
+
 ## 回归检查
 
 在 `web` 目录执行以下命令。
@@ -172,7 +178,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- useKeyboardViewport.test SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test PortalSettingsPage.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
+npm run test -- useKeyboardViewport.test SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test AppHeaderSearch.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test PortalSettingsPage.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。

@@ -75,3 +75,23 @@ it('scrolls only the installation dialog body to the latest log', async () => {
   await s.scrollInstallBodyToBottom()
   expect(body.scrollTo).toHaveBeenCalledWith({ top: 480, behavior: 'smooth' })
 })
+
+it('measures the real store chips and keeps room for the overflow menu', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  const { w, s } = await setup(Store, { MyChipGroup: false, MyChip: false })
+  s.orderedCategories = ['one', 'two', 'three']
+  await w.vm.$nextTick()
+  expect(s.allCategoryBtnRef.el.getAttribute('aria-pressed')).toBe('true')
+  expect(s.moreBtnMeasureRef.el.tabIndex).toBe(-1)
+  Object.defineProperty(s.categoryMeasureRef, 'clientWidth', { value: 250, configurable: true })
+  Object.defineProperty(s.allCategoryBtnRef.el, 'offsetWidth', { value: 60 })
+  for (const chip of s.categoryMeasureRef.querySelectorAll('button')) {
+    Object.defineProperty(chip, 'offsetWidth', { value: 60 })
+  }
+  s.recomputeCategoryOverflow()
+  expect(s.visibleCategories).toEqual(['one'])
+  expect(s.categoryMenuItems.map((item) => item.id)).toEqual(['two', 'three'])
+  Object.defineProperty(s.categoryMeasureRef, 'clientWidth', { value: 300 })
+  s.recomputeCategoryOverflow()
+  expect(s.categoryMenuItems).toEqual([])
+})

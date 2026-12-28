@@ -62,25 +62,24 @@
           </MyChip>
         </MyChipGroup>
 
-        <div
+        <MyChipGroup
           v-if="orderedCategories.length > 0"
-          ref="categoryBarRef"
-          class="relative flex items-center gap-1.5 py-0.5 min-w-0"
+          :label="t('store.categoryLabel')"
+          class="relative gap-1.5 px-1"
           :class="enabledSources.length > 0 ? 'border-t border-[var(--my-canvas-border)] pt-2.5' : ''"
         >
           <span ref="categoryLabelRef" class="text-[11px] text-zinc-400 shrink-0 mr-1 whitespace-nowrap">
             {{ t('store.categoryLabel') }}
           </span>
-          <button
+          <MyChip
             ref="allCategoryBtnRef"
-            type="button"
-            class="my-chip !py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
-            :data-active="activeCategory === 'ALL'"
+            class="!py-1 !px-3 !text-xs whitespace-nowrap shrink-0 gap-1"
+            :active="activeCategory === 'ALL'"
             @click="selectCategory('ALL')"
           >
             <span>{{ t('store.allLabel') }}</span>
             <span class="text-[10px] font-mono tabular-nums opacity-70">{{ allCategoryCount }}</span>
-          </button>
+          </MyChip>
           <MyChip
             v-for="cat in visibleCategories"
             :key="cat"
@@ -97,6 +96,8 @@
             placement="bottom-end"
             v-if="overflowCategories.length"
             v-model:open="moreMenuOpen"
+            :items="categoryMenuItems"
+            @select="selectOverflowCategory($event.id)"
             :label="t('store.moreCategories', { count: overflowCategories.length })"
             panel-class="min-w-[200px] max-w-[min(280px,calc(100vw-2rem))] max-h-[min(18rem,65dvh)]"
           >
@@ -106,6 +107,7 @@
                 :class="moreMenuOpen ? 'bg-white/15 border-white/25 text-white' : ''"
                 aria-haspopup="menu"
                 :aria-expanded="moreMenuOpen"
+                :active="overflowCategories.includes(activeCategory)"
               >
                 <span>{{ t('store.moreCategories', { count: overflowCategories.length }) }}</span>
                 <ChevronDown
@@ -114,25 +116,19 @@
                 />
               </MyChip>
             </template>
-            <button
-              v-for="cat in overflowCategories"
-              :key="cat"
-              type="button"
-              role="menuitem"
-              class="my-menu-item"
-              :class="{ 'my-accent-active font-medium': activeCategory === cat }"
-              @click="selectOverflowCategory(cat)"
-            >
-              <span class="truncate">{{ categoryLabel(cat) }}</span>
-              <span class="text-[10px] font-mono tabular-nums opacity-70 shrink-0">{{ categoryCounts[cat] ?? 0 }}</span>
-            </button>
+            <template #item="{ item }">
+              <span class="truncate" :class="{ 'my-accent-text font-medium': activeCategory === item.id }">
+                {{ item.label }}
+              </span>
+              <span class="text-[10px] font-mono tabular-nums opacity-70">{{ categoryCounts[item.id] ?? 0 }}</span>
+            </template>
           </MyMenu>
 
           <!-- 隐藏测量行：用于精确计算每个分类胶囊宽度 -->
           <div
             ref="categoryMeasureRef"
             aria-hidden="true"
-            class="absolute left-0 top-0 invisible pointer-events-none flex items-center gap-1.5 whitespace-nowrap overflow-hidden max-w-full"
+            class="absolute inset-x-1 top-0 invisible pointer-events-none flex items-center gap-1.5 whitespace-nowrap overflow-hidden"
           >
             <MyChip
               v-for="cat in orderedCategories"
@@ -143,17 +139,16 @@
               <span>{{ categoryLabel(cat) }}</span>
               <span class="text-[10px] font-mono tabular-nums opacity-70">{{ categoryCounts[cat] ?? 0 }}</span>
             </MyChip>
-            <button
+            <MyChip
               ref="moreBtnMeasureRef"
-              type="button"
               tabindex="-1"
-              class="my-chip !py-1 !px-2.5 !text-xs whitespace-nowrap shrink-0 gap-1"
+              class="!py-1 !px-2.5 !text-xs whitespace-nowrap shrink-0 gap-1"
             >
               <span>{{ t('store.moreCategories', { count: orderedCategories.length }) }}</span>
               <ChevronDown class="w-3.5 h-3.5" />
-            </button>
+            </MyChip>
           </div>
-        </div>
+        </MyChipGroup>
       </div>
     </MyCard>
 
@@ -810,11 +805,10 @@ const categoryCounts = ref<Record<string, number>>({})
 const allCategoryCount = ref(0)
 const visibleCatCount = ref(999)
 const moreMenuOpen = ref(false)
-const categoryBarRef = ref<HTMLElement | null>(null)
 const categoryLabelRef = ref<HTMLElement | null>(null)
-const allCategoryBtnRef = ref<HTMLElement | null>(null)
+const allCategoryBtnRef = ref<InstanceType<typeof MyChip> | null>(null)
 const categoryMeasureRef = ref<HTMLElement | null>(null)
-const moreBtnMeasureRef = ref<HTMLElement | null>(null)
+const moreBtnMeasureRef = ref<InstanceType<typeof MyChip> | null>(null)
 const totalApps = ref(0)
 const pageSizeOptions = [12, 24, 48] as const
 const pageSize = ref(24)
@@ -872,6 +866,10 @@ let categoryResizeObserver: ResizeObserver | null = null
 
 const visibleCategories = computed(() => orderedCategories.value.slice(0, visibleCatCount.value))
 const overflowCategories = computed(() => orderedCategories.value.slice(visibleCatCount.value))
+
+const categoryMenuItems = computed(() =>
+  overflowCategories.value.map((id) => ({ id, label: categoryLabel(id) })),
+)
 
 const dockerEnabled = computed(() =>
   telemetry.features.some((f) => f.id === 'docker' && f.enabled),
@@ -1035,24 +1033,23 @@ function syncOrderedCategories(nextCats: string[], resetOrder = false) {
 }
 
 function recomputeCategoryOverflow() {
-  const bar = categoryBarRef.value
   const measure = categoryMeasureRef.value
   const cats = orderedCategories.value
-  if (!bar || !measure || cats.length === 0) {
+  if (!measure || cats.length === 0) {
     visibleCatCount.value = cats.length
     return
   }
-  const gap = 6 // gap-1.5
-  const barWidth = bar.clientWidth
+  const gap = parseFloat(getComputedStyle(measure).columnGap) || 6
+  const barWidth = measure.clientWidth
   if (barWidth <= 0) {
     visibleCatCount.value = cats.length
     return
   }
   const labelW = (categoryLabelRef.value?.offsetWidth ?? 0) + 4 // mr-1
-  const allBtnW = allCategoryBtnRef.value?.offsetWidth ?? 0
+  const allBtnW = allCategoryBtnRef.value?.el?.offsetWidth ?? 0
   const reservedBase = labelW + gap + allBtnW
   const available = barWidth - reservedBase
-  const moreW = (moreBtnMeasureRef.value?.offsetWidth ?? 80) + gap
+  const moreW = (moreBtnMeasureRef.value?.el?.offsetWidth ?? 80) + gap
 
   const measureButtons = Array.from(measure.querySelectorAll('button')).slice(0, cats.length)
   const widths = measureButtons.map((el) => (el as HTMLElement).offsetWidth)
@@ -1506,7 +1503,7 @@ async function executeDeploy(
   }
 }
 
-watch(categoryBarRef, (el) => {
+watch(categoryMeasureRef, (el) => {
   categoryResizeObserver?.disconnect()
   if (el && typeof ResizeObserver !== 'undefined') {
     categoryResizeObserver = new ResizeObserver(() => {

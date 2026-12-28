@@ -1,17 +1,12 @@
 <template>
   <div class="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden">
     <!-- 顶部标题栏居中搜索框 + 右侧 AI Agent 设置按钮 -->
-    <MyHeaderPortal position="center">
-      <SearchInput
-        v-if="featureEnabled"
-        v-model="searchQuery"
-        variant="glass"
-        :placeholder="t('agents.searchTasks')"
-        :clear-label="t('common.clear')"
-        class="w-full max-w-md min-w-0"
-        @keydown="onHeaderSearchKeydown"
-      />
-    </MyHeaderPortal>
+    <AppHeaderSearch
+      v-if="featureEnabled"
+      v-model="searchQuery"
+      :placeholder="t('agents.searchTasks')"
+      @keydown="onHeaderSearchKeydown"
+    />
 
     <MyHeaderPortal>
       <MyButton
@@ -1903,7 +1898,7 @@ import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
-import SearchInput from '@/components/SearchInput.vue'
+import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'

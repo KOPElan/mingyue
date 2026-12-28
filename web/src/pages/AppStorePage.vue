@@ -1,19 +1,15 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部标题栏居中搜索框 + 右侧商店管理按钮 -->
-    <MyHeaderPortal position="center">
-      <SearchInput
-        ref="searchInputRef"
-        v-model="searchQuery"
-        variant="glass"
-        shortcut="/"
-        :placeholder="t('store.searchPlaceholder')"
-        :clear-label="t('store.clearSearch')"
-        class="w-full max-w-md min-w-0"
-        @input="debouncedLoadApps"
-        @clear="clearSearch"
-      />
-    </MyHeaderPortal>
+    <AppHeaderSearch
+      ref="searchInputRef"
+      v-model="searchQuery"
+      shortcut="/"
+      :placeholder="t('store.searchPlaceholder')"
+      :clear-label="t('store.clearSearch')"
+      @input="debouncedLoadApps"
+      @clear="clearSearch"
+    />
 
     <MyHeaderPortal>
       <MyButton
@@ -717,7 +713,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError, type PortalApp } from '@/api/client'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
-import SearchInput from '@/components/SearchInput.vue'
+import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -824,7 +820,7 @@ const searchQuery = ref('')
 const activeCategory = ref('ALL')
 const sourceFilter = ref('')
 const brokenIcons = ref<Set<string>>(new Set())
-const searchInputRef = ref<InstanceType<typeof SearchInput> | null>(null)
+const searchInputRef = ref<InstanceType<typeof AppHeaderSearch> | null>(null)
 
 const detailOpen = ref(false)
 const detailStep = ref<'info' | 'install'>('info')

@@ -332,6 +332,19 @@ html.light .hero-clock-text {
 .my-app-shell > header {
   margin: var(--my-safe-top) var(--my-safe-right) 0 var(--my-safe-left);
 }
+/* Keep the title legible alongside up to five actions on small phones. */
+@container my-navbar (width < 380px) {
+  .my-navbar-split:has(.app-search-trigger) {
+    padding-inline: 0.5rem !important;
+  }
+  .my-navbar-split:has(.app-search-trigger) > .my-navbar-segment[data-compact] {
+    gap: 0;
+  }
+  .my-navbar-split:has(.app-search-trigger) > .my-navbar-segment[data-has-back] {
+    gap: 0.25rem;
+    padding-right: 0.5rem;
+  }
+}
 .my-app-shell-main {
   border-top: var(--my-safe-top) solid transparent;
 }

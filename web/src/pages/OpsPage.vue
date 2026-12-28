@@ -1,14 +1,10 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部标题栏居中搜索框 -->
-    <MyHeaderPortal position="center">
-      <SearchInput
-        v-model="searchQuery"
-        variant="glass"
-        :placeholder="searchPlaceholder"
-        class="w-full max-w-md min-w-0"
-      />
-    </MyHeaderPortal>
+    <AppHeaderSearch
+      v-model="searchQuery"
+      :placeholder="searchPlaceholder"
+    />
 
     <!-- 全局 60 秒网络防失联回滚倒计时警示横幅 -->
     <section
@@ -630,7 +626,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyHeaderPortal, useAppHeader, MyButton, MyCard, MyChip, MyDataTable, MyEmptyState, MyModal, MyPanel, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
+import { useAppHeader, MyButton, MyCard, MyChip, MyDataTable, MyEmptyState, MyModal, MyPanel, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,
@@ -656,7 +652,7 @@ import {
   type SystemdServiceInfo,
 } from '@/api/client'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
-import SearchInput from '@/components/SearchInput.vue'
+import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import SparklineChart from '@/components/SparklineChart.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'

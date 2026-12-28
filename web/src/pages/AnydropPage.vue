@@ -6,35 +6,30 @@
     @drop.prevent="handleDrop"
   >
     <!-- 顶部标题栏居中搜索框（点击或输入自动切换为检索页面） -->
-    <MyHeaderPortal position="center">
-      <SearchInput
-        ref="searchInputRef"
-        v-model="drawerQuery"
-        variant="glass"
-        :placeholder="t('anydrop.searchPlaceholder')"
-        :clear-label="t('common.clear')"
-        class="w-full max-w-md min-w-0"
-        @focus="enterSearchMode"
-        @click="enterSearchMode"
-        @keydown="onHeaderSearchKeydown"
-      >
-        <template #suffix>
-          <MyButton
-            variant="ghost" size="icon-xs" class="shrink-0 !w-7 !h-7 relative"
-            :class="searchMode || hasActiveDrawerFilter ? 'my-accent-text' : 'text-zinc-400 hover:text-white'"
-            :title="t('anydrop.searchMedia')"
-            :aria-label="t('anydrop.searchMedia')"
-            @click.stop="toggleSearchMode"
-          >
-            <SlidersHorizontal class="w-3.5 h-3.5" />
-            <span
-              v-if="hasActiveDrawerFilter"
-              class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
-            />
-          </MyButton>
-        </template>
-      </SearchInput>
-    </MyHeaderPortal>
+    <AppHeaderSearch
+      ref="searchInputRef"
+      v-model="drawerQuery"
+      :placeholder="t('anydrop.searchPlaceholder')"
+      @focus="enterSearchMode"
+      @click="enterSearchMode"
+      @keydown="onHeaderSearchKeydown"
+    >
+      <template #suffix>
+        <MyButton
+          variant="ghost" size="icon-xs" class="shrink-0 !w-7 !h-7 relative"
+          :class="searchMode || hasActiveDrawerFilter ? 'my-accent-text' : 'text-zinc-400 hover:text-white'"
+          :title="t('anydrop.searchMedia')"
+          :aria-label="t('anydrop.searchMedia')"
+          @click.stop="toggleSearchMode"
+        >
+          <SlidersHorizontal class="w-3.5 h-3.5" />
+          <span
+            v-if="hasActiveDrawerFilter"
+            class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
+          />
+        </MyButton>
+      </template>
+    </AppHeaderSearch>
 
     <!-- 全区拖拽上传高亮层 -->
     <div
@@ -974,7 +969,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyHeaderPortal, useAppHeader,
+import { useAppHeader,
   MyBadge, MyButton, MyForm, MyDatePicker, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
   MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea, type MyMenuItem,
 } from '@mingyue-ui/vue'
@@ -1023,7 +1018,7 @@ import {
 import { useRoute, useRouter } from 'vue-router'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
-import SearchInput from '@/components/SearchInput.vue'
+import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
@@ -1091,7 +1086,7 @@ const selectedIds = ref<Set<number>>(new Set())
 
 // 检索与筛选视图状态
 const searchMode = ref(false)
-const searchInputRef = ref<InstanceType<typeof SearchInput> | null>(null)
+const searchInputRef = ref<InstanceType<typeof AppHeaderSearch> | null>(null)
 const drawerQuery = ref('')
 const drawerFilter = ref<'all' | 'pinned' | 'text' | 'link' | 'image' | 'video' | 'file'>('all')
 const drawerDatePreset = ref<'all' | 'today' | '7d' | '30d'>('all')

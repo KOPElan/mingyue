@@ -370,7 +370,7 @@
                   v-if="!item.is_dir"
                   :href="rawUrl(item.path, true)"
                   title="下载原文件"
-                  class="my-btn-ghost my-btn-icon-xs hover:!text-sky-300"
+                  class="my-btn hover:!text-sky-300" data-variant="ghost" data-size="icon-xs"
                 >
                   <Download class="w-3 h-3" />
                 </a>
@@ -508,7 +508,7 @@
                   v-if="!item.is_dir"
                   :href="rawUrl(item.path, true)"
                   title="下载原文件"
-                  class="my-btn-ghost my-btn-icon-xs hover:!text-sky-300"
+                  class="my-btn hover:!text-sky-300" data-variant="ghost" data-size="icon-xs"
                 >
                   <Download class="w-3.5 h-3.5" />
                 </a>

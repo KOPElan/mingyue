@@ -107,15 +107,15 @@
         <LayoutGrid v-else class="size-5" />
       </template>
       <template #overflow-action="{ item }">
-        <button
+        <MyButton
           v-if="portal.customizeMode && !item.util"
           type="button" role="menuitem"
           :aria-label="t('common.delete') + ' ' + item.title"
-          class="my-btn-ghost my-btn-icon-xs text-rose-400"
+          variant="ghost" size="icon-xs" class="text-rose-400"
           @click="removeFromDock(item)"
         >
           <X class="w-3 h-3" />
-        </button>
+        </MyButton>
       </template>
       <template #trailing>
         <div class="my-dock-divider" />
@@ -152,7 +152,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { ChevronUp, Home, LayoutGrid, Search, Trash2, X } from 'lucide-vue-next'
-import { MyDock, type MyDockItem, vMyGlass } from '@mingyue-ui/vue'
+import { MyButton, MyDock, type MyDockItem, vMyGlass } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { PortalApp } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'

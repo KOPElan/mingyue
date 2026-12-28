@@ -593,7 +593,7 @@
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载原图"
-                    class="my-btn-ghost my-btn-icon-sm shrink-0"
+                    class="my-btn shrink-0" data-variant="ghost" data-size="icon-sm"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -620,7 +620,7 @@
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载视频"
-                    class="my-btn-ghost my-btn-icon-sm shrink-0"
+                    class="my-btn shrink-0" data-variant="ghost" data-size="icon-sm"
                   >
                     <Download class="w-4 h-4" />
                   </a>

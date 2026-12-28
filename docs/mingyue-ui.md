@@ -1,6 +1,6 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.4 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.4)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.5 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.5)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
@@ -79,17 +79,15 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 
 [框架 issue #1](https://github.com/KOPElan/mingyue-ui/issues/1) 涉及三个包的 ESM 类型声明。框架在生成声明后补全相对模块路径，并在发布前使用 NodeNext 和 Bundler 对 npm 压缩包执行严格类型检查。明月继续使用 Bundler。
 
-### 应用窗口、Dock 与侧栏导航
+## 0.2.5 应用窗口、Dock 与侧栏导航
 
-这一阶段继续使用 npm 0.2.4。下表最后一列是下次回补候选，尚未发布。
-
-| 入口 | 当前接入与保留的业务行为 | 建议在 mingyue-ui 回补 |
+| 入口 | 框架已回补 | 明月接入 |
 | --- | --- | --- |
-| [应用窗口](../web/src/components/AppWindowModal.vue) | `MyWindowModal` 负责 Teleport、标题栏、刷新与最大化。文件管理切到全屏时保留目录，终端保留 Esc，仅全部应用允许点遮罩关闭。窗口层级低于 Dock 和业务弹窗。 | 为内置操作提供可翻译的标签和对话框名称，开放遮罩层级、最小高度和底部留白。届时移除按按钮顺序设置名称的临时适配及短屏高度覆盖。 |
-| [快捷 Dock](../web/src/components/PortalDock.vue) | `MyDock` 渲染固定入口、常用应用、未读数与活动点。定制时通过 `trailing` 渲染可拖拽项与独立移除按钮。溢出项继续使用 `MyMenu`。启动、排序、移除、触屏唤醒和 480ms 隐藏由门户管理。 | 提供内联布局、受控显隐、可配置提示和焦点行为。为拖拽事件、独立操作及溢出项提供插槽。允许配置图标尺寸、间距和窄屏容量，计算时包含常驻操作区。 |
-| [侧栏导航](../web/src/components/AppSidebarNav.vue) | `MyNavList` 管理快传主题、Agent Hub 范围与文件常用位置。项目和收藏使用同一套 core 导航样式，编辑、归档、移除与跳转按钮互为同级。折叠时保留可访问名称和悬浮详情，文件页小屏显示横向快捷入口。 | 增加副标题、时间和状态位，提供独立于主按钮的行操作插槽及条目焦点、悬停事件。统一紧凑图标栏、横向导航与徽标样式。 |
+| [应用窗口](../web/src/components/AppWindowModal.vue) | `MyWindowModal` 新增 `labels`、`zIndex`、`minHeight`、`bottomInset`。窗口标题作为对话框名称，最小高度受可用空间限制。 | 移除按按钮顺序改写 DOM 的译文适配与遮罩样式覆盖。传入五个本地化标签和层级 30，保留 Dock 在上、文件目录继承、终端 Esc 及全部应用的遮罩关闭策略。 |
+| [快捷 Dock](../web/src/components/PortalDock.vue) | `MyDock` 支持 `fit`、内联布局、受控显隐与菜单、按项拖拽、独立操作和溢出图标。内置 `MyMenu` 管理键盘和焦点。 | 移除重复的定制行、菜单与容量估算。以 `--my-dock-size`、`--my-dock-gap`、`--my-dock-padding`、`--my-dock-radius` 配置尺寸。触屏唤醒、480ms 隐藏、启动、排序持久化和失败回滚仍由门户管理。 |
+| [侧栏导航](../web/src/components/AppSidebarNav.vue) | `MyNavList` 提供副标题、状态信息、徽标、紧凑及横向布局。`item-action` 与主按钮同级，`item-enter` 和 `item-leave` 覆盖鼠标及键盘焦点。 | 快传主题、Agent Hub 范围与项目、文件常用位置与收藏共用组件。删除独立行模板、绝对定位的副标题和 DOM 事件代理。文件小屏横排，其他两页保留抽屉。 |
 
-路由、存储目录、未读来源、归档权限和排序持久化留在明月。文档站对应示例为 `#/window-header`、`#/dock` 和 `#/nav-list`。
+本轮三个回补项均已接入。路由、未读来源、项目归档权限、拖拽移除判定与持久化留在业务层。文档站示例见 `#/window-header`、`#/dock` 和 `#/nav-list`。
 
 ## 回归检查
 

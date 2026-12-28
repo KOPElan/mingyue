@@ -29,7 +29,7 @@ it('keeps editing and navigation independently operable for projects and bookmar
     slots: { actions: ({ item }) => h('button', { onClick: () => edit(item.id) }, '编辑') },
   })
   expect(nav.find('button button').exists()).toBe(false)
-  await nav.get('.nav-actions button').trigger('click')
+  await nav.get('.my-nav-actions button').trigger('click')
   expect(edit).toHaveBeenCalledWith(item.id)
   expect(nav.emitted('select')).toBeUndefined()
   await nav.get('button.my-nav-item').trigger('click')

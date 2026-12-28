@@ -1,6 +1,13 @@
+<a href="https://mingyue.pidanlabs.com/en/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/public/mingyue.svg">
+    <img src="web/public/mingyue-light.svg" width="112" alt="MingYue">
+  </picture>
+</a>
+
 # MingYue — Private Linux Server Manager & Personal Cloud Portal
 
-**[简体中文](README.md) | [English](README.en.md)**
+**[简体中文](README.md) | [English](README.en.md) | [Website](https://mingyue.pidanlabs.com/en/)**
 
 > Single-binary delivery · Zero-intrusion start · Dual-process least-privilege isolation · On-demand CLI bootstrap · Liquid Glass desktop portal
 

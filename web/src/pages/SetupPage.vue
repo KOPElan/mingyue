@@ -5,11 +5,7 @@
     </div>
     <div class="fluent-acrylic my-glass w-full max-w-md rounded-3xl p-8 border border-white/15 space-y-6">
       <div class="text-center space-y-2">
-        <div
-          class="keep-light-text mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25"
-        >
-          <Sparkles class="w-7 h-7 text-white" />
-        </div>
+        <span class="mingyue-mark block mx-auto w-14 h-14" aria-hidden="true"></span>
         <h1 class="text-2xl font-semibold text-white tracking-tight">{{ t('setup.title') }}</h1>
         <p class="text-xs text-zinc-400 leading-relaxed">
           {{ t('setup.subtitle') }}
@@ -77,7 +73,6 @@
 <script setup lang="ts">
 import { MyButton, MyForm, MyPasswordInput, MyFormField, MyInput } from '@mingyue-ui/vue'
 import { reactive, ref } from 'vue'
-import { Sparkles } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import LocaleSwitcher from '@/components/LocaleSwitcher.vue'
 import { useI18n } from '@/i18n'

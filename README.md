@@ -1,6 +1,13 @@
+<a href="https://mingyue.pidanlabs.com/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="web/public/mingyue.svg">
+    <img src="web/public/mingyue-light.svg" width="112" alt="MingYue">
+  </picture>
+</a>
+
 # 明月 MingYue — 私人 Linux 服务器管家与个人云门户
 
-**[简体中文](README.md) | [English](README.en.md)**
+**[简体中文](README.md) | [English](README.en.md) | [官网](https://mingyue.pidanlabs.com/)**
 
 > 单二进制交付 · 零侵入起步 · 双进程最小特权分离 · CLI 按需一键自举 · Liquid Glass 液态玻璃门户桌面
 

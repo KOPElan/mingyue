@@ -62,3 +62,16 @@ it('dismisses only the top preflight dialog and blocks dismissal during deployme
   await escape(w)
   expect(s.detailOpen).toBe(false)
 })
+
+it('scrolls only the installation dialog body to the latest log', async () => {
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  const { w, s } = await setup(Store, controls)
+  s.selectedDetail = { id: 'demo', title: 'Demo', screenshots: [] }
+  s.detailOpen = true
+  await flushPromises()
+  const body = w.get('.my-modal-body').element
+  Object.defineProperty(body, 'scrollHeight', { value: 480 })
+  body.scrollTo = vi.fn()
+  await s.scrollInstallBodyToBottom()
+  expect(body.scrollTo).toHaveBeenCalledWith({ top: 480, behavior: 'smooth' })
+})

@@ -92,7 +92,8 @@
           </MyChip>
 
           <!-- 超出宽度的分类折叠下拉 -->
-          <AppActionMenu
+          <MyMenu
+            placement="bottom-end"
             v-if="overflowCategories.length"
             v-model:open="moreMenuOpen"
             :label="t('store.moreCategories', { count: overflowCategories.length })"
@@ -124,7 +125,7 @@
               <span class="truncate">{{ categoryLabel(cat) }}</span>
               <span class="text-[10px] font-mono tabular-nums opacity-70 shrink-0">{{ categoryCounts[cat] ?? 0 }}</span>
             </button>
-          </AppActionMenu>
+          </MyMenu>
 
           <!-- 隐藏测量行：用于精确计算每个分类胶囊宽度 -->
           <div
@@ -293,6 +294,7 @@
     <!-- 应用详情与安装向导弹窗 -->
     <MyModal
       v-if="selectedDetail"
+      ref="detailDialog"
       v-model:open="detailOpen"
       :title="displayTitle(selectedDetail)"
       :close-label="t('common.close')"
@@ -415,7 +417,7 @@
           </p>
         </div>
       </div>
-      <div v-else ref="installBodyRef" class="space-y-5">
+      <div v-else class="space-y-5">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
@@ -709,12 +711,11 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyInput, MyModal, MyPagination, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError, type PortalApp } from '@/api/client'
-import AppActionMenu from '@/components/AppActionMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
@@ -844,7 +845,7 @@ const deploying = ref(false)
 const deployStageText = ref('')
 const deployError = ref('')
 const deployElapsedSec = ref(0)
-const installBodyRef = ref<HTMLElement | null>(null)
+const detailDialog = ref<InstanceType<typeof MyModal> | null>(null)
 const installForm = reactive({
   app_id: '',
   host_port: '',
@@ -1327,10 +1328,8 @@ async function copyDeployError() {
 
 async function scrollInstallBodyToBottom() {
   await nextTick()
-  const el = installBodyRef.value
-  if (el) {
-    el.scrollIntoView({ block: 'end', behavior: 'smooth' })
-  }
+  const body = detailDialog.value?.body
+  if (body) body.scrollTo({ top: body.scrollHeight, behavior: 'smooth' })
 }
 
 function shellQuote(arg: string): string {

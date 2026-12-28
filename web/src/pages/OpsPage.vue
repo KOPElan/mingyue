@@ -571,68 +571,65 @@
     <!-- ====================================================================== -->
     <!-- 弹窗：Systemd 服务 journalctl 日志查看 -->
     <!-- ====================================================================== -->
-    <Teleport to="body">
-      <div
-        v-if="logsModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-5"
-        @click.self="logsModalOpen = false"
-      >
-        <div class="fluent-popover my-popover w-full max-w-4xl max-h-[88dvh] flex flex-col rounded-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <h3 class="text-sm sm:text-base font-semibold text-white truncate">
-                {{ t('ops.logsTitle', { unit: logsUnit }) }}
-              </h3>
-              <span
-                v-if="logsSource"
-                class="px-2 py-0.5 rounded-full text-[10px] font-medium"
-                :class="
-                  logsSource === 'helper'
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-white/10 text-zinc-300'
-                "
-              >
-                {{ logsSource === 'helper' ? t('ops.logsSourceHelper') : t('ops.logsSourceLocal') }}
-              </span>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <MySelect
-                v-model="logsLines"
-                data-size="sm" class="!w-auto"
-                @change="fetchServiceLogs"
-              >
-                <option :value="80">{{ t('ops.logsLines', { n: 80 }) }}</option>
-                <option :value="120">{{ t('ops.logsLines', { n: 120 }) }}</option>
-                <option :value="300">{{ t('ops.logsLines', { n: 300 }) }}</option>
-              </MySelect>
-              <MyButton variant="secondary" size="icon-sm" @click="fetchServiceLogs">
-                <RefreshCw class="w-3.5 h-3.5" :class="logsLoading ? 'animate-spin' : ''" />
-              </MyButton>
-              <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="logsModalOpen = false">
-                <X class="w-4 h-4" />
-              </MyButton>
-            </div>
+    <MyModal
+      v-model:open="logsModalOpen"
+      :title="t('ops.logsTitle', { unit: logsUnit })"
+      :close-label="t('common.close')"
+      width="56rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h3 class="text-sm sm:text-base font-semibold text-white truncate">
+              {{ t('ops.logsTitle', { unit: logsUnit }) }}
+            </h3>
+            <span
+              v-if="logsSource"
+              class="px-2 py-0.5 rounded-full text-[10px] font-medium"
+              :class="
+                logsSource === 'helper'
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'bg-white/10 text-zinc-300'
+              "
+            >
+              {{ logsSource === 'helper' ? t('ops.logsSourceHelper') : t('ops.logsSourceLocal') }}
+            </span>
           </div>
 
-          <div class="flex-1 overflow-auto p-4 bg-[#090b10]">
-            <div v-if="logsLoading" class="text-xs text-zinc-400 font-mono py-8 text-center">
-              {{ t('ops.logsLoading') }}
-            </div>
-            <pre
-              v-else
-              class="text-xs font-mono text-zinc-200 whitespace-pre-wrap break-all leading-relaxed"
-            >{{ logsContent.trim() || t('ops.logsEmpty') }}</pre>
+          <div class="flex items-center gap-2">
+            <MySelect
+              v-model="logsLines"
+              data-size="sm" class="!w-auto"
+              @change="fetchServiceLogs"
+            >
+              <option :value="80">{{ t('ops.logsLines', { n: 80 }) }}</option>
+              <option :value="120">{{ t('ops.logsLines', { n: 120 }) }}</option>
+              <option :value="300">{{ t('ops.logsLines', { n: 300 }) }}</option>
+            </MySelect>
+            <MyButton variant="secondary" size="icon-sm" @click="fetchServiceLogs">
+              <RefreshCw class="w-3.5 h-3.5" :class="logsLoading ? 'animate-spin' : ''" />
+            </MyButton>
           </div>
         </div>
+      </template>
+
+      <div class="p-4 bg-[#090b10]">
+        <div v-if="logsLoading" class="text-xs text-zinc-400 font-mono py-8 text-center">
+          {{ t('ops.logsLoading') }}
+        </div>
+        <pre
+          v-else
+          class="text-xs font-mono text-zinc-200 whitespace-pre-wrap break-all leading-relaxed"
+        >{{ logsContent.trim() || t('ops.logsEmpty') }}</pre>
       </div>
-    </Teleport>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyDataTable, MyEmptyState, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyDataTable, MyEmptyState, MyModal, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,
@@ -647,7 +644,6 @@ import {
   Server,
   Shield,
   Square,
-  X,
 } from 'lucide-vue-next'
 import {
   apiClient,

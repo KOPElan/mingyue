@@ -31,6 +31,7 @@ export async function setup(component, stubs = {}) {
           ],
         },
       }
+    if (p === '/api/v1/portal/home') return { data: { settings: {}, apps: [] } }
     if (p.endsWith('/status')) return { data: { enabled: true } }
     return { data: null }
   })

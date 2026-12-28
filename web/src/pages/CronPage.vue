@@ -141,209 +141,186 @@
     </section>
 
     <!-- 弹窗 1：新建 / 编辑计划任务 -->
-    <Teleport to="body">
-      <div
-        v-if="cronModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="cronModalOpen = false"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
-          @submit.prevent="submitCronTask"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ editingCronId ? t('ops.cronEdit') : t('ops.cronNew') }}
-            </h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="cronModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
+    <MyModal
+      v-model:open="cronModalOpen"
+      :title="editingCronId ? t('ops.cronEdit') : t('ops.cronNew')"
+      :close-label="t('common.close')"
+      width="36rem"
+      :z-index="50"
+      :close-disabled="savingCron"
+    >
+      <form :id="cronFormId" class="space-y-4" @submit.prevent="submitCronTask">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldName') }}</label>
+          <MyInput
+            v-model="cronForm.name"
+            required
+            :placeholder="t('ops.cronFieldNamePlaceholder')"
+          />
+        </div>
+        <div class="space-y-2">
+          <label class="block text-xs text-zinc-400">{{ t('ops.cronFieldSchedule') }}</label>
+          <MyInput
+            v-model="cronForm.schedule"
+            required
+            placeholder="0 3 * * *"
+            class="font-mono"
+          />
+          <div class="flex flex-wrap gap-1.5">
+            <MyChip
+              v-for="preset in cronPresets"
+              :key="preset.expr"
+              class="!text-[11px] !py-0.5 !px-2.5"
+              :active="cronForm.schedule === preset.expr"
+              @click="cronForm.schedule = preset.expr"
+            >
+              {{ preset.label }}
+            </MyChip>
           </div>
-
+          <p class="text-[11px] text-zinc-500">{{ t('ops.cronFieldScheduleHint') }}</p>
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('ops.cronFieldKind') }}</label>
+          <MySegmented
+            v-model="cronForm.kind"
+            :options="[
+              { value: 'shell', label: t('ops.cronKindShell') },
+              { value: 'webhook', label: t('ops.cronKindWebhook') },
+            ]"
+          />
+        </div>
+        <template v-if="cronForm.kind === 'shell'">
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldName') }}</label>
-            <MyInput
-              v-model="cronForm.name"
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldCommand') }}</label>
+            <MyTextarea
+              v-model="cronForm.command"
               required
-              :placeholder="t('ops.cronFieldNamePlaceholder')"
-            />
-          </div>
-
-          <div class="space-y-2">
-            <label class="block text-xs text-zinc-400">{{ t('ops.cronFieldSchedule') }}</label>
-            <MyInput
-              v-model="cronForm.schedule"
-              required
-              placeholder="0 3 * * *"
+              :rows="3"
+              :placeholder="t('ops.cronFieldCommandPlaceholder')"
               class="font-mono"
             />
-            <div class="flex flex-wrap gap-1.5">
-              <MyChip
-                v-for="preset in cronPresets"
-                :key="preset.expr"
-                class="!text-[11px] !py-0.5 !px-2.5"
-                :active="cronForm.schedule === preset.expr"
-                @click="cronForm.schedule = preset.expr"
-              >
-                {{ preset.label }}
-              </MyChip>
-            </div>
-            <p class="text-[11px] text-zinc-500">{{ t('ops.cronFieldScheduleHint') }}</p>
           </div>
-
           <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('ops.cronFieldKind') }}</label>
-            <MySegmented
-              v-model="cronForm.kind"
-              :options="[
-                { value: 'shell', label: t('ops.cronKindShell') },
-                { value: 'webhook', label: t('ops.cronKindWebhook') },
-              ]"
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWorkDir') }}</label>
+            <PathInput
+              v-model="cronForm.work_dir"
+              placeholder="/home/user"
+            />
+          </div>
+        </template>
+        <template v-else>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWebhookMethod') }}</label>
+              <MySelect v-model="cronForm.webhook_method">
+                <option value="POST">POST</option>
+                <option value="GET">GET</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+              </MySelect>
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWebhookUrl') }}</label>
+              <MyInput
+                v-model="cronForm.webhook_url"
+                required
+                type="url"
+                placeholder="http://127.0.0.1:8080/hook"
+                class="font-mono"
+              />
+            </div>
+          </div>
+        </template>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldTimeout') }}</label>
+            <MyInput
+              v-model.number="cronForm.timeout_sec"
+              type="number"
+              min="5"
+              max="1800"
+              class="font-mono"
             />
           </div>
 
-          <template v-if="cronForm.kind === 'shell'">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldCommand') }}</label>
-              <MyTextarea
-                v-model="cronForm.command"
-                required
-                :rows="3"
-                :placeholder="t('ops.cronFieldCommandPlaceholder')"
-                class="font-mono"
-              />
-            </div>
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWorkDir') }}</label>
-              <PathInput
-                v-model="cronForm.work_dir"
-                placeholder="/home/user"
-              />
-            </div>
-          </template>
-
-          <template v-else>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWebhookMethod') }}</label>
-                <MySelect v-model="cronForm.webhook_method">
-                  <option value="POST">POST</option>
-                  <option value="GET">GET</option>
-                  <option value="PUT">PUT</option>
-                  <option value="DELETE">DELETE</option>
-                </MySelect>
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldWebhookUrl') }}</label>
-                <MyInput
-                  v-model="cronForm.webhook_url"
-                  required
-                  type="url"
-                  placeholder="http://127.0.0.1:8080/hook"
-                  class="font-mono"
-                />
-              </div>
-            </div>
-          </template>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldTimeout') }}</label>
-              <MyInput
-                v-model.number="cronForm.timeout_sec"
-                type="number"
-                min="5"
-                max="1800"
-                class="font-mono"
-              />
-            </div>
-
-            <div class="flex items-center justify-between pt-3 sm:pt-5">
-              <span class="text-xs text-zinc-300">{{ t('ops.cronFieldEnabled') }}</span>
-              <MySwitch
-                v-model="cronForm.enabled"
-                :aria-label="t('ops.cronFieldEnabled')"
-                class="shrink-0"
-              />
-            </div>
-          </div>
-
-          <div class="flex items-center justify-end gap-2 pt-2">
-            <MyButton variant="secondary" size="sm" @click="cronModalOpen = false">
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton type="submit" :disabled="savingCron" variant="primary" size="sm">
-              {{ savingCron ? t('common.saving') : t('common.save') }}
-            </MyButton>
-          </div>
-        </form>
-      </div>
-    </Teleport>
-
-    <!-- 弹窗 2：执行历史 -->
-    <Teleport to="body">
-      <div
-        v-if="historyModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-5"
-        @click.self="historyModalOpen = false"
-      >
-        <div class="fluent-popover my-popover w-full max-w-3xl max-h-[86dvh] flex flex-col rounded-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-[var(--my-canvas-border)] flex items-center justify-between gap-2">
-            <h3 class="text-sm sm:text-base font-semibold text-white truncate">
-              {{ t('ops.cronHistoryTitle', { name: historyTask?.name || '' }) }}
-            </h3>
-            <div class="flex items-center gap-2">
-              <MyButton
-                variant="secondary" size="icon-sm"
-                @click="historyTask && openCronHistory(historyTask)"
-              >
-                <RefreshCw class="w-3.5 h-3.5" :class="historyLoading ? 'animate-spin' : ''" />
-              </MyButton>
-              <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="historyModalOpen = false">
-                <X class="w-4 h-4" />
-              </MyButton>
-            </div>
-          </div>
-
-          <div class="flex-1 overflow-auto p-4 space-y-3">
-            <MyEmptyState v-if="cronRuns.length === 0" title="" :description="t('ops.cronHistoryEmpty')" />
-
-            <div
-              v-for="run in cronRuns"
-              :key="run.id"
-              class="my-subpanel rounded-xl p-3.5 space-y-2"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2">
-                  <span
-                    class="px-2 py-0.5 rounded-full text-[11px] font-medium"
-                    :class="cronStatusBadgeClass(run.status)"
-                  >
-                    {{ cronStatusLabel(run.status) }}
-                  </span>
-                  <span class="font-mono text-zinc-400">{{ t('ops.cronExitCode', { code: run.exit_code }) }}</span>
-                  <span class="font-mono text-zinc-500">{{ run.duration_ms }} ms</span>
-                </div>
-                <span class="text-[11px] text-zinc-400 font-mono">{{ formatTime(run.started_at) }}</span>
-              </div>
-
-              <pre
-                v-if="run.output"
-                class="text-xs font-mono text-zinc-200 bg-[#090b10] rounded-lg p-3 max-h-60 overflow-auto whitespace-pre-wrap break-all border border-white/6"
-              >{{ run.output }}</pre>
-            </div>
+          <div class="flex items-center justify-between pt-3 sm:pt-5">
+            <span class="text-xs text-zinc-300">{{ t('ops.cronFieldEnabled') }}</span>
+            <MySwitch
+              v-model="cronForm.enabled"
+              :aria-label="t('ops.cronFieldEnabled')"
+              class="shrink-0"
+            />
           </div>
         </div>
+      </form>
+
+      <template #footer>
+        <MyButton :disabled="savingCron" variant="secondary" size="sm" @click="cronModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="cronFormId" :disabled="savingCron" variant="primary" size="sm">
+          {{ savingCron ? t('common.saving') : t('common.save') }}
+        </MyButton>
+      </template>
+    </MyModal>
+
+    <!-- 弹窗 2：执行历史 -->
+    <MyModal
+      v-model:open="historyModalOpen"
+      :title="t('ops.cronHistoryTitle', { name: historyTask?.name || '' })"
+      :close-label="t('common.close')"
+      width="48rem"
+      :z-index="50"
+    >
+      <template #header>
+        <h3 class="min-w-0 truncate text-sm font-semibold">{{ t('ops.cronHistoryTitle', { name: historyTask?.name || '' }) }}</h3>
+        <MyButton
+          class="ml-auto"
+          variant="secondary" size="icon-sm"
+          :aria-label="t('common.refresh')"
+          :disabled="historyLoading"
+          @click="historyTask && openCronHistory(historyTask)"
+        >
+          <RefreshCw class="w-3.5 h-3.5" :class="historyLoading ? 'animate-spin' : ''" />
+        </MyButton>
+      </template>
+      <div class="space-y-3">
+        <MyEmptyState v-if="cronRuns.length === 0" title="" :description="t('ops.cronHistoryEmpty')" />
+
+        <div
+          v-for="run in cronRuns"
+          :key="run.id"
+          class="my-subpanel rounded-xl p-3.5 space-y-2"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="flex items-center gap-2">
+              <span
+                class="px-2 py-0.5 rounded-full text-[11px] font-medium"
+                :class="cronStatusBadgeClass(run.status)"
+              >
+                {{ cronStatusLabel(run.status) }}
+              </span>
+              <span class="font-mono text-zinc-400">{{ t('ops.cronExitCode', { code: run.exit_code }) }}</span>
+              <span class="font-mono text-zinc-500">{{ run.duration_ms }} ms</span>
+            </div>
+            <span class="text-[11px] text-zinc-400 font-mono">{{ formatTime(run.started_at) }}</span>
+          </div>
+
+          <pre
+            v-if="run.output"
+            class="text-xs font-mono text-zinc-200 bg-[#090b10] rounded-lg p-3 max-h-60 overflow-auto whitespace-pre-wrap break-all border border-white/6"
+          >{{ run.output }}</pre>
+        </div>
       </div>
-    </Teleport>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyEmptyState, MyInput, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
+import { MyButton, MyChip, MyEmptyState, MyInput, MyModal, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
+import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
@@ -354,6 +331,7 @@ import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
 const { t } = useI18n()
+const cronFormId = useId()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

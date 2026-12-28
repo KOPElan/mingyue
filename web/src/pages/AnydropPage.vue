@@ -919,215 +919,180 @@
     </Teleport>
 
     <!-- 新建 / 编辑主题弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="topicModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="topicModalOpen = false"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-md rounded-2xl p-6 space-y-4"
-          @submit.prevent="saveTopic"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ editingTopic ? t('anydrop.editTopicTitle') : t('anydrop.createTopicTitle') }}
-            </h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="topicModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicName') }}</label>
-            <MyInput
-              v-model="topicForm.name"
-              required
-              :placeholder="t('anydrop.topicNamePlaceholder')"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicDesc') }}</label>
-            <MyInput
-              v-model="topicForm.description"
-              :placeholder="t('anydrop.topicDescPlaceholder')"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('anydrop.topicIcon') }}</label>
-            <div class="grid grid-cols-5 gap-2">
-              <button
-                v-for="opt in topicIconOptions"
-                :key="opt.value"
-                type="button"
-                class="p-2.5 rounded-xl border flex flex-col items-center gap-1 text-[11px] transition-colors"
-                :class="
-                  topicForm.icon === opt.value
-                    ? 'my-accent-active'
-                    : 'my-subpanel text-zinc-400 hover:text-white'
-                "
-                @click="topicForm.icon = opt.value"
-              >
-                <component :is="opt.comp" class="w-4 h-4" />
-                <span>{{ opt.label }}</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
-            <MyButton
-              variant="ghost"
-              @click="topicModalOpen = false"
+    <MyModal
+      v-model:open="topicModalOpen"
+      :title="editingTopic ? t('anydrop.editTopicTitle') : t('anydrop.createTopicTitle')"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+      :close-disabled="savingTopic"
+    >
+      <form :id="topicFormId" class="space-y-4" @submit.prevent="saveTopic">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicName') }}</label>
+          <MyInput
+            v-model="topicForm.name"
+            required
+            :placeholder="t('anydrop.topicNamePlaceholder')"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicDesc') }}</label>
+          <MyInput
+            v-model="topicForm.description"
+            :placeholder="t('anydrop.topicDescPlaceholder')"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('anydrop.topicIcon') }}</label>
+          <div class="grid grid-cols-5 gap-2">
+            <button
+              v-for="opt in topicIconOptions"
+              :key="opt.value"
+              type="button"
+              class="p-2.5 rounded-xl border flex flex-col items-center gap-1 text-[11px] transition-colors"
+              :class="
+                topicForm.icon === opt.value
+                  ? 'my-accent-active'
+                  : 'my-subpanel text-zinc-400 hover:text-white'
+              "
+              @click="topicForm.icon = opt.value"
             >
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton
-              type="submit"
-              :disabled="savingTopic"
-              variant="primary" class="px-5"
-            >
-              {{ savingTopic ? t('common.saving') : t('anydrop.saveTopic') }}
-            </MyButton>
-          </div>
-        </form>
-      </div>
-    </Teleport>
-
-    <!-- 删除主题二次确认弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="deleteTopicModal.open && activeTopic"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="deleteTopicModal.open = false"
-      >
-        <div class="fluent-popover my-popover w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
-          <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
-              <AlertTriangle class="w-5 h-5 text-rose-300" />
-            </div>
-            <div class="space-y-1">
-              <h3 class="text-base font-semibold text-white">
-                {{ t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(activeTopic.name) }) }}
-              </h3>
-              <p class="text-xs text-zinc-300 leading-relaxed">
-                {{ t('anydrop.deleteConfirmBody', { count: messages.length }) }}
-              </p>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
-            <MyButton
-              :disabled="deleteTopicModal.busy"
-              variant="ghost"
-              @click="deleteTopicModal.open = false"
-            >
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton
-              :disabled="deleteTopicModal.busy"
-              variant="danger-solid" class="px-5"
-              @click="confirmDeleteTopic"
-            >
-              {{ deleteTopicModal.busy ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
-            </MyButton>
+              <component :is="opt.comp" class="w-4 h-4" />
+              <span>{{ opt.label }}</span>
+            </button>
           </div>
         </div>
+      </form>
+
+      <template #footer>
+        <MyButton :disabled="savingTopic"
+          variant="ghost"
+          @click="topicModalOpen = false"
+        >
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          type="submit" :form="topicFormId"
+          :disabled="savingTopic"
+          variant="primary" class="px-5"
+        >
+          {{ savingTopic ? t('common.saving') : t('anydrop.saveTopic') }}
+        </MyButton>
+      </template>
+    </MyModal>
+
+    <!-- 删除主题二次确认弹窗 -->
+    <MyModal
+      v-if="activeTopic"
+      v-model:open="deleteTopicModal.open"
+      :close-disabled="deleteTopicModal.busy"
+      :title="t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(activeTopic.name) })"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+    >
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
+          <AlertTriangle class="w-5 h-5 text-rose-300" />
+        </div>
+        <div class="space-y-1">
+          <p class="text-xs text-zinc-300 leading-relaxed">
+            {{ t('anydrop.deleteConfirmBody', { count: messages.length }) }}
+          </p>
+        </div>
       </div>
-    </Teleport>
+
+      <template #footer>
+        <MyButton
+          :disabled="deleteTopicModal.busy"
+          variant="ghost"
+          @click="deleteTopicModal.open = false"
+        >
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          :disabled="deleteTopicModal.busy"
+          variant="danger-solid" class="px-5"
+          @click="confirmDeleteTopic"
+        >
+          {{ deleteTopicModal.busy ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 图片全屏灯箱 -->
-    <Teleport to="body">
-      <div
-        v-if="lightboxUrl"
-        class="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4 cursor-zoom-out"
-        @click="lightboxUrl = ''"
-      >
-        <img :src="lightboxUrl" class="max-h-[92vh] max-w-[94vw] rounded-2xl shadow-2xl" />
-      </div>
-    </Teleport>
+    <AppImagePreview v-if="lightboxUrl" :src="lightboxUrl" @close="lightboxUrl = ''" />
 
     <!-- 手机扫码直连 & 快捷指令弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="qrModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="qrModalOpen = false"
-      >
-        <div class="fluent-popover my-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ t('anydrop.qrModalTitle') }}</h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="qrModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
+    <MyModal
+      v-model:open="qrModalOpen"
+      :title="t('anydrop.qrModalTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+    >
+      <div class="space-y-4">
+        <p class="text-xs text-zinc-300">
+          {{ t('anydrop.qrDesc', { topic: localizeTopicName(activeTopic?.name) }) }}
+        </p>
+        <div class="flex flex-col items-center gap-3 py-2">
+          <div class="p-3.5 rounded-2xl bg-white shadow-xl">
+            <svg
+              v-if="qrSvg.size > 0"
+              :viewBox="`0 0 ${qrSvg.size} ${qrSvg.size}`"
+              class="w-44 h-44 block"
+              shape-rendering="crispEdges"
+            >
+              <rect width="100%" height="100%" fill="#ffffff" />
+              <path :d="qrSvg.path" fill="#090c14" />
+            </svg>
           </div>
 
-          <p class="text-xs text-zinc-300">
-            {{ t('anydrop.qrDesc', { topic: localizeTopicName(activeTopic?.name) }) }}
-          </p>
-
-          <!-- 二维码画布 -->
-          <div class="flex flex-col items-center gap-3 py-2">
-            <div class="p-3.5 rounded-2xl bg-white shadow-xl">
-              <svg
-                v-if="qrSvg.size > 0"
-                :viewBox="`0 0 ${qrSvg.size} ${qrSvg.size}`"
-                class="w-44 h-44 block"
-                shape-rendering="crispEdges"
-              >
-                <rect width="100%" height="100%" fill="#ffffff" />
-                <path :d="qrSvg.path" fill="#090c14" />
-              </svg>
-            </div>
-
-            <div class="w-full space-y-2">
-              <label class="block text-[11px] text-zinc-400">{{ t('anydrop.lanHostLabel') }}</label>
-              <div class="flex items-center gap-2">
-                <MyInput v-model="qrTargetUrl" type="text" size="sm" class="font-mono flex-1" />
-                <MyButton variant="secondary" size="sm" class="shrink-0" @click="copyQuickText(qrTargetUrl)">
-                  <Copy class="w-3.5 h-3.5" />
-                </MyButton>
-              </div>
-              <div v-if="lanIPs.length > 0" class="flex flex-wrap gap-1.5">
-                <MyChip
-                  v-for="ip in lanIPs"
-                  :key="ip"
-                  class="!text-[11px] !py-0.5 !px-2.5 font-mono"
-                  @click="selectLanIP(ip)"
-                >
-                  {{ ip }}
-                </MyChip>
-              </div>
-            </div>
-          </div>
-
-          <!-- iOS 快捷指令 / 脚本投递示例 -->
-          <div class="my-subpanel rounded-xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
-              <button
-                type="button"
-                class="text-[11px] text-sky-400 hover:underline"
-                @click="goCreatePat"
-              >
-                {{ t('anydrop.goCreatePat') }}
-              </button>
-            </div>
-            <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('anydrop.shortcutDesc') }}</p>
-            <div class="keep-light-text relative rounded-lg bg-[#090c14] border border-white/10 p-2.5">
-              <pre class="text-[11px] font-mono text-sky-300 whitespace-pre-wrap break-all pr-8">{{ shortcutCurlSnippet }}</pre>
-              <MyButton
-                variant="ghost" size="icon-sm" class="absolute top-1.5 right-1.5"
-                @click="copyQuickText(shortcutCurlSnippet)"
-              >
+          <div class="w-full space-y-2">
+            <label class="block text-[11px] text-zinc-400">{{ t('anydrop.lanHostLabel') }}</label>
+            <div class="flex items-center gap-2">
+              <MyInput v-model="qrTargetUrl" type="text" size="sm" class="font-mono flex-1" />
+              <MyButton variant="secondary" size="sm" class="shrink-0" @click="copyQuickText(qrTargetUrl)">
                 <Copy class="w-3.5 h-3.5" />
               </MyButton>
             </div>
+            <div v-if="lanIPs.length > 0" class="flex flex-wrap gap-1.5">
+              <MyChip
+                v-for="ip in lanIPs"
+                :key="ip"
+                class="!text-[11px] !py-0.5 !px-2.5 font-mono"
+                @click="selectLanIP(ip)"
+              >
+                {{ ip }}
+              </MyChip>
+            </div>
+          </div>
+        </div>
+        <div class="my-subpanel rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
+            <button
+              type="button"
+              class="text-[11px] text-sky-400 hover:underline"
+              @click="goCreatePat"
+            >
+              {{ t('anydrop.goCreatePat') }}
+            </button>
+          </div>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('anydrop.shortcutDesc') }}</p>
+          <div class="keep-light-text relative rounded-lg bg-[#090c14] border border-white/10 p-2.5">
+            <pre class="text-[11px] font-mono text-sky-300 whitespace-pre-wrap break-all pr-8">{{ shortcutCurlSnippet }}</pre>
+            <MyButton
+              variant="ghost" size="icon-sm" class="absolute top-1.5 right-1.5"
+              @click="copyQuickText(shortcutCurlSnippet)"
+            >
+              <Copy class="w-3.5 h-3.5" />
+            </MyButton>
           </div>
         </div>
       </div>
-    </Teleport>
+    </MyModal>
 
     <SidebarHoverPill :state="sidebarHover" />
   </div>
@@ -1135,8 +1100,8 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput, MyProgress, MyTextarea } from '@mingyue-ui/vue'
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
+import { MyButton, MyChip, MyInput, MyModal, MyProgress, MyTextarea } from '@mingyue-ui/vue'
+import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
   Archive,
@@ -1179,6 +1144,7 @@ import {
   type AnydropTopic,
 } from '@/api/client'
 import { useRoute, useRouter } from 'vue-router'
+import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
@@ -1192,6 +1158,7 @@ import { copyToClipboard } from '@/utils/clipboard'
 import { generateQRCodeSvgPath } from '@/utils/qrcode'
 
 const { t } = useI18n()
+const topicFormId = useId()
 const route = useRoute()
 const router = useRouter()
 const telemetry = useTelemetryStore()

@@ -317,134 +317,116 @@
     </template>
 
     <!-- 弹窗 1：新建/编辑 Samba 共享 -->
-    <Teleport to="body">
-      <div
-        v-if="sambaModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="sambaModalOpen = false"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
-          @submit.prevent="submitSambaShare"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ sambaEditing ? '编辑 Samba 共享' : '新建 Samba 共享' }}</h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="sambaModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
+    <MyModal
+      v-model:open="sambaModalOpen"
+      :title="sambaEditing ? '编辑 Samba 共享' : '新建 Samba 共享'"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+    >
+      <form :id="sambaFormId" class="space-y-4" @submit.prevent="submitSambaShare">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">共享名称 *</label>
+          <MyInput
+            v-model="sambaForm.name"
+            required
+            :readonly="sambaEditing"
+            placeholder="例如 media 或 backup"
+            class="disabled:opacity-60"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">宿主机目录绝对路径 *</label>
+          <PathInput
+            v-model="sambaForm.path"
+            required
+            placeholder="/mnt/data/media"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">允许访问的 SMB 用户名（空格分隔，留空不限）</label>
+          <MyInput
+            v-model="sambaForm.valid_users"
+            placeholder="elan"
+          />
+        </div>
+        <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
+          <MyCheckbox v-model="sambaForm.enabled">启用</MyCheckbox>
+          <MyCheckbox v-model="sambaForm.browseable">局域网可见</MyCheckbox>
+          <MyCheckbox v-model="sambaForm.read_only">仅只读</MyCheckbox>
+          <MyCheckbox v-model="sambaForm.guest_ok">允许访客</MyCheckbox>
+        </div>
+      </form>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">共享名称 *</label>
-            <MyInput
-              v-model="sambaForm.name"
-              required
-              :readonly="sambaEditing"
-              placeholder="例如 media 或 backup"
-              class="disabled:opacity-60"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">宿主机目录绝对路径 *</label>
-            <PathInput
-              v-model="sambaForm.path"
-              required
-              placeholder="/mnt/data/media"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">允许访问的 SMB 用户名（空格分隔，留空不限）</label>
-            <MyInput
-              v-model="sambaForm.valid_users"
-              placeholder="elan"
-            />
-          </div>
-          <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
-            <MyCheckbox v-model="sambaForm.enabled">启用</MyCheckbox>
-            <MyCheckbox v-model="sambaForm.browseable">局域网可见</MyCheckbox>
-            <MyCheckbox v-model="sambaForm.read_only">仅只读</MyCheckbox>
-            <MyCheckbox v-model="sambaForm.guest_ok">允许访客</MyCheckbox>
-          </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
-            <MyButton variant="ghost" @click="sambaModalOpen = false">
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton type="submit" variant="primary" class="px-5">
-              {{ t('shares.saveSamba') }}
-            </MyButton>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton variant="ghost" @click="sambaModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="sambaFormId" variant="primary" class="px-5">
+          {{ t('shares.saveSamba') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 弹窗 2：新建/编辑 NFS 导出 -->
-    <Teleport to="body">
-      <div
-        v-if="nfsModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="nfsModalOpen = false"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
-          @submit.prevent="submitNFSExport"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ nfsEditing ? '编辑 NFS 导出' : '新建 NFS 导出' }}</h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="nfsModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
+    <MyModal
+      v-model:open="nfsModalOpen"
+      :title="nfsEditing ? '编辑 NFS 导出' : '新建 NFS 导出'"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+    >
+      <form :id="nfsFormId" class="space-y-4" @submit.prevent="submitNFSExport">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">导出标识名 *</label>
+          <MyInput
+            v-model="nfsForm.name"
+            required
+            :readonly="nfsEditing"
+            placeholder="例如 movies"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">宿主机导出目录绝对路径 *</label>
+          <PathInput
+            v-model="nfsForm.path"
+            required
+            placeholder="/mnt/data/movies"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">允许访问的客户端网段 *</label>
+          <MyInput
+            v-model="nfsForm.hosts"
+            required
+            placeholder="192.168.100.0/24 或 *"
+            class="font-mono"
+          />
+        </div>
+        <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
+          <MyCheckbox v-model="nfsForm.enabled">启用</MyCheckbox>
+          <MyCheckbox v-model="nfsForm.read_only">仅只读 (ro)</MyCheckbox>
+          <MyCheckbox v-model="nfsForm.root_squash">启用 root_squash</MyCheckbox>
+        </div>
+      </form>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">导出标识名 *</label>
-            <MyInput
-              v-model="nfsForm.name"
-              required
-              :readonly="nfsEditing"
-              placeholder="例如 movies"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">宿主机导出目录绝对路径 *</label>
-            <PathInput
-              v-model="nfsForm.path"
-              required
-              placeholder="/mnt/data/movies"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">允许访问的客户端网段 *</label>
-            <MyInput
-              v-model="nfsForm.hosts"
-              required
-              placeholder="192.168.100.0/24 或 *"
-              class="font-mono"
-            />
-          </div>
-          <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
-            <MyCheckbox v-model="nfsForm.enabled">启用</MyCheckbox>
-            <MyCheckbox v-model="nfsForm.read_only">仅只读 (ro)</MyCheckbox>
-            <MyCheckbox v-model="nfsForm.root_squash">启用 root_squash</MyCheckbox>
-          </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--my-canvas-border)]">
-            <MyButton variant="ghost" @click="nfsModalOpen = false">
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton type="submit" variant="primary" class="px-5">
-              {{ t('shares.saveNfs') }}
-            </MyButton>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton variant="ghost" @click="nfsModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="nfsFormId" variant="primary" class="px-5">
+          {{ t('shares.saveNfs') }}
+        </MyButton>
+      </template>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyEmptyState, MyInput } from '@mingyue-ui/vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Copy, Network, Pencil, Plus, Share2, Trash2, X } from 'lucide-vue-next'
+import { MyButton, MyCheckbox, MyEmptyState, MyInput, MyModal } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
+import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
@@ -463,6 +445,8 @@ import { useToastStore } from '@/stores/toast'
 import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
+const sambaFormId = useId()
+const nfsFormId = useId()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

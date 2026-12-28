@@ -1708,244 +1708,207 @@
     </div>
 
     <!-- ================= 弹窗：新建/编辑项目 ================= -->
-    <Teleport to="body">
-      <div
-        v-if="projectModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="projectModalOpen = false"
-      >
-        <div class="fluent-popover my-popover rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ editingProjectId ? t('agents.editProject') : t('agents.newProject') }}
-            </h3>
-            <MyButton variant="ghost" size="icon-sm" @click="projectModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
-
-          <form class="space-y-3.5" @submit.prevent="saveProject">
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.projectName') }}</label>
-              <MyInput
-                v-model="projectForm.name"
-                type="text"
-                required
-                class="w-full"
-                placeholder="例如：mingyue"
-                @update:model-value="onProjectNameInput"
-              />
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.projectWorkDir') }}</label>
-              <PathInput
-                :model-value="projectForm.work_dir"
-                required
-                placeholder="/home/user/projects/my-app"
-                @update:model-value="onProjectWorkDirManualChange"
-              />
-              <p class="text-[11px] text-zinc-500">{{ t('agents.projectAutoCreateHint') }}</p>
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.projectDesc') }}</label>
-              <MyInput v-model="projectForm.description" type="text" class="w-full" />
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-              <MySelect v-model="projectForm.default_approval_mode" class="w-full">
-                <option value="approval">{{ t('agents.modeApproval') }}</option>
-                <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-              </MySelect>
-            </div>
-
-            <div class="flex justify-end gap-2 pt-2">
-              <MyButton variant="secondary" size="sm" @click="projectModalOpen = false">
-                {{ t('common.cancel') }}
-              </MyButton>
-              <MyButton type="submit" variant="primary" size="sm" :disabled="savingProject">
-                {{ savingProject ? t('common.saving') : t('common.save') }}
-              </MyButton>
-            </div>
-          </form>
+    <MyModal
+      v-model:open="projectModalOpen"
+      :title="editingProjectId ? t('agents.editProject') : t('agents.newProject')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-disabled="savingProject"
+    >
+      <form :id="projectFormId" class="space-y-3.5" @submit.prevent="saveProject">
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.projectName') }}</label>
+          <MyInput
+            v-model="projectForm.name"
+            type="text"
+            required
+            class="w-full"
+            placeholder="例如：mingyue"
+            @update:model-value="onProjectNameInput"
+          />
         </div>
-      </div>
-    </Teleport>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.projectWorkDir') }}</label>
+          <PathInput
+            :model-value="projectForm.work_dir"
+            required
+            placeholder="/home/user/projects/my-app"
+            @update:model-value="onProjectWorkDirManualChange"
+          />
+          <p class="text-[11px] text-zinc-500">{{ t('agents.projectAutoCreateHint') }}</p>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.projectDesc') }}</label>
+          <MyInput v-model="projectForm.description" type="text" class="w-full" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
+          <MySelect v-model="projectForm.default_approval_mode" class="w-full">
+            <option value="approval">{{ t('agents.modeApproval') }}</option>
+            <option value="unattended">{{ t('agents.modeUnattended') }}</option>
+          </MySelect>
+        </div>
+      </form>
+
+      <template #footer>
+        <MyButton :disabled="savingProject" variant="secondary" size="sm" @click="projectModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="projectFormId" variant="primary" size="sm" :disabled="savingProject">
+          {{ savingProject ? t('common.saving') : t('common.save') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- ================= 弹窗：新建任务（支持内联 @Agent 与附件） ================= -->
-    <Teleport to="body">
-      <div
-        v-if="taskModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="taskModalOpen = false"
-      >
-        <div class="fluent-popover my-popover rounded-2xl w-full max-w-2xl p-5 space-y-4 max-h-[90dvh] overflow-y-auto">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ t('agents.newTask') }}</h3>
-            <MyButton variant="ghost" size="icon-sm" @click="taskModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
+    <MyModal
+      v-model:open="taskModalOpen"
+      :title="t('agents.newTask')"
+      :close-label="t('common.close')"
+      width="42rem"
+      :z-index="50"
+      :close-disabled="creatingTask || uploadingNewTaskAtts"
+    >
+      <form :id="taskFormId" class="space-y-3.5" @submit.prevent="submitNewTask">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
+            <MySelect v-model="taskForm.project_id" required class="w-full">
+              <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
+              <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
+                {{ p.name }} (已归档)
+              </option>
+            </MySelect>
           </div>
-
-          <form class="space-y-3.5" @submit.prevent="submitNewTask">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
-                <MySelect v-model="taskForm.project_id" required class="w-full">
-                  <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
-                  <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
-                    {{ p.name }} (已归档)
-                  </option>
-                </MySelect>
-              </div>
-              <div class="space-y-1">
-                <label class="text-xs text-zinc-300">{{ t('agents.dispatchTarget') }}</label>
-                <MySelect v-model="taskForm.dispatch_agent" class="w-full">
-                  <option value="">{{ t('agents.dispatchNone') }}</option>
-                  <option v-for="prof in enabledProfiles" :key="prof.slug" :value="prof.slug">
-                    @{{ prof.slug }} · {{ prof.name }}
-                  </option>
-                </MySelect>
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
-              <MyInput v-model="taskForm.title" type="text" required class="w-full" placeholder="清晰描述本次要完成的目标" />
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.taskBody') }}</label>
-              <AgentMentionEditor
-                v-model="taskForm.body"
-                :profiles="enabledProfiles"
-                :attachments="newTaskAttachments"
-                :uploading="uploadingNewTaskAtts"
-                min-height-class="min-h-[120px]"
-                placeholder="补充背景信息、验收标准；可粘贴截图或输入 @ 选择 Agent 立即派发..."
-                @submit="submitNewTask"
-                @upload-files="uploadFilesTo($event, newTaskAttachments, (v) => (uploadingNewTaskAtts = v))"
-                @remove-attachment="removeAttachmentFrom(newTaskAttachments, $event)"
-              />
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-              <MySelect v-model="taskForm.approval_mode" class="w-full">
-                <option value="">沿用项目默认策略</option>
-                <option value="approval">{{ t('agents.modeApproval') }}</option>
-                <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-              </MySelect>
-            </div>
-
-            <div class="flex justify-end gap-2 pt-2">
-              <MyButton variant="secondary" size="sm" @click="taskModalOpen = false">
-                {{ t('common.cancel') }}
-              </MyButton>
-              <MyButton type="submit" variant="primary" size="sm" :disabled="creatingTask || uploadingNewTaskAtts">
-                <Send class="w-3.5 h-3.5" />
-                <span>{{ creatingTask ? t('common.submitting') : t('common.create') }}</span>
-              </MyButton>
-            </div>
-          </form>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-300">{{ t('agents.dispatchTarget') }}</label>
+            <MySelect v-model="taskForm.dispatch_agent" class="w-full">
+              <option value="">{{ t('agents.dispatchNone') }}</option>
+              <option v-for="prof in enabledProfiles" :key="prof.slug" :value="prof.slug">
+                @{{ prof.slug }} · {{ prof.name }}
+              </option>
+            </MySelect>
+          </div>
         </div>
-      </div>
-    </Teleport>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
+          <MyInput v-model="taskForm.title" type="text" required class="w-full" placeholder="清晰描述本次要完成的目标" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.taskBody') }}</label>
+          <AgentMentionEditor
+            v-model="taskForm.body"
+            :profiles="enabledProfiles"
+            :attachments="newTaskAttachments"
+            :uploading="uploadingNewTaskAtts"
+            min-height-class="min-h-[120px]"
+            placeholder="补充背景信息、验收标准；可粘贴截图或输入 @ 选择 Agent 立即派发..."
+            @submit="submitNewTask"
+            @upload-files="uploadFilesTo($event, newTaskAttachments, (v) => (uploadingNewTaskAtts = v))"
+            @remove-attachment="removeAttachmentFrom(newTaskAttachments, $event)"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
+          <MySelect v-model="taskForm.approval_mode" class="w-full">
+            <option value="">沿用项目默认策略</option>
+            <option value="approval">{{ t('agents.modeApproval') }}</option>
+            <option value="unattended">{{ t('agents.modeUnattended') }}</option>
+          </MySelect>
+        </div>
+      </form>
+
+      <template #footer>
+        <MyButton :disabled="creatingTask || uploadingNewTaskAtts" variant="secondary" size="sm" @click="taskModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="taskFormId" variant="primary" size="sm" :disabled="creatingTask || uploadingNewTaskAtts">
+          <Send class="w-3.5 h-3.5" />
+          <span>{{ creatingTask ? t('common.submitting') : t('common.create') }}</span>
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- ================= 弹窗：只读 Git Diff 验收 ================= -->
-    <Teleport to="body">
-      <div
-        v-if="diffModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-6"
-        @click.self="diffModalOpen = false"
-      >
-        <div class="fluent-popover my-popover rounded-2xl w-full max-w-4xl max-h-[85dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
-            <div class="flex items-center gap-2 min-w-0">
-              <FileDiff class="w-4 h-4 text-emerald-400 shrink-0" />
-              <h3 class="text-sm sm:text-base font-semibold text-white truncate">{{ t('agents.diffTitle') }}</h3>
-              <span v-if="diffData?.branch" class="px-2 py-0.5 rounded-md bg-zinc-500/12 text-[11px] font-mono text-sky-400">
-                {{ diffData.branch }}
-              </span>
-            </div>
-            <MyButton variant="ghost" size="icon-sm" @click="diffModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
-
-          <div class="p-4 overflow-y-auto space-y-4 flex-1">
-            <div v-if="loadingDiff" class="py-10 text-center text-sm text-zinc-400">
-              {{ t('common.loading') }}
-            </div>
-            <div v-else-if="!diffData?.is_git_repo" class="py-10 text-center text-sm text-zinc-400">
-              {{ t('agents.diffNotGit') }}
-            </div>
-            <div v-else-if="(diffData.files?.length ?? 0) === 0 && !diffData.diff" class="py-10 text-center text-sm text-zinc-400">
-              {{ t('agents.diffClean') }}
-            </div>
-            <template v-else>
-              <div v-if="(diffData.files?.length ?? 0) > 0" class="flex flex-wrap gap-1.5">
-                <span
-                  v-for="f in diffData.files"
-                  :key="f.path"
-                  class="my-subpanel px-2 py-1 rounded-lg text-xs font-mono inline-flex items-center gap-1.5"
-                >
-                  <span class="text-amber-400 font-semibold">{{ f.status }}</span>
-                  <span class="text-zinc-200">{{ f.path }}</span>
-                </span>
-              </div>
-
-              <div class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-3 font-mono text-xs overflow-x-auto leading-relaxed">
-                <div
-                  v-for="(line, idx) in diffLines"
-                  :key="idx"
-                  :class="diffLineClass(line)"
-                  class="whitespace-pre"
-                >
-                  {{ line || ' ' }}
-                </div>
-              </div>
-            </template>
-          </div>
+    <MyModal
+      v-model:open="diffModalOpen"
+      :title="t('agents.diffTitle')"
+      :close-label="t('common.close')"
+      width="56rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="flex items-center gap-2 min-w-0">
+          <FileDiff class="w-4 h-4 text-emerald-400 shrink-0" />
+          <h3 class="text-sm sm:text-base font-semibold text-white truncate">{{ t('agents.diffTitle') }}</h3>
+          <span v-if="diffData?.branch" class="px-2 py-0.5 rounded-md bg-zinc-500/12 text-[11px] font-mono text-sky-400">
+            {{ diffData.branch }}
+          </span>
         </div>
+      </template>
+
+      <div class="space-y-4">
+        <div v-if="loadingDiff" class="py-10 text-center text-sm text-zinc-400">
+          {{ t('common.loading') }}
+        </div>
+        <div v-else-if="!diffData?.is_git_repo" class="py-10 text-center text-sm text-zinc-400">
+          {{ t('agents.diffNotGit') }}
+        </div>
+        <div v-else-if="(diffData.files?.length ?? 0) === 0 && !diffData.diff" class="py-10 text-center text-sm text-zinc-400">
+          {{ t('agents.diffClean') }}
+        </div>
+        <template v-else>
+          <div v-if="(diffData.files?.length ?? 0) > 0" class="flex flex-wrap gap-1.5">
+            <span
+              v-for="f in diffData.files"
+              :key="f.path"
+              class="my-subpanel px-2 py-1 rounded-lg text-xs font-mono inline-flex items-center gap-1.5"
+            >
+              <span class="text-amber-400 font-semibold">{{ f.status }}</span>
+              <span class="text-zinc-200">{{ f.path }}</span>
+            </span>
+          </div>
+
+          <div class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-3 font-mono text-xs overflow-x-auto leading-relaxed">
+            <div
+              v-for="(line, idx) in diffLines"
+              :key="idx"
+              :class="diffLineClass(line)"
+              class="whitespace-pre"
+            >
+              {{ line || ' ' }}
+            </div>
+          </div>
+        </template>
       </div>
-    </Teleport>
+    </MyModal>
 
     <!-- ================= 弹窗：楼层详细事件日志 ================= -->
-    <Teleport to="body">
-      <div
-        v-if="logModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-6"
-        @click.self="logModalOpen = false"
-      >
-        <div class="fluent-popover my-popover rounded-2xl w-full max-w-3xl max-h-[82dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
-            <h3 class="text-sm sm:text-base font-semibold text-white">{{ t('agents.viewLog') }}</h3>
-            <MyButton variant="ghost" size="icon-sm" @click="logModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
+    <MyModal
+      v-model:open="logModalOpen"
+      :title="t('agents.viewLog')"
+      :close-label="t('common.close')"
+      width="48rem"
+      :z-index="50"
+    >
+      <div class="space-y-2 font-mono text-xs">
+        <div v-if="loadingLog" class="py-8 text-center text-zinc-400">{{ t('common.loading') }}</div>
+        <div v-else-if="entryLogEvents.length === 0" class="py-8 text-center text-zinc-500">暂无日志记录</div>
+        <div
+          v-for="ev in entryLogEvents"
+          :key="ev.seq"
+          class="my-subpanel rounded-lg px-3 py-2 space-y-1"
+        >
+          <div class="flex items-center justify-between text-[10px] text-zinc-500">
+            <span class="text-sky-400 uppercase">{{ ev.type }}</span>
+            <span>{{ formatTime(ev.timestamp) }}</span>
           </div>
-          <div class="p-4 overflow-y-auto space-y-2 flex-1 font-mono text-xs">
-            <div v-if="loadingLog" class="py-8 text-center text-zinc-400">{{ t('common.loading') }}</div>
-            <div v-else-if="entryLogEvents.length === 0" class="py-8 text-center text-zinc-500">暂无日志记录</div>
-            <div
-              v-for="ev in entryLogEvents"
-              :key="ev.seq"
-              class="my-subpanel rounded-lg px-3 py-2 space-y-1"
-            >
-              <div class="flex items-center justify-between text-[10px] text-zinc-500">
-                <span class="text-sky-400 uppercase">{{ ev.type }}</span>
-                <span>{{ formatTime(ev.timestamp) }}</span>
-              </div>
-              <div v-if="ev.title || ev.command" class="text-zinc-200">{{ ev.title }} {{ ev.command }}</div>
-              <div v-if="ev.text" class="text-zinc-300 whitespace-pre-wrap break-all">{{ ev.text }}</div>
-            </div>
-          </div>
+          <div v-if="ev.title || ev.command" class="text-zinc-200">{{ ev.title }} {{ ev.command }}</div>
+          <div v-if="ev.text" class="text-zinc-300 whitespace-pre-wrap break-all">{{ ev.text }}</div>
         </div>
       </div>
-    </Teleport>
+    </MyModal>
 
     <!-- ================= 浮层：CLI 引擎状态与可用 Agent（Teleport 至 body 确保真实毛玻璃 blur） ================= -->
     <Teleport to="body">
@@ -2079,108 +2042,90 @@
     </Teleport>
 
     <!-- ================= 弹窗：工作区文件在线预览（点击 AI 回复中的本地文档链接） ================= -->
-    <Teleport to="body">
-      <div
-        v-if="filePreviewModal.open"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-6"
-        @click.self="filePreviewModal.open = false"
-      >
-        <div class="fluent-popover my-popover rounded-2xl w-full max-w-4xl max-h-[86dvh] flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2">
-                <FileText class="w-4 h-4 text-sky-400 shrink-0" />
-                <h3 class="text-sm sm:text-base font-semibold text-white truncate">
-                  {{ filePreviewModal.label }}
-                </h3>
-              </div>
-              <p class="text-[11px] font-mono text-zinc-400 truncate mt-0.5" :title="filePreviewModal.path">
-                {{ filePreviewModal.path }}
-              </p>
+    <MyModal
+      v-model:open="filePreviewModal.open"
+      :title="filePreviewModal.label"
+      :close-label="t('common.close')"
+      width="56rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2">
+              <FileText class="w-4 h-4 text-sky-400 shrink-0" />
+              <h3 class="text-sm sm:text-base font-semibold text-white truncate">
+                {{ filePreviewModal.label }}
+              </h3>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <MyButton
-                variant="soft" size="xs"
-                @click="openFileInFiles(filePreviewModal.path)"
-              >
-                <FolderOpen class="w-3.5 h-3.5" />
-                <span>{{ t('agents.openInFiles') }}</span>
-              </MyButton>
-              <MyButton
-                v-if="filePreviewModal.content"
-                variant="secondary" size="xs"
-                @click="copyText(filePreviewModal.content)"
-              >
-                <Copy class="w-3.5 h-3.5" />
-                <span>{{ t('common.copy') }}</span>
-              </MyButton>
-              <a
-                :href="`/api/v1/files/raw?path=${encodeURIComponent(filePreviewModal.path)}&download=1`"
-                class="my-btn-secondary my-btn-xs"
-              >
-                <Download class="w-3.5 h-3.5" />
-                <span>{{ t('common.download') }}</span>
-              </a>
-              <MyButton variant="ghost" size="icon-sm" @click="filePreviewModal.open = false">
-                <X class="w-4 h-4" />
-              </MyButton>
-            </div>
+            <p class="text-[11px] font-mono text-zinc-400 truncate mt-0.5" :title="filePreviewModal.path">
+              {{ filePreviewModal.path }}
+            </p>
           </div>
-
-          <div class="p-5 overflow-y-auto flex-1">
-            <div v-if="filePreviewModal.loading" class="py-12 text-center text-sm text-zinc-400">
-              {{ t('common.loading') }}
-            </div>
-            <div v-else-if="filePreviewModal.error" class="py-12 text-center text-sm text-rose-300">
-              {{ filePreviewModal.error }}
-            </div>
-            <div v-else-if="filePreviewModal.isImage" class="flex justify-center">
-              <img
-                :src="`/api/v1/files/raw?path=${encodeURIComponent(filePreviewModal.path)}`"
-                :alt="filePreviewModal.label"
-                class="max-h-[70dvh] rounded-xl border border-white/12 object-contain"
-              />
-            </div>
-            <div v-else-if="filePreviewModal.isMarkdown" class="text-zinc-100">
-              <AgentRichText
-                :text="filePreviewModal.content"
-                :profiles="profiles"
-                :work-dir="activeTaskDetail?.task.work_dir"
-                @open-file="openWorkspaceFile"
-              />
-            </div>
-            <pre
-              v-else
-              class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"
-            >{{ filePreviewModal.content }}</pre>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <MyButton
+              variant="soft" size="xs"
+              @click="openFileInFiles(filePreviewModal.path)"
+            >
+              <FolderOpen class="w-3.5 h-3.5" />
+              <span>{{ t('agents.openInFiles') }}</span>
+            </MyButton>
+            <MyButton
+              v-if="filePreviewModal.content"
+              variant="secondary" size="xs"
+              @click="copyText(filePreviewModal.content)"
+            >
+              <Copy class="w-3.5 h-3.5" />
+              <span>{{ t('common.copy') }}</span>
+            </MyButton>
+            <a
+              :href="`/api/v1/files/raw?path=${encodeURIComponent(filePreviewModal.path)}&download=1`"
+              class="my-btn-secondary my-btn-xs"
+            >
+              <Download class="w-3.5 h-3.5" />
+              <span>{{ t('common.download') }}</span>
+            </a>
           </div>
         </div>
+      </template>
+
+      <div>
+        <div v-if="filePreviewModal.loading" class="py-12 text-center text-sm text-zinc-400">
+          {{ t('common.loading') }}
+        </div>
+        <div v-else-if="filePreviewModal.error" class="py-12 text-center text-sm text-rose-300">
+          {{ filePreviewModal.error }}
+        </div>
+        <div v-else-if="filePreviewModal.isImage" class="flex justify-center">
+          <img
+            :src="`/api/v1/files/raw?path=${encodeURIComponent(filePreviewModal.path)}`"
+            :alt="filePreviewModal.label"
+            class="max-h-[70dvh] rounded-xl border border-white/12 object-contain"
+          />
+        </div>
+        <div v-else-if="filePreviewModal.isMarkdown" class="text-zinc-100">
+          <AgentRichText
+            :text="filePreviewModal.content"
+            :profiles="profiles"
+            :work-dir="activeTaskDetail?.task.work_dir"
+            @open-file="openWorkspaceFile"
+          />
+        </div>
+        <pre
+          v-else
+          class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"
+        >{{ filePreviewModal.content }}</pre>
       </div>
-    </Teleport>
+    </MyModal>
 
     <!-- ================= 弹窗：图片灯箱预览 ================= -->
-    <Teleport to="body">
-      <div
-        v-if="lightboxImage"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click="lightboxImage = null"
-      >
-        <div class="fluent-popover my-popover rounded-2xl p-3 max-w-5xl max-h-[90dvh] flex flex-col items-center gap-3" @click.stop>
-          <img
-            :src="lightboxImage.url"
-            :alt="lightboxImage.filename"
-            class="max-h-[80dvh] max-w-full rounded-xl shadow-2xl border border-white/15 object-contain"
-          />
-          <div class="flex items-center gap-3 text-xs text-zinc-300">
-            <span class="font-mono">{{ lightboxImage.filename }}</span>
-            <a :href="lightboxImage.url" target="_blank" class="text-sky-300 hover:underline">原图打开</a>
-            <MyButton variant="secondary" size="xs" @click="lightboxImage = null">
-              {{ t('common.close') }}
-            </MyButton>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <AppImagePreview
+      v-if="lightboxImage"
+      :src="lightboxImage.url"
+      :title="lightboxImage.filename"
+      show-original
+      @close="lightboxImage = null"
+    />
 
     <SidebarHoverPill :state="sidebarHover" />
   </div>
@@ -2188,8 +2133,8 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyInput, MySelect } from '@mingyue-ui/vue'
-import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { MyButton, MyChip, MyInput, MyModal, MySelect } from '@mingyue-ui/vue'
+import { useId, computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Archive,
@@ -2227,12 +2172,12 @@ import {
   Square,
   Trash2,
   User,
-  X,
 } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import type { components } from '@/api/generated/schema'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
+import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
@@ -2278,6 +2223,8 @@ const structuredMentionRe = /@\{agent:([a-z0-9][a-z0-9_-]{0,31})\}/
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
+const projectFormId = useId()
+const taskFormId = useId()
 const portal = usePortalStore()
 const session = useSessionStore()
 const workspace = useAgentsWorkspaceStore()

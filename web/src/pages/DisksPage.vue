@@ -229,214 +229,183 @@
     </template>
 
     <!-- 弹窗 1：新建挂载向导 -->
-    <Teleport to="body">
-      <div
-        v-if="mountModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="mountModalOpen = false"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
-          @submit.prevent="submitMount"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ t('disks.mountModalTitle') }}</h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="mountModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
-
-          <MySegmented
-            v-model="mountForm.kind"
-            class="w-full grid grid-cols-3"
-            :options="[
-              { value: 'local', label: t('disks.kindLocal') },
-              { value: 'cifs', label: t('disks.kindCifs') },
-              { value: 'nfs', label: t('disks.kindNfs') },
-            ]"
+    <MyModal
+      v-model:open="mountModalOpen"
+      :title="t('disks.mountModalTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-disabled="submittingMount"
+    >
+      <form :id="mountFormId" class="space-y-4" @submit.prevent="submitMount">
+        <MySegmented
+          v-model="mountForm.kind"
+          class="w-full grid grid-cols-3"
+          :options="[
+            { value: 'local', label: t('disks.kindLocal') },
+            { value: 'cifs', label: t('disks.kindCifs') },
+            { value: 'nfs', label: t('disks.kindNfs') },
+          ]"
+        />
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">
+            {{ mountForm.kind === 'local' ? '块设备或 UUID *' : mountForm.kind === 'cifs' ? 'SMB 共享地址 *' : 'NFS 导出地址 *' }}
+          </label>
+          <MyInput
+            v-model="mountForm.source"
+            required
+            :placeholder="
+              mountForm.kind === 'local'
+                ? '/dev/sdb1 或 UUID=...'
+                : mountForm.kind === 'cifs'
+                  ? '//192.168.100.10/media'
+                  : '192.168.100.10:/srv/media'
+            "
+            class="font-mono"
           />
-
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">
-              {{ mountForm.kind === 'local' ? '块设备或 UUID *' : mountForm.kind === 'cifs' ? 'SMB 共享地址 *' : 'NFS 导出地址 *' }}
-            </label>
-            <MyInput
-              v-model="mountForm.source"
+            <label class="block text-xs text-zinc-400 mb-1">挂载目标目录 *</label>
+            <PathInput
+              v-model="mountForm.mount_point"
               required
-              :placeholder="
-                mountForm.kind === 'local'
-                  ? '/dev/sdb1 或 UUID=...'
-                  : mountForm.kind === 'cifs'
-                    ? '//192.168.100.10/media'
-                    : '192.168.100.10:/srv/media'
-              "
+              placeholder="/mnt/data"
+            />
+          </div>
+          <div v-if="mountForm.kind === 'local'">
+            <label class="block text-xs text-zinc-400 mb-1">文件系统 (留空 auto)</label>
+            <MyInput
+              v-model="mountForm.fs_type"
+              placeholder="ext4 / xfs / btrfs / ntfs3"
               class="font-mono"
             />
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">挂载目标目录 *</label>
-              <PathInput
-                v-model="mountForm.mount_point"
-                required
-                placeholder="/mnt/data"
-              />
-            </div>
-            <div v-if="mountForm.kind === 'local'">
-              <label class="block text-xs text-zinc-400 mb-1">文件系统 (留空 auto)</label>
-              <MyInput
-                v-model="mountForm.fs_type"
-                placeholder="ext4 / xfs / btrfs / ntfs3"
-                class="font-mono"
-              />
-            </div>
+        </div>
+        <div v-if="mountForm.kind === 'cifs'" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">SMB 用户名 (留空访客)</label>
+            <MyInput
+              v-model="mountForm.username"
+            />
           </div>
-
-          <div v-if="mountForm.kind === 'cifs'" class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">SMB 用户名 (留空访客)</label>
-              <MyInput
-                v-model="mountForm.username"
-              />
-            </div>
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">SMB 密码 (安全写入 0600 文件)</label>
-              <MyInput
-                v-model="mountForm.password"
-                type="password"
-              />
-            </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">SMB 密码 (安全写入 0600 文件)</label>
+            <MyInput
+              v-model="mountForm.password"
+              type="password"
+            />
           </div>
+        </div>
+        <div class="space-y-2 pt-1 text-xs text-zinc-300">
+          <MyCheckbox v-model="mountForm.persistent">开机自动挂载（安全写入 <code>/etc/fstab</code> MingYue 隔离托管块）</MyCheckbox>
+          <MyCheckbox v-model="mountForm.alignOwner" v-if="currentOSUser">自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</MyCheckbox>
+          <MyCheckbox v-model="mountForm.read_only">以只读模式 (ro) 挂载</MyCheckbox>
+        </div>
+      </form>
 
-          <div class="space-y-2 pt-1 text-xs text-zinc-300">
-            <MyCheckbox v-model="mountForm.persistent">开机自动挂载（安全写入 <code>/etc/fstab</code> MingYue 隔离托管块）</MyCheckbox>
-            <MyCheckbox v-model="mountForm.alignOwner" v-if="currentOSUser">自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</MyCheckbox>
-            <MyCheckbox v-model="mountForm.read_only">以只读模式 (ro) 挂载</MyCheckbox>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-3 border-t border-[var(--my-canvas-border)]">
-            <MyButton variant="ghost" @click="mountModalOpen = false">
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton
-              type="submit"
-              :disabled="submittingMount"
-              variant="primary" class="px-5"
-            >
-              {{ submittingMount ? t('disks.mounting') : t('disks.confirmMount') }}
-            </MyButton>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton :disabled="submittingMount" variant="ghost" @click="mountModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          type="submit" :form="mountFormId"
+          :disabled="submittingMount"
+          variant="primary" class="px-5"
+        >
+          {{ submittingMount ? t('disks.mounting') : t('disks.confirmMount') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 弹窗 2：SMART 健康详情 -->
-    <Teleport to="body">
-      <div
-        v-if="smartModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="smartModalOpen = false"
-      >
-        <div class="fluent-popover my-popover w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
-            <h3 class="text-sm font-semibold text-white">SMART 健康检测 · {{ smartDevice }}</h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="smartModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
-
-          <div class="flex-1 overflow-auto p-5 space-y-4">
-            <div v-if="smartLoading" class="py-10 text-center text-sm text-zinc-400">正在读取磁盘 SMART 传感器数据...</div>
-            <div v-else-if="smartError" class="rounded-xl bg-amber-500/15 border border-amber-400/30 p-4 text-xs text-amber-200">
-              {{ smartError }}
-            </div>
-            <template v-else-if="smartData">
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div class="my-subpanel rounded-xl p-3">
-                  <div class="text-zinc-400">总体健康</div>
-                  <div class="text-base font-semibold mt-1" :class="smartData.health_ok ? 'text-emerald-400' : 'text-rose-400'">
-                    {{ smartData.health_ok ? '✔ 健康' : '⚠ 异常警告' }}
-                  </div>
-                </div>
-                <div class="my-subpanel rounded-xl p-3">
-                  <div class="text-zinc-400">当前温度</div>
-                  <div class="text-base font-semibold text-white mt-1">{{ smartData.temperature_c || '-' }} ℃</div>
-                </div>
-                <div class="my-subpanel rounded-xl p-3">
-                  <div class="text-zinc-400">累计通电</div>
-                  <div class="text-base font-semibold text-white mt-1">{{ smartData.power_on_hours }} 小时</div>
-                </div>
-                <div class="my-subpanel rounded-xl p-3">
-                  <div class="text-zinc-400">通电次数</div>
-                  <div class="text-base font-semibold text-white mt-1">{{ smartData.power_cycles }} 次</div>
-                </div>
-              </div>
-
-              <MyDataTable
-                v-if="smartData.attributes?.length"
-                :rows="smartData.attributes"
-                :columns="[
-                  { key: 'id', label: 'ID' },
-                  { key: 'name', label: '指标名称' },
-                  { key: 'value', label: '当前值' },
-                  { key: 'raw', label: '原始值 (Raw)' },
-                ]"
-                class="[&_tbody]:font-mono"
-              >
-                <template #cell-raw="{ value }"><span class="text-sky-300">{{ value }}</span></template>
-              </MyDataTable>
-            </template>
-          </div>
+    <MyModal
+      v-model:open="smartModalOpen"
+      :title="'SMART 健康检测 · ' + smartDevice"
+      :close-label="t('common.close')"
+      width="42rem"
+      :z-index="50"
+    >
+      <div class="space-y-4">
+        <div v-if="smartLoading" class="py-10 text-center text-sm text-zinc-400">正在读取磁盘 SMART 传感器数据...</div>
+        <div v-else-if="smartError" class="rounded-xl bg-amber-500/15 border border-amber-400/30 p-4 text-xs text-amber-200">
+          {{ smartError }}
         </div>
+        <template v-else-if="smartData">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <div class="my-subpanel rounded-xl p-3">
+              <div class="text-zinc-400">总体健康</div>
+              <div class="text-base font-semibold mt-1" :class="smartData.health_ok ? 'text-emerald-400' : 'text-rose-400'">
+                {{ smartData.health_ok ? '✔ 健康' : '⚠ 异常警告' }}
+              </div>
+            </div>
+            <div class="my-subpanel rounded-xl p-3">
+              <div class="text-zinc-400">当前温度</div>
+              <div class="text-base font-semibold text-white mt-1">{{ smartData.temperature_c || '-' }} ℃</div>
+            </div>
+            <div class="my-subpanel rounded-xl p-3">
+              <div class="text-zinc-400">累计通电</div>
+              <div class="text-base font-semibold text-white mt-1">{{ smartData.power_on_hours }} 小时</div>
+            </div>
+            <div class="my-subpanel rounded-xl p-3">
+              <div class="text-zinc-400">通电次数</div>
+              <div class="text-base font-semibold text-white mt-1">{{ smartData.power_cycles }} 次</div>
+            </div>
+          </div>
+
+          <MyDataTable
+            v-if="smartData.attributes?.length"
+            :rows="smartData.attributes"
+            :columns="[
+              { key: 'id', label: 'ID' },
+              { key: 'name', label: '指标名称' },
+              { key: 'value', label: '当前值' },
+              { key: 'raw', label: '原始值 (Raw)' },
+            ]"
+            class="[&_tbody]:font-mono"
+          >
+            <template #cell-raw="{ value }"><span class="text-sky-300">{{ value }}</span></template>
+          </MyDataTable>
+        </template>
       </div>
-    </Teleport>
+    </MyModal>
 
     <!-- 弹窗 3：磁盘电源休眠 -->
-    <Teleport to="body">
-      <div
-        v-if="powerModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="powerModalOpen = false"
-      >
-        <div class="fluent-popover my-popover w-full max-w-sm rounded-2xl p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">磁盘电源管理 · {{ powerDevice }}</h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="powerModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
-
-          <div class="my-subpanel rounded-xl p-4 text-center space-y-1">
-            <div class="text-xs text-zinc-400">当前硬盘电源状态</div>
-            <div class="text-lg font-semibold text-sky-300 font-mono">{{ powerMode || '读取中...' }}</div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <MyButton
-              variant="soft"
-              @click="triggerPowerAction('standby')"
-            >
-              {{ t('disks.standby') }}
-            </MyButton>
-            <MyButton
-              variant="secondary"
-              @click="triggerPowerAction('sleep')"
-            >
-              {{ t('disks.sleep') }}
-            </MyButton>
-          </div>
-        </div>
+    <MyModal
+      v-model:open="powerModalOpen"
+      :title="'磁盘电源管理 · ' + powerDevice"
+      :close-label="t('common.close')"
+      width="24rem"
+      :z-index="50"
+    >
+      <div class="my-subpanel rounded-xl text-center space-y-1">
+        <div class="text-xs text-zinc-400">当前硬盘电源状态</div>
+        <div class="text-lg font-semibold text-sky-300 font-mono">{{ powerMode || '读取中...' }}</div>
       </div>
-    </Teleport>
+
+      <template #footer>
+        <MyButton
+          variant="soft"
+          @click="triggerPowerAction('standby')"
+        >
+          {{ t('disks.standby') }}
+        </MyButton>
+        <MyButton
+          variant="secondary"
+          @click="triggerPowerAction('sleep')"
+        >
+          {{ t('disks.sleep') }}
+        </MyButton>
+      </template>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Activity, HardDrive, Moon, Plus, X } from 'lucide-vue-next'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
+import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import {
@@ -454,6 +423,7 @@ import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 
 const { t } = useI18n()
+const mountFormId = useId()
 
 const partitionColumns = computed<MyTableColumn[]>(() => [
   { key: 'path', label: t('disks.colPartition') },

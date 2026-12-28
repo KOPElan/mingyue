@@ -223,107 +223,93 @@
     </section>
 
     <!-- 新建/编辑 Agent 实例弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="profileModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="profileModalOpen = false"
-      >
-        <div class="fluent-popover my-popover rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ editingProfileId ? t('agentSet.editProfile') : t('agentSet.newProfile') }}
-            </h3>
-            <MyButton variant="secondary" size="icon-sm" @click="profileModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
+    <MyModal
+      v-model:open="profileModalOpen"
+      :title="editingProfileId ? t('agentSet.editProfile') : t('agentSet.newProfile')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-disabled="savingProfile"
+    >
+      <form :id="profileFormId" class="space-y-3.5" @submit.prevent="saveProfile">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>
+            <MyInput v-model="profileForm.name" type="text" required class="w-full" placeholder="例如：架构评审" />
           </div>
-
-          <form class="space-y-3.5" @submit.prevent="saveProfile">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>
-                <MyInput v-model="profileForm.name" type="text" required class="w-full" placeholder="例如：架构评审" />
-              </div>
-              <div class="space-y-1">
-                <label class="text-xs text-zinc-300">{{ t('agentSet.fieldSlug') }}</label>
-                <MyInput
-                  v-model="profileForm.slug"
-                  type="text"
-                  required
-                  :disabled="editingIsDefault"
-                  class="font-mono w-full disabled:opacity-60"
-                  placeholder="例如：codex-arch"
-                />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="space-y-1">
-                <label class="text-xs text-zinc-300">{{ t('agentSet.fieldCLI') }}</label>
-                <MySelect v-model="profileForm.cli_type" :disabled="editingIsDefault" class="w-full disabled:opacity-60">
-                  <option value="codex">Codex CLI</option>
-                  <option value="antigravity">Antigravity CLI</option>
-                  <option value="copilot">GitHub Copilot CLI</option>
-                </MySelect>
-              </div>
-              <div class="space-y-1">
-                <label class="text-xs text-zinc-300">{{ t('agentSet.fieldEffort') }}</label>
-                <MySelect v-model="profileForm.reasoning_effort" class="w-full">
-                  <option value="">默认思考强度（由 CLI 决定）</option>
-                  <option value="low">低 (low)</option>
-                  <option value="medium">中 (medium)</option>
-                  <option value="high">高 (high)</option>
-                  <option value="xhigh">极高 (xhigh)</option>
-                  <option value="minimal">极简 (minimal)</option>
-                  <option value="none">关闭思考 (none)</option>
-                </MySelect>
-              </div>
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agentSet.fieldModel') }}</label>
-              <MyInput
-                v-model="profileForm.model"
-                type="text"
-                class="font-mono w-full"
-                placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / claude-sonnet-4.5 / gemini-4-neon）"
-              />
-            </div>
-
-            <div class="space-y-1">
-              <label class="text-xs text-zinc-300">{{ t('agentSet.fieldPrompt') }}</label>
-              <MyTextarea
-                v-model="profileForm.system_prompt"
-                :rows="3"
-                class="text-xs w-full resize-y"
-                placeholder="可选：为该 Agent 附加固定角色偏好或审查要求..."
-              />
-            </div>
-
-            <MyCheckbox v-model="profileForm.enabled" class="text-xs text-zinc-300 select-none">启用该 Agent（停用后不会出现在 @ 下拉列表中）</MyCheckbox>
-
-            <div class="flex justify-end gap-2 pt-2">
-              <MyButton variant="secondary" size="sm" @click="profileModalOpen = false">
-                {{ t('common.cancel') }}
-              </MyButton>
-              <MyButton type="submit" variant="primary" size="sm" :disabled="savingProfile">
-                {{ savingProfile ? t('common.saving') : t('common.save') }}
-              </MyButton>
-            </div>
-          </form>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldSlug') }}</label>
+            <MyInput
+              v-model="profileForm.slug"
+              type="text"
+              required
+              :disabled="editingIsDefault"
+              class="font-mono w-full disabled:opacity-60"
+              placeholder="例如：codex-arch"
+            />
+          </div>
         </div>
-      </div>
-    </Teleport>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldCLI') }}</label>
+            <MySelect v-model="profileForm.cli_type" :disabled="editingIsDefault" class="w-full disabled:opacity-60">
+              <option value="codex">Codex CLI</option>
+              <option value="antigravity">Antigravity CLI</option>
+              <option value="copilot">GitHub Copilot CLI</option>
+            </MySelect>
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldEffort') }}</label>
+            <MySelect v-model="profileForm.reasoning_effort" class="w-full">
+              <option value="">默认思考强度（由 CLI 决定）</option>
+              <option value="low">低 (low)</option>
+              <option value="medium">中 (medium)</option>
+              <option value="high">高 (high)</option>
+              <option value="xhigh">极高 (xhigh)</option>
+              <option value="minimal">极简 (minimal)</option>
+              <option value="none">关闭思考 (none)</option>
+            </MySelect>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agentSet.fieldModel') }}</label>
+          <MyInput
+            v-model="profileForm.model"
+            type="text"
+            class="font-mono w-full"
+            placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / claude-sonnet-4.5 / gemini-4-neon）"
+          />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-zinc-300">{{ t('agentSet.fieldPrompt') }}</label>
+          <MyTextarea
+            v-model="profileForm.system_prompt"
+            :rows="3"
+            class="text-xs w-full resize-y"
+            placeholder="可选：为该 Agent 附加固定角色偏好或审查要求..."
+          />
+        </div>
+        <MyCheckbox v-model="profileForm.enabled" class="text-xs text-zinc-300 select-none">启用该 Agent（停用后不会出现在 @ 下拉列表中）</MyCheckbox>
+      </form>
+
+      <template #footer>
+        <MyButton :disabled="savingProfile" variant="secondary" size="sm" @click="profileModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="profileFormId" variant="primary" size="sm" :disabled="savingProfile">
+          {{ savingProfile ? t('common.saving') : t('common.save') }}
+        </MyButton>
+      </template>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyInput, MySelect, MyTextarea } from '@mingyue-ui/vue'
-import { onMounted, reactive, ref } from 'vue'
+import { MyButton, MyCheckbox, MyInput, MyModal, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { useId, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2, X } from 'lucide-vue-next'
+import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import type { components } from '@/api/generated/schema'
 import AppIcon from '@/components/AppIcon.vue'
@@ -336,6 +322,7 @@ type AgentProfile = components['schemas']['AgentProfile']
 
 const router = useRouter()
 const { t } = useI18n()
+const profileFormId = useId()
 const toast = useToastStore()
 
 const loading = ref(false)

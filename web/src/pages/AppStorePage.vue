@@ -288,500 +288,430 @@
     </section>
 
     <!-- 应用详情与安装向导弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="detailOpen && selectedDetail"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="!deploying && !preflighting && (detailOpen = false)"
-      >
-        <div
-          class="fluent-popover my-popover w-full max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl transition-[max-width] duration-200"
-          :class="detailStep === 'info' ? 'max-w-4xl' : 'max-w-2xl'"
-        >
-          <!-- 固定顶部：应用信息 + 操作按钮（不随内容滚动） -->
-          <div class="relative shrink-0 flex items-center justify-between gap-4 pl-6 sm:pl-7 pr-14 sm:pr-16 pt-5 sm:pt-6 pb-4 border-b border-white/10">
-            <MyButton
-              :disabled="deploying || preflighting"
-              variant="ghost" size="icon-sm" class="absolute top-3 right-3 disabled:opacity-40 disabled:cursor-not-allowed"
-              :aria-label="t('common.close')"
-              @click="!deploying && !preflighting && (detailOpen = false)"
+    <MyModal
+      v-if="selectedDetail"
+      v-model:open="detailOpen"
+      :title="displayTitle(selectedDetail)"
+      :close-label="t('common.close')"
+      :width="detailStep === 'info' ? '56rem' : '42rem'"
+      :z-index="50"
+      :close-disabled="deploying || preflighting"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+
+          <div class="flex items-center gap-4 min-w-0">
+            <div
+              class="rounded-[22.5%] bg-white/95 p-2 flex items-center justify-center shrink-0 shadow-md"
+              :class="detailStep === 'info' ? 'w-16 h-16' : 'w-12 h-12'"
             >
-              <X class="w-4 h-4" />
-            </MyButton>
-
-            <div class="flex items-center gap-4 min-w-0">
-              <div
-                class="rounded-[22.5%] bg-white/95 p-2 flex items-center justify-center shrink-0 shadow-md"
-                :class="detailStep === 'info' ? 'w-16 h-16' : 'w-12 h-12'"
-              >
-                <img
-                  v-if="selectedDetail.icon_url && !brokenIcons.has(selectedDetail.id)"
-                  :src="selectedDetail.icon_url"
-                  class="w-full h-full object-contain"
-                />
-                <Box v-else class="w-7 h-7 text-slate-500" />
-              </div>
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3
-                    class="font-semibold text-white truncate"
-                    :class="detailStep === 'info' ? 'text-xl' : 'text-lg'"
-                  >
-                    {{ displayTitle(selectedDetail) }}
-                  </h3>
-                  <span
-                    v-if="selectedInstalledInfo"
-                    class="px-2 py-0.5 rounded-full text-[10px] font-medium inline-flex items-center gap-1 shrink-0"
-                    :class="
-                      selectedInstalledInfo.status === 'running'
-                        ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25'
-                        : 'bg-white/8 text-zinc-300 ring-1 ring-white/12'
-                    "
-                  >
-                    <span
-                      class="w-1.5 h-1.5 rounded-full"
-                      :class="selectedInstalledInfo.status === 'running' ? 'bg-emerald-400' : 'bg-zinc-400'"
-                    />
-                    <span>{{ selectedInstalledInfo.status === 'running' ? '运行中' : '已停止' }}</span>
-                    <span class="font-mono opacity-75">· {{ selectedInstalledInfo.stackName }}</span>
-                  </span>
-                </div>
-                <p class="text-xs sm:text-sm text-zinc-400 mt-0.5 line-clamp-2">
-                  {{ displayTagline(selectedDetail) }}
-                </p>
-              </div>
-            </div>
-
-            <div v-if="detailStep === 'info'" class="flex items-center gap-2 shrink-0">
-              <template v-if="selectedInstalledInfo">
-                <MyButton
-                  variant="secondary" size="sm" class="!rounded-full px-4"
-                  @click="detailStep = 'install'"
-                >
-                  重新安装
-                </MyButton>
-                <MyButton
-                  variant="primary" size="sm" class="!rounded-full px-5 inline-flex items-center gap-1.5"
-                  @click="detailOpen = false; openInstalledApp(selectedInstalledInfo)"
-                >
-                  <ExternalLink v-if="selectedInstalledInfo.portalApp?.url" class="w-3.5 h-3.5" />
-                  <Wrench v-else class="w-3.5 h-3.5" />
-                  <span>{{ selectedInstalledInfo.portalApp?.url ? '打开' : '管理' }}</span>
-                </MyButton>
-              </template>
-              <MyButton
-                v-else
-                variant="primary" size="sm" class="!rounded-full px-5"
-                @click="detailStep = 'install'"
-              >
-                {{ t('store.installBtn') }}
-              </MyButton>
-            </div>
-          </div>
-
-          <!-- 第一步：可滚动应用详情（元数据、截屏、简介） -->
-          <div v-if="detailStep === 'info'" class="flex-1 min-h-0 overflow-y-auto px-6 sm:px-7 py-5 space-y-5">
-            <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
-              <span v-if="selectedDetail.category" class="px-2.5 py-0.5 rounded-full bg-white/8">
-                {{ categoryLabel(selectedDetail.category) }}
-              </span>
-              <span v-if="selectedDetail.version" class="px-2.5 py-0.5 rounded-full bg-white/8 font-mono">
-                {{ t('store.detailVersion') }}: {{ selectedDetail.version }}
-              </span>
-              <span v-if="selectedDetail.developer" class="px-2.5 py-0.5 rounded-full bg-white/8">
-                {{ t('store.detailDeveloper') }}: {{ selectedDetail.developer }}
-              </span>
-              <span v-if="(selectedDetail.architectures ?? []).length > 0" class="px-2.5 py-0.5 rounded-full bg-white/8 font-mono">
-                {{ t('store.detailArch') }}: {{ (selectedDetail.architectures ?? []).join(', ') }}
-              </span>
-              <span
-                class="px-2.5 py-0.5 rounded-full font-mono uppercase text-[11px]"
-                :class="adapterBadgeClass(selectedDetail.source_adapter)"
-              >
-                {{ selectedDetail.source_name || selectedDetail.source_adapter || 'native' }}
-              </span>
-            </div>
-
-            <!-- 截图预览 -->
-            <div v-if="(selectedDetail.screenshots ?? []).length > 0" class="flex gap-3 overflow-x-auto pb-1">
               <img
-                v-for="(shot, i) in selectedDetail.screenshots"
-                :key="i"
-                :src="shot"
-                class="h-56 sm:h-64 rounded-xl border border-white/10 hover:border-sky-400/50 object-cover shrink-0 bg-black/20 cursor-zoom-in transition-colors"
-                loading="lazy"
-                @click="openLightbox(i)"
+                v-if="selectedDetail.icon_url && !brokenIcons.has(selectedDetail.id)"
+                :src="selectedDetail.icon_url"
+                class="w-full h-full object-contain"
               />
+              <Box v-else class="w-7 h-7 text-slate-500" />
             </div>
-
-            <!-- 应用简介 -->
-            <div v-if="displayDescription(selectedDetail)" class="rounded-xl bg-white/5 border border-white/8 p-4">
-              <p class="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
-                {{ displayDescription(selectedDetail) }}
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3
+                  class="font-semibold text-white truncate"
+                  :class="detailStep === 'info' ? 'text-xl' : 'text-lg'"
+                >
+                  {{ displayTitle(selectedDetail) }}
+                </h3>
+                <span
+                  v-if="selectedInstalledInfo"
+                  class="px-2 py-0.5 rounded-full text-[10px] font-medium inline-flex items-center gap-1 shrink-0"
+                  :class="
+                    selectedInstalledInfo.status === 'running'
+                      ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25'
+                      : 'bg-white/8 text-zinc-300 ring-1 ring-white/12'
+                  "
+                >
+                  <span
+                    class="w-1.5 h-1.5 rounded-full"
+                    :class="selectedInstalledInfo.status === 'running' ? 'bg-emerald-400' : 'bg-zinc-400'"
+                  />
+                  <span>{{ selectedInstalledInfo.status === 'running' ? '运行中' : '已停止' }}</span>
+                  <span class="font-mono opacity-75">· {{ selectedInstalledInfo.stackName }}</span>
+                </span>
+              </div>
+              <p class="text-xs sm:text-sm text-zinc-400 mt-0.5 line-clamp-2">
+                {{ displayTagline(selectedDetail) }}
               </p>
             </div>
           </div>
 
-          <!-- 第二步：安装向导（可滚动部署参数 + 固定底部操作栏） -->
-          <template v-else>
-            <div ref="installBodyRef" class="flex-1 min-h-0 overflow-y-auto px-6 sm:px-7 py-5 space-y-5">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
-                  <MyInput v-model="installForm.app_id" size="sm" class="font-mono" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailHostPort') }}</label>
-                  <MyInput v-model="installForm.host_port" size="sm" class="font-mono" placeholder="auto" />
-                </div>
-                <div>
-                  <label class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
-                    <span>{{ t('store.detailDataRoot') }}</span>
-                    <button
-                      type="button"
-                      class="text-[11px] text-sky-300 hover:underline cursor-pointer"
-                      @click="goToAppSettings"
-                    >
-                      去设置修改
-                    </button>
-                  </label>
-                  <MyInput
-                    :model-value="installForm.data_root"
-                    readonly
-                    disabled
-                    size="sm" class="font-mono opacity-75 cursor-not-allowed"
-                  />
-                </div>
-              </div>
-
-              <div
-                v-if="targetStackExists"
-                class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2 leading-relaxed"
-              >
-                <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <span>
-                  栈「<code class="font-mono text-amber-100">{{ installForm.app_id.trim() }}</code>」已存在：继续部署将覆盖其 <code class="font-mono text-amber-100">compose.yml</code> 并原地重建容器（原数据目录内容保留）。如需多开，请修改上方的栈名称和端口。
-                </span>
-              </div>
-
-              <!-- 应用自定义配置项（来自 app.json fields） -->
-              <div
-                v-if="(selectedDetail.fields ?? []).length > 0"
-                class="rounded-xl bg-white/5 border border-white/8 p-4 space-y-3"
-              >
-                <div class="text-xs font-medium text-white">应用配置项</div>
-                <div class="grid grid-cols-1 gap-3">
-                  <div v-for="field in selectedDetail.fields" :key="field.key">
-                    <label class="block text-[11px] text-zinc-300 mb-1">
-                      <span>{{ pickLocalizedText(field.label, field.key) }}</span>
-                      <span v-if="field.required" class="text-rose-400 ml-0.5">*</span>
-                      <span class="ml-1.5 font-mono text-[10px] text-zinc-500">{{ field.key }}</span>
-                    </label>
-                    <MyInput
-                      :model-value="fieldValues[field.key] ?? ''"
-                      @update:model-value="fieldValues[field.key] = String($event)"
-                      :type="field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'"
-                      :placeholder="field.placeholder || field.default || ''"
-                      :required="field.required"
-                      size="sm"
-                      :class="field.type === 'path' ? 'font-mono' : ''"
-                    />
-                    <p
-                      v-if="field.description && pickLocalizedText(field.description, '')"
-                      class="text-[11px] text-zinc-400 mt-1"
-                    >
-                      {{ pickLocalizedText(field.description, '') }}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
-                <MyCheckbox v-model="installForm.add_to_home">{{ t('store.detailAddHome') }}</MyCheckbox>
-                <MyCheckbox v-model="installForm.add_to_dock">{{ t('store.detailAddDock') }}</MyCheckbox>
-              </div>
-
-              <!-- 可折叠 Compose YAML 微调 -->
-              <div>
-                <button
-                  type="button"
-                  class="text-xs text-sky-300 hover:underline cursor-pointer"
-                  @click="showComposeEditor = !showComposeEditor"
-                >
-                  {{ t('store.detailComposePreview') }}
-                </button>
-                <MyTextarea
-                  v-if="showComposeEditor"
-                  v-model="installForm.compose_yaml"
-                  :rows="12"
-                  class="keep-light-text mt-2 w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
-                />
-              </div>
-
-              <div
-                v-if="!dockerEnabled"
-                class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200"
-              >
-                {{ t('store.dockerLockedHint') }}
-                <code class="font-mono text-amber-100 ml-1">sudo mingyue feature enable docker</code>
-              </div>
-
-              <!-- 一键部署进行中进度条 -->
-              <div
-                v-if="deploying"
-                class="my-subpanel rounded-xl !border-sky-400/30 bg-sky-500/8 p-4 space-y-2.5"
-              >
-                <div class="flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-2 text-xs font-medium text-sky-200 min-w-0">
-                    <Loader2 class="w-4 h-4 animate-spin text-sky-300 shrink-0" />
-                    <span class="truncate">{{ deployStageText || t('store.deploying') }} {{ selectedDetail ? displayTitle(selectedDetail) : '' }}</span>
-                  </div>
-                  <span class="text-[11px] font-mono tabular-nums text-sky-300/90 shrink-0">
-                    {{ deployElapsedSec }}s
-                  </span>
-                </div>
-                <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden relative">
-                  <div class="store-progress-bar h-full w-2/5 rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-sky-400" />
-                </div>
-                <p class="text-[11px] text-zinc-400">
-                  首次拉取镜像可能需要 1–3 分钟，请稍候且勿关闭窗口。
-                </p>
-              </div>
-
-              <!-- 部署失败原因常驻面板（避免 toast 自动消失） -->
-              <div
-                v-else-if="deployError"
-                class="rounded-xl bg-rose-500/12 border border-rose-400/30 p-3.5 space-y-2"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <div class="flex items-center gap-2 text-xs font-semibold text-rose-200">
-                    <AlertTriangle class="w-4 h-4 text-rose-400 shrink-0" />
-                    <span>部署失败</span>
-                  </div>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <MyButton
-                      variant="ghost" size="xs" class="!text-rose-200 hover:!bg-rose-400/15"
-                      @click="copyDeployError"
-                    >
-                      <Copy class="w-3 h-3" />
-                      <span>{{ t('common.copy') }}</span>
-                    </MyButton>
-                    <MyButton
-                      variant="ghost" size="icon-xs" class="!text-rose-200 hover:!bg-rose-400/15"
-                      :aria-label="t('common.close')"
-                      @click="deployError = ''"
-                    >
-                      <X class="w-3.5 h-3.5" />
-                    </MyButton>
-                  </div>
-                </div>
-                <pre class="max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-rose-200/95 select-text">{{ deployError }}</pre>
-              </div>
-            </div>
-
-            <div class="shrink-0 flex items-center justify-between gap-2.5 px-6 sm:px-7 py-4 border-t border-white/10">
+          <div v-if="detailStep === 'info'" class="flex items-center gap-2 shrink-0">
+            <template v-if="selectedInstalledInfo">
               <MyButton
-                :disabled="deploying || preflighting"
-                variant="secondary" size="sm" class="disabled:opacity-40 disabled:cursor-not-allowed"
-                @click="deployError = ''; detailStep = 'info'"
+                variant="secondary" size="sm" class="!rounded-full px-4"
+                @click="detailStep = 'install'"
               >
-                <ArrowLeft class="w-3.5 h-3.5" />
-                <span>{{ t('common.back') }}</span>
+                重新安装
               </MyButton>
-              <div class="flex items-center gap-2.5">
-                <MyButton
-                  :disabled="deploying || preflighting"
-                  variant="ghost" size="sm" class="disabled:opacity-40 disabled:cursor-not-allowed"
-                  @click="detailOpen = false"
-                >
-                  {{ t('common.cancel') }}
-                </MyButton>
-                <MyButton
-                  :disabled="deploying || preflighting || !dockerEnabled || missingRequiredFields"
-                  variant="primary" size="sm" class="px-5 inline-flex items-center gap-1.5"
-                  @click="deploySelectedApp"
-                >
-                  <Loader2 v-if="deploying || preflighting" class="w-3.5 h-3.5 animate-spin" />
-                  <span>{{ preflighting ? '预检中...' : deploying ? (deployStageText || t('store.deploying')) : t('store.deployBtn') }}</span>
-                </MyButton>
-              </div>
-            </div>
-          </template>
+              <MyButton
+                variant="primary" size="sm" class="!rounded-full px-5 inline-flex items-center gap-1.5"
+                @click="detailOpen = false; openInstalledApp(selectedInstalledInfo)"
+              >
+                <ExternalLink v-if="selectedInstalledInfo.portalApp?.url" class="w-3.5 h-3.5" />
+                <Wrench v-else class="w-3.5 h-3.5" />
+                <span>{{ selectedInstalledInfo.portalApp?.url ? '打开' : '管理' }}</span>
+              </MyButton>
+            </template>
+            <MyButton
+              v-else
+              variant="primary" size="sm" class="!rounded-full px-5"
+              @click="detailStep = 'install'"
+            >
+              {{ t('store.installBtn') }}
+            </MyButton>
+          </div>
+        </div>
+      </template>
+
+      <div v-if="detailStep === 'info'" class="space-y-5">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-300">
+          <span v-if="selectedDetail.category" class="px-2.5 py-0.5 rounded-full bg-white/8">
+            {{ categoryLabel(selectedDetail.category) }}
+          </span>
+          <span v-if="selectedDetail.version" class="px-2.5 py-0.5 rounded-full bg-white/8 font-mono">
+            {{ t('store.detailVersion') }}: {{ selectedDetail.version }}
+          </span>
+          <span v-if="selectedDetail.developer" class="px-2.5 py-0.5 rounded-full bg-white/8">
+            {{ t('store.detailDeveloper') }}: {{ selectedDetail.developer }}
+          </span>
+          <span v-if="(selectedDetail.architectures ?? []).length > 0" class="px-2.5 py-0.5 rounded-full bg-white/8 font-mono">
+            {{ t('store.detailArch') }}: {{ (selectedDetail.architectures ?? []).join(', ') }}
+          </span>
+          <span
+            class="px-2.5 py-0.5 rounded-full font-mono uppercase text-[11px]"
+            :class="adapterBadgeClass(selectedDetail.source_adapter)"
+          >
+            {{ selectedDetail.source_name || selectedDetail.source_adapter || 'native' }}
+          </span>
+        </div>
+
+        <!-- 截图预览 -->
+        <div v-if="(selectedDetail.screenshots ?? []).length > 0" class="flex gap-3 overflow-x-auto pb-1">
+          <img
+            v-for="(shot, i) in selectedDetail.screenshots"
+            :key="i"
+            :src="shot"
+            class="h-56 sm:h-64 rounded-xl border border-white/10 hover:border-sky-400/50 object-cover shrink-0 bg-black/20 cursor-zoom-in transition-colors"
+            loading="lazy"
+            @click="openLightbox(i)"
+          />
+        </div>
+
+        <!-- 应用简介 -->
+        <div v-if="displayDescription(selectedDetail)" class="rounded-xl bg-white/5 border border-white/8 p-4">
+          <p class="text-sm text-zinc-200 leading-relaxed whitespace-pre-line">
+            {{ displayDescription(selectedDetail) }}
+          </p>
         </div>
       </div>
-    </Teleport>
+      <div v-else ref="installBodyRef" class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
+            <MyInput v-model="installForm.app_id" size="sm" class="font-mono" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailHostPort') }}</label>
+            <MyInput v-model="installForm.host_port" size="sm" class="font-mono" placeholder="auto" />
+          </div>
+          <div>
+            <label class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+              <span>{{ t('store.detailDataRoot') }}</span>
+              <button
+                type="button"
+                class="text-[11px] text-sky-300 hover:underline cursor-pointer"
+                @click="goToAppSettings"
+              >
+                去设置修改
+              </button>
+            </label>
+            <MyInput
+              :model-value="installForm.data_root"
+              readonly
+              disabled
+              size="sm" class="font-mono opacity-75 cursor-not-allowed"
+            />
+          </div>
+        </div>
+
+        <div
+          v-if="targetStackExists"
+          class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2 leading-relaxed"
+        >
+          <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+          <span>
+            栈「<code class="font-mono text-amber-100">{{ installForm.app_id.trim() }}</code>」已存在：继续部署将覆盖其 <code class="font-mono text-amber-100">compose.yml</code> 并原地重建容器（原数据目录内容保留）。如需多开，请修改上方的栈名称和端口。
+          </span>
+        </div>
+
+        <!-- 应用自定义配置项（来自 app.json fields） -->
+        <div
+          v-if="(selectedDetail.fields ?? []).length > 0"
+          class="rounded-xl bg-white/5 border border-white/8 p-4 space-y-3"
+        >
+          <div class="text-xs font-medium text-white">应用配置项</div>
+          <div class="grid grid-cols-1 gap-3">
+            <div v-for="field in selectedDetail.fields" :key="field.key">
+              <label class="block text-[11px] text-zinc-300 mb-1">
+                <span>{{ pickLocalizedText(field.label, field.key) }}</span>
+                <span v-if="field.required" class="text-rose-400 ml-0.5">*</span>
+                <span class="ml-1.5 font-mono text-[10px] text-zinc-500">{{ field.key }}</span>
+              </label>
+              <MyInput
+                :model-value="fieldValues[field.key] ?? ''"
+                @update:model-value="fieldValues[field.key] = String($event)"
+                :type="field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'"
+                :placeholder="field.placeholder || field.default || ''"
+                :required="field.required"
+                size="sm"
+                :class="field.type === 'path' ? 'font-mono' : ''"
+              />
+              <p
+                v-if="field.description && pickLocalizedText(field.description, '')"
+                class="text-[11px] text-zinc-400 mt-1"
+              >
+                {{ pickLocalizedText(field.description, '') }}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
+          <MyCheckbox v-model="installForm.add_to_home">{{ t('store.detailAddHome') }}</MyCheckbox>
+          <MyCheckbox v-model="installForm.add_to_dock">{{ t('store.detailAddDock') }}</MyCheckbox>
+        </div>
+
+        <!-- 可折叠 Compose YAML 微调 -->
+        <div>
+          <button
+            type="button"
+            class="text-xs text-sky-300 hover:underline cursor-pointer"
+            @click="showComposeEditor = !showComposeEditor"
+          >
+            {{ t('store.detailComposePreview') }}
+          </button>
+          <MyTextarea
+            v-if="showComposeEditor"
+            v-model="installForm.compose_yaml"
+            :rows="12"
+            class="keep-light-text mt-2 w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
+          />
+        </div>
+
+        <div
+          v-if="!dockerEnabled"
+          class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200"
+        >
+          {{ t('store.dockerLockedHint') }}
+          <code class="font-mono text-amber-100 ml-1">sudo mingyue feature enable docker</code>
+        </div>
+
+        <!-- 一键部署进行中进度条 -->
+        <div
+          v-if="deploying"
+          class="my-subpanel rounded-xl !border-sky-400/30 bg-sky-500/8 p-4 space-y-2.5"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-medium text-sky-200 min-w-0">
+              <Loader2 class="w-4 h-4 animate-spin text-sky-300 shrink-0" />
+              <span class="truncate">{{ deployStageText || t('store.deploying') }} {{ selectedDetail ? displayTitle(selectedDetail) : '' }}</span>
+            </div>
+            <span class="text-[11px] font-mono tabular-nums text-sky-300/90 shrink-0">
+              {{ deployElapsedSec }}s
+            </span>
+          </div>
+          <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden relative">
+            <div class="store-progress-bar h-full w-2/5 rounded-full bg-gradient-to-r from-sky-400 via-cyan-300 to-sky-400" />
+          </div>
+          <p class="text-[11px] text-zinc-400">
+            首次拉取镜像可能需要 1–3 分钟，请稍候且勿关闭窗口。
+          </p>
+        </div>
+
+        <!-- 部署失败原因常驻面板（避免 toast 自动消失） -->
+        <div
+          v-else-if="deployError"
+          class="rounded-xl bg-rose-500/12 border border-rose-400/30 p-3.5 space-y-2"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs font-semibold text-rose-200">
+              <AlertTriangle class="w-4 h-4 text-rose-400 shrink-0" />
+              <span>部署失败</span>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <MyButton
+                variant="ghost" size="xs" class="!text-rose-200 hover:!bg-rose-400/15"
+                @click="copyDeployError"
+              >
+                <Copy class="w-3 h-3" />
+                <span>{{ t('common.copy') }}</span>
+              </MyButton>
+              <MyButton
+                variant="ghost" size="icon-xs" class="!text-rose-200 hover:!bg-rose-400/15"
+                :aria-label="t('common.close')"
+                @click="deployError = ''"
+              >
+                <X class="w-3.5 h-3.5" />
+              </MyButton>
+            </div>
+          </div>
+          <pre class="max-h-40 overflow-y-auto whitespace-pre-wrap break-words font-mono text-[11px] leading-relaxed text-rose-200/95 select-text">{{ deployError }}</pre>
+        </div>
+      </div>
+
+      <template v-if="detailStep === 'install'" #footer>
+        <MyButton
+          :disabled="deploying || preflighting"
+          variant="secondary" size="sm" class="mr-auto disabled:opacity-40 disabled:cursor-not-allowed"
+          @click="deployError = ''; detailStep = 'info'"
+        >
+          <ArrowLeft class="w-3.5 h-3.5" />
+          <span>{{ t('common.back') }}</span>
+        </MyButton>
+        <div class="flex items-center gap-2.5">
+          <MyButton
+            :disabled="deploying || preflighting"
+            variant="ghost" size="sm" class="disabled:opacity-40 disabled:cursor-not-allowed"
+            @click="detailOpen = false"
+          >
+            {{ t('common.cancel') }}
+          </MyButton>
+          <MyButton
+            :disabled="deploying || preflighting || !dockerEnabled || missingRequiredFields"
+            variant="primary" size="sm" class="px-5 inline-flex items-center gap-1.5"
+            @click="deploySelectedApp"
+          >
+            <Loader2 v-if="deploying || preflighting" class="w-3.5 h-3.5 animate-spin" />
+            <span>{{ preflighting ? '预检中...' : deploying ? (deployStageText || t('store.deploying')) : t('store.deployBtn') }}</span>
+          </MyButton>
+        </div>
+      </template>
+    </MyModal>
 
     <!-- 缺失挂载目录预检确认弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="preflightModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-[55] p-4"
-        @click.self="preflightModalOpen = false"
-      >
-        <div class="fluent-popover my-popover w-full max-w-lg rounded-2xl overflow-hidden flex flex-col max-h-[85dvh]">
-          <div class="shrink-0 flex items-center justify-between gap-3 px-5 py-4 border-b border-[var(--my-canvas-border)]">
-            <div class="flex items-center gap-2.5 text-sm font-semibold text-white">
-              <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0" />
-              <span>检测到缺失的挂载目录</span>
-            </div>
+    <MyModal
+      v-model:open="preflightModalOpen"
+      :title="'检测到缺失的挂载目录'"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="55"
+    >
+      <template #header>
+        <div class="flex items-center gap-2.5 text-sm font-semibold text-white">
+          <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0" />
+          <span>检测到缺失的挂载目录</span>
+        </div>
+      </template>
+
+      <div class="space-y-4">
+        <p class="text-xs text-zinc-300 leading-relaxed">
+          该 Compose 模板使用了长语法 <code class="font-mono text-sky-300">type: bind</code> 挂载且未启用 <code class="font-mono text-sky-300">create_host_path: true</code>，以下宿主机目录当前不存在：
+        </p>
+
+        <div class="rounded-xl bg-[#090c14] border border-white/10 p-3 space-y-2 keep-light-text">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-zinc-400">缺失目录（{{ preflightMissingDirs.length }}）</span>
             <MyButton
-              variant="ghost" size="icon-sm"
-              :aria-label="t('common.close')"
-              @click="preflightModalOpen = false"
+              variant="ghost" size="xs" class="!text-sky-300 hover:!bg-sky-400/15"
+              @click="copyMkdirCommand"
             >
-              <X class="w-4 h-4" />
+              <Copy class="w-3 h-3" />
+              <span>复制 mkdir 命令</span>
             </MyButton>
           </div>
+          <ul class="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px] text-amber-200 break-all">
+            <li v-for="dir in preflightMissingDirs" :key="dir">{{ dir }}</li>
+          </ul>
+        </div>
 
-          <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-4">
-            <p class="text-xs text-zinc-300 leading-relaxed">
-              该 Compose 模板使用了长语法 <code class="font-mono text-sky-300">type: bind</code> 挂载且未启用 <code class="font-mono text-sky-300">create_host_path: true</code>，以下宿主机目录当前不存在：
+        <div class="space-y-2.5">
+          <button
+            type="button"
+            class="w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer space-y-1"
+            :class="
+              preflightChoice === 'auto'
+                ? 'border-sky-400/60 bg-sky-500/12'
+                : 'border-[var(--my-canvas-border)] bg-[var(--my-canvas-sub)] hover:border-white/25'
+            "
+            @click="preflightChoice = 'auto'"
+          >
+            <div class="flex items-center gap-2 text-xs font-semibold text-white">
+              <span
+                class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
+                :class="preflightChoice === 'auto' ? 'border-sky-400' : 'border-zinc-500'"
+              >
+                <span v-if="preflightChoice === 'auto'" class="w-1.5 h-1.5 rounded-full bg-sky-400" />
+              </span>
+              <span>自动创建</span>
+            </div>
+            <p class="text-[11px] text-zinc-400 pl-5.5 leading-relaxed">
+              自动创建以上缺失目录（独立前置步骤，记录审计日志，不修改 compose.yml），成功后继续部署。
             </p>
+          </button>
 
-            <div class="rounded-xl bg-[#090c14] border border-white/10 p-3 space-y-2 keep-light-text">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] text-zinc-400">缺失目录（{{ preflightMissingDirs.length }}）</span>
-                <MyButton
-                  variant="ghost" size="xs" class="!text-sky-300 hover:!bg-sky-400/15"
-                  @click="copyMkdirCommand"
-                >
-                  <Copy class="w-3 h-3" />
-                  <span>复制 mkdir 命令</span>
-                </MyButton>
-              </div>
-              <ul class="max-h-36 overflow-y-auto space-y-1 font-mono text-[11px] text-amber-200 break-all">
-                <li v-for="dir in preflightMissingDirs" :key="dir">{{ dir }}</li>
-              </ul>
-            </div>
-
-            <div class="space-y-2.5">
-              <button
-                type="button"
-                class="w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer space-y-1"
-                :class="
-                  preflightChoice === 'auto'
-                    ? 'border-sky-400/60 bg-sky-500/12'
-                    : 'border-[var(--my-canvas-border)] bg-[var(--my-canvas-sub)] hover:border-white/25'
-                "
-                @click="preflightChoice = 'auto'"
+          <button
+            type="button"
+            class="w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer space-y-1"
+            :class="
+              preflightChoice === 'ignore'
+                ? 'border-amber-400/60 bg-amber-500/12'
+                : 'border-[var(--my-canvas-border)] bg-[var(--my-canvas-sub)] hover:border-white/25'
+            "
+            @click="preflightChoice = 'ignore'"
+          >
+            <div class="flex items-center gap-2 text-xs font-semibold text-white">
+              <span
+                class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
+                :class="preflightChoice === 'ignore' ? 'border-amber-400' : 'border-zinc-500'"
               >
-                <div class="flex items-center gap-2 text-xs font-semibold text-white">
-                  <span
-                    class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
-                    :class="preflightChoice === 'auto' ? 'border-sky-400' : 'border-zinc-500'"
-                  >
-                    <span v-if="preflightChoice === 'auto'" class="w-1.5 h-1.5 rounded-full bg-sky-400" />
-                  </span>
-                  <span>自动创建</span>
-                </div>
-                <p class="text-[11px] text-zinc-400 pl-5.5 leading-relaxed">
-                  自动创建以上缺失目录（独立前置步骤，记录审计日志，不修改 compose.yml），成功后继续部署。
-                </p>
-              </button>
-
-              <button
-                type="button"
-                class="w-full text-left rounded-xl border p-3.5 transition-colors cursor-pointer space-y-1"
-                :class="
-                  preflightChoice === 'ignore'
-                    ? 'border-amber-400/60 bg-amber-500/12'
-                    : 'border-[var(--my-canvas-border)] bg-[var(--my-canvas-sub)] hover:border-white/25'
-                "
-                @click="preflightChoice = 'ignore'"
-              >
-                <div class="flex items-center gap-2 text-xs font-semibold text-white">
-                  <span
-                    class="w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0"
-                    :class="preflightChoice === 'ignore' ? 'border-amber-400' : 'border-zinc-500'"
-                  >
-                    <span v-if="preflightChoice === 'ignore'" class="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                  </span>
-                  <span>忽略</span>
-                </div>
-                <p class="text-[11px] text-zinc-400 pl-5.5 leading-relaxed">
-                  请手动创建以上目录，否则可能会导致部署失败。
-                </p>
-              </button>
+                <span v-if="preflightChoice === 'ignore'" class="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              </span>
+              <span>忽略</span>
             </div>
-          </div>
-
-          <div class="shrink-0 flex items-center justify-end gap-2.5 px-5 py-3.5 border-t border-[var(--my-canvas-border)]">
-            <MyButton variant="secondary" size="sm" @click="preflightModalOpen = false">
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton variant="primary" size="sm" class="px-5" @click="confirmPreflightAndDeploy">
-              下一步
-            </MyButton>
-          </div>
+            <p class="text-[11px] text-zinc-400 pl-5.5 leading-relaxed">
+              请手动创建以上目录，否则可能会导致部署失败。
+            </p>
+          </button>
         </div>
       </div>
-    </Teleport>
+
+      <template #footer>
+        <MyButton variant="secondary" size="sm" @click="preflightModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton variant="primary" size="sm" class="px-5" @click="confirmPreflightAndDeploy">
+          下一步
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 截图大图预览灯箱 -->
-    <Teleport to="body">
-      <Transition
-        enter-active-class="transition duration-150 ease-out"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition duration-100 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
-        <div
-          v-if="lightboxIndex !== null && lightboxScreenshots.length > 0"
-          class="ui-modal-backdrop my-modal-backdrop z-[60] bg-black/85 p-4 sm:p-8"
-          @click.self="closeLightbox"
-        >
-          <button
-            type="button"
-            class="fixed top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
-            :aria-label="t('common.close')"
-            @click="closeLightbox"
-          >
-            <X class="w-5 h-5" />
-          </button>
-
-          <button
-            v-if="lightboxScreenshots.length > 1"
-            type="button"
-            class="fixed left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
-            @click="stepLightbox(-1)"
-          >
-            <ChevronLeft class="w-5 h-5" />
-          </button>
-
-          <img
-            :src="lightboxScreenshots[lightboxIndex]"
-            class="max-w-[92vw] max-h-[86dvh] object-contain rounded-xl shadow-2xl select-none"
-          />
-
-          <button
-            v-if="lightboxScreenshots.length > 1"
-            type="button"
-            class="fixed right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors cursor-pointer"
-            @click="stepLightbox(1)"
-          >
-            <ChevronRight class="w-5 h-5" />
-          </button>
-
-          <div
-            v-if="lightboxScreenshots.length > 1"
-            class="fixed bottom-4 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-black/60 border border-white/10 text-xs font-mono tabular-nums text-white/90"
-          >
-            {{ lightboxIndex + 1 }} / {{ lightboxScreenshots.length }}
-          </div>
-        </div>
-      </Transition>
-    </Teleport>
+    <AppImagePreview
+      v-if="lightboxIndex !== null && lightboxScreenshots[lightboxIndex]"
+      :src="lightboxScreenshots[lightboxIndex]!"
+      :index="lightboxIndex"
+      :count="lightboxScreenshots.length"
+      @step="stepLightbox"
+      @close="closeLightbox"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyInput, MyPagination, MyPopover, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyInput, MyModal, MyPagination, MyPopover, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError, type PortalApp } from '@/api/client'
+import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import SearchInput from '@/components/SearchInput.vue'
@@ -1293,32 +1223,7 @@ function stepLightbox(delta: number) {
 }
 
 function handleGlobalKeydown(e: KeyboardEvent) {
-  if (lightboxIndex.value !== null) {
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      closeLightbox()
-    } else if (e.key === 'ArrowLeft') {
-      e.preventDefault()
-      stepLightbox(-1)
-    } else if (e.key === 'ArrowRight') {
-      e.preventDefault()
-      stepLightbox(1)
-    }
-    return
-  }
-  if (preflightModalOpen.value) {
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      preflightModalOpen.value = false
-    }
-    return
-  }
-  if (detailOpen.value) {
-    if (e.key === 'Escape' && !deploying.value && !preflighting.value) {
-      detailOpen.value = false
-    }
-    return
-  }
+  if (lightboxIndex.value !== null || preflightModalOpen.value || detailOpen.value) return
   const target = e.target as HTMLElement | null
   const isTyping =
     target?.tagName === 'INPUT' ||
@@ -1420,7 +1325,7 @@ async function scrollInstallBodyToBottom() {
   await nextTick()
   const el = installBodyRef.value
   if (el) {
-    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    el.scrollIntoView({ block: 'end', behavior: 'smooth' })
   }
 }
 

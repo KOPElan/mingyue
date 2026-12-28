@@ -627,281 +627,251 @@
     </form>
 
     <!-- 批量移动 / 复制目标文件夹选择弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="batchModalMode"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="batchModalMode = null"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-lg rounded-2xl p-6 space-y-4"
-          @submit.prevent="confirmBatchTransfer"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle') }}
-              <span class="text-xs font-normal my-accent-text ml-1">({{ selectedCount }})</span>
-            </h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="batchModalMode = null">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
+    <MyModal
+      v-if="batchModalMode"
+      :open="true"
+      @update:open="batchModalMode = null"
+      :title="batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-disabled="batchBusy"
+    >
+      <template #header>
+        <h3 class="text-base font-semibold text-white">
+          {{ batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle') }}
+          <span class="text-xs font-normal my-accent-text ml-1">({{ selectedCount }})</span>
+        </h3>
+      </template>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('files.targetDir') }}</label>
-            <PathInput
-              v-model="batchDestDir"
-              required
-              placeholder="/home/user/..."
-            />
-          </div>
-
-          <!-- 快捷选择目标目录（常用位置 + 收藏夹 + 当前目录下的子目录） -->
-          <div class="space-y-2">
-            <div class="text-[11px] text-zinc-400">{{ t('files.quickTargets') }}</div>
-            <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
-              <button
-                v-for="cand in destSuggestions"
-                :key="cand.path"
-                type="button"
-                class="my-btn-sm"
-                :class="batchDestDir === cand.path ? 'my-btn-soft' : 'my-btn-secondary'"
-                @click="batchDestDir = cand.path"
-              >
-                <Folder class="w-3 h-3 text-amber-400" />
-                <span>{{ cand.label }}</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-            <MyButton
-              variant="ghost"
-              @click="batchModalMode = null"
+      <form :id="batchModalModeFormId" class="space-y-4" @submit.prevent="confirmBatchTransfer">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('files.targetDir') }}</label>
+          <PathInput
+            v-model="batchDestDir"
+            required
+            placeholder="/home/user/..."
+          />
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] text-zinc-400">{{ t('files.quickTargets') }}</div>
+          <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+            <button
+              v-for="cand in destSuggestions"
+              :key="cand.path"
+              type="button"
+              class="my-btn-sm"
+              :class="batchDestDir === cand.path ? 'my-btn-soft' : 'my-btn-secondary'"
+              @click="batchDestDir = cand.path"
             >
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton
-              type="submit"
-              :disabled="batchBusy"
-              variant="primary" class="px-5"
-            >
-              {{ batchBusy ? t('common.loading') : batchModalMode === 'move' ? t('files.confirmMove') : t('files.confirmCopy') }}
-            </MyButton>
-          </div>
-        </form>
-      </div>
-    </Teleport>
-
-    <!-- 流式预览 / 在线代码编辑弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="previewEntry"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="previewEntry = null"
-      >
-        <div
-          class="fluent-popover my-popover w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden"
-        >
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-white truncate">{{ previewEntry.name }}</div>
-              <div class="text-[11px] font-mono text-zinc-400 truncate">
-                {{ previewEntry.path }} · {{ formatBytes(previewEntry.size) }}
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <MyButton
-                v-if="previewEntry.category === 'text'"
-                :disabled="savingText"
-                variant="primary" size="sm"
-                @click="saveEditorText"
-              >
-                {{ savingText ? t('common.saving') : t('files.saveChanges') }}
-              </MyButton>
-              <a
-                :href="rawUrl(previewEntry.path, true)"
-                class="my-btn-secondary my-btn-sm"
-              >
-                {{ t('common.download') }}
-              </a>
-              <MyButton
-                variant="ghost" size="icon-sm"
-                :aria-label="t('common.close')"
-                @click="previewEntry = null"
-              >
-                <X class="w-4 h-4" />
-              </MyButton>
-            </div>
-          </div>
-
-          <div class="flex-1 overflow-auto p-4 bg-black/35 flex items-center justify-center">
-            <img
-              v-if="previewEntry.category === 'image'"
-              :src="rawUrl(previewEntry.path, false)"
-              :alt="previewEntry.name"
-              class="max-h-[70vh] max-w-full rounded-xl object-contain"
-            />
-            <video
-              v-else-if="previewEntry.category === 'video'"
-              :src="rawUrl(previewEntry.path, false)"
-              controls
-              autoplay
-              class="max-h-[70vh] w-full rounded-xl bg-black"
-            />
-            <audio
-              v-else-if="previewEntry.category === 'audio'"
-              :src="rawUrl(previewEntry.path, false)"
-              controls
-              class="w-full max-w-lg"
-            />
-            <iframe
-              v-else-if="previewEntry.category === 'pdf'"
-              :src="rawUrl(previewEntry.path, false)"
-              class="w-full h-[70vh] rounded-xl bg-white"
-            />
-            <MyTextarea
-              v-else-if="previewEntry.category === 'text'"
-              v-model="editorContent"
-              spellcheck="false"
-              class="keep-light-text w-full h-[65vh] rounded-xl bg-[#0b0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
-            />
-            <div v-else class="py-12 text-center space-y-3">
-              <FileText class="w-12 h-12 text-zinc-500 mx-auto" />
-              <p class="text-sm text-zinc-300">{{ t('files.noPreview') }}</p>
-              <a
-                :href="rawUrl(previewEntry.path, true)"
-                class="my-btn-primary"
-              >
-                {{ t('files.downloadNow', { size: formatBytes(previewEntry.size) }) }}
-              </a>
-            </div>
+              <Folder class="w-3 h-3 text-amber-400" />
+              <span>{{ cand.label }}</span>
+            </button>
           </div>
         </div>
-      </div>
-    </Teleport>
+      </form>
 
-    <!-- 内置零依赖 WebDAV 配置弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="webdavModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="webdavModalOpen = false"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-md rounded-2xl p-6 space-y-4"
-          @submit.prevent="saveWebDAV"
+      <template #footer>
+        <MyButton :disabled="batchBusy"
+          variant="ghost"
+          @click="batchModalMode = null"
         >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <Cloud class="w-4 h-4 my-accent-text" />
-              <span>{{ t('files.webdavTitle') }}</span>
-            </h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="webdavModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          type="submit" :form="batchModalModeFormId"
+          :disabled="batchBusy"
+          variant="primary" class="px-5"
+        >
+          {{ batchBusy ? t('common.loading') : batchModalMode === 'move' ? t('files.confirmMove') : t('files.confirmCopy') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
-          <p class="text-xs text-zinc-400 leading-relaxed">
-            {{ t('files.webdavDesc') }}
-          </p>
-
-          <MyCheckbox v-model="webdavForm.enabled" class="gap-2.5 text-sm text-zinc-200">{{ t('files.webdavEnable') }} (<code class="text-sky-300">/dav/</code>)</MyCheckbox>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.webdavRoot') }}</label>
-            <MyInput
-              v-model="webdavForm.root_dir"
-              required
-              class="font-mono"
-            />
-          </div>
-
-          <div
-            v-if="webdavForm.enabled"
-            class="my-subpanel rounded-xl p-3 text-xs space-y-1"
-          >
-            <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
-            <div class="flex items-center justify-between gap-2">
-              <code class="text-emerald-300 font-mono truncate">{{ webdavEndpoint }}</code>
-              <MyButton
-                variant="secondary" size="sm" class="shrink-0"
-                @click="copyWebDAVUrl"
-              >
-                {{ t('common.copy') }}
-              </MyButton>
+    <!-- 流式预览 / 在线代码编辑弹窗 -->
+    <MyModal
+      v-if="previewEntry"
+      :open="true"
+      @update:open="previewEntry = null"
+      :title="previewEntry.name"
+      :close-label="t('common.close')"
+      width="56rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-white truncate">{{ previewEntry.name }}</div>
+            <div class="text-[11px] font-mono text-zinc-400 truncate">
+              {{ previewEntry.path }} · {{ formatBytes(previewEntry.size) }}
             </div>
           </div>
-
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
+          <div class="flex items-center gap-2 shrink-0">
             <MyButton
-              variant="ghost"
-              @click="webdavModalOpen = false"
+              v-if="previewEntry.category === 'text'"
+              :disabled="savingText"
+              variant="primary" size="sm"
+              @click="saveEditorText"
             >
-              {{ t('common.close') }}
+              {{ savingText ? t('common.saving') : t('files.saveChanges') }}
             </MyButton>
-            <MyButton
-              type="submit"
-              :disabled="savingWebDAV"
-              variant="primary" class="px-5"
+            <a
+              :href="rawUrl(previewEntry.path, true)"
+              class="my-btn-secondary my-btn-sm"
             >
-              {{ savingWebDAV ? t('common.saving') : t('files.webdavSave') }}
+              {{ t('common.download') }}
+            </a>
+          </div>
+        </div>
+      </template>
+
+      <div class="p-4 bg-black/35 flex items-center justify-center">
+        <img
+          v-if="previewEntry.category === 'image'"
+          :src="rawUrl(previewEntry.path, false)"
+          :alt="previewEntry.name"
+          class="max-h-[70vh] max-w-full rounded-xl object-contain"
+        />
+        <video
+          v-else-if="previewEntry.category === 'video'"
+          :src="rawUrl(previewEntry.path, false)"
+          controls
+          autoplay
+          class="max-h-[70vh] w-full rounded-xl bg-black"
+        />
+        <audio
+          v-else-if="previewEntry.category === 'audio'"
+          :src="rawUrl(previewEntry.path, false)"
+          controls
+          class="w-full max-w-lg"
+        />
+        <iframe
+          v-else-if="previewEntry.category === 'pdf'"
+          :src="rawUrl(previewEntry.path, false)"
+          class="w-full h-[70vh] rounded-xl bg-white"
+        />
+        <MyTextarea
+          v-else-if="previewEntry.category === 'text'"
+          v-model="editorContent"
+          spellcheck="false"
+          class="keep-light-text w-full h-[65vh] rounded-xl bg-[#0b0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
+        />
+        <div v-else class="py-12 text-center space-y-3">
+          <FileText class="w-12 h-12 text-zinc-500 mx-auto" />
+          <p class="text-sm text-zinc-300">{{ t('files.noPreview') }}</p>
+          <a
+            :href="rawUrl(previewEntry.path, true)"
+            class="my-btn-primary"
+          >
+            {{ t('files.downloadNow', { size: formatBytes(previewEntry.size) }) }}
+          </a>
+        </div>
+      </div>
+    </MyModal>
+
+    <!-- 内置零依赖 WebDAV 配置弹窗 -->
+    <MyModal
+      v-model:open="webdavModalOpen"
+      :title="t('files.webdavTitle')"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+      :close-disabled="savingWebDAV"
+    >
+      <template #header>
+        <h3 class="text-base font-semibold text-white flex items-center gap-2">
+          <Cloud class="w-4 h-4 my-accent-text" />
+          <span>{{ t('files.webdavTitle') }}</span>
+        </h3>
+      </template>
+
+      <form :id="webdavFormId" class="space-y-4" @submit.prevent="saveWebDAV">
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          {{ t('files.webdavDesc') }}
+        </p>
+        <MyCheckbox v-model="webdavForm.enabled" class="gap-2.5 text-sm text-zinc-200">{{ t('files.webdavEnable') }} (<code class="text-sky-300">/dav/</code>)</MyCheckbox>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('files.webdavRoot') }}</label>
+          <MyInput
+            v-model="webdavForm.root_dir"
+            required
+            class="font-mono"
+          />
+        </div>
+        <div
+          v-if="webdavForm.enabled"
+          class="my-subpanel rounded-xl p-3 text-xs space-y-1"
+        >
+          <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
+          <div class="flex items-center justify-between gap-2">
+            <code class="text-emerald-300 font-mono truncate">{{ webdavEndpoint }}</code>
+            <MyButton
+              variant="secondary" size="sm" class="shrink-0"
+              @click="copyWebDAVUrl"
+            >
+              {{ t('common.copy') }}
             </MyButton>
           </div>
-        </form>
-      </div>
-    </Teleport>
+        </div>
+      </form>
+
+      <template #footer>
+        <MyButton :disabled="savingWebDAV"
+          variant="ghost"
+          @click="webdavModalOpen = false"
+        >
+          {{ t('common.close') }}
+        </MyButton>
+        <MyButton
+          type="submit" :form="webdavFormId"
+          :disabled="savingWebDAV"
+          variant="primary" class="px-5"
+        >
+          {{ savingWebDAV ? t('common.saving') : t('files.webdavSave') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 在线压缩弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="archiveModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="archiveModalOpen = false"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-md rounded-2xl p-6 space-y-4"
-          @submit.prevent="confirmCreateArchive"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ t('files.archiveModalTitle') }}</h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="archiveModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
+    <MyModal
+      v-model:open="archiveModalOpen"
+      :title="t('files.archiveModalTitle')"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+      :close-disabled="archiving"
+    >
+      <form :id="archiveFormId" class="space-y-4" @submit.prevent="confirmCreateArchive">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveName') }}</label>
+          <MyInput
+            v-model="archiveForm.name"
+            required
+            placeholder="backup"
+            class="font-mono"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveFormat') }}</label>
+          <MySegmented
+            v-model="archiveForm.format"
+            :options="[
+              { value: 'zip', label: '.zip' },
+              { value: 'tar.gz', label: '.tar.gz' },
+            ]"
+          />
+        </div>
+      </form>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveName') }}</label>
-            <MyInput
-              v-model="archiveForm.name"
-              required
-              placeholder="backup"
-              class="font-mono"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveFormat') }}</label>
-            <MySegmented
-              v-model="archiveForm.format"
-              :options="[
-                { value: 'zip', label: '.zip' },
-                { value: 'tar.gz', label: '.tar.gz' },
-              ]"
-            />
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <MyButton variant="secondary" size="sm" @click="archiveModalOpen = false">
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton type="submit" :disabled="archiving" variant="primary" size="sm">
-              {{ archiving ? t('files.archiveCreating') : t('files.archiveConfirm') }}
-            </MyButton>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton :disabled="archiving" variant="secondary" size="sm" @click="archiveModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="archiveFormId" :disabled="archiving" variant="primary" size="sm">
+          {{ archiving ? t('files.archiveCreating') : t('files.archiveConfirm') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <SidebarHoverPill :state="sidebarHover" />
   </div>
@@ -909,8 +879,8 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
-import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArchiveRestore,
@@ -968,6 +938,9 @@ import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
+const batchModalModeFormId = useId()
+const webdavFormId = useId()
+const archiveFormId = useId()
 
 const fileColumns = computed<MyTableColumn[]>(() => [
   { key: 'name', label: t('files.colName') },

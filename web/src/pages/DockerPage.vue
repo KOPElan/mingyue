@@ -468,96 +468,83 @@
     </template>
 
     <!-- 容器日志弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="logContainer"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-        @click.self="logContainer = null"
-      >
-        <div class="fluent-popover my-popover w-full max-w-4xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--my-canvas-border)]">
-            <div class="text-sm font-semibold text-white">
-              {{ t('docker.logsTitle') }} · <code class="text-sky-300">{{ logContainer.name }}</code>
-            </div>
-            <div class="flex items-center gap-2">
-              <MyButton
-                variant="secondary" size="sm"
-                @click="fetchLogs(logContainer.id)"
-              >
-                {{ t('docker.refreshLogs') }}
-              </MyButton>
-              <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="logContainer = null">
-                <X class="w-4 h-4" />
-              </MyButton>
-            </div>
+    <MyModal
+      v-if="logContainer"
+      :open="true"
+      @update:open="logContainer = null"
+      :title="t('docker.logsTitle') + ' · ' + logContainer.name"
+      :close-label="t('common.close')"
+      width="56rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-semibold text-white">
+            {{ t('docker.logsTitle') }} · <code class="text-sky-300">{{ logContainer.name }}</code>
           </div>
-          <pre
-            class="flex-1 overflow-auto p-4 bg-[#07090f] font-mono text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap"
-          >{{ logsLoading ? t('docker.loadingLogs') : logsText || t('docker.emptyLogs') }}</pre>
+          <div class="flex items-center gap-2">
+            <MyButton
+              variant="secondary" size="sm"
+              @click="fetchLogs(logContainer.id)"
+            >
+              {{ t('docker.refreshLogs') }}
+            </MyButton>
+          </div>
         </div>
-      </div>
-    </Teleport>
+      </template>
+
+      <pre
+        class="flex-1 overflow-auto p-4 bg-[#07090f] font-mono text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap"
+      >{{ logsLoading ? t('docker.loadingLogs') : logsText || t('docker.emptyLogs') }}</pre>
+    </MyModal>
 
     <!-- Compose 编辑与部署弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="composeModalOpen"
-        class="ui-modal-backdrop my-modal-backdrop z-50 p-3 sm:p-5"
-        @click.self="composeModalOpen = false"
-      >
-        <form
-          class="fluent-popover my-popover w-full max-w-3xl max-h-[90dvh] flex flex-col rounded-2xl overflow-hidden"
-          @submit.prevent="submitCompose(true)"
-        >
-          <div class="px-5 py-3.5 border-b border-[var(--my-canvas-border)] flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ editingCompose ? t('docker.editCompose') : t('docker.newCompose') }}
-            </h3>
-            <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="composeModalOpen = false">
-              <X class="w-4 h-4" />
-            </MyButton>
-          </div>
+    <MyModal
+      v-model:open="composeModalOpen"
+      :title="editingCompose ? t('docker.editCompose') : t('docker.newCompose')"
+      :close-label="t('common.close')"
+      width="48rem"
+      :z-index="50"
+      :close-disabled="savingCompose"
+    >
+      <form :id="composeFormId" class="space-y-4" @submit.prevent="submitCompose(true)">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeName') }}</label>
+          <MyInput
+            v-model="composeForm.name"
+            required
+            :readonly="editingCompose"
+            placeholder="my-app"
+            class="font-mono"
+          />
+        </div>
 
-          <div class="p-5 space-y-4 overflow-y-auto flex-1">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeName') }}</label>
-              <MyInput
-                v-model="composeForm.name"
-                required
-                :readonly="editingCompose"
-                placeholder="my-app"
-                class="font-mono"
-              />
-            </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeYaml') }}</label>
+          <MyTextarea
+            v-model="composeForm.content"
+            required
+            :rows="14"
+            spellcheck="false"
+            class="font-mono text-xs leading-relaxed"
+          />
+        </div>
 
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeYaml') }}</label>
-              <MyTextarea
-                v-model="composeForm.content"
-                required
-                :rows="14"
-                spellcheck="false"
-                class="font-mono text-xs leading-relaxed"
-              />
-            </div>
+        <MyCheckbox v-model="composeForm.pull" class="text-xs text-zinc-300 select-none">{{ t('docker.composePullLatest') }}</MyCheckbox>
+      </form>
 
-            <MyCheckbox v-model="composeForm.pull" class="text-xs text-zinc-300 select-none">{{ t('docker.composePullLatest') }}</MyCheckbox>
-          </div>
-
-          <div class="px-5 py-3.5 border-t border-[var(--my-canvas-border)] flex flex-wrap items-center justify-end gap-2">
-            <MyButton variant="secondary" size="sm" @click="composeModalOpen = false">
-              {{ t('common.cancel') }}
-            </MyButton>
-            <MyButton :disabled="savingCompose" variant="secondary" size="sm" @click="submitCompose(false)">
-              {{ t('docker.composeSaveOnly') }}
-            </MyButton>
-            <MyButton type="submit" :disabled="savingCompose" variant="primary" size="sm">
-              {{ savingCompose ? t('docker.composeDeploying') : t('docker.composeDeployBtn') }}
-            </MyButton>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton :disabled="savingCompose" variant="secondary" size="sm" @click="composeModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton :disabled="savingCompose" variant="secondary" size="sm" @click="submitCompose(false)">
+          {{ t('docker.composeSaveOnly') }}
+        </MyButton>
+        <MyButton type="submit" :form="composeFormId" :disabled="savingCompose" variant="primary" size="sm">
+          {{ savingCompose ? t('docker.composeDeploying') : t('docker.composeDeployBtn') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 一键上墙到门户桌面弹窗 -->
     <AppFormModal
@@ -571,8 +558,8 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,
   ChevronRight,
@@ -586,7 +573,6 @@ import {
   Square,
   Terminal,
   Trash2,
-  X,
 } from 'lucide-vue-next'
 import {
   apiClient,
@@ -609,6 +595,7 @@ import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
 const { t } = useI18n()
+const composeFormId = useId()
 
 const imageColumns = computed<MyTableColumn[]>(() => [
   { key: 'repository', label: t('docker.colRepo') },

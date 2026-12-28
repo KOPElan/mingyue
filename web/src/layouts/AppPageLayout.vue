@@ -10,7 +10,9 @@
     @back="router.push('/')"
   >
     <template #icon>
-      <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" bare />
+      <span class="hidden min-[380px]:inline-flex shrink-0">
+        <AppIcon :icon="appMeta.icon" :accent="appMeta.accent" bare />
+      </span>
     </template>
 
     <template #actions>
@@ -66,3 +68,11 @@ const appMeta = computed<{ titleKey: MessageKey; subtitleKey: MessageKey; icon: 
   }
 })
 </script>
+
+<style scoped>
+@media (width < 380px) {
+  :deep(.my-navbar-segment[data-has-back] > .my-divider) {
+    display: none;
+  }
+}
+</style>

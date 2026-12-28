@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-4 sm:pt-6 pb-16 sm:pb-28 space-y-5 sm:space-y-8">
     <!-- 顶部状态与快捷操作栏 -->
-    <header class="relative z-30 flex items-center justify-between gap-2.5 sm:gap-4">
+    <header class="relative z-30 flex flex-col min-[400px]:flex-row min-[400px]:items-center justify-between gap-2.5 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <AppIcon
           v-if="portal.settings.logo_icon"
@@ -37,11 +37,11 @@
           hover
           type="button"
           :aria-label="t('home.quickSearch')"
-          class="justify-center cursor-pointer h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
+          class="justify-center cursor-pointer h-9 w-9 max-[400px]:flex-1 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
           @click="portal.paletteOpen = true"
         >
           <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 my-accent-text" />
-          <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
+          <span class="hidden max-[400px]:inline sm:inline">{{ t('home.quickSearch') }}</span>
           <kbd class="my-kbd hidden sm:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
         </MyCapsule>
 
@@ -88,6 +88,7 @@
 
           <MyButton
             :title="t('home.logout')"
+            :aria-label="t('home.logout')"
             variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-rose-300"
             @click="handleLogout"
           >

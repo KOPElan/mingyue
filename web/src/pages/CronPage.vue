@@ -149,7 +149,7 @@
       :z-index="50"
       :close-disabled="savingCron"
     >
-      <form :id="cronFormId" class="space-y-4" @submit.prevent="submitCronTask">
+      <MyForm :novalidate="false" :id="cronFormId" class="gap-4" @submit="submitCronTask">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldName') }}</label>
           <MyInput
@@ -252,7 +252,7 @@
             />
           </div>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="savingCron" variant="secondary" size="sm" @click="cronModalOpen = false">
@@ -318,7 +318,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'

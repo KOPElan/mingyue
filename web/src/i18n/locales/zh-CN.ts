@@ -7,6 +7,8 @@ const zhCN = {
   'preview.prev': '上一张',
   'preview.next': '下一张',
   'preview.original': '查看原图',
+  'common.showPassword': '显示密码',
+  'common.hidePassword': '隐藏密码',
   'common.close': '关闭',
   'common.collapseSidebar': '收起侧栏',
   'common.expandSidebar': '展开侧栏',

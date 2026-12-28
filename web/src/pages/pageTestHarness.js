@@ -46,6 +46,8 @@ export async function setup(component, stubs = {}) {
         MySuggestionList: false,
         AppWorkspace: false,
         AppSidebarNav: false,
+        MyForm: false,
+        MyInputGroup: false,
         MyNavList: false,
         MySidebar: false,
         MySplitLayout: false,

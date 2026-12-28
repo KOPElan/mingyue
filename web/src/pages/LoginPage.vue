@@ -14,23 +14,19 @@
         <p class="text-xs text-zinc-400">{{ t('login.subtitle') }}</p>
       </div>
 
-      <form class="space-y-4" @submit.prevent="submitLogin">
-        <MyFormField for-id="login-username" :label="t('login.username')" required>
-          <MyInput
-            id="login-username"
+      <MyForm :busy="loading" class="gap-4" @submit="submitLogin">
+        <MyFormField for-id="login-username" :label="t('login.username')" required v-slot="{ control }">
+          <MyInput v-bind="control"
             v-model="username"
-            required
             autocomplete="username"
             :placeholder="t('login.usernamePlaceholder')"
           />
         </MyFormField>
 
-        <MyFormField for-id="login-password" :label="t('login.password')" required>
-          <MyInput
-            id="login-password"
+        <MyFormField for-id="login-password" :label="t('login.password')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="password"
-            type="password"
-            required
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             autocomplete="current-password"
             placeholder="••••••••"
           />
@@ -43,7 +39,7 @@
         >
           {{ loading ? t('login.verifying') : t('login.submit') }}
         </MyButton>
-      </form>
+      </MyForm>
 
       <div class="pt-2 border-t border-white/8 text-center">
         <p class="text-[11px] text-zinc-500">
@@ -56,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyFormField, MyInput } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyPasswordInput, MyFormField, MyInput } from '@mingyue-ui/vue'
 import { ref } from 'vue'
 import { Moon } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

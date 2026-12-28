@@ -31,9 +31,9 @@
         </div>
       </template>
 
-      <MyPanel as="form" sub
-        class="rounded-xl p-4 space-y-3"
-        @submit.prevent="saveAppSettings('默认应用数据目录已保存')"
+      <MyForm :novalidate="false"
+        class="my-subpanel rounded-xl p-4 gap-3"
+        @submit="saveAppSettings('默认应用数据目录已保存')"
       >
         <div class="flex flex-wrap gap-2">
           <PathInput
@@ -66,7 +66,7 @@
         >
           当前数据目录已被使用（检测到 {{ appsDataRootAppCount }} 个应用目录），暂不支持修改。如需更换路径，请先删除所有相关容器并清理该目录下的应用后再修改。
         </p>
-      </MyPanel>
+      </MyForm>
     </MyCard>
 
     <!-- 2. 文件管理设置 -->
@@ -119,7 +119,7 @@
           </code>
         </div>
 
-        <form class="space-y-3 pt-2 border-t border-white/8" @submit.prevent="runAnydropMigrate">
+        <MyForm :novalidate="false" class="gap-3 pt-2 border-t border-white/8" @submit="runAnydropMigrate">
           <div>
             <label class="block text-xs text-zinc-400 mb-1.5">{{ t('appSet.anydropNewDirLabel') }}</label>
             <div class="flex flex-wrap gap-2">
@@ -162,7 +162,7 @@
               {{ t('appSet.migratedStats', { files: lastMigrateResult.moved_files, bytes: formatBytes(lastMigrateResult.total_bytes), msgs: lastMigrateResult.updated_messages }) }}
             </div>
           </div>
-        </form>
+        </MyForm>
       </MyPanel>
     </MyCard>
 
@@ -397,7 +397,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCard, MyCheckbox, MyInput, MyPanel, MySelect, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyCard, MyCheckbox, MyInput, MyPanel, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'

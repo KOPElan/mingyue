@@ -162,7 +162,7 @@
       </div>
 
       <!-- 路径与默认策略表单 -->
-      <MyPanel as="form" sub class="rounded-xl p-4 space-y-3.5" @submit.prevent="saveSettings">
+      <MyForm :novalidate="false" class="my-subpanel rounded-xl p-4 gap-3.5" @submit="saveSettings">
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.defaultProjectsDir') }}</label>
           <PathInput
@@ -223,7 +223,7 @@
             {{ savingSettings ? t('common.saving') : t('common.save') }}
           </MyButton>
         </div>
-      </MyPanel>
+      </MyForm>
     </MyCard>
 
     <!-- 新建/编辑 Agent 实例弹窗 -->
@@ -235,7 +235,7 @@
       :z-index="50"
       :close-disabled="savingProfile"
     >
-      <form :id="profileFormId" class="space-y-3.5" @submit.prevent="saveProfile">
+      <MyForm :novalidate="false" :id="profileFormId" class="gap-3.5" @submit="saveProfile">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="space-y-1">
             <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>
@@ -294,7 +294,7 @@
           />
         </div>
         <MyCheckbox v-model="profileForm.enabled" class="text-xs text-zinc-300 select-none">启用该 Agent（停用后不会出现在 @ 下拉列表中）</MyCheckbox>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="savingProfile" variant="secondary" size="sm" @click="profileModalOpen = false">
@@ -310,7 +310,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { useId, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-vue-next'

@@ -6,14 +6,12 @@
     width="32rem"
     @update:open="!$event && emit('close')"
   >
-    <form :id="formId" class="space-y-4" @submit.prevent="handleSubmit">
+    <MyForm :id="formId" class="gap-4" @submit="handleSubmit">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-        <MyFormField :for-id="`${formId}-name`" :label="t('appForm.name')" required>
-          <MyInput
-            :id="`${formId}-name`"
+        <MyFormField :for-id="`${formId}-name`" :label="t('appForm.name')" required v-slot="{ control }">
+          <MyInput v-bind="control"
             v-model="form.title"
             data-my-autofocus
-            required
             :placeholder="t('appForm.namePlaceholder')"
           />
         </MyFormField>
@@ -30,11 +28,9 @@
         </MyFormField>
       </div>
 
-      <MyFormField :for-id="`${formId}-url`" :label="t('appForm.url')" required>
-        <MyInput
-          :id="`${formId}-url`"
+      <MyFormField :for-id="`${formId}-url`" :label="t('appForm.url')" required v-slot="{ control }">
+        <MyInput v-bind="control"
           v-model="form.url"
-          required
           placeholder="http://192.168.100.200:8096 or /apps/files"
           class="font-mono"
         />
@@ -74,7 +70,7 @@
       <div class="flex items-center justify-between pt-1">
         <MyCheckbox v-model="form.is_dock" class="text-sm text-zinc-300">{{ t('appForm.pinDock') }}</MyCheckbox>
       </div>
-    </form>
+    </MyForm>
 
     <template #footer>
       <MyButton variant="ghost" @click="emit('close')">{{ t('common.cancel') }}</MyButton>
@@ -86,7 +82,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyFormField, MyInput, MyModal, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyCheckbox, MyFormField, MyInput, MyModal, MySelect } from '@mingyue-ui/vue'
 import { computed, reactive, useId, watch } from 'vue'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'

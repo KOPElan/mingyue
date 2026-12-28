@@ -9,6 +9,8 @@ const zhTW: Record<MessageKey, string> = {
   'preview.prev': '上一張',
   'preview.next': '下一張',
   'preview.original': '檢視原圖',
+  'common.showPassword': '顯示密碼',
+  'common.hidePassword': '隱藏密碼',
   'common.close': '關閉',
   'common.collapseSidebar': '收合側欄',
   'common.expandSidebar': '展開側欄',

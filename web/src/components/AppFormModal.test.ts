@@ -27,6 +27,9 @@ describe('application editor', () => {
     expect(save.closest('.my-modal-body')).toBeNull()
     save.click()
     expect(editor.emitted('save')).toBeUndefined()
+    await nextTick()
+    expect(title.getAttribute('aria-invalid')).toBe('true')
+    expect(dialog.querySelector('.my-field-error')?.textContent).toBeTruthy()
     title.dispatchEvent(new Event('compositionstart'))
     title.value = '明月'
     title.dispatchEvent(new Event('compositionend'))

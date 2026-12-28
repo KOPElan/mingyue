@@ -58,27 +58,19 @@
         </MyCapsule>
         <span v-else class="lg:justify-self-start" />
 
-        <MyCapsule as="form"
-          v-if="activeTab === 'images'"
-          class="my-input-group h-[36px] pl-3.5 pr-1 flex gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center"
-          @submit.prevent="pullImage"
-        >
-          <MyInput
-            v-model="pullImageRef"
-            size="sm"
-            :aria-label="t('docker.imageLabel')"
-            :placeholder="t('docker.pullPlaceholder')"
-            class="self-stretch font-mono"
-          />
-          <MyButton
-            type="submit"
-            :disabled="pullingImage || !pullImageRef.trim()"
-            variant="primary" class="h-[28px] px-3 text-xs shrink-0"
-          >
-            <Download class="w-3.5 h-3.5" />
-            <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
-          </MyButton>
-        </MyCapsule>
+        <MyForm v-if="activeTab === 'images'" :busy="pullingImage" @submit="pullImage"
+          class="w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center">
+          <MyInputGroup>
+            <MyInput v-model="pullImageRef" size="sm" class="self-stretch font-mono"
+              :aria-label="t('docker.imageLabel')" :placeholder="t('docker.pullPlaceholder')" />
+            <template #suffix>
+              <MyButton type="submit" :disabled="pullingImage || !pullImageRef.trim()" variant="primary" size="sm">
+                <Download class="w-3.5 h-3.5" />
+                <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
+              </MyButton>
+            </template>
+          </MyInputGroup>
+        </MyForm>
 
         <MyButton
           v-if="activeTab === 'images'"
@@ -493,7 +485,7 @@
       :z-index="50"
       :close-disabled="savingCompose"
     >
-      <form :id="composeFormId" class="space-y-4" @submit.prevent="submitCompose(true)">
+      <MyForm :novalidate="false" :id="composeFormId" class="gap-4" @submit="submitCompose(true)">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeName') }}</label>
           <MyInput
@@ -517,7 +509,7 @@
         </div>
 
         <MyCheckbox v-model="composeForm.pull" class="text-xs text-zinc-300 select-none">{{ t('docker.composePullLatest') }}</MyCheckbox>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="savingCompose" variant="secondary" size="sm" @click="composeModalOpen = false">
@@ -544,7 +536,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,

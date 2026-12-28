@@ -26,29 +26,25 @@
     </MyCard>
 
     <!-- 修改管理员登录密码 -->
-    <MyPanel as="form" class="rounded-2xl p-6 space-y-4" @submit.prevent="saveNewPassword">
+    <MyForm :busy="savingPwd" class="my-panel rounded-2xl p-6 gap-4" @submit="saveNewPassword">
       <div>
         <h3 class="text-base font-semibold text-white">{{ t('account.changePwdTitle') }}</h3>
         <p class="text-xs text-zinc-400 mt-0.5">{{ t('account.changePwdDesc') }}</p>
       </div>
 
       <div class="space-y-3 max-w-md">
-        <MyFormField for-id="account-currentPwd" :label="t('account.currentPwd')" required>
-          <MyInput
-            id="account-currentPwd"
+        <MyFormField for-id="account-currentPwd" :label="t('account.currentPwd')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="pwdForm.currentPassword"
             autocomplete="current-password"
-            type="password"
-            required
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
           />
         </MyFormField>
-        <MyFormField for-id="account-newPwd" :label="t('account.newPwd')" required>
-          <MyInput
-            id="account-newPwd"
+        <MyFormField for-id="account-newPwd" :label="t('account.newPwd')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="pwdForm.newPassword"
             autocomplete="new-password"
-            type="password"
-            required
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             minlength="8"
           />
         </MyFormField>
@@ -63,7 +59,7 @@
           {{ savingPwd ? t('common.submitting') : t('account.updatePwdBtn') }}
         </MyButton>
       </div>
-    </MyPanel>
+    </MyForm>
 
     <!-- 个人访问令牌 (PAT) -->
     <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
@@ -89,12 +85,10 @@
         </div>
       </div>
 
-      <form class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit.prevent="createToken">
-        <MyFormField for-id="pat-nameLabel" :label="t('pat.nameLabel')" required class="sm:col-span-4">
-          <MyInput
-            id="pat-nameLabel"
+      <MyForm :busy="creatingToken" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit="createToken">
+        <MyFormField for-id="pat-nameLabel" :label="t('pat.nameLabel')" required class="sm:col-span-4" v-slot="{ control }">
+          <MyInput v-bind="control"
             v-model="patForm.name"
-            required
             :placeholder="t('pat.namePlaceholder')"
             size="sm"
           />
@@ -106,9 +100,9 @@
             <option value="full">{{ t('pat.scopeFull') }}</option>
           </MySelect>
         </MyFormField>
-        <MyFormField for-id="pat-expireLabel" :label="t('pat.expireLabel')" class="sm:col-span-2">
+        <MyFormField v-slot="{ control }" for-id="pat-expireLabel" :label="t('pat.expireLabel')" class="sm:col-span-2">
           <MyInput
-            id="pat-expireLabel"
+            v-bind="control"
             v-model.number="patForm.expire_days"
             type="number"
             min="0"
@@ -121,7 +115,7 @@
             {{ creatingToken ? t('pat.creating') : t('pat.createBtn') }}
           </MyButton>
         </div>
-      </form>
+      </MyForm>
 
       <MyEmptyState v-if="tokens.length === 0" title="" :description="t('pat.empty')" />
 
@@ -174,7 +168,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCard, MyEmptyState, MyFormField, MyInput, MyPanel, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyPasswordInput, MyCard, MyEmptyState, MyFormField, MyInput, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
 import { apiClient, extractApiError, type APIToken } from '@/api/client'

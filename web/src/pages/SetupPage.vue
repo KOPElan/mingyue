@@ -16,7 +16,7 @@
         </p>
       </div>
 
-      <form class="space-y-4" @submit.prevent="submitSetup">
+      <MyForm :busy="loading" class="gap-4" @submit="submitSetup">
         <MyFormField for-id="setup-portalTitle" :label="t('setup.portalTitle')">
           <MyInput
             id="setup-portalTitle"
@@ -26,11 +26,9 @@
         </MyFormField>
 
         <div class="grid grid-cols-2 gap-3">
-          <MyFormField for-id="setup-adminUsername" :label="t('setup.adminUsername')" required>
-            <MyInput
-              id="setup-adminUsername"
+          <MyFormField for-id="setup-adminUsername" :label="t('setup.adminUsername')" required v-slot="{ control }">
+            <MyInput v-bind="control"
               v-model="form.username"
-              required
               minlength="2"
               placeholder=""
             />
@@ -44,25 +42,21 @@
           </MyFormField>
         </div>
 
-        <MyFormField for-id="setup-password" :label="t('setup.password')" required>
-          <MyInput
-            id="setup-password"
+        <MyFormField for-id="setup-password" :label="t('setup.password')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="form.password"
             autocomplete="new-password"
-            type="password"
-            required
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             minlength="8"
             placeholder="••••••••"
           />
         </MyFormField>
 
-        <MyFormField for-id="setup-confirmPassword" :label="t('setup.confirmPassword')" required>
-          <MyInput
-            id="setup-confirmPassword"
+        <MyFormField for-id="setup-confirmPassword" :label="t('setup.confirmPassword')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="form.confirmPassword"
             autocomplete="new-password"
-            type="password"
-            required
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             minlength="8"
             placeholder="••••••••"
           />
@@ -75,13 +69,13 @@
         >
           {{ loading ? t('setup.submitting') : t('setup.submit') }}
         </MyButton>
-      </form>
+      </MyForm>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyFormField, MyInput } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyPasswordInput, MyFormField, MyInput } from '@mingyue-ui/vue'
 import { reactive, ref } from 'vue'
 import { Sparkles } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

@@ -158,15 +158,16 @@
               </p>
             </div>
 
-            <form class="space-y-2.5" @submit.prevent="submitSambaUser">
+            <MyForm :novalidate="false" class="gap-2.5" @submit="submitSambaUser">
               <MyInput
                 v-model="smbUserForm.username"
                 required
                 placeholder="elan / media"
               />
-              <MyInput
+              <MyPasswordInput
                 v-model="smbUserForm.password"
-                type="password"
+                autocomplete="new-password" :aria-label="t('login.password')"
+                :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
                 required
                 minlength="4"
                 placeholder="SMB Password (≥4)"
@@ -178,7 +179,7 @@
               >
                 {{ savingSmbUser ? t('common.submitting') : t('shares.saveSmbUser') }}
               </MyButton>
-            </form>
+            </MyForm>
 
             <div class="space-y-1.5 pt-2 border-t border-[var(--my-canvas-border)]">
               <div class="text-[11px] text-zinc-500">{{ t('shares.existingUsers', { count: sambaUsers.length }) }}</div>
@@ -319,7 +320,7 @@
       width="28rem"
       :z-index="50"
     >
-      <form :id="sambaFormId" class="space-y-4" @submit.prevent="submitSambaShare">
+      <MyForm :novalidate="false" :id="sambaFormId" class="gap-4" @submit="submitSambaShare">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">共享名称 *</label>
           <MyInput
@@ -351,7 +352,7 @@
           <MyCheckbox v-model="sambaForm.read_only">仅只读</MyCheckbox>
           <MyCheckbox v-model="sambaForm.guest_ok">允许访客</MyCheckbox>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton variant="ghost" @click="sambaModalOpen = false">
@@ -371,7 +372,7 @@
       width="28rem"
       :z-index="50"
     >
-      <form :id="nfsFormId" class="space-y-4" @submit.prevent="submitNFSExport">
+      <MyForm :novalidate="false" :id="nfsFormId" class="gap-4" @submit="submitNFSExport">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">导出标识名 *</label>
           <MyInput
@@ -403,7 +404,7 @@
           <MyCheckbox v-model="nfsForm.read_only">仅只读 (ro)</MyCheckbox>
           <MyCheckbox v-model="nfsForm.root_squash">启用 root_squash</MyCheckbox>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton variant="ghost" @click="nfsModalOpen = false">
@@ -419,7 +420,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyPasswordInput, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'

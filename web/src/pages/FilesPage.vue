@@ -565,7 +565,7 @@
         </h3>
       </template>
 
-      <form :id="batchModalModeFormId" class="space-y-4" @submit.prevent="confirmBatchTransfer">
+      <MyForm :novalidate="false" :id="batchModalModeFormId" class="gap-4" @submit="confirmBatchTransfer">
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('files.targetDir') }}</label>
           <PathInput
@@ -590,7 +590,7 @@
             </MyButton>
           </div>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="batchBusy"
@@ -706,7 +706,7 @@
         </h3>
       </template>
 
-      <form :id="webdavFormId" class="space-y-4" @submit.prevent="saveWebDAV">
+      <MyForm :novalidate="false" :id="webdavFormId" class="gap-4" @submit="saveWebDAV">
         <p class="text-xs text-zinc-400 leading-relaxed">
           {{ t('files.webdavDesc') }}
         </p>
@@ -734,7 +734,7 @@
             </MyButton>
           </div>
         </MyPanel>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="savingWebDAV"
@@ -762,7 +762,7 @@
       :z-index="50"
       :close-disabled="archiving"
     >
-      <form :id="archiveFormId" class="space-y-4" @submit.prevent="confirmCreateArchive">
+      <MyForm :novalidate="false" :id="archiveFormId" class="gap-4" @submit="confirmCreateArchive">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveName') }}</label>
           <MyInput
@@ -782,7 +782,7 @@
             ]"
           />
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="archiving" variant="secondary" size="sm" @click="archiveModalOpen = false">
@@ -800,7 +800,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyBadge, MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

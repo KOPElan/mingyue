@@ -1,6 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import { ensureLiquidDefsRoot, vMyGlass } from '@mingyue-ui/vue'
+import { createMingYueLocale, ensureLiquidDefsRoot, vMyGlass } from '@mingyue-ui/vue'
+import { currentLocale } from './i18n'
 import App from './App.vue'
 import router from './router'
 import './assets/main.css'
@@ -10,6 +11,7 @@ initCachedTheme()
 ensureLiquidDefsRoot()
 
 const app = createApp(App)
+app.use(createMingYueLocale({ locale: currentLocale.value === 'en-US' ? 'en' : currentLocale.value }))
 app.directive('my-glass', vMyGlass)
 app.use(createPinia())
 app.use(router)

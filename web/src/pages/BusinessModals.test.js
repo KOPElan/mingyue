@@ -18,6 +18,7 @@ it('associates a fixed footer with the task form and keeps it open while saving'
   await w.vm.$nextTick()
   const save = w.get('button[type=submit]')
   expect(save.attributes('form')).toBe(w.get('form').attributes('id'))
+  expect(w.get('form').element.noValidate).toBe(false)
   expect(w.get('form input[required]').element.validity.valueMissing).toBe(true)
   s.savingCron = true
   await w.vm.$nextTick()

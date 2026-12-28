@@ -176,7 +176,7 @@
         </div>
       </template>
 
-      <form :id="appFormId" class="space-y-5" @submit.prevent="saveLocalApp">
+      <MyForm :novalidate="false" :id="appFormId" class="gap-5" @submit="saveLocalApp">
         <!-- 基础信息 -->
         <div class="space-y-3">
           <div class="text-xs font-semibold text-zinc-200">基础信息</div>
@@ -515,7 +515,7 @@
             class="keep-light-text w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
           />
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="savingApp" variant="ghost" size="sm" @click="appModalOpen = false">{{ t('common.cancel') }}</MyButton>
@@ -542,7 +542,7 @@
         </div>
       </template>
 
-      <form :id="publishFormId" class="space-y-3" @submit.prevent="publishToGit">
+      <MyForm :novalidate="false" :id="publishFormId" class="gap-3" @submit="publishToGit">
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>
           <MyInput
@@ -566,7 +566,7 @@
           v-if="publishOutput"
           class="rounded-xl bg-[#090c14] border border-white/10 p-3 text-[11px] font-mono text-zinc-300 max-h-40 overflow-auto whitespace-pre-wrap"
         >{{ publishOutput }}</pre>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="publishing" variant="ghost" size="sm" @click="publishModalOpen = false">{{ t('common.close') }}</MyButton>
@@ -585,7 +585,7 @@
       :z-index="50"
       :close-disabled="savingStoreInfo"
     >
-      <form :id="editStoreFormId" class="space-y-3" @submit.prevent="saveStoreInfo">
+      <MyForm :novalidate="false" :id="editStoreFormId" class="gap-3" @submit="saveStoreInfo">
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">商店名称 *</label>
           <MyInput v-model="editStoreName" required size="sm" />
@@ -598,7 +598,7 @@
           <label class="block text-[11px] text-zinc-400 mb-1">本地目录（只读）</label>
           <MyInput :model-value="localPath" disabled size="sm" class="font-mono opacity-65 cursor-not-allowed" />
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="savingStoreInfo" variant="ghost" size="sm" @click="editStoreModalOpen = false">{{ t('common.cancel') }}</MyButton>
@@ -611,7 +611,7 @@
 </template>
 
 <script setup lang="ts">
-import { MySkeleton, MyButton, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MySkeleton, MyButton, MyForm, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref } from 'vue'
 import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
 import SearchInput from '@/components/SearchInput.vue'

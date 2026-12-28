@@ -246,7 +246,7 @@
       :z-index="50"
       :close-disabled="submittingMount"
     >
-      <form :id="mountFormId" class="space-y-4" @submit.prevent="submitMount">
+      <MyForm :novalidate="false" :id="mountFormId" class="gap-4" @submit="submitMount">
         <MySegmented
           v-model="mountForm.kind"
           class="w-full grid grid-cols-3"
@@ -300,9 +300,10 @@
           </div>
           <div>
             <label class="block text-xs text-zinc-400 mb-1">SMB 密码 (安全写入 0600 文件)</label>
-            <MyInput
+            <MyPasswordInput
               v-model="mountForm.password"
-              type="password"
+              autocomplete="new-password" :aria-label="t('login.password')"
+              :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             />
           </div>
         </div>
@@ -311,7 +312,7 @@
           <MyCheckbox v-model="mountForm.alignOwner" v-if="currentOSUser">自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</MyCheckbox>
           <MyCheckbox v-model="mountForm.read_only">以只读模式 (ro) 挂载</MyCheckbox>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="submittingMount" variant="ghost" @click="mountModalOpen = false">
@@ -414,7 +415,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyToolbar, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyPasswordInput, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyToolbar, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'

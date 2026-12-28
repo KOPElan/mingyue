@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-3xl">
     <!-- 1. 门户基础信息、语言与打开方式 -->
-    <MyPanel as="form" class="rounded-2xl p-5 sm:p-6 space-y-5" @submit.prevent="savePortalConfig">
+    <MyForm :busy="savingPortal" class="my-panel rounded-2xl p-5 sm:p-6 gap-5" @submit="savePortalConfig">
       <div>
         <h2 class="text-lg font-semibold text-white">{{ t('portalSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
@@ -10,14 +10,12 @@
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.portalTitle') }}</label>
-          <MyInput v-model="portalForm.title" required />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('portalSet.greeting') }}</label>
-          <MyInput v-model="portalForm.greeting" />
-        </div>
+        <MyFormField v-slot="{ control }" for-id="portal-title" :label="t('portalSet.portalTitle')" required>
+          <MyInput v-model="portalForm.title" v-bind="control" />
+        </MyFormField>
+        <MyFormField v-slot="{ control }" for-id="portal-greeting" :label="t('portalSet.greeting')">
+          <MyInput v-model="portalForm.greeting" v-bind="control" />
+        </MyFormField>
       </div>
 
       <div>
@@ -374,12 +372,12 @@
           {{ savingPortal ? t('common.saving') : t('portalSet.saveBtn') }}
         </MyButton>
       </div>
-    </MyPanel>
+    </MyForm>
   </div>
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyInput, MyPanel, MyRange, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyFormField, MyCheckbox, MyInput, MyPanel, MyRange, MySwitch } from '@mingyue-ui/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'

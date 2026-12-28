@@ -566,7 +566,7 @@
 
                     <div class="p-4 sm:p-5 space-y-3">
                       <!-- 1 楼编辑态 -->
-                      <form v-if="editingTaskBody" class="space-y-3" @submit.prevent="saveTaskBodyEdit">
+                      <MyForm :novalidate="false" v-if="editingTaskBody" class="gap-3" @submit="saveTaskBodyEdit">
                         <MyInput
                           v-model="editTaskForm.title"
                           type="text"
@@ -597,7 +597,7 @@
                             </MyButton>
                           </div>
                         </div>
-                      </form>
+                      </MyForm>
 
                       <!-- 1 楼只读展示态 -->
                       <template v-else>
@@ -1568,7 +1568,7 @@
       :z-index="50"
       :close-disabled="savingProject"
     >
-      <form :id="projectFormId" class="space-y-3.5" @submit.prevent="saveProject">
+      <MyForm :novalidate="false" :id="projectFormId" class="gap-3.5" @submit="saveProject">
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.projectName') }}</label>
           <MyInput
@@ -1601,7 +1601,7 @@
             <option value="unattended">{{ t('agents.modeUnattended') }}</option>
           </MySelect>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="savingProject" variant="secondary" size="sm" @click="projectModalOpen = false">
@@ -1622,7 +1622,7 @@
       :z-index="50"
       :close-disabled="creatingTask || uploadingNewTaskAtts"
     >
-      <form :id="taskFormId" class="space-y-3.5" @submit.prevent="submitNewTask">
+      <MyForm :novalidate="false" :id="taskFormId" class="gap-3.5" @submit="submitNewTask">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="space-y-1">
             <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
@@ -1669,7 +1669,7 @@
             <option value="unattended">{{ t('agents.modeUnattended') }}</option>
           </MySelect>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="creatingTask || uploadingNewTaskAtts" variant="secondary" size="sm" @click="taskModalOpen = false">
@@ -1854,7 +1854,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {

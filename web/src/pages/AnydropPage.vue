@@ -285,11 +285,11 @@
               </MyChip>
             </MyChipGroup>
 
-            <MyInput
-              v-model="drawerDate"
-              type="date"
-              size="sm" class="w-auto"
-              @change="onExactDatePicked"
+            <MyDatePicker
+              v-model="drawerDate" clearable
+              :aria-label="t('anydrop.dateSearch')" :picker-label="t('anydrop.dateSearch')"
+              :clear-label="t('common.clear')" class="max-w-full"
+              @update:model-value="onExactDatePicked"
             />
 
             <button
@@ -798,7 +798,7 @@
       :z-index="50"
       :close-disabled="savingTopic"
     >
-      <form :id="topicFormId" class="space-y-4" @submit.prevent="saveTopic">
+      <MyForm :novalidate="false" :id="topicFormId" class="gap-4" @submit="saveTopic">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicName') }}</label>
           <MyInput
@@ -834,7 +834,7 @@
             </button>
           </div>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="savingTopic"
@@ -972,7 +972,7 @@
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
 import {
-  MyBadge, MyButton, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
+  MyBadge, MyButton, MyForm, MyDatePicker, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
   MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea, type MyMenuItem,
 } from '@mingyue-ui/vue'
 import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'

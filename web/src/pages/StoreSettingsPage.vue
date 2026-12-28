@@ -178,7 +178,7 @@
         </div>
       </template>
 
-      <form :id="addSourceFormId" class="space-y-3" @submit.prevent="addCustomSource">
+      <MyForm :novalidate="false" :id="addSourceFormId" class="gap-3" @submit="addCustomSource">
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.sourceNamePh') }} *</label>
           <MyInput v-model="newSource.name" required placeholder="My MingYue Store" size="sm" />
@@ -196,7 +196,7 @@
           <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
           <MyInput v-model="newSource.branch" placeholder="main" size="sm" class="font-mono" />
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="addingSource" variant="ghost" size="sm" @click="addSourceModalOpen = false">{{ t('common.cancel') }}</MyButton>
@@ -223,7 +223,7 @@
         </div>
       </template>
 
-      <form :id="createLocalFormId" class="space-y-3" @submit.prevent="createLocalStore">
+      <MyForm :novalidate="false" :id="createLocalFormId" class="gap-3" @submit="createLocalStore">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }} *</label>
@@ -256,7 +256,7 @@
             <MyInput v-model="newLocalStore.git_branch" placeholder="main" size="sm" class="font-mono" />
           </div>
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="creatingLocal" variant="ghost" size="sm" @click="createLocalModalOpen = false">{{ t('common.cancel') }}</MyButton>
@@ -299,7 +299,7 @@
           {{ t('storeSettings.importModeGit') }}
         </MyChip>
       </div>
-      <form :id="importFormId" class="space-y-3 mt-4" @submit.prevent="importLocalStore">
+      <MyForm :novalidate="false" :id="importFormId" class="gap-3 mt-4" @submit="importLocalStore">
         <div v-if="importForm.mode === 'git'" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div class="sm:col-span-2">
             <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>
@@ -330,7 +330,7 @@
           <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }}</label>
           <MyInput v-model="importForm.name" :placeholder="t('storeSettings.importNamePh')" size="sm" />
         </div>
-      </form>
+      </MyForm>
 
       <template #footer>
         <MyButton :disabled="importingLocal" variant="ghost" size="sm" @click="importModalOpen = false">{{ t('common.cancel') }}</MyButton>
@@ -373,7 +373,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

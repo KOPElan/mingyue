@@ -9,6 +9,8 @@ const enUS: Record<MessageKey, string> = {
   'preview.prev': 'Previous image',
   'preview.next': 'Next image',
   'preview.original': 'Open original',
+  'common.showPassword': 'Show password',
+  'common.hidePassword': 'Hide password',
   'common.close': 'Close',
   'common.collapseSidebar': 'Collapse sidebar',
   'common.expandSidebar': 'Expand sidebar',

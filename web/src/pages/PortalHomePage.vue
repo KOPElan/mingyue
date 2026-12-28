@@ -31,17 +31,19 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <!-- 胶囊 1：快速搜索 -->
-        <button
-          v-my-glass
+        <MyCapsule
+          as="button"
+          glass
+          hover
           type="button"
           :aria-label="t('home.quickSearch')"
-          class="my-glass my-glass-hover my-pill inline-flex items-center justify-center cursor-pointer h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
+          class="justify-center cursor-pointer h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
           @click="portal.paletteOpen = true"
         >
           <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 my-accent-text" />
           <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
           <kbd class="my-kbd hidden sm:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
-        </button>
+        </MyCapsule>
 
         <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
         <MyCapsule
@@ -50,22 +52,19 @@
         >
           <NotificationBell compact />
 
-          <button
-            type="button"
+          <MyButton
+            :variant="portal.customizeMode ? 'primary' : 'secondary'"
+            :size="portal.customizeMode ? 'xs' : 'icon-xs'"
+            :aria-pressed="portal.customizeMode"
             :title="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
             :aria-label="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
-            class="shrink-0"
-            :class="
-              portal.customizeMode
-                ? 'my-btn-primary !h-7 !px-2.5 !text-xs'
-                : 'my-btn-secondary my-btn-icon-sm !w-7 !h-7'
-            "
+            class="shrink-0 !h-7"
             @click="portal.customizeMode = !portal.customizeMode"
           >
             <Check v-if="portal.customizeMode" class="w-3.5 h-3.5" />
             <SlidersHorizontal v-else class="w-3.5 h-3.5" />
             <span v-if="portal.customizeMode" class="hidden sm:inline">{{ t('home.doneCustomize') }}</span>
-          </button>
+          </MyButton>
 
           <MyButton
             :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
@@ -98,10 +97,10 @@
     </header>
 
     <!-- 定制模式统一顶部提示条 -->
-    <section
+    <MyGlass
       v-if="portal.customizeMode"
-      v-my-glass
-      class="my-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ring-1 ring-sky-400/35"
+      as="section"
+      class="rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ring-1 ring-sky-400/35"
     >
       <div class="flex items-center gap-2 text-xs text-zinc-200">
         <SlidersHorizontal class="w-4 h-4 my-accent-text shrink-0" />
@@ -121,7 +120,7 @@
           <span>{{ t('home.doneCustomize') }}</span>
         </MyButton>
       </div>
-    </section>
+    </MyGlass>
 
     <!-- 中心大时钟与日期 -->
     <section class="text-center py-1 sm:py-2 select-none">
@@ -147,17 +146,17 @@
 
     <!-- 可定制 6 格信息卡片网格（支持 1 格紧凑卡 / 2 格标准卡 / 多行 / 全部删除 / 拖拽排序） -->
     <section v-if="widgets.length > 0 || portal.customizeMode" class="space-y-3">
-      <div
+      <MyCard
         v-if="widgets.length === 0 && portal.customizeMode"
-        v-my-glass
-        class="my-glass rounded-2xl p-6 border border-dashed border-white/20 flex flex-col items-center justify-center text-center gap-3"
+        glass
+        class="rounded-2xl p-6 border border-dashed border-white/20 text-center app-section gap-3"
       >
         <p class="text-xs text-zinc-400">{{ t('home.widgetEmptyCustomize') }}</p>
-        <MyButton variant="soft" size="sm" @click="widgetModalOpen = true">
+        <MyButton variant="soft" size="sm" class="self-center" @click="widgetModalOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('home.addWidget') }}</span>
         </MyButton>
-      </div>
+      </MyCard>
 
       <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         <MyCard
@@ -541,7 +540,7 @@ import {
   Sun,
   X,
 } from 'lucide-vue-next'
-import { MyButton, MyCapsule, MyCard, MyChip, MyModal, MyPanel, MySwitch, vMyGlass } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyCard, MyChip, MyGlass, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput, PortalWidget } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'

@@ -79,6 +79,18 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 
 [框架 issue #1](https://github.com/KOPElan/mingyue-ui/issues/1) 涉及三个包的 ESM 类型声明。框架在生成声明后补全相对模块路径，并在发布前使用 NodeNext 和 Bundler 对 npm 压缩包执行严格类型检查。明月继续使用 Bundler。
 
+### 应用窗口、Dock 与侧栏导航
+
+这一阶段继续使用 npm 0.2.4。下表最后一列是下次回补候选，尚未发布。
+
+| 入口 | 当前接入与保留的业务行为 | 建议在 mingyue-ui 回补 |
+| --- | --- | --- |
+| [应用窗口](../web/src/components/AppWindowModal.vue) | `MyWindowModal` 负责 Teleport、标题栏、刷新与最大化。文件管理切到全屏时保留目录，终端保留 Esc，仅全部应用允许点遮罩关闭。窗口层级低于 Dock 和业务弹窗。 | 为内置操作提供可翻译的标签和对话框名称，开放遮罩层级、最小高度和底部留白。届时移除按按钮顺序设置名称的临时适配及短屏高度覆盖。 |
+| [快捷 Dock](../web/src/components/PortalDock.vue) | `MyDock` 渲染固定入口、常用应用、未读数与活动点。定制时通过 `trailing` 渲染可拖拽项与独立移除按钮。溢出项继续使用 `MyMenu`。启动、排序、移除、触屏唤醒和 480ms 隐藏由门户管理。 | 提供内联布局、受控显隐、可配置提示和焦点行为。为拖拽事件、独立操作及溢出项提供插槽。允许配置图标尺寸、间距和窄屏容量，计算时包含常驻操作区。 |
+| [侧栏导航](../web/src/components/AppSidebarNav.vue) | `MyNavList` 管理快传主题、Agent Hub 范围与文件常用位置。项目和收藏使用同一套 core 导航样式，编辑、归档、移除与跳转按钮互为同级。折叠时保留可访问名称和悬浮详情，文件页小屏显示横向快捷入口。 | 增加副标题、时间和状态位，提供独立于主按钮的行操作插槽及条目焦点、悬停事件。统一紧凑图标栏、横向导航与徽标样式。 |
+
+路由、存储目录、未读来源、归档权限和排序持久化留在明月。文档站对应示例为 `#/window-header`、`#/dock` 和 `#/nav-list`。
+
 ## 回归检查
 
 在 `web` 目录执行以下命令。
@@ -86,7 +98,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
+npm run test -- AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。
@@ -100,3 +112,5 @@ npm run test -- AppWorkspace.test FeatureGateCard.test BusinessModals.test AppIm
 检查浅色模式下两组胶囊按钮与分类筛选，再切换到暗色模式对照。用 Tab 确认焦点可见。打开桌面与 Dock 管理，背景时钟和图标不应干扰列表阅读，窄屏下两个开关均应可操作。文件视图切换支持方向键、Home 和 End，刷新后保留所选视图。
 
 商店分类较多时，在 320px 和桌面宽度间切换，确认“更多”菜单按空间增减，选择分类后回到第一页。快传用键盘打开主题菜单，编辑后退出应恢复焦点。逐条勾选、全选、取消时核对计数，确认窄屏工具栏不遮挡按钮。
+
+从 Dock 打开文件管理，检查搜索和刷新、最大化与还原、全屏目录继承。按 Esc 先收起当前菜单，终端窗口不响应 Esc。定制模式下验证拖拽排序、拖出移除和保存失败回滚。320px 下使用“更多应用”，检查所有应用可达且页面无横向滚动。

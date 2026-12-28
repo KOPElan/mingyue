@@ -45,6 +45,8 @@ export async function setup(component, stubs = {}) {
         AgentMentionEditor: false,
         MySuggestionList: false,
         AppWorkspace: false,
+        AppSidebarNav: false,
+        MyNavList: false,
         MySidebar: false,
         MySplitLayout: false,
         MyGlass: false,

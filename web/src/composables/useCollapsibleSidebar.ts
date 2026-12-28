@@ -10,6 +10,13 @@ export interface SidebarHoverPayload {
   badgeClass?: string
 }
 
+export interface SidebarEntry extends SidebarHoverPayload {
+  id: string
+  detail?: boolean
+  time?: string
+  running?: string
+}
+
 export interface SidebarHoverState extends SidebarHoverPayload {
   visible: boolean
   x: number
@@ -83,10 +90,10 @@ export function useCollapsibleSidebar(
     hover.visible = true
   }
 
-  function showHover(e: Event, payload: SidebarHoverPayload) {
+  function showHover(e: Event, payload: SidebarHoverPayload, anchor?: HTMLElement) {
     if (!collapsed.value) return
     if (typeof window !== 'undefined' && window.innerWidth < minDesktopWidth) return
-    const el = e.currentTarget as HTMLElement | null
+    const el = anchor ?? (e.currentTarget as HTMLElement | null)
     if (!el) return
 
     const rect = el.getBoundingClientRect()

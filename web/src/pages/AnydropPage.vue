@@ -143,69 +143,15 @@
           :class="isSidebarCompact ? 'p-2 no-scrollbar' : 'p-2.5'"
           @scroll="hideSidebarHover"
         >
-          <div class="space-y-1">
-            <button
-              v-for="tp in activeTopics"
-              :key="tp.id"
-              type="button"
-              class="my-nav-item flex items-center rounded-xl text-left cursor-pointer"
-              :class="[
-                tp.id === activeTopicId ? 'is-active' : '',
-                isSidebarCompact
-                  ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
-                  : 'w-full gap-2.5 px-2.5 py-2',
-              ]"
-              @mouseenter="
-                showSidebarHover($event, {
-                  label: localizeTopicName(tp.name),
-                  subtitle: tp.last_preview || t('anydrop.noMessages'),
-                  icon: topicIconComponent(tp.icon),
-                  iconClass: tp.id === activeTopicId ? 'my-accent-text' : 'text-zinc-300',
-                  iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
-                })
-              "
-              @focus="
-                showSidebarHover($event, {
-                  label: localizeTopicName(tp.name),
-                  subtitle: tp.last_preview || t('anydrop.noMessages'),
-                  icon: topicIconComponent(tp.icon),
-                  iconClass: tp.id === activeTopicId ? 'my-accent-text' : 'text-zinc-300',
-                  iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
-                })
-              "
-              @mouseleave="hideSidebarHover"
-              @blur="hideSidebarHover"
-              @click="hideSidebarHover(); selectTopic(tp.id)"
-            >
-              <div
-                class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                :class="
-                  tp.id === activeTopicId
-                    ? 'bg-sky-500/15 my-accent-text'
-                    : 'bg-zinc-500/10 text-zinc-400'
-                "
-              >
-                <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5" />
-              </div>
-
-              <div v-if="!isSidebarCompact" class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-1.5">
-                  <span
-                    class="text-[13px] truncate"
-                    :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
-                  >
-                    {{ localizeTopicName(tp.name) }}
-                  </span>
-                  <span class="text-[10px] text-zinc-500 shrink-0">
-                    {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
-                  </span>
-                </div>
-                <div class="text-[11px] text-zinc-400 truncate mt-0.5">
-                  {{ tp.last_preview || t('anydrop.noMessages') }}
-                </div>
-              </div>
-            </button>
-          </div>
+          <AppSidebarNav
+            :label="t('anydrop.topics', { count: activeTopics.length })"
+            :items="topicNav"
+            :selected="String(activeTopicId)"
+            :compact="isSidebarCompact"
+            @hover="showSidebarHover"
+            @leave="hideSidebarHover"
+            @select="selectTopic($event.topicId)"
+          />
 
           <!-- 已归档主题折叠分组 -->
           <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
@@ -233,6 +179,8 @@
               "
               @mouseleave="hideSidebarHover"
               @blur="hideSidebarHover"
+              :aria-expanded="showArchived"
+              :aria-label="t('anydrop.archived', { count: archivedTopics.length })"
               @click="showArchived = !showArchived"
             >
               <span class="inline-flex items-center gap-2">
@@ -246,45 +194,16 @@
               />
             </button>
 
-            <div v-if="showArchived" class="space-y-1">
-              <button
-                v-for="tp in archivedTopics"
-                :key="tp.id"
-                type="button"
-                class="my-nav-item flex items-center rounded-xl text-left text-xs cursor-pointer"
-                :class="[
-                  tp.id === activeTopicId ? 'is-active' : '',
-                  isSidebarCompact
-                    ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
-                    : 'w-full gap-2.5 px-2.5 py-2',
-                ]"
-                @mouseenter="
-                  showSidebarHover($event, {
-                    label: localizeTopicName(tp.name),
-                    subtitle: tp.last_preview || t('anydrop.noMessages'),
-                    icon: topicIconComponent(tp.icon),
-                    iconClass: 'text-zinc-300',
-                    badge: tp.message_count,
-                  })
-                "
-                @focus="
-                  showSidebarHover($event, {
-                    label: localizeTopicName(tp.name),
-                    subtitle: tp.last_preview || t('anydrop.noMessages'),
-                    icon: topicIconComponent(tp.icon),
-                    iconClass: 'text-zinc-300',
-                    badge: tp.message_count,
-                  })
-                "
-                @mouseleave="hideSidebarHover"
-                @blur="hideSidebarHover"
-                @click="hideSidebarHover(); selectTopic(tp.id)"
-              >
-                <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
-                <span v-if="!isSidebarCompact" class="truncate flex-1">{{ localizeTopicName(tp.name) }}</span>
-                <span v-if="!isSidebarCompact" class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
-              </button>
-            </div>
+            <AppSidebarNav
+              v-if="showArchived"
+              :label="t('anydrop.archived', { count: archivedTopics.length })"
+              :items="archiveNav"
+              :selected="String(activeTopicId)"
+              :compact="isSidebarCompact"
+              @hover="showSidebarHover"
+              @leave="hideSidebarHover"
+              @select="selectTopic($event.topicId)"
+            />
           </div>
         </div>
 
@@ -1106,6 +1025,7 @@ import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
@@ -1228,6 +1148,21 @@ function topicIconComponent(icon: string): Component {
 
 const activeTopics = computed(() => topics.value.filter((t) => !t.archived))
 const archivedTopics = computed(() => topics.value.filter((t) => t.archived))
+
+function topicEntry(topic: AnydropTopic) {
+  const active = topic.id === activeTopicId.value
+  return {
+    id: String(topic.id), topicId: topic.id, label: localizeTopicName(topic.name),
+    subtitle: topic.last_preview || t('anydrop.noMessages'), icon: topicIconComponent(topic.icon),
+    iconClass: active ? 'my-accent-text' : 'text-zinc-400',
+    iconWrapClass: active ? 'bg-sky-500/15' : 'bg-zinc-500/10',
+    detail: !topic.archived,
+    time: !topic.archived && topic.last_message_at ? formatShortTime(topic.last_message_at) : '',
+    badge: topic.archived ? topic.message_count : undefined,
+  }
+}
+const topicNav = computed(() => activeTopics.value.map(topicEntry))
+const archiveNav = computed(() => archivedTopics.value.map(topicEntry))
 const activeTopic = computed(() => topics.value.find((t) => t.id === activeTopicId.value) ?? topics.value[0] ?? null)
 const topicMenuItems = computed<MyMenuItem[]>(() => {
   const topic = activeTopic.value

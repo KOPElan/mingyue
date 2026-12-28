@@ -295,48 +295,16 @@
                   <PanelLeftClose v-else class="w-3.5 h-3.5" />
                 </MyButton>
               </div>
-              <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
-                <button
-                  v-for="r in quickRoots"
-                  :key="r.path"
-                  type="button"
-                  class="my-nav-item w-auto flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
-                  :class="[
-                    currentPath === r.path ? 'is-active' : '',
-                    sidebarCollapsed
-                      ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
-                      : 'lg:w-full',
-                  ]"
-                  @mouseenter="
-                    showSidebarHover($event, {
-                      label: r.name,
-                      subtitle: r.path,
-                      icon: quickRootMeta(r).icon,
-                      iconClass: quickRootMeta(r).iconClass,
-                      iconWrapClass: quickRootMeta(r).iconWrapClass,
-                    })
-                  "
-                  @focus="
-                    showSidebarHover($event, {
-                      label: r.name,
-                      subtitle: r.path,
-                      icon: quickRootMeta(r).icon,
-                      iconClass: quickRootMeta(r).iconClass,
-                      iconWrapClass: quickRootMeta(r).iconWrapClass,
-                    })
-                  "
-                  @mouseleave="hideSidebarHover"
-                  @blur="hideSidebarHover"
-                  @click="hideSidebarHover(); loadDir(r.path)"
-                >
-                  <component
-                    :is="quickRootMeta(r).icon"
-                    class="w-4 h-4 shrink-0"
-                    :class="quickRootMeta(r).iconClass"
-                  />
-                  <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ r.name }}</span>
-                </button>
-              </div>
+              <AppSidebarNav
+                :label="t('files.quickRoots')"
+                :items="rootNav"
+                :selected="currentPath"
+                :compact="sidebarCollapsed"
+                horizontal-on-mobile
+                @hover="showSidebarHover"
+                @leave="hideSidebarHover"
+                @select="loadDir($event.id)"
+              />
             </div>
 
             <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
@@ -346,43 +314,26 @@
               >
                 {{ t('files.bookmarks', { count: bookmarks.length }) }}
               </div>
-              <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
-                <div
-                  v-for="bm in bookmarks"
-                  :key="bm.id"
-                  class="my-nav-item group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
-                  :class="[
-                    currentPath === bm.path ? 'is-active' : '',
-                    sidebarCollapsed
-                      ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
-                      : 'justify-between',
-                  ]"
-                  @mouseenter="
-                    showSidebarHover($event, {
-                      label: bm.name,
-                      subtitle: bm.path,
-                      icon: Star,
-                      iconClass: 'text-amber-400 fill-amber-400/25',
-                      iconWrapClass: 'bg-amber-500/15',
-                    })
-                  "
-                  @mouseleave="hideSidebarHover"
-                  @click="hideSidebarHover(); loadDir(bm.path)"
-                >
-                  <div class="flex items-center gap-2 min-w-0">
-                    <Star class="w-3.5 h-3.5 text-amber-400 fill-amber-400/25 shrink-0" />
-                    <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ bm.name }}</span>
-                  </div>
+              <AppSidebarNav
+                :label="t('files.bookmarks', { count: bookmarks.length })"
+                :items="bookmarkNav"
+                :selected="currentPath"
+                :compact="sidebarCollapsed"
+                horizontal-on-mobile
+                @hover="showSidebarHover"
+                @leave="hideSidebarHover"
+                @select="loadDir($event.id)"
+              >
+                <template #actions="{ item }">
                   <MyButton
-                    title="移除收藏"
-                    variant="ghost" size="icon-xs" class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 hover:!text-rose-400"
-                    :class="sidebarCollapsed ? 'lg:hidden' : ''"
-                    @click.stop="removeBookmark(bm.id)"
+                    :title="t('common.delete') + ' ' + item.label"
+                    variant="ghost" size="icon-xs" class="hover:!text-rose-400"
+                    @click="removeBookmark(item.bookmarkId)"
                   >
                     <X class="w-3.5 h-3.5" />
                   </MyButton>
-                </div>
-              </div>
+                </template>
+              </AppSidebarNav>
             </div>
             <div
               v-else
@@ -930,6 +881,7 @@ import {
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
+import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useAppHeader } from '@/composables/useAppHeader'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
@@ -1064,6 +1016,13 @@ const parentPath = ref('')
 const entries = ref<FileEntry[]>([])
 const quickRoots = ref<QuickRoot[]>([])
 const bookmarks = ref<FileBookmark[]>([])
+const rootNav = computed(() => quickRoots.value.map(root => ({
+  id: root.path, label: root.name, subtitle: root.path, ...quickRootMeta(root),
+})))
+const bookmarkNav = computed(() => bookmarks.value.map(bookmark => ({
+  id: bookmark.path, bookmarkId: bookmark.id, label: bookmark.name, subtitle: bookmark.path,
+  icon: Star, iconClass: 'text-amber-400 fill-amber-400/25', iconWrapClass: 'bg-amber-500/15',
+})))
 const webdav = ref<WebDAVSettings>({ enabled: false, root_dir: '' })
 const loading = ref(false)
 const errorMsg = ref('')

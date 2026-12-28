@@ -1,6 +1,6 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.3 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.3)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.4 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.4)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
@@ -68,9 +68,16 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 | [快传与 Agent Hub](../web/src/components/AppWorkspace.vue) | `MySidebar` 接收原生属性、`collapsedWidth`、`drawerBelow` 和 `--my-sidebar-drawer-bg`。桌面折叠宽度 60px，48rem 以下使用抽屉。框架管理断点、主栏禁用、焦点限制与恢复。 |
 | 业务卡片和[文件管理](../web/src/pages/FilesPage.vue) | `MyCard` 支持 `bodyClass` 和 `--my-card-body-gap`，页面用正文类继承卡片间距，移除对内部结构的全局选择器。文件视图用 `MySegmented` 的图标模式与无障碍名称，保留切换偏好和横向快捷位置。 |
 
-### 后续框架回补
+## 0.2.4 框架回补和业务迁移
 
-在 320px 宽度关闭抽屉后，移出工作区的侧栏仍会投下阴影。明月在 `AppWorkspace` 用 `data-[open=false]:shadow-none` 处理。下版建议由 `MySidebar` 在关闭时清除两侧抽屉的阴影，展开时保留，验证后移除业务类。
+| 使用场景 | 接入说明 |
+| --- | --- |
+| [应用商店](../web/src/pages/AppStorePage.vue) | 分类栏使用 `MyChipGroup` 和 `MyChip`。通过组件的 `el` 读取“全部”和“更多”按钮的宽度，按空间将多出的分类收进 `MyMenu`。页面继续管理类别排序、计数和分页。 |
+| [快传](../web/src/pages/AnydropPage.vue) | 日期和消息类型筛选改用带名称的 `MyChipGroup`，窄屏横向滚动。主题操作由 `MyMenu` 渲染，默认主题不能归档或删除。多选使用 `MyCheckbox` 和 `MyBadge`，窄屏全选及删除按钮保留读屏文案。 |
+| [共享工作区](../web/src/components/AppWorkspace.vue) | `MySidebar` 关闭抽屉后移除投影，左侧与右侧规则一致。业务层不再需要覆盖阴影。 |
+| 门户与设置 | `MyModal` 的关闭按钮对齐标题区右上角，`:show-close="false"` 只隐藏按钮，保存期间仍用 `closeDisabled` 阻止关闭。`MyChipGroup` 预留短阴影空间，选中态移除顶部白线。`MyRange` 两端预留 8px，避免拖动到端点时截断或触发横向滚动。 |
+
+[框架 issue #1](https://github.com/KOPElan/mingyue-ui/issues/1) 涉及三个包的 ESM 类型声明。框架在生成声明后补全相对模块路径，并在发布前使用 NodeNext 和 Bundler 对 npm 压缩包执行严格类型检查。明月继续使用 Bundler。
 
 ## 回归检查
 
@@ -91,3 +98,5 @@ npm run test -- AppWorkspace.test FeatureGateCard.test BusinessModals.test AppIm
 桌面端分别折叠 Agent Hub、快传和文件管理侧栏，再切换到手机宽度。前两页应能用 Esc 和遮罩关闭抽屉，焦点返回打开按钮。文件管理应保留横向导航。恢复桌面宽度后仍为图标栏。检查两种主题下授权状态可读、卡片页脚操作可用，切换 Docker、共享和运维标签时选中状态与内容一致。
 
 检查浅色模式下两组胶囊按钮与分类筛选，再切换到暗色模式对照。用 Tab 确认焦点可见。打开桌面与 Dock 管理，背景时钟和图标不应干扰列表阅读，窄屏下两个开关均应可操作。文件视图切换支持方向键、Home 和 End，刷新后保留所选视图。
+
+商店分类较多时，在 320px 和桌面宽度间切换，确认“更多”菜单按空间增减，选择分类后回到第一页。快传用键盘打开主题菜单，编辑后退出应恢复焦点。逐条勾选、全选、取消时核对计数，确认窄屏工具栏不遮挡按钮。

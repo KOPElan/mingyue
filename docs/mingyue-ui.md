@@ -1,6 +1,6 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.3.0 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.0)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.3.1 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.3.1)。三个包均在 npm 公开后，在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
@@ -97,15 +97,30 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 | --- | --- |
 | [系统导航](../web/src/layouts/SystemLayout.vue)与[应用工作区](../web/src/components/AppWorkspace.vue) | 设置页用 `MyResponsiveNav` 的外部触发按钮显示当前栏目。文件管理与设置页断点为 64rem，快传和 Agent Hub 为 48rem。抽屉传送到 body，打开时禁用背景交互。桌面图标栏复用 `MyNavList` 标题与 `MyTooltip`。 |
 | [文件管理](../web/src/pages/FilesPage.vue)、磁盘、系统中心、运维与 Docker | 8 处 `MyDataTable` 在容器窄于 40rem 时切换为卡片。`MyToolbar` 组织磁盘工具和文件批量操作，后者按空间收纳命令，保留选中数和打包下载。Shift 跨行选择和隐藏项保留由原选择逻辑处理。 |
-| 表单与输入 | 30 处提交使用 `MyForm`，登录、初始化、账户、门户和应用编辑使用字段校验。其他弹窗通过 `:novalidate="false"` 保留原生约束提示。ZIP 下载继续用原生 POST。密码显隐使用 `MyPasswordInput`，Docker 拉取与告警阈值使用 `MyInputGroup`，快传按日检索使用 `MyDatePicker`。 |
+| 表单与输入 | 30 处提交使用 `MyForm`，登录、初始化、账户、门户和应用编辑使用字段校验。其他弹窗保留原生约束提示。ZIP 下载继续用原生 POST。密码显隐使用 `MyPasswordInput`，Docker 拉取与告警阈值使用 `MyInputGroup`，快传按日检索使用 `MyDatePicker`。 |
 | 设置与加载 | 门户、应用权限、共享、通知和账户令牌使用 `MyList` 与 `MyListItem`。原有即时保存和显式提交方式不变。页面加载使用 `MyLoading`，本地商店使用 `MySkeleton`。 |
 
-### 待框架评估
+## 0.3.1 回补与接入
 
-- `MyDatePicker` 根节点使用横向尺寸容器查询。在可换行的 flex 行内没有明确宽度时输入区会收缩，传入的 class 作用于内部 input。快传暂用宽度 13rem 的容器包裹，建议框架提供根节点宽度选项或默认基准宽度。
-- `MyToolbar` 按数组顺序收纳纯文字操作。建议增加图标插槽和常驻优先级，并让收纳菜单保留相同的无障碍名称。
-- `createMingYueLocale` 在启动时读取语言。建议允许响应式切换内置文案与每周起始日，当前切换语言后日历等内置译文需要刷新。
-- `MyForm` 建议显式支持保留浏览器校验提示，避免依赖根表单透传属性。
+### 第五阶段审查
+
+检查 54 个 Vue 文件中的导航、分栏、数据展示、输入和反馈。复用现有的 82 个框架组件，未新增明月专属组件。以下交互保留在业务层。
+
+- 系统页用两个 `MyCapsule` 分别触发设置抽屉和返回桌面，中间区域透明且不拦截点击。常驻侧栏与抽屉共用路由和选中状态。文件、快传与 Agent Hub 的断点和侧栏内容仍由应用决定。
+- 8 个文件输入涉及流式传输、粘贴附件、壁纸或备份导入，保留原文件处理链路。三个复选框分别依赖网格 Shift 选择、编辑态图标定位、架构数组绑定，沿用 Core 样式。批量 ZIP 继续原生 POST 下载。Agent Markdown 输出的静态表格沿用 Core。
+- 路径建议依赖服务器权限与目录查询，图标搜索依赖应用源。当前业务适配器保留。若增加第二种跨网格区间选择场景，再评估提取稳定键选择逻辑。
+
+### 第六、七阶段交付
+
+| 框架能力 | 明月接入与验证 |
+| --- | --- |
+| `MyDataTable` 的 `responsive="list"` 与 `actionColumn` | 文件列表在容器宽度小于 40rem 时把首列作为标题，复选框与文件名相邻，操作靠右，元数据在下面换行。桌面固定表格列布局，长文件名省略并提供标题。其余 7 处保留布尔卡片模式。 |
+| `MyToolbar` 的 `priority` 和 `#icon` | 文件批量移动与复制优先显示。按钮和菜单共用图标、名称与禁用状态，打包下载保留在尾部。 |
+| `MyDatePicker` 的 `width` 与固有尺寸 | 快传检索移除临时包裹层，直接指定 13rem。检查 320px 下日期选择、清空和弹层边界。 |
+| `MyForm` 的 `nativeValidation` | 23 处表单改用显式属性。计划任务等弹窗仍可用固定页脚提交，字段内联错误仍为其他表单的默认行为。 |
+| `createMingYueLocale` 的响应式 locale | 入口传入读取当前语言的 getter。日历、默认按钮文案和数字格式随语言更新。业务显式指定的标签优先。 |
+
+[发布流程](https://github.com/KOPElan/mingyue-ui/actions/runs/52285919963)生成三个 npm 待审包。发布前通过匹配分阶段发布内容摘要的本地 tarball 进行联调，锁文件使用公共 registry 地址。文档站交互示例见 `#/responsive-table`、`#/toolbar`、`#/date-picker` 和 `#/form`。
 
 ## 回归检查
 

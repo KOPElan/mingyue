@@ -1,13 +1,13 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.2 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.2)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.3 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.3)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
 | 使用场景 | 框架能力与业务边界 |
 | --- | --- |
 | [确认和文本输入](../web/src/composables/useAppDialog.ts) | `MyConfirmDialog` 统一处理焦点和键盘操作。`useConfirm().prompt()` 支持初始文本，取消返回 `null`。业务层保留翻译、操作类型和调用接口。 |
-| [移动端导航](../web/src/layouts/AppPageLayout.vue) | 全屏页现由 `MyAppShell` 接收延迟挂载的搜索框与标签栏。内容区和顶部渐变跟随 `--my-header-extra`，没有中间内容时不留空行。[useAppHeader](../web/src/composables/useAppHeader.ts) 为框架补充本地化刷新标题。 |
+| [移动端导航](../web/src/layouts/AppPageLayout.vue) | 全屏页现由 `MyAppShell` 接收延迟挂载的搜索框与标签栏。内容区和顶部渐变跟随 `--my-header-extra`，没有中间内容时不留空行。[useAppHeader](../web/src/composables/useAppHeader.ts) 直接转出框架接口。刷新译文由布局传给 `MyAppShell`。 |
 | [应用编辑](../web/src/components/AppFormModal.vue) | `MyModal` 提供滚动正文和固定页脚。用 `form` 属性把页脚提交按钮关联到表单，保留浏览器必填校验。`MyFormField` 关联标签，必填星号只显示一次。登录和初始化表单也使用同一套字段。 |
 | [账户](../web/src/pages/AccountSettingsPage.vue)、计划任务、共享和应用配置 | `MyInput`、`MyTextarea` 在中文输入法组合结束后更新模型。`v-model.number` 清空后得到空字符串，提交前按字段要求校验。`MySelect` 保留数字选项类型。`MySwitch` 可将无障碍名称传给内部控件。 |
 | [应用商店](../web/src/pages/AppStorePage.vue) | `MyPagination` 复用翻页逻辑和禁用状态。页面提供简中、繁中、英文文案，并将页码换算为请求偏移量。切换每页数量后从第一页加载。 |
@@ -46,7 +46,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 
 ### 业务卡片、工具栏与页面布局
 
-本轮继续使用 0.2.2。下表统计相对 `6e87404` 新增的 Vue 模板调用位置，列表中的一处模板可以渲染多张卡片。
+以下记录基于 0.2.2。下表统计相对 `6e87404` 新增的 Vue 模板调用位置，列表中的一处模板可以渲染多张卡片。
 
 | 接入范围 | 框架与业务分工 |
 | --- | --- |
@@ -57,15 +57,20 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 
 仍使用框架样式类的场景包括分栏根节点与空状态的面板材质、提及编辑器的原生定位锚点、主题图标的动态选中样式。保留这些节点可以避免增加容器或改变 DOM 引用。
 
-### 下一轮框架回补建议（尚未发布）
+## 0.2.3 已回补并接入
 
-| 组件 | 建议与验收条件 |
+| 场景 | 框架能力与业务用法 |
 | --- | --- |
-| `MySidebar` | 增加折叠宽度和抽屉独立背景变量，允许向 `aside` 传入类名和无障碍属性。抽屉展开时主栏不可交互，关闭时恢复触发按钮焦点，跨断点时清除遮罩。当前由 `AppWorkspace` 补齐。 |
-| `MySplitLayout` | 支持主栏和外壳独立选择溢出策略，避免裁剪吸顶导航和页面滚动。为发布产物显式声明组件名，便于在嵌套布局的浅挂载测试中保留插槽。 |
-| `MyAppShell` | 支持移动端独立锁定视口、动态视口最小高度、底部预留和默认刷新译文。搜索框出现和移除时分别计算顶栏高度，避免重复留白。 |
-| `MyCard` | 暴露正文间距变量或正文类名，允许标题和正文共用间距。当前 [main.css](../web/src/assets/main.css) 的 `.app-section > .my-card-body` 继承卡片的 gap。 |
-| `MySegmented`、`MyCapsule` | 支持仅图标的选项、独立的无障碍名称和紧凑分组样式。以文件列表和网格切换为例，验证键盘操作、选中态与窄屏下的按钮尺寸。 |
+| [门户](../web/src/pages/PortalHomePage.vue)系统操作与全部应用 | `MyCapsule` 支持分组名称，浅色模式下胶囊内的幽灵按钮不再各自绘制轮廓和阴影。悬停反馈和键盘焦点环保留。 |
+| 门户、[全部应用](../web/src/pages/AllAppsPage.vue)与商店来源筛选 | 新增 `MyChipGroup`，支持横向滚动和 `--my-chip-gap`。组内使用内侧描边，消除滚动区域裁剪外阴影形成的矩形边缘。`MyChip` 提供 `aria-pressed`。 |
+| 桌面与 Dock 管理、[商店详情](../web/src/pages/AppStorePage.vue) | `MyModal` 默认背景不透明度取主题浮层值和 0.86 中较大者。可设置 `--my-modal-opacity`，也可用 `:surface-opacity="0.94"` 单独指定。数值限制在 0 到 1，越大越实，只影响背景。这两处信息密集的弹窗均使用 0.94。系统要求减少透明效果时使用不透明背景。 |
+| 应用外壳与分栏 | `MyAppShell` 处理动态视口、移动端内容伸缩、底部留白与刷新译文。`MySplitLayout` 的 `overflow` 和 `mainOverflow` 分别控制外层与主栏，系统设置保留吸顶导航。 |
+| [快传与 Agent Hub](../web/src/components/AppWorkspace.vue) | `MySidebar` 接收原生属性、`collapsedWidth`、`drawerBelow` 和 `--my-sidebar-drawer-bg`。桌面折叠宽度 60px，48rem 以下使用抽屉。框架管理断点、主栏禁用、焦点限制与恢复。 |
+| 业务卡片和[文件管理](../web/src/pages/FilesPage.vue) | `MyCard` 支持 `bodyClass` 和 `--my-card-body-gap`，页面用正文类继承卡片间距，移除对内部结构的全局选择器。文件视图用 `MySegmented` 的图标模式与无障碍名称，保留切换偏好和横向快捷位置。 |
+
+### 后续框架回补
+
+在 320px 宽度关闭抽屉后，移出工作区的侧栏仍会投下阴影。明月在 `AppWorkspace` 用 `data-[open=false]:shadow-none` 处理。下版建议由 `MySidebar` 在关闭时清除两侧抽屉的阴影，展开时保留，验证后移除业务类。
 
 ## 回归检查
 
@@ -74,7 +79,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
+npm run test -- AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。
@@ -84,3 +89,5 @@ npm run test -- AppWorkspace.test FeatureGateCard.test BusinessModals.test AppIm
 在文件列表中单选后按 Shift 跨行勾选，筛选后全选和取消全选不应改变隐藏项。在 320px 和 390px 下从批量操作菜单打开移动弹窗，按 Esc 后焦点应回到菜单按钮。用键盘从快传主题菜单打开编辑弹窗，重复同一检查。商店安装时先关闭预检，底层安装页应保留。检查 Agent 输入法选字不会触发提及确认或提交。
 
 桌面端分别折叠 Agent Hub、快传和文件管理侧栏，再切换到手机宽度。前两页应能用 Esc 和遮罩关闭抽屉，焦点返回打开按钮。文件管理应保留横向导航。恢复桌面宽度后仍为图标栏。检查两种主题下授权状态可读、卡片页脚操作可用，切换 Docker、共享和运维标签时选中状态与内容一致。
+
+检查浅色模式下两组胶囊按钮与分类筛选，再切换到暗色模式对照。用 Tab 确认焦点可见。打开桌面与 Dock 管理，背景时钟和图标不应干扰列表阅读，窄屏下两个开关均应可操作。文件视图切换支持方向键、Home 和 End，刷新后保留所选视图。

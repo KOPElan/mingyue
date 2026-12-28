@@ -71,6 +71,7 @@
       </div>
     </Transition>
 
+    <!-- 触屏收起时重置内置提示，避免悬浮标题滞留在页面上。 -->
     <MyDock
       :key="portal.isMobile && isDockVisible ? 'touch' : 'default'"
       :items="dockItems"
@@ -79,7 +80,7 @@
       <template #item-icon="{ item }">
         <Home v-if="item.id === 'home'" class="w-5 h-5" />
         <LayoutGrid v-else-if="item.id === 'all'" class="w-5 h-5" />
-        <AppIcon v-else-if="appById.has(item.id)" :icon="appById.get(item.id)!.icon" :accent="appById.get(item.id)!.accent" size="dock" />
+        <AppIcon v-else v-bind="dockIcon(item.id)" size="dock" />
       </template>
       <template #trailing>
         <!-- 定制态需要原生拖拽事件和独立的移除按钮，避免在启动按钮内嵌套按钮。 -->
@@ -228,7 +229,6 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
 const dockRoot = ref<HTMLElement | null>(null)
-const dockNavRef = computed(() => dockRoot.value?.querySelector('nav'))
 const overflowMenuOpen = ref(false)
 const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
 
@@ -240,7 +240,7 @@ onMounted(() => {
   window.addEventListener('resize', handleViewportResize, { passive: true })
 })
 
-// 估算单图标槽位宽度（桌面 52px / 移动 48px）与固定按钮区宽度，确保 Dock 最宽可顶到屏幕两侧且永不出滚动条
+// 估算单图标槽位宽度（桌面 56px / 移动 48px）与固定按钮区宽度，确保 Dock 最宽可顶到屏幕两侧且永不出滚动条
 const maxDockSlots = computed(() => {
   const isNarrow = viewportWidth.value < 640
   const maxWidth = Math.max(240, viewportWidth.value - 16)
@@ -328,10 +328,12 @@ function revealDock() {
   dockRevealed.value = true
 }
 
-async function expandDock() {
+async function expandDock(event: MouseEvent) {
   revealDock()
   await nextTick()
-  if (!portal.isMobile) dockNavRef.value?.querySelector('button')?.focus({ preventScroll: true })
+  if (!portal.isMobile || event.detail === 0) {
+    dockRoot.value?.querySelector<HTMLButtonElement>('nav button')?.focus({ preventScroll: true })
+  }
 }
 
 function scheduleHideDock() {
@@ -340,7 +342,7 @@ function scheduleHideDock() {
   if (portal.customizeMode || draggingId.value !== null || overflowMenuOpen.value) return
   hideDockTimer = setTimeout(() => {
     hideDockTimer = null
-    if (!dockNavRef.value?.querySelector(':focus-visible')) collapseDockNow()
+    if (!dockRoot.value?.querySelector(':focus-visible')) collapseDockNow()
   }, 480)
 }
 
@@ -393,6 +395,11 @@ const dockItems = computed<MyDockItem[]>(() => {
   return items
 })
 
+function dockIcon(id: string) {
+  const { icon, accent } = appById.value.get(id)!
+  return { icon, accent }
+}
+
 function selectDockItem(item: MyDockItem) {
   if (item.id === 'home') return goHome()
   if (item.id === 'all') return openAllApps()
@@ -424,7 +431,7 @@ onUnmounted(() => {
 })
 
 function isPointOutsideDock(clientX: number, clientY: number): boolean {
-  const nav = dockNavRef.value
+  const nav = dockRoot.value?.querySelector('nav')
   if (!nav) return false
   if (clientX === 0 && clientY === 0) return dragOutside.value
   const rect = nav.getBoundingClientRect()

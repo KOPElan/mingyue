@@ -1,7 +1,7 @@
 <template>
   <div class="relative min-h-screen">
     <AmbientBackground />
-    <div class="relative z-10 min-h-screen">
+    <div class="portal-routes relative z-10 min-h-screen">
       <RouterView />
     </div>
     <AppWindowModal v-if="session.authenticated" />
@@ -15,6 +15,7 @@
 
 <script setup lang="ts">
 import { watch } from 'vue'
+import { useKeyboardViewport } from '@/composables/useKeyboardViewport'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import AppDialog from '@/components/AppDialog.vue'
 import AppWindowModal from '@/components/AppWindowModal.vue'
@@ -25,6 +26,8 @@ import ToastContainer from '@/components/ToastContainer.vue'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
+
+useKeyboardViewport()
 
 const session = useSessionStore()
 const portal = usePortalStore()

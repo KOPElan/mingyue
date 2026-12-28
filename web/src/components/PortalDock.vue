@@ -24,10 +24,11 @@
   <!-- 移动端自动隐藏模式：底部轻巧浮起唤醒胶囊 -->
   <button
     v-if="portal.isMobile && !isDockVisible"
+    ref="mobileTrigger"
     v-my-glass
     type="button"
     :aria-label="t('dock.expandAria')"
-    class="fixed bottom-2.5 left-1/2 -translate-x-1/2 z-40 my-glass rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
+    class="mobile-dock-trigger fixed bottom-[calc(0.25rem+var(--my-safe-bottom))] min-h-[var(--my-touch-size)] left-1/2 -translate-x-1/2 z-40 my-glass rounded-full px-4 py-1 flex items-center gap-1.5 text-[11px] text-zinc-300 active:scale-95 transition-all"
     @click="expandDock"
   >
     <ChevronUp class="w-3.5 h-3.5 my-accent-text" />
@@ -38,12 +39,13 @@
     ref="dockRoot"
     class="portal-dock fixed left-1/2 -translate-x-1/2 z-40 px-2 transition-all duration-250 ease-out"
     :class="[
-      portal.isMobile ? 'bottom-3' : 'bottom-5',
+      portal.isMobile ? 'bottom-[calc(0.75rem+var(--my-safe-bottom))]' : 'bottom-[calc(1.25rem+var(--my-safe-bottom))]',
       isDockVisible
         ? 'translate-y-0 opacity-100 pointer-events-auto'
         : 'translate-y-[calc(100%+2rem)] opacity-0 pointer-events-none',
     ]"
     :inert="isDockVisible ? undefined : true"
+    @keydown.esc="onDockEscape"
     @focusin="cancelHideDock"
     @focusout="scheduleHideDock"
     @mouseenter="onDockMouseEnter"
@@ -169,6 +171,7 @@ const portal = usePortalStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
+const mobileTrigger = ref<HTMLButtonElement | null>(null)
 const dockRoot = ref<HTMLElement | null>(null)
 const overflowMenuOpen = ref(false)
 
@@ -236,6 +239,15 @@ async function expandDock(event: MouseEvent) {
   if (!portal.isMobile || event.detail === 0) {
     dockRoot.value?.querySelector<HTMLButtonElement>('nav button')?.focus({ preventScroll: true })
   }
+}
+
+async function onDockEscape(event: KeyboardEvent) {
+  if (!portal.isMobile || portal.customizeMode || overflowMenuOpen.value || event.defaultPrevented) return
+  event.preventDefault()
+  event.stopPropagation()
+  collapseDockNow()
+  await nextTick()
+  mobileTrigger.value?.focus({ preventScroll: true })
 }
 
 function scheduleHideDock() {

@@ -2,7 +2,7 @@
   <MyAppShell
     :refresh-label="t('common.refresh')"
     :mobile-flex="isChatApp"
-    mobile-bottom="2.5rem"
+    mobile-bottom="calc(3.25rem + var(--my-safe-bottom))"
     :title="t(appMeta.titleKey)"
     :back-label="t('layout.portalHome')"
     :flex-content="isChatApp || isFilesApp"

@@ -302,6 +302,17 @@ describe('PortalDock auto-hide', () => {
     expect(visible()).toBe(true)
   })
 
+  it('returns keyboard focus to the mobile trigger on Escape', async () => {
+    const { wrapper, nav, visible } = await setup('/', true)
+    await wrapper.get('.mobile-dock-trigger').trigger('click')
+    await nextTick()
+    expect(visible()).toBe(true)
+    await nav.get('button').trigger('keydown', { key: 'Escape' })
+    await nextTick()
+    expect(visible()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('.mobile-dock-trigger').element)
+  })
+
   it('keeps touch expansion until backdrop click or navigation, even after menu close', async () => {
     const { wrapper, router, visible, more, menu, leave } = await setup('/', true)
     const expand = () => wrapper.get('button.fixed').trigger('click')

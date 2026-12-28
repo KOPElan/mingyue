@@ -14,7 +14,7 @@
       <template #left>
         <div
           v-if="narrow"
-          class="system-toolbar sticky top-2 z-20 flex items-center justify-between gap-2 pointer-events-none"
+          class="system-toolbar sticky top-[calc(0.5rem+var(--my-safe-top))] z-20 flex items-center justify-between gap-2 pointer-events-none"
         >
           <MyCapsule as="button" type="button" glass hover
             class="my-glass-popover pointer-events-auto h-11 min-w-0 px-4 inline-flex items-center gap-2 text-sm font-medium cursor-pointer"

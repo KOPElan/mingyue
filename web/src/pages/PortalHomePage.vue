@@ -262,6 +262,12 @@
             draggingId === app.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',
             dragOverId === app.id && draggingId !== app.id ? 'ring-2 ring-sky-400/70 scale-[1.02] bg-white/[0.08]' : '',
           ]"
+          :role="portal.customizeMode ? undefined : 'button'"
+          :tabindex="portal.customizeMode ? undefined : 0"
+          :aria-label="portal.customizeMode ? undefined : localizeAppTitle(app)"
+          @keydown.enter.self.prevent="handleCardClick(app)"
+          @keydown.space.self.prevent
+          @keyup.space.self.prevent="handleCardClick(app)"
           @click="handleCardClick(app)"
           @dragstart="onCardDragStart($event, app)"
           @dragover.prevent="onCardDragOver($event, app)"

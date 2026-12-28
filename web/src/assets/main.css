@@ -322,3 +322,50 @@ html.light .divide-white\/10 > :not(:last-child) {
 html.light .hero-clock-text {
   background-image: linear-gradient(to bottom, #0f172a, #1e293b, #475569);
 }
+
+/* Fixed app bars and teleported overlays sit outside normal page padding. */
+.portal-routes {
+  padding-inline: var(--my-safe-left) var(--my-safe-right);
+}
+.portal-routes:not(:has(> .my-app-shell)) {
+  padding-block: var(--my-safe-top) var(--my-safe-bottom);
+}
+.my-app-shell > header {
+  margin: var(--my-safe-top) var(--my-safe-right) 0 var(--my-safe-left);
+}
+.my-app-shell-main {
+  border-top: var(--my-safe-top) solid transparent;
+}
+body > .my-modal-backdrop:has(> .my-modal-panel) {
+  padding: max(1rem, var(--my-safe-top)) max(1rem, var(--my-safe-right))
+    max(1rem, var(--my-safe-bottom)) max(1rem, var(--my-safe-left));
+}
+body > .my-modal-backdrop > .my-modal-panel {
+  max-height: 100% !important;
+}
+html[data-keyboard] body > .my-modal-backdrop {
+  top: var(--keyboard-top);
+  height: var(--keyboard-height);
+  bottom: auto;
+}
+html[data-keyboard] .my-app-shell-main[data-mobile-flex="true"] {
+  height: calc(var(--keyboard-height) + var(--keyboard-top));
+  padding-bottom: 0.5rem;
+}
+html[data-keyboard] :is(.mobile-dock-trigger, .portal-dock) {
+  display: none;
+}
+.home-app-tile:focus-visible {
+  outline: 2px solid var(--my-accent-top);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .my-app-shell > header .my-btn[data-size="icon-sm"] {
+    min-width: 2rem;
+    min-height: 2.25rem;
+  }
+  .my-modal-panel > :first-child .my-btn[data-size="icon-xs"] {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+}

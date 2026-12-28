@@ -95,7 +95,10 @@
         </div>
       </template>
 
-      <div v-if="loading" class="text-xs text-zinc-400 py-6 text-center">{{ t('common.loading') }}</div>
+      <div v-if="loading" role="status" class="space-y-4 py-2">
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <MySkeleton v-for="n in 3" :key="n" kind="card" :rows="2" />
+      </div>
 
       <MyPanel sub v-else-if="localApps.length === 0" class="rounded-xl p-10 text-center space-y-3">
         <p class="text-xs text-zinc-400">{{ t('storeSettings.noLocalApps') }}</p>
@@ -608,7 +611,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MySkeleton, MyButton, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref } from 'vue'
 import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
 import SearchInput from '@/components/SearchInput.vue'

@@ -48,6 +48,7 @@
         <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
         <MyCapsule
           glass
+          :label="t('home.systemActions')"
           class="h-9 px-1 flex items-center gap-0.5 shrink-0"
         >
           <NotificationBell compact />
@@ -149,7 +150,7 @@
       <MyCard
         v-if="widgets.length === 0 && portal.customizeMode"
         glass
-        class="rounded-2xl p-6 border border-dashed border-white/20 text-center app-section gap-3"
+        body-class="gap-[inherit]" class="rounded-2xl p-6 border border-dashed border-white/20 text-center gap-3"
       >
         <p class="text-xs text-zinc-400">{{ t('home.widgetEmptyCustomize') }}</p>
         <MyButton variant="soft" size="sm" class="self-center" @click="widgetModalOpen = true">
@@ -199,9 +200,10 @@
     <section class="space-y-3.5 sm:space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <!-- 轻量独立分类标签（仅当存在 2 个及以上分类时展示） -->
-        <div
+        <MyChipGroup
           v-if="portal.categories.length > 1"
-          class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 max-w-full"
+          :label="t('allApps.categories')"
+          class="-mx-1"
         >
           <MyChip
             class="h-8"
@@ -219,11 +221,12 @@
           >
             {{ localizeCategory(cat) }}
           </MyChip>
-        </div>
+        </MyChipGroup>
 
         <!-- 紧凑双按钮胶囊：添加 + 全部应用 -->
         <MyCapsule
           glass
+          :label="t('home.desktopActions')"
           class="h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
         >
           <MyButton
@@ -234,7 +237,7 @@
           >
             <Plus class="w-4 h-4 my-accent-text" />
           </MyButton>
-          <div class="w-px h-4 bg-white/15 shrink-0" />
+          <div class="my-divider" aria-hidden="true" />
           <MyButton
             variant="secondary" class="!h-7 !px-2.5 !text-xs gap-1.5"
             @click="portal.openAllApps(router)"
@@ -431,6 +434,7 @@
     <!-- 添加应用列表弹窗（每项提供桌面 / Dock 两个开关） -->
     <MyModal
       v-model:open="appManagerOpen"
+      :surface-opacity="0.94"
       :title="t('home.appManagerTitle')"
       :close-label="t('common.close')"
       width="42rem"
@@ -445,7 +449,7 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2.5">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
             <div class="flex-1 min-w-0">
               <SearchInput
                 v-model="appManagerQuery"
@@ -462,28 +466,30 @@
       </template>
 
       <div class="space-y-1.5">
-        <div
+        <MyPanel
           v-for="app in filteredManagerApps"
+          sub
           :key="app.id"
-          class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 bg-white/[0.03] hover:bg-white/[0.06] border border-white/6 transition-colors"
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 rounded-xl px-3 py-2.5"
         >
           <div class="flex items-center gap-3 min-w-0 flex-1">
             <AppIcon :icon="app.icon" :accent="app.accent" size="sm" class="shrink-0" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5">
                 <span class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</span>
-                <span
+                <MyBadge
                   v-if="app.is_system"
-                  class="px-1.5 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300 shrink-0"
+                  tone="info"
+                  class="shrink-0 text-[10px]"
                 >
                   {{ t('allApps.coreBadge') }}
-                </span>
+                </MyBadge>
               </div>
               <p class="text-[11px] text-zinc-400 truncate">{{ localizeAppSubtitle(app) }}</p>
             </div>
           </div>
 
-          <div class="flex items-center gap-4 shrink-0">
+          <div class="flex items-center justify-end gap-4 shrink-0">
             <!-- 桌面开关 -->
             <MySwitch
               :model-value="app.is_home"
@@ -504,7 +510,7 @@
               <span class="text-xs text-zinc-300">{{ t('home.appManagerDock') }}</span>
             </MySwitch>
           </div>
-        </div>
+        </MyPanel>
 
         <div
           v-if="filteredManagerApps.length === 0"
@@ -540,7 +546,7 @@ import {
   Sun,
   X,
 } from 'lucide-vue-next'
-import { MyButton, MyCapsule, MyCard, MyChip, MyGlass, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCapsule, MyCard, MyChip, MyChipGroup, MyGlass, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput, PortalWidget } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'

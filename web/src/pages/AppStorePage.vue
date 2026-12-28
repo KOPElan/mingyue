@@ -29,12 +29,13 @@
     <!-- 来源切换 + 分类筛选模块 -->
     <MyCard
       v-if="enabledSources.length > 0 || orderedCategories.length > 0"
-      class="rounded-2xl p-3.5 sm:p-4 app-section gap-2.5"
+      body-class="gap-[inherit]" class="rounded-2xl p-3.5 sm:p-4 gap-2.5"
     >
       <div class="flex flex-col gap-2.5">
-        <div
+        <MyChipGroup
           v-if="enabledSources.length > 0"
-          class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"
+          :label="t('store.sourceLabel')"
+          class="gap-1.5"
         >
           <span class="text-[11px] text-zinc-400 shrink-0 mr-1">{{ t('store.sourceLabel') }}</span>
           <MyChip
@@ -59,7 +60,7 @@
             <span>{{ s.name }}</span>
             <span class="text-[10px] font-mono tabular-nums opacity-70">{{ s.app_count }}</span>
           </MyChip>
-        </div>
+        </MyChipGroup>
 
         <div
           v-if="orderedCategories.length > 0"
@@ -298,6 +299,7 @@
       v-if="selectedDetail"
       ref="detailDialog"
       v-model:open="detailOpen"
+      :surface-opacity="0.94"
       :title="displayTitle(selectedDetail)"
       :close-label="t('common.close')"
       :width="detailStep === 'info' ? '56rem' : '42rem'"
@@ -713,7 +715,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCard, MyCheckbox, MyChip, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCard, MyCheckbox, MyChip, MyChipGroup, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'

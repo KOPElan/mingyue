@@ -25,9 +25,10 @@
     <section class="pt-1 pb-4 flex flex-wrap items-center justify-center gap-2.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
       <div class="hidden sm:block" />
 
-      <div
+      <MyChipGroup
         v-if="allCategories.length > 0"
-        class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5 px-1 sm:justify-self-center"
+        :label="t('allApps.categories')"
+        class="gap-1.5 sm:justify-self-center"
       >
         <MyChip
           class="!py-1 !px-3 !text-xs whitespace-nowrap"
@@ -45,7 +46,7 @@
         >
           {{ localizeCategory(cat) }}
         </MyChip>
-      </div>
+      </MyChipGroup>
       <span v-else class="hidden sm:block" />
 
       <MyCapsule class="h-[36px] px-1 gap-0.5 shrink-0 sm:justify-self-end">
@@ -206,7 +207,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyChip } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyChip, MyChipGroup } from '@mingyue-ui/vue'
 import { computed, ref } from 'vue'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

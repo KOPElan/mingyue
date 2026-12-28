@@ -131,6 +131,7 @@ const zhTW: Record<MessageKey, string> = {
   // Portal Home
   'home.hello': '你好，{name}',
   'home.uptime': '已運行 {uptime}',
+  'home.systemActions': '系統操作',
   'home.quickSearch': '快速搜尋...',
   'home.switchLight': '切換淺色主題',
   'home.switchDark': '切換深色主題',
@@ -401,6 +402,7 @@ const zhTW: Record<MessageKey, string> = {
   'files.dropTitle': '放開即可串流上傳至目前目錄',
   'files.parentDir': '返回上一層目錄',
   'files.filterPlaceholder': '篩選目前目錄...',
+  'files.view': '檔案檢視',
   'files.listView': '清單檢視',
   'files.gridView': '格狀檢視',
   'files.bookmark': '收藏',
@@ -847,6 +849,7 @@ const zhTW: Record<MessageKey, string> = {
   'alerts.saved': '告警與通知設定已儲存',
 
   // Homepage Customize Mode, Widgets & All Apps
+  'home.desktopActions': '桌面操作',
   'home.customize': '自訂',
   'home.doneCustomize': '完成自訂',
   'home.customizeBanner': '自訂模式已開啟：可增刪並拖曳排序資訊卡片、主頁應用與底部 Dock 圖示',
@@ -954,6 +957,7 @@ const zhTW: Record<MessageKey, string> = {
   'allApps.sortShortNameDesc': 'Z-A',
   'allApps.footerHint': '共 {total} 個應用（{core} 個系統核心）· 點擊圖示直接開啟',
   'allApps.footerHintEdit': '編輯模式：搖晃圖示可編輯或刪除，點擊自訂應用可多選批次刪除',
+  'allApps.categories': '應用程式分類',
   'allApps.allCat': '全部 ({count})',
   'allApps.addApp': '新增應用',
   'allApps.newApp': '新建應用',

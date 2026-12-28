@@ -129,6 +129,7 @@ const zhCN = {
   // Portal Home
   'home.hello': '你好，{name}',
   'home.uptime': '运行 {uptime}',
+  'home.systemActions': '系统操作',
   'home.quickSearch': '快速搜索...',
   'home.switchLight': '切换浅色主题',
   'home.switchDark': '切换深色主题',
@@ -399,6 +400,7 @@ const zhCN = {
   'files.dropTitle': '松开即可流式上传到当前目录',
   'files.parentDir': '返回上一级目录',
   'files.filterPlaceholder': '筛选当前目录...',
+  'files.view': '文件视图',
   'files.listView': '列表视图',
   'files.gridView': '网格视图',
   'files.bookmark': '收藏',
@@ -845,6 +847,7 @@ const zhCN = {
   'alerts.saved': '告警与通知配置已保存',
 
   // Homepage Customize Mode, Widgets & All Apps
+  'home.desktopActions': '桌面操作',
   'home.customize': '定制',
   'home.doneCustomize': '完成定制',
   'home.customizeBanner': '定制模式已开启：可增删并拖拽排序信息卡片、主页应用与底部 Dock 图标',
@@ -952,6 +955,7 @@ const zhCN = {
   'allApps.sortShortNameDesc': 'Z-A',
   'allApps.footerHint': '共 {total} 个应用（{core} 个系统核心）· 点击图标直接打开',
   'allApps.footerHintEdit': '编辑模式：摇晃图标可编辑或删除，点击自定义应用可多选批量删除',
+  'allApps.categories': '应用分类',
   'allApps.allCat': '全部 ({count})',
   'allApps.addApp': '添加应用',
   'allApps.newApp': '新建应用',

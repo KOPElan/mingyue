@@ -131,6 +131,7 @@ const enUS: Record<MessageKey, string> = {
   // Portal Home
   'home.hello': 'Hello, {name}',
   'home.uptime': 'Up {uptime}',
+  'home.systemActions': 'System actions',
   'home.quickSearch': 'Quick Search...',
   'home.switchLight': 'Switch to Light Theme',
   'home.switchDark': 'Switch to Dark Theme',
@@ -401,6 +402,7 @@ const enUS: Record<MessageKey, string> = {
   'files.dropTitle': 'Drop files to stream-upload here',
   'files.parentDir': 'Parent directory',
   'files.filterPlaceholder': 'Filter current folder...',
+  'files.view': 'File view',
   'files.listView': 'List View',
   'files.gridView': 'Grid View',
   'files.bookmark': 'Bookmark',
@@ -847,6 +849,7 @@ const enUS: Record<MessageKey, string> = {
   'alerts.saved': 'Alert settings saved',
 
   // Homepage Customize Mode, Widgets & All Apps
+  'home.desktopActions': 'Desktop actions',
   'home.customize': 'Customize',
   'home.doneCustomize': 'Done',
   'home.customizeBanner': 'Customize mode: add, remove & drag-reorder info widgets, home apps, and Dock icons',
@@ -954,6 +957,7 @@ const enUS: Record<MessageKey, string> = {
   'allApps.sortShortNameDesc': 'Z-A',
   'allApps.footerHint': '{total} apps ({core} core) · Click an icon to launch',
   'allApps.footerHintEdit': 'Edit mode: tap badges to edit/delete, or select custom apps to batch delete',
+  'allApps.categories': 'App categories',
   'allApps.allCat': 'All ({count})',
   'allApps.addApp': 'Add App',
   'allApps.newApp': 'New App',

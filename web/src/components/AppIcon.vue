@@ -12,15 +12,17 @@
     <component
       v-else
       :is="resolvedIcon"
-      :class="['w-[18px] h-[18px] shrink-0', bareAccentClass]"
+      class="my-bare-icon w-[18px] h-[18px] shrink-0"
+      :data-tone="bareTone"
     />
   </template>
   <div
     v-else
+    :data-surface="showLibraryImg ? libSurface[accent] : undefined"
     :class="[
       'app-icon-tile flex items-center justify-center rounded-[22.5%] ring-1 ring-white/15 transition-transform duration-200 overflow-hidden',
       sizeClass,
-      showLibraryImg ? ['app-icon-tile-lib', libAccentClass] : ['shadow-lg', accentGradient],
+      showLibraryImg ? ['my-icon-tile'] : ['shadow-lg', accentGradient],
     ]"
   >
     <img
@@ -43,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import type { MyIconSurface, MyIconTone } from '@mingyue-ui/vue'
 import { computed, ref, watch, type Component } from 'vue'
 import {
   Activity,
@@ -135,53 +138,40 @@ const gradientMap: Record<string, string> = {
   slate: 'bg-gradient-to-br from-slate-500 to-zinc-700 shadow-black/30',
 }
 
-const libAccentMap: Record<string, string> = {
-  white: 'app-icon-lib-white',
-  silver: 'app-icon-lib-silver',
-  glass: '',
-  'mist-blue': 'app-icon-lib-blue',
-  sky: 'app-icon-lib-blue',
-  navy: 'app-icon-lib-navy',
-  indigo: 'app-icon-lib-navy',
-  'mist-cyan': 'app-icon-lib-cyan',
-  cyan: 'app-icon-lib-cyan',
-  'mist-violet': 'app-icon-lib-violet',
-  violet: 'app-icon-lib-violet',
-  'mist-emerald': 'app-icon-lib-emerald',
-  emerald: 'app-icon-lib-emerald',
-  teal: 'app-icon-lib-emerald',
-  'mist-amber': 'app-icon-lib-amber',
-  amber: 'app-icon-lib-amber',
-  'mist-rose': 'app-icon-lib-rose',
-  rose: 'app-icon-lib-rose',
-  slate: 'app-icon-lib-slate',
-  obsidian: 'app-icon-lib-obsidian',
+const libSurface: Record<string, MyIconSurface> = {
+  white: 'white',
+  silver: 'silver',
+  'mist-blue': 'blue',
+  sky: 'blue',
+  navy: 'navy',
+  indigo: 'navy',
+  'mist-cyan': 'cyan',
+  cyan: 'cyan',
+  'mist-violet': 'violet',
+  violet: 'violet',
+  'mist-emerald': 'emerald',
+  emerald: 'emerald',
+  teal: 'emerald',
+  'mist-amber': 'amber',
+  amber: 'amber',
+  'mist-rose': 'rose',
+  rose: 'rose',
+  slate: 'slate',
+  obsidian: 'obsidian',
 }
 
-const bareAccentMap: Record<string, string> = {
-  sky: 'app-bare-sky',
-  indigo: 'app-bare-indigo',
-  cyan: 'app-bare-cyan',
-  teal: 'app-bare-teal',
-  violet: 'app-bare-violet',
-  emerald: 'app-bare-emerald',
-  amber: 'app-bare-amber',
-  rose: 'app-bare-rose',
-  obsidian: 'app-bare-obsidian',
-  slate: 'app-bare-slate',
-}
+const bareTones: MyIconTone[] = ['sky', 'indigo', 'cyan', 'teal', 'violet', 'emerald', 'amber', 'rose', 'slate']
+const bareTone = computed(() => bareTones.find((tone) => tone === props.accent) ?? (props.accent === 'obsidian' ? 'slate' : 'sky'))
 
 const resolvedIcon = computed(() => iconMap[props.icon] ?? Globe)
 const accentGradient = computed(() => gradientMap[props.accent] ?? gradientMap.sky)
-const bareAccentClass = computed(() => bareAccentMap[props.accent] ?? 'app-bare-sky')
-const libAccentClass = computed(() => libAccentMap[props.accent] ?? '')
 
 const sizeClass = computed(() => {
   switch (props.size) {
     case 'sm':
       return 'w-9 h-9 rounded-[22.5%]'
     case 'dock':
-      return 'w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%] dock-icon-gloss'
+      return 'w-10 h-10 sm:w-11 sm:h-11 rounded-[22.5%]'
     case 'lg':
       return 'w-14 h-14 rounded-[22.5%]'
     case 'home':

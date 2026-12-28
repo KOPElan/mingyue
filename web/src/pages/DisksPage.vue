@@ -4,17 +4,17 @@
 
     <template v-else>
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div class="glass-capsule h-[38px] px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
+    <MyToolbar :label="t('disks.topologyTitle')">
+      <MyCapsule class="min-h-[38px] py-1 px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
         <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
           <HardDrive class="w-3.5 h-3.5" />
           <span>{{ t('disks.devicesCount', { count: devices.length }) }}</span>
         </span>
-        <div class="h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
+        <div class="h-3.5 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <span class="text-zinc-200 font-medium">
           {{ t('disks.mountsCount', { count: mounts.length }) }}
         </span>
-        <div class="h-3.5 w-px bg-[var(--canvas-border)] shrink-0" />
+        <div class="h-3.5 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <span
           class="inline-flex items-center gap-1.5 font-medium"
           :class="diskFeatureEnabled ? 'text-emerald-400' : 'text-amber-400'"
@@ -25,18 +25,18 @@
           />
           <span>{{ diskFeatureEnabled ? t('disks.unlocked') : t('disks.readOnlyMode') }}</span>
         </span>
-      </div>
+      </MyCapsule>
 
-      <button
-        v-if="diskFeatureEnabled"
-        type="button"
-        class="btn-primary h-[38px] px-4 shrink-0"
-        @click="openMountModal()"
-      >
-        <Plus class="w-3.5 h-3.5" />
-        <span>{{ t('disks.newMount') }}</span>
-      </button>
-    </div>
+      <template v-if="diskFeatureEnabled" #end>
+        <MyButton
+          variant="primary" class="h-[38px] px-4 shrink-0"
+          @click="openMountModal()"
+        >
+          <Plus class="w-3.5 h-3.5" />
+          <span>{{ t('disks.newMount') }}</span>
+        </MyButton>
+      </template>
+    </MyToolbar>
 
     <!-- 若 disk 特权未解锁，保留只读查看的同时提示如何解锁挂载/SMART/休眠 -->
     <section v-if="!diskFeatureEnabled && diskFeature" class="max-w-3xl">
@@ -44,26 +44,26 @@
     </section>
 
     <!-- 物理磁盘与分区树 -->
-    <section class="app-panel rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('disks.topologyTitle') }}</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">
-            {{ t('disks.topologySub') }}
-          </p>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('disks.topologyTitle') }}</h3>
+            <p class="text-xs text-zinc-400 mt-0.5">
+              {{ t('disks.topologySub') }}
+            </p>
+          </div>
+          <span class="text-xs text-zinc-400">{{ t('disks.topDevices', { count: devices.length }) }}</span>
         </div>
-        <span class="text-xs text-zinc-400">{{ t('disks.topDevices', { count: devices.length }) }}</span>
-      </div>
+      </template>
 
-      <div v-if="devices.length === 0" class="py-10 text-center text-sm text-zinc-500">
-        {{ t('disks.emptyDevices') }}
-      </div>
+      <MyEmptyState v-if="devices.length === 0" title="" :description="t('disks.emptyDevices')" />
 
       <div v-else class="space-y-3">
-        <div
+        <MyPanel sub
           v-for="dev in devices"
           :key="dev.path"
-          class="app-subpanel rounded-2xl p-4 space-y-3"
+          class="rounded-2xl p-4 space-y-3"
         >
           <!-- 整盘信息头 -->
           <div class="flex flex-wrap items-center justify-between gap-3">
@@ -94,389 +94,331 @@
             </div>
 
             <div class="flex items-center gap-2">
-              <button
+              <MyButton
                 v-if="diskFeatureEnabled && dev.type === 'disk'"
-                type="button"
-                class="btn-secondary btn-sm"
+                variant="secondary" size="sm"
                 @click="openSmartModal(dev.path)"
               >
                 <Activity class="w-3.5 h-3.5 text-sky-400" />
                 <span>{{ t('disks.smartBtn') }}</span>
-              </button>
-              <button
+              </MyButton>
+              <MyButton
                 v-if="diskFeatureEnabled && dev.type === 'disk'"
-                type="button"
-                class="btn-secondary btn-sm"
+                variant="secondary" size="sm"
                 @click="openPowerModal(dev.path)"
               >
                 <Moon class="w-3.5 h-3.5 text-amber-400" />
                 <span>{{ t('disks.powerBtn') }}</span>
-              </button>
-              <button
+              </MyButton>
+              <MyButton
                 v-if="diskFeatureEnabled && !dev.mount_point && (dev.children ?? []).length === 0"
-                type="button"
-                class="btn-soft btn-sm"
+                variant="soft" size="sm"
                 @click="openMountModal(dev.path, dev.fs_type)"
               >
                 {{ t('disks.mount') }}
-              </button>
+              </MyButton>
             </div>
           </div>
 
           <!-- 子分区表格 -->
-          <div v-if="(dev.children ?? []).length > 0" class="overflow-x-auto pt-1">
-            <table class="w-full text-left text-xs">
-              <thead class="text-zinc-500 border-b border-[var(--canvas-border)]">
-                <tr>
-                  <th class="py-2 pr-3 font-medium">{{ t('disks.colPartition') }}</th>
-                  <th class="py-2 px-3 font-medium">{{ t('disks.colFs') }}</th>
-                  <th class="py-2 px-3 font-medium">{{ t('disks.colUsage') }}</th>
-                  <th class="py-2 px-3 font-medium">{{ t('disks.colMountPoint') }}</th>
-                  <th class="py-2 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[var(--canvas-border)] text-zinc-200">
-                <tr v-for="part in dev.children ?? []" :key="part.path" class="hover:bg-[var(--canvas-row-hover)]">
-                  <td class="py-2.5 pr-3 font-mono text-zinc-100">
-                    {{ part.path }}
-                    <span v-if="part.label" class="text-[10px] text-zinc-400 ml-1">({{ part.label }})</span>
-                  </td>
-                  <td class="py-2.5 px-3 font-mono text-zinc-400">{{ part.fs_type || '-' }}</td>
-                  <td class="py-2.5 px-3">
-                    <div class="flex items-center gap-2">
-                      <span>{{ formatBytes(part.size_bytes) }}</span>
-                      <template v-if="part.mount_point">
-                        <div class="w-16 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                          <div
-                            class="h-full bg-emerald-400"
-                            :style="{ width: `${Math.min(100, part.used_percent)}%` }"
-                          />
-                        </div>
-                        <span class="text-zinc-400">{{ part.used_percent }}%</span>
-                      </template>
-                    </div>
-                  </td>
-                  <td class="py-2.5 px-3 font-mono text-sky-300">{{ part.mount_point || t('disks.unmounted') }}</td>
-                  <td class="py-2.5 pl-3 text-right">
-                    <button
-                      v-if="diskFeatureEnabled && !part.mount_point && part.fs_type"
-                      type="button"
-                      class="btn-soft btn-sm"
-                      @click="openMountModal(part.path, part.fs_type)"
-                    >
-                      {{ t('disks.mount') }}
-                    </button>
-                    <button
-                      v-else-if="diskFeatureEnabled && part.mount_point && isRemovableMount(part.mount_point)"
-                      type="button"
-                      class="btn-danger btn-sm"
-                      @click="handleUmount(part.mount_point, true)"
-                    >
-                      {{ t('disks.unmount') }}
-                    </button>
-                    <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.sysPart') }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+          <MyDataTable
+            responsive
+            :label="t('disks.topologyTitle')"
+            v-if="(dev.children ?? []).length > 0"
+            :columns="partitionColumns"
+            :rows="dev.children ?? []"
+            row-key="path"
+            class="text-xs"
+          >
+            <template #cell-path="{ row: part }">
+              <div class="font-mono text-zinc-100">
+                {{ part.path }}
+                <span v-if="part.label" class="text-[10px] text-zinc-400 ml-1">({{ part.label }})</span>
+              </div>
+            </template>
+            <template #cell-fs_type="{ row: part }">
+              <span class="font-mono text-zinc-400">{{ part.fs_type || '-' }}</span>
+            </template>
+            <template #cell-usage="{ row: part }">
+              <div class="flex items-center gap-2">
+                <span>{{ formatBytes(part.size_bytes) }}</span>
+                <template v-if="part.mount_point">
+                  <MyProgress
+                    :value="part.used_percent"
+                    :aria-label="`${part.path} ${t('disks.colUsage')}`"
+                    class="w-16"
+                    height="0.375rem"
+                    fill="var(--color-emerald-400)"
+                  />
+                  <span class="text-zinc-400">{{ part.used_percent }}%</span>
+                </template>
+              </div>
+            </template>
+            <template #cell-mount_point="{ row: part }">
+              <span class="font-mono text-sky-300">{{ part.mount_point || t('disks.unmounted') }}</span>
+            </template>
+            <template #cell-actions="{ row: part }">
+              <MyButton
+                v-if="diskFeatureEnabled && !part.mount_point && part.fs_type"
+                variant="soft" size="sm"
+                @click="openMountModal(part.path, part.fs_type)"
+              >
+                {{ t('disks.mount') }}
+              </MyButton>
+              <MyButton
+                v-else-if="diskFeatureEnabled && part.mount_point && isRemovableMount(part.mount_point)"
+                variant="danger" size="sm"
+                @click="handleUmount(part.mount_point, true)"
+              >
+                {{ t('disks.unmount') }}
+              </MyButton>
+              <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.sysPart') }}</span>
+            </template>
+          </MyDataTable>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 当前活跃挂载点（含本地/CIFS/NFS） -->
-    <section class="app-panel rounded-2xl p-5 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-semibold text-white">{{ t('disks.activeMountsTitle') }}</h3>
-        <span class="text-xs text-zinc-400">{{ t('disks.mountsBadge', { count: mounts.length }) }}</span>
-      </div>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
+      <template #header>
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-semibold text-white">{{ t('disks.activeMountsTitle') }}</h3>
+          <span class="text-xs text-zinc-400">{{ t('disks.mountsBadge', { count: mounts.length }) }}</span>
+        </div>
+      </template>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs">
-          <thead class="text-zinc-400 border-b border-[var(--canvas-border)]">
-            <tr>
-              <th class="py-2.5 pr-3 font-medium">{{ t('disks.colType') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('disks.colSource') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('disks.colMountPoint') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('disks.colSpace') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('disks.colPersist') }}</th>
-              <th class="py-2.5 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-[var(--canvas-border)] text-zinc-200">
-            <tr v-for="m in mounts" :key="m.mount_point" class="hover:bg-[var(--canvas-row-hover)]">
-              <td class="py-2.5 pr-3">
-                <span
-                  class="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase"
-                  :class="{
-                    'bg-emerald-500/15 text-emerald-300': m.kind === 'local',
-                    'bg-sky-500/15 text-sky-300': m.kind === 'cifs',
-                    'bg-violet-500/15 text-violet-300': m.kind === 'nfs',
-                  }"
-                >
-                  {{ m.kind }} ({{ m.fs_type }})
-                </span>
-              </td>
-              <td class="py-2.5 px-3 font-mono text-zinc-300 max-w-xs truncate">{{ m.source }}</td>
-              <td class="py-2.5 px-3 font-mono text-sky-300">{{ m.mount_point }}</td>
-              <td class="py-2.5 px-3 text-zinc-300 whitespace-nowrap">
-                {{ formatBytes(m.used_bytes) }} / {{ formatBytes(m.total_bytes) }} ({{ m.used_percent }}%)
-              </td>
-              <td class="py-2.5 px-3">
-                <span :class="m.persistent ? 'text-emerald-400' : 'text-zinc-500'">
-                  {{ m.persistent ? t('disks.persisted') : t('disks.tempMount') }}
-                </span>
-              </td>
-              <td class="py-2.5 pl-3 text-right">
-                <button
-                  v-if="diskFeatureEnabled && isRemovableMount(m.mount_point)"
-                  type="button"
-                  class="btn-danger btn-sm"
-                  @click="handleUmount(m.mount_point, m.persistent)"
-                >
-                  {{ t('disks.unmount') }}
-                </button>
-                <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.protected') }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <MyDataTable
+        responsive
+        :label="t('disks.activeMountsTitle')"
+        :columns="mountColumns"
+        :rows="mounts"
+        row-key="mount_point"
+        :empty-title="t('disks.emptyMounts')"
+        class="text-xs"
+      >
+        <template #cell-kind="{ row: m }">
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase"
+            :class="{
+              'bg-emerald-500/15 text-emerald-300': m.kind === 'local',
+              'bg-sky-500/15 text-sky-300': m.kind === 'cifs',
+              'bg-violet-500/15 text-violet-300': m.kind === 'nfs',
+            }"
+          >
+            {{ m.kind }} ({{ m.fs_type }})
+          </span>
+        </template>
+        <template #cell-source="{ row: m }">
+          <span class="font-mono text-zinc-300 max-w-xs truncate">{{ m.source }}</span>
+        </template>
+        <template #cell-mount_point="{ row: m }">
+          <span class="font-mono text-sky-300">{{ m.mount_point }}</span>
+        </template>
+        <template #cell-space="{ row: m }">
+          <span class="text-zinc-300 whitespace-nowrap">{{ formatBytes(m.used_bytes) }} / {{ formatBytes(m.total_bytes) }} ({{ m.used_percent }}%)</span>
+        </template>
+        <template #cell-persistent="{ row: m }">
+          <span :class="m.persistent ? 'text-emerald-400' : 'text-zinc-500'">
+            {{ m.persistent ? t('disks.persisted') : t('disks.tempMount') }}
+          </span>
+        </template>
+        <template #cell-actions="{ row: m }">
+          <MyButton
+            v-if="diskFeatureEnabled && isRemovableMount(m.mount_point)"
+            variant="danger" size="sm"
+            @click="handleUmount(m.mount_point, m.persistent)"
+          >
+            {{ t('disks.unmount') }}
+          </MyButton>
+          <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.protected') }}</span>
+        </template>
+      </MyDataTable>
+    </MyCard>
     </template>
 
     <!-- 弹窗 1：新建挂载向导 -->
-    <Teleport to="body">
-      <div
-        v-if="mountModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="mountModalOpen = false"
-      >
-        <form
-          class="fluent-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
-          @submit.prevent="submitMount"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ t('disks.mountModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="mountModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <div class="ui-segmented w-full grid grid-cols-3">
-            <button
-              v-for="k in (['local', 'cifs', 'nfs'] as const)"
-              :key="k"
-              type="button"
-              class="ui-tab"
-              :class="mountForm.kind === k ? 'ui-tab-active' : ''"
-              @click="mountForm.kind = k"
-            >
-              {{ k === 'local' ? t('disks.kindLocal') : k === 'cifs' ? t('disks.kindCifs') : t('disks.kindNfs') }}
-            </button>
-          </div>
-
+    <MyModal
+      v-model:open="mountModalOpen"
+      :title="t('disks.mountModalTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-disabled="submittingMount"
+    >
+      <MyForm native-validation :id="mountFormId" class="gap-4" @submit="submitMount">
+        <MySegmented
+          v-model="mountForm.kind"
+          class="w-full grid grid-cols-3"
+          :options="[
+            { value: 'local', label: t('disks.kindLocal') },
+            { value: 'cifs', label: t('disks.kindCifs') },
+            { value: 'nfs', label: t('disks.kindNfs') },
+          ]"
+        />
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">
+            {{ mountForm.kind === 'local' ? '块设备或 UUID *' : mountForm.kind === 'cifs' ? 'SMB 共享地址 *' : 'NFS 导出地址 *' }}
+          </label>
+          <MyInput
+            v-model="mountForm.source"
+            required
+            :placeholder="
+              mountForm.kind === 'local'
+                ? '/dev/sdb1 或 UUID=...'
+                : mountForm.kind === 'cifs'
+                  ? '//192.168.100.10/media'
+                  : '192.168.100.10:/srv/media'
+            "
+            class="font-mono"
+          />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-zinc-400 mb-1">
-              {{ mountForm.kind === 'local' ? '块设备或 UUID *' : mountForm.kind === 'cifs' ? 'SMB 共享地址 *' : 'NFS 导出地址 *' }}
-            </label>
-            <input
-              v-model="mountForm.source"
+            <label class="block text-xs text-zinc-400 mb-1">挂载目标目录 *</label>
+            <PathInput
+              v-model="mountForm.mount_point"
               required
-              :placeholder="
-                mountForm.kind === 'local'
-                  ? '/dev/sdb1 或 UUID=...'
-                  : mountForm.kind === 'cifs'
-                    ? '//192.168.100.10/media'
-                    : '192.168.100.10:/srv/media'
-              "
-              class="ui-input font-mono"
+              placeholder="/mnt/data"
             />
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">挂载目标目录 *</label>
-              <PathInput
-                v-model="mountForm.mount_point"
-                required
-                placeholder="/mnt/data"
-              />
-            </div>
-            <div v-if="mountForm.kind === 'local'">
-              <label class="block text-xs text-zinc-400 mb-1">文件系统 (留空 auto)</label>
-              <input
-                v-model="mountForm.fs_type"
-                placeholder="ext4 / xfs / btrfs / ntfs3"
-                class="ui-input font-mono"
-              />
-            </div>
+          <div v-if="mountForm.kind === 'local'">
+            <label class="block text-xs text-zinc-400 mb-1">文件系统 (留空 auto)</label>
+            <MyInput
+              v-model="mountForm.fs_type"
+              placeholder="ext4 / xfs / btrfs / ntfs3"
+              class="font-mono"
+            />
           </div>
-
-          <div v-if="mountForm.kind === 'cifs'" class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">SMB 用户名 (留空访客)</label>
-              <input
-                v-model="mountForm.username"
-                class="ui-input"
-              />
-            </div>
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">SMB 密码 (安全写入 0600 文件)</label>
-              <input
-                v-model="mountForm.password"
-                type="password"
-                class="ui-input"
-              />
-            </div>
+        </div>
+        <div v-if="mountForm.kind === 'cifs'" class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">SMB 用户名 (留空访客)</label>
+            <MyInput
+              v-model="mountForm.username"
+            />
           </div>
-
-          <div class="space-y-2 pt-1 text-xs text-zinc-300">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.persistent" type="checkbox" class="ui-checkbox" />
-              <span>开机自动挂载（安全写入 <code>/etc/fstab</code> MingYue 隔离托管块）</span>
-            </label>
-            <label v-if="currentOSUser" class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.alignOwner" type="checkbox" class="ui-checkbox" />
-              <span>自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input v-model="mountForm.read_only" type="checkbox" class="ui-checkbox" />
-              <span>以只读模式 (ro) 挂载</span>
-            </label>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">SMB 密码 (安全写入 0600 文件)</label>
+            <MyPasswordInput
+              v-model="mountForm.password"
+              autocomplete="new-password" :aria-label="t('login.password')"
+              :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
+            />
           </div>
+        </div>
+        <div class="space-y-2 pt-1 text-xs text-zinc-300">
+          <MyCheckbox v-model="mountForm.persistent">开机自动挂载（安全写入 <code>/etc/fstab</code> MingYue 隔离托管块）</MyCheckbox>
+          <MyCheckbox v-model="mountForm.alignOwner" v-if="currentOSUser">自动授权目录给当前账号 <code class="text-sky-300">{{ currentOSUser }}</code>（文件管理器可直接写入）</MyCheckbox>
+          <MyCheckbox v-model="mountForm.read_only">以只读模式 (ro) 挂载</MyCheckbox>
+        </div>
+      </MyForm>
 
-          <div class="flex justify-end gap-2 pt-3 border-t border-[var(--canvas-border)]">
-            <button type="button" class="btn-ghost" @click="mountModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              :disabled="submittingMount"
-              class="btn-primary px-5"
-            >
-              {{ submittingMount ? t('disks.mounting') : t('disks.confirmMount') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton :disabled="submittingMount" variant="ghost" @click="mountModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          type="submit" :form="mountFormId"
+          :disabled="submittingMount"
+          variant="primary" class="px-5"
+        >
+          {{ submittingMount ? t('disks.mounting') : t('disks.confirmMount') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 弹窗 2：SMART 健康详情 -->
-    <Teleport to="body">
-      <div
-        v-if="smartModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="smartModalOpen = false"
-      >
-        <div class="fluent-popover w-full max-w-2xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
-            <h3 class="text-sm font-semibold text-white">SMART 健康检测 · {{ smartDevice }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="smartModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <div class="flex-1 overflow-auto p-5 space-y-4">
-            <div v-if="smartLoading" class="py-10 text-center text-sm text-zinc-400">正在读取磁盘 SMART 传感器数据...</div>
-            <div v-else-if="smartError" class="rounded-xl bg-amber-500/15 border border-amber-400/30 p-4 text-xs text-amber-200">
-              {{ smartError }}
-            </div>
-            <template v-else-if="smartData">
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div class="app-subpanel rounded-xl p-3">
-                  <div class="text-zinc-400">总体健康</div>
-                  <div class="text-base font-semibold mt-1" :class="smartData.health_ok ? 'text-emerald-400' : 'text-rose-400'">
-                    {{ smartData.health_ok ? '✔ 健康' : '⚠ 异常警告' }}
-                  </div>
-                </div>
-                <div class="app-subpanel rounded-xl p-3">
-                  <div class="text-zinc-400">当前温度</div>
-                  <div class="text-base font-semibold text-white mt-1">{{ smartData.temperature_c || '-' }} ℃</div>
-                </div>
-                <div class="app-subpanel rounded-xl p-3">
-                  <div class="text-zinc-400">累计通电</div>
-                  <div class="text-base font-semibold text-white mt-1">{{ smartData.power_on_hours }} 小时</div>
-                </div>
-                <div class="app-subpanel rounded-xl p-3">
-                  <div class="text-zinc-400">通电次数</div>
-                  <div class="text-base font-semibold text-white mt-1">{{ smartData.power_cycles }} 次</div>
-                </div>
-              </div>
-
-              <div v-if="(smartData.attributes ?? []).length > 0" class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
-                  <thead class="text-zinc-400 border-b border-white/10">
-                    <tr>
-                      <th class="py-2 pr-3">ID</th>
-                      <th class="py-2 px-3">指标名称</th>
-                      <th class="py-2 px-3">当前值</th>
-                      <th class="py-2 pl-3">原始值 (Raw)</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-white/6 text-zinc-200 font-mono">
-                    <tr v-for="attr in smartData.attributes ?? []" :key="attr.id + attr.name">
-                      <td class="py-2 pr-3 text-zinc-400">{{ attr.id }}</td>
-                      <td class="py-2 px-3">{{ attr.name }}</td>
-                      <td class="py-2 px-3">{{ attr.value }}</td>
-                      <td class="py-2 pl-3 text-sky-300">{{ attr.raw }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </template>
-          </div>
+    <MyModal
+      v-model:open="smartModalOpen"
+      :title="'SMART 健康检测 · ' + smartDevice"
+      :close-label="t('common.close')"
+      width="42rem"
+      :z-index="50"
+    >
+      <div class="space-y-4">
+        <div v-if="smartLoading" class="py-10 text-center text-sm text-zinc-400">正在读取磁盘 SMART 传感器数据...</div>
+        <div v-else-if="smartError" class="rounded-xl bg-amber-500/15 border border-amber-400/30 p-4 text-xs text-amber-200">
+          {{ smartError }}
         </div>
+        <template v-else-if="smartData">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            <MyPanel sub class="rounded-xl p-3">
+              <div class="text-zinc-400">总体健康</div>
+              <div class="text-base font-semibold mt-1" :class="smartData.health_ok ? 'text-emerald-400' : 'text-rose-400'">
+                {{ smartData.health_ok ? '✔ 健康' : '⚠ 异常警告' }}
+              </div>
+            </MyPanel>
+            <MyPanel sub class="rounded-xl p-3">
+              <div class="text-zinc-400">当前温度</div>
+              <div class="text-base font-semibold text-white mt-1">{{ smartData.temperature_c || '-' }} ℃</div>
+            </MyPanel>
+            <MyPanel sub class="rounded-xl p-3">
+              <div class="text-zinc-400">累计通电</div>
+              <div class="text-base font-semibold text-white mt-1">{{ smartData.power_on_hours }} 小时</div>
+            </MyPanel>
+            <MyPanel sub class="rounded-xl p-3">
+              <div class="text-zinc-400">通电次数</div>
+              <div class="text-base font-semibold text-white mt-1">{{ smartData.power_cycles }} 次</div>
+            </MyPanel>
+          </div>
+
+          <MyDataTable
+            responsive
+            :label="t('disks.smartTitle')"
+            v-if="smartData.attributes?.length"
+            :rows="smartData.attributes"
+            :columns="[
+              { key: 'id', label: 'ID' },
+              { key: 'name', label: '指标名称' },
+              { key: 'value', label: '当前值' },
+              { key: 'raw', label: '原始值 (Raw)' },
+            ]"
+            class="[&_tbody]:font-mono"
+          >
+            <template #cell-raw="{ value }"><span class="text-sky-300">{{ value }}</span></template>
+          </MyDataTable>
+        </template>
       </div>
-    </Teleport>
+    </MyModal>
 
     <!-- 弹窗 3：磁盘电源休眠 -->
-    <Teleport to="body">
-      <div
-        v-if="powerModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="powerModalOpen = false"
-      >
-        <div class="fluent-popover w-full max-w-sm rounded-2xl p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">磁盘电源管理 · {{ powerDevice }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="powerModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
+    <MyModal
+      v-model:open="powerModalOpen"
+      :title="'磁盘电源管理 · ' + powerDevice"
+      :close-label="t('common.close')"
+      width="24rem"
+      :z-index="50"
+    >
+      <MyPanel sub class="rounded-xl text-center space-y-1">
+        <div class="text-xs text-zinc-400">当前硬盘电源状态</div>
+        <div class="text-lg font-semibold text-sky-300 font-mono">{{ powerMode || '读取中...' }}</div>
+      </MyPanel>
 
-          <div class="app-subpanel rounded-xl p-4 text-center space-y-1">
-            <div class="text-xs text-zinc-400">当前硬盘电源状态</div>
-            <div class="text-lg font-semibold text-sky-300 font-mono">{{ powerMode || '读取中...' }}</div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              class="btn-soft"
-              @click="triggerPowerAction('standby')"
-            >
-              {{ t('disks.standby') }}
-            </button>
-            <button
-              type="button"
-              class="btn-secondary"
-              @click="triggerPowerAction('sleep')"
-            >
-              {{ t('disks.sleep') }}
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton
+          variant="soft"
+          @click="triggerPowerAction('standby')"
+        >
+          {{ t('disks.standby') }}
+        </MyButton>
+        <MyButton
+          variant="secondary"
+          @click="triggerPowerAction('sleep')"
+        >
+          {{ t('disks.sleep') }}
+        </MyButton>
+      </template>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Activity, HardDrive, Moon, Plus, X } from 'lucide-vue-next'
+import { confirmAction } from '@/composables/useAppDialog'
+import { useAppHeader, MyButton, MyForm, MyPasswordInput, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyToolbar, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
+import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,
   extractApiError,
@@ -492,6 +434,25 @@ import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 
 const { t } = useI18n()
+const mountFormId = useId()
+
+const partitionColumns = computed<MyTableColumn[]>(() => [
+  { key: 'path', label: t('disks.colPartition') },
+  { key: 'fs_type', label: t('disks.colFs') },
+  { key: 'usage', label: t('disks.colUsage') },
+  { key: 'mount_point', label: t('disks.colMountPoint') },
+  { key: 'actions', label: t('files.colActions'), align: 'right' },
+])
+
+const mountColumns = computed<MyTableColumn[]>(() => [
+  { key: 'kind', label: t('disks.colType') },
+  { key: 'source', label: t('disks.colSource') },
+  { key: 'mount_point', label: t('disks.colMountPoint') },
+  { key: 'space', label: t('disks.colSpace') },
+  { key: 'persistent', label: t('disks.colPersist') },
+  { key: 'actions', label: t('files.colActions'), align: 'right' },
+])
+
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
@@ -597,7 +558,7 @@ async function submitMount() {
 }
 
 async function handleUmount(mp: string, removeFstab: boolean) {
-  if (!window.confirm(`确认安全卸载 ${mp}${removeFstab ? ' 并从 fstab 托管块中移除' : ''} 吗？`)) return
+  if (!(await confirmAction(`确认安全卸载 ${mp}${removeFstab ? ' 并从 fstab 托管块中移除' : ''} 吗？`))) return
   const { error } = await apiClient.POST('/api/v1/storage/umount', {
     body: { mount_point: mp, remove_fstab: removeFstab },
   })

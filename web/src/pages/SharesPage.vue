@@ -1,32 +1,23 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部悬浮液态玻璃协议切换栏 -->
-    <AppHeaderPortal position="center">
-      <div
-        v-liquid-glass
-        class="liquid-glass liquid-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
+    <MyHeaderPortal position="center">
+      <MySegmented
+        variant="glass"
+        responsive
+        :model-value="activeTab"
+        :options="[
+          { value: 'samba', label: t('shares.tabSamba', { count: sambaShares.length }) },
+          { value: 'nfs', label: t('shares.tabNfs', { count: nfsExports.length }) },
+        ]"
+        @update:model-value="switchTab"
       >
-        <button
-          type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'samba' ? 'liquid-pill-tab-active' : ''"
-          @click="switchTab('samba')"
-        >
-          <Share2 class="w-3.5 h-3.5 text-sky-400" />
-          <span>{{ t('shares.tabSamba', { count: sambaShares.length }) }}</span>
-        </button>
-
-        <button
-          type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'nfs' ? 'liquid-pill-tab-active' : ''"
-          @click="switchTab('nfs')"
-        >
-          <Network class="w-3.5 h-3.5 text-violet-400" />
-          <span>{{ t('shares.tabNfs', { count: nfsExports.length }) }}</span>
-        </button>
-      </div>
-    </AppHeaderPortal>
+        <template #item-icon="{ option }">
+          <Share2 v-if="option.value === 'samba'" class="w-3.5 h-3.5 text-sky-400" />
+          <Network v-else class="w-3.5 h-3.5 text-violet-400" />
+        </template>
+      </MySegmented>
+    </MyHeaderPortal>
 
     <AppLoadingState v-if="!initialized" />
 
@@ -39,49 +30,48 @@
       <template v-else>
         <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 sm:gap-5">
           <!-- Samba 共享列表 -->
-          <section class="app-panel rounded-2xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2.5">
-              <div>
-                <h3 class="text-base font-semibold text-white">{{ t('shares.sambaTitle') }}</h3>
-                <p class="text-xs text-zinc-400 mt-0.5">
-                  <code class="text-sky-300">/etc/samba/smb.conf.d/mingyue.conf</code> · <code class="text-sky-300">testparm</code>
-                </p>
+          <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
+            <template #header>
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div>
+                  <h3 class="text-base font-semibold text-white">{{ t('shares.sambaTitle') }}</h3>
+                  <p class="text-xs text-zinc-400 mt-0.5">
+                    <code class="text-sky-300">/etc/samba/smb.conf.d/mingyue.conf</code> · <code class="text-sky-300">testparm</code>
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span
+                    class="px-2.5 py-1 rounded-full text-xs font-medium"
+                    :class="
+                      sambaActive
+                        ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                        : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                    "
+                  >
+                    smbd {{ sambaActive ? t('shares.running') : t('shares.stopped') }}
+                  </span>
+                  <MyButton
+                    variant="primary" size="sm"
+                    @click="openSambaModal(null)"
+                  >
+                    <Plus class="w-3.5 h-3.5" />
+                    <span>{{ t('shares.newSamba') }}</span>
+                  </MyButton>
+                </div>
               </div>
-              <div class="flex items-center gap-2">
-                <span
-                  class="px-2.5 py-1 rounded-full text-xs font-medium"
-                  :class="
-                    sambaActive
-                      ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                      : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-                  "
-                >
-                  smbd {{ sambaActive ? t('shares.running') : t('shares.stopped') }}
-                </span>
-                <button
-                  type="button"
-                  class="btn-primary btn-sm"
-                  @click="openSambaModal(null)"
-                >
-                  <Plus class="w-3.5 h-3.5" />
-                  <span>{{ t('shares.newSamba') }}</span>
-                </button>
-              </div>
-            </div>
+            </template>
 
             <div v-if="sambaError" class="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200">
               {{ sambaError }}
             </div>
 
-            <div v-if="sambaShares.length === 0" class="py-12 text-center text-sm text-zinc-500">
-              {{ t('shares.sambaEmpty') }}
-            </div>
+            <MyEmptyState v-if="sambaShares.length === 0" title="" :description="t('shares.sambaEmpty')" />
 
             <div v-else class="space-y-3">
-              <div
+              <MyPanel sub
                 v-for="sh in sambaShares"
                 :key="sh.name"
-                class="app-subpanel rounded-2xl p-4 space-y-3"
+                class="rounded-2xl p-4 space-y-3"
               >
                 <div class="flex items-start justify-between gap-3">
                   <div class="space-y-1 min-w-0">
@@ -117,22 +107,20 @@
 
                   <div class="flex items-center gap-1 shrink-0">
                     <template v-if="sh.managed || sambaManageExternal">
-                      <button
-                        type="button"
-                        class="btn-ghost btn-icon-sm"
+                      <MyButton
+                        variant="ghost" size="icon-sm"
                         :title="sh.managed ? '编辑' : '接管至 MingYue 并编辑'"
                         @click="openSambaModal(sh)"
                       >
                         <Pencil class="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+                      </MyButton>
+                      <MyButton
+                        variant="ghost" size="icon-sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                         :title="sh.managed ? '删除' : '从外部配置中移除'"
                         @click="removeSambaShare(sh)"
                       >
                         <Trash2 class="w-3.5 h-3.5" />
-                      </button>
+                      </MyButton>
                     </template>
                     <span v-else class="text-[11px] text-zinc-500 px-2.5 py-1 rounded-full bg-white/5">
                       只读
@@ -142,29 +130,27 @@
 
                 <!-- Windows / macOS 一键连接地址 -->
                 <div class="flex flex-wrap items-center gap-2 text-[11px]">
-                  <button
-                    type="button"
-                    class="btn-secondary btn-xs font-mono !text-sky-400"
+                  <MyButton
+                    variant="secondary" size="xs" class="font-mono !text-sky-400"
                     @click="copyText(`\\\\${hostIP}\\${sh.name}`)"
                   >
                     <Copy class="w-3 h-3" />
                     <span>\\{{ hostIP }}\{{ sh.name }}</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-secondary btn-xs font-mono"
+                  </MyButton>
+                  <MyButton
+                    variant="secondary" size="xs" class="font-mono"
                     @click="copyText(`smb://${hostIP}/${sh.name}`)"
                   >
                     <Copy class="w-3 h-3" />
                     <span>smb://{{ hostIP }}/{{ sh.name }}</span>
-                  </button>
+                  </MyButton>
                 </div>
-              </div>
+              </MyPanel>
             </div>
-          </section>
+          </MyCard>
 
           <!-- Samba 独立访问账号面板 -->
-          <aside class="app-panel rounded-2xl p-5 space-y-4 h-fit">
+          <MyPanel as="aside" class="rounded-2xl p-5 space-y-4 h-fit">
             <div>
               <h3 class="text-base font-semibold text-white">{{ t('shares.sambaUsersTitle') }}</h3>
               <p class="text-xs text-zinc-400 mt-0.5">
@@ -172,37 +158,36 @@
               </p>
             </div>
 
-            <form class="space-y-2.5" @submit.prevent="submitSambaUser">
-              <input
+            <MyForm native-validation class="gap-2.5" @submit="submitSambaUser">
+              <MyInput
                 v-model="smbUserForm.username"
                 required
                 placeholder="elan / media"
-                class="ui-input"
               />
-              <input
+              <MyPasswordInput
                 v-model="smbUserForm.password"
-                type="password"
+                autocomplete="new-password" :aria-label="t('login.password')"
+                :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
                 required
                 minlength="4"
                 placeholder="SMB Password (≥4)"
-                class="ui-input"
               />
-              <button
+              <MyButton
                 type="submit"
                 :disabled="savingSmbUser"
-                class="btn-primary w-full"
+                variant="primary" class="w-full"
               >
                 {{ savingSmbUser ? t('common.submitting') : t('shares.saveSmbUser') }}
-              </button>
-            </form>
+              </MyButton>
+            </MyForm>
 
-            <div class="space-y-1.5 pt-2 border-t border-[var(--canvas-border)]">
+            <div class="space-y-1.5 pt-2 border-t border-[var(--my-canvas-border)]">
               <div class="text-[11px] text-zinc-500">{{ t('shares.existingUsers', { count: sambaUsers.length }) }}</div>
               <div v-if="sambaUsers.length === 0" class="text-xs text-zinc-500 py-2">{{ t('shares.noSmbUsers') }}</div>
-              <div
+              <MyPanel sub
                 v-for="u in sambaUsers"
                 :key="u.username"
-                class="app-subpanel flex items-center justify-between px-3 py-2 rounded-xl text-xs"
+                class="flex items-center justify-between px-3 py-2 rounded-xl text-xs"
               >
                 <span class="font-mono text-zinc-100">{{ u.username }}</span>
                 <button
@@ -213,9 +198,9 @@
                 >
                   <Trash2 class="w-3.5 h-3.5" />
                 </button>
-              </div>
+              </MyPanel>
             </div>
-          </aside>
+          </MyPanel>
         </div>
       </template>
     </template>
@@ -226,49 +211,48 @@
         <FeatureGateCard :feature="nfsFeature" @probed="loadNFS" />
       </section>
 
-      <section v-else class="app-panel rounded-2xl p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div>
-            <h3 class="text-base font-semibold text-white">{{ t('shares.nfsTitle') }}</h3>
-            <p class="text-xs text-zinc-400 mt-0.5">
-              <code class="text-violet-300">/etc/exports.d/mingyue.exports</code> · <code class="text-violet-300">exportfs -ra</code>
-            </p>
+      <MyCard v-else body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div>
+              <h3 class="text-base font-semibold text-white">{{ t('shares.nfsTitle') }}</h3>
+              <p class="text-xs text-zinc-400 mt-0.5">
+                <code class="text-violet-300">/etc/exports.d/mingyue.exports</code> · <code class="text-violet-300">exportfs -ra</code>
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span
+                class="px-2.5 py-1 rounded-full text-xs font-medium"
+                :class="
+                  nfsActive
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                "
+              >
+                nfs-server {{ nfsActive ? t('shares.running') : t('shares.stopped') }}
+              </span>
+              <MyButton
+                variant="primary" size="sm"
+                @click="openNFSModal(null)"
+              >
+                <Plus class="w-3.5 h-3.5" />
+                <span>{{ t('shares.newNfs') }}</span>
+              </MyButton>
+            </div>
           </div>
-          <div class="flex items-center gap-2">
-            <span
-              class="px-2.5 py-1 rounded-full text-xs font-medium"
-              :class="
-                nfsActive
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-              "
-            >
-              nfs-server {{ nfsActive ? t('shares.running') : t('shares.stopped') }}
-            </span>
-            <button
-              type="button"
-              class="btn-primary btn-sm"
-              @click="openNFSModal(null)"
-            >
-              <Plus class="w-3.5 h-3.5" />
-              <span>{{ t('shares.newNfs') }}</span>
-            </button>
-          </div>
-        </div>
+        </template>
 
         <div v-if="nfsError" class="rounded-xl bg-rose-500/15 border border-rose-400/30 p-3 text-xs text-rose-200">
           {{ nfsError }}
         </div>
 
-        <div v-if="nfsExports.length === 0" class="py-12 text-center text-sm text-zinc-500">
-          {{ t('shares.nfsEmpty') }}
-        </div>
+        <MyEmptyState v-if="nfsExports.length === 0" title="" :description="t('shares.nfsEmpty')" />
 
         <div v-else class="space-y-3">
-          <div
+          <MyPanel sub
             v-for="ex in nfsExports"
             :key="ex.name"
-            class="app-subpanel rounded-2xl p-4 space-y-2.5"
+            class="rounded-2xl p-4 space-y-2.5"
           >
             <div class="flex items-start justify-between gap-3">
               <div class="space-y-1 min-w-0">
@@ -295,22 +279,20 @@
 
               <div class="flex items-center gap-1 shrink-0">
                 <template v-if="ex.managed || nfsManageExternal">
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm"
+                  <MyButton
+                    variant="ghost" size="icon-sm"
                     :title="ex.managed ? '编辑' : '接管至 MingYue 并编辑'"
                     @click="openNFSModal(ex)"
                   >
                     <Pencil class="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+                  </MyButton>
+                  <MyButton
+                    variant="ghost" size="icon-sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                     :title="ex.managed ? '删除' : '从外部配置中移除'"
                     @click="removeNFSExport(ex)"
                   >
                     <Trash2 class="w-3.5 h-3.5" />
-                  </button>
+                  </MyButton>
                 </template>
                 <span v-else class="text-[11px] text-zinc-500 px-2.5 py-1 rounded-full bg-white/5">
                   只读
@@ -318,173 +300,131 @@
               </div>
             </div>
 
-            <button
-              type="button"
-              class="btn-secondary btn-xs font-mono !text-violet-400"
+            <MyButton
+              variant="secondary" size="xs" class="font-mono !text-violet-400"
               @click="copyText(`sudo mount -t nfs ${hostIP}:${ex.path} /mnt/${ex.name}`)"
             >
               <Copy class="w-3 h-3" />
               <span>sudo mount -t nfs {{ hostIP }}:{{ ex.path }} /mnt/{{ ex.name }}</span>
-            </button>
-          </div>
+            </MyButton>
+          </MyPanel>
         </div>
-      </section>
+      </MyCard>
     </template>
 
     <!-- 弹窗 1：新建/编辑 Samba 共享 -->
-    <Teleport to="body">
-      <div
-        v-if="sambaModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="sambaModalOpen = false"
-      >
-        <form
-          class="fluent-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
-          @submit.prevent="submitSambaShare"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ sambaEditing ? '编辑 Samba 共享' : '新建 Samba 共享' }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="sambaModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
+    <MyModal
+      v-model:open="sambaModalOpen"
+      :title="sambaEditing ? '编辑 Samba 共享' : '新建 Samba 共享'"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+    >
+      <MyForm native-validation :id="sambaFormId" class="gap-4" @submit="submitSambaShare">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">共享名称 *</label>
+          <MyInput
+            v-model="sambaForm.name"
+            required
+            :readonly="sambaEditing"
+            placeholder="例如 media 或 backup"
+            class="disabled:opacity-60"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">宿主机目录绝对路径 *</label>
+          <PathInput
+            v-model="sambaForm.path"
+            required
+            placeholder="/mnt/data/media"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">允许访问的 SMB 用户名（空格分隔，留空不限）</label>
+          <MyInput
+            v-model="sambaForm.valid_users"
+            placeholder="elan"
+          />
+        </div>
+        <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
+          <MyCheckbox v-model="sambaForm.enabled">启用</MyCheckbox>
+          <MyCheckbox v-model="sambaForm.browseable">局域网可见</MyCheckbox>
+          <MyCheckbox v-model="sambaForm.read_only">仅只读</MyCheckbox>
+          <MyCheckbox v-model="sambaForm.guest_ok">允许访客</MyCheckbox>
+        </div>
+      </MyForm>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">共享名称 *</label>
-            <input
-              v-model="sambaForm.name"
-              required
-              :readonly="sambaEditing"
-              placeholder="例如 media 或 backup"
-              class="ui-input disabled:opacity-60"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">宿主机目录绝对路径 *</label>
-            <PathInput
-              v-model="sambaForm.path"
-              required
-              placeholder="/mnt/data/media"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">允许访问的 SMB 用户名（空格分隔，留空不限）</label>
-            <input
-              v-model="sambaForm.valid_users"
-              placeholder="elan"
-              class="ui-input"
-            />
-          </div>
-          <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.enabled" type="checkbox" class="ui-checkbox" />
-              <span>启用</span>
-            </label>
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.browseable" type="checkbox" class="ui-checkbox" />
-              <span>局域网可见</span>
-            </label>
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.read_only" type="checkbox" class="ui-checkbox" />
-              <span>仅只读</span>
-            </label>
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="sambaForm.guest_ok" type="checkbox" class="ui-checkbox" />
-              <span>允许访客</span>
-            </label>
-          </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
-            <button type="button" class="btn-ghost" @click="sambaModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary px-5">
-              {{ t('shares.saveSamba') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton variant="ghost" @click="sambaModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="sambaFormId" variant="primary" class="px-5">
+          {{ t('shares.saveSamba') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 弹窗 2：新建/编辑 NFS 导出 -->
-    <Teleport to="body">
-      <div
-        v-if="nfsModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="nfsModalOpen = false"
-      >
-        <form
-          class="fluent-popover w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
-          @submit.prevent="submitNFSExport"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ nfsEditing ? '编辑 NFS 导出' : '新建 NFS 导出' }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="nfsModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
+    <MyModal
+      v-model:open="nfsModalOpen"
+      :title="nfsEditing ? '编辑 NFS 导出' : '新建 NFS 导出'"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+    >
+      <MyForm native-validation :id="nfsFormId" class="gap-4" @submit="submitNFSExport">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">导出标识名 *</label>
+          <MyInput
+            v-model="nfsForm.name"
+            required
+            :readonly="nfsEditing"
+            placeholder="例如 movies"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">宿主机导出目录绝对路径 *</label>
+          <PathInput
+            v-model="nfsForm.path"
+            required
+            placeholder="/mnt/data/movies"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">允许访问的客户端网段 *</label>
+          <MyInput
+            v-model="nfsForm.hosts"
+            required
+            placeholder="192.168.100.0/24 或 *"
+            class="font-mono"
+          />
+        </div>
+        <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
+          <MyCheckbox v-model="nfsForm.enabled">启用</MyCheckbox>
+          <MyCheckbox v-model="nfsForm.read_only">仅只读 (ro)</MyCheckbox>
+          <MyCheckbox v-model="nfsForm.root_squash">启用 root_squash</MyCheckbox>
+        </div>
+      </MyForm>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">导出标识名 *</label>
-            <input
-              v-model="nfsForm.name"
-              required
-              :readonly="nfsEditing"
-              placeholder="例如 movies"
-              class="ui-input"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">宿主机导出目录绝对路径 *</label>
-            <PathInput
-              v-model="nfsForm.path"
-              required
-              placeholder="/mnt/data/movies"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">允许访问的客户端网段 *</label>
-            <input
-              v-model="nfsForm.hosts"
-              required
-              placeholder="192.168.100.0/24 或 *"
-              class="ui-input font-mono"
-            />
-          </div>
-          <div class="flex flex-wrap gap-4 text-xs text-zinc-300 pt-1">
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.enabled" type="checkbox" class="ui-checkbox" />
-              <span>启用</span>
-            </label>
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.read_only" type="checkbox" class="ui-checkbox" />
-              <span>仅只读 (ro)</span>
-            </label>
-            <label class="inline-flex items-center gap-2 cursor-pointer">
-              <input v-model="nfsForm.root_squash" type="checkbox" class="ui-checkbox" />
-              <span>启用 root_squash</span>
-            </label>
-          </div>
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
-            <button type="button" class="btn-ghost" @click="nfsModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button type="submit" class="btn-primary px-5">
-              {{ t('shares.saveNfs') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton variant="ghost" @click="nfsModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="nfsFormId" variant="primary" class="px-5">
+          {{ t('shares.saveNfs') }}
+        </MyButton>
+      </template>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
-import { Copy, Network, Pencil, Plus, Share2, Trash2, X } from 'lucide-vue-next'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
+import { confirmAction } from '@/composables/useAppDialog'
+import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyPasswordInput, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
+import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import {
   apiClient,
   extractApiError,
@@ -499,6 +439,8 @@ import { useToastStore } from '@/stores/toast'
 import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
+const sambaFormId = useId()
+const nfsFormId = useId()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
@@ -529,7 +471,7 @@ const nfsFeature = computed(() => telemetry.features.find((f) => f.id === 'nfs')
 // Samba modals & user form
 const sambaModalOpen = ref(false)
 const sambaEditing = ref(false)
-const sambaForm = reactive<SambaShare>({
+const sambaForm = reactive<SambaShare & { valid_users: string }>({
   name: '',
   path: '/mnt/',
   comment: '',
@@ -639,7 +581,8 @@ async function refreshCurrentTab() {
   else await loadNFS()
 }
 
-function switchTab(tab: 'samba' | 'nfs') {
+function switchTab(tab: string) {
+  if (tab !== 'samba' && tab !== 'nfs') return
   activeTab.value = tab
   refreshCurrentTab()
 }
@@ -649,6 +592,7 @@ function openSambaModal(existing: SambaShare | null) {
   if (existing) {
     Object.assign(sambaForm, {
       ...existing,
+      valid_users: existing.valid_users ?? '',
       source_file: existing.source_file ?? '',
     })
   } else {
@@ -685,7 +629,7 @@ async function removeSambaShare(sh: SambaShare) {
   const tip = sh.managed
     ? `确认移除 Samba 共享 [${sh.name}] 吗？（不会删除目录内文件）`
     : `确认从外部配置文件 (${sh.source_file}) 中移除共享 [${sh.name}] 吗？（首次修改前会自动生成 .mingyue.bak 备份）`
-  if (!window.confirm(tip)) return
+  if (!(await confirmAction(tip))) return
   const { error } = await apiClient.DELETE('/api/v1/storage/samba/shares/{name}', {
     params: {
       path: { name: sh.name },
@@ -720,7 +664,7 @@ async function submitSambaUser() {
 }
 
 async function removeSambaUser(username: string) {
-  if (!window.confirm(`确认移除 Samba 访问账号 [${username}] 吗？`)) return
+  if (!(await confirmAction(`确认移除 Samba 访问账号 [${username}] 吗？`))) return
   const { error } = await apiClient.DELETE('/api/v1/storage/samba/users/{username}', {
     params: { path: { username } },
   })
@@ -779,7 +723,7 @@ async function removeNFSExport(ex: NFSExport) {
   const tip = ex.managed
     ? `确认删除 NFS 导出 [${ex.name}] 吗？`
     : `确认从外部配置文件 (${ex.source_file}) 中移除导出 [${ex.path} -> ${ex.hosts}] 吗？（首次修改前会自动备份 .mingyue.bak）`
-  if (!window.confirm(tip)) return
+  if (!(await confirmAction(tip))) return
   const { error } = await apiClient.DELETE('/api/v1/storage/nfs/exports/{name}', {
     params: {
       path: { name: ex.name },

@@ -1,41 +1,43 @@
 <template>
   <div class="space-y-5">
     <!-- 顶部标题 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+    <MyPanel as="section" class="rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
       <div class="space-y-1">
         <h1 class="text-lg font-semibold text-white">{{ t('storeSettings.title') }}</h1>
         <p class="text-xs text-zinc-400">{{ t('storeSettings.subtitle') }}</p>
       </div>
       <div class="flex items-center gap-2">
-        <button type="button" class="btn-secondary btn-sm" @click="router.push('/apps/store')">
+        <MyButton variant="secondary" size="sm" @click="router.push('/apps/store')">
           <ShoppingBag class="w-3.5 h-3.5" />
           <span>{{ t('storeSettings.openStoreBtn') }}</span>
-        </button>
-        <button type="button" :disabled="syncing" class="btn-primary btn-sm" @click="syncAllSources">
+        </MyButton>
+        <MyButton :disabled="syncing" variant="primary" size="sm" @click="syncAllSources">
           <RefreshCw class="w-3.5 h-3.5" :class="syncing ? 'animate-spin' : ''" />
           <span>{{ syncing ? t('store.syncing') : t('store.syncBtn') }}</span>
-        </button>
+        </MyButton>
       </div>
-    </section>
+    </MyPanel>
 
     <!-- 商店源 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.remoteTitle') }}</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.remoteSub') }}</p>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.remoteTitle') }}</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.remoteSub') }}</p>
+          </div>
+          <MyButton variant="primary" size="sm" class="shrink-0" @click="openAddSourceModal">
+            <Plus class="w-3.5 h-3.5" />
+            <span>{{ t('store.addSourceBtn') }}</span>
+          </MyButton>
         </div>
-        <button type="button" class="btn-primary btn-sm shrink-0" @click="openAddSourceModal">
-          <Plus class="w-3.5 h-3.5" />
-          <span>{{ t('store.addSourceBtn') }}</span>
-        </button>
-      </div>
+      </template>
 
       <div class="space-y-2.5">
-        <div
+        <MyPanel sub
           v-for="src in remoteSources"
           :key="src.id"
-          class="app-subpanel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
+          class="rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3"
         >
           <div class="min-w-0 flex-1 space-y-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -58,69 +60,62 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0">
-            <label
-              class="inline-flex items-center"
-              :class="src.id === 'mingyue-official' ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+            <MySwitch
+              :model-value="src.enabled"
+              :aria-label="src.name"
+              :disabled="src.id === 'mingyue-official'"
+              @update:model-value="toggleSourceEnabled(src)"
               :title="src.id === 'mingyue-official' ? '官方商店源不可停用' : ''"
-            >
-              <input
-                type="checkbox"
-                class="ui-switch"
-                :checked="src.enabled"
-                :disabled="src.id === 'mingyue-official'"
-                @change="toggleSourceEnabled(src)"
-              />
-            </label>
-            <button
-              type="button"
+              class="shrink-0"
+            />
+            <MyButton
               :disabled="src.syncing || !src.enabled"
-              class="btn-secondary btn-xs"
+              variant="secondary" size="xs"
               :title="t('store.syncBtn')"
               @click="syncSingleSource(src.id)"
             >
               <RefreshCw class="w-3 h-3" :class="src.syncing ? 'animate-spin' : ''" />
-            </button>
-            <button
+            </MyButton>
+            <MyButton
               v-if="!src.built_in"
-              type="button"
-              class="btn-ghost btn-icon-sm hover:!text-rose-400"
+              variant="ghost" size="icon-sm" class="hover:!text-rose-400"
               @click="deleteSource(src.id)"
             >
               <Trash2 class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 本地私有商店 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.localTitle') }}</h2>
-          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.localSub') }}</p>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">{{ t('storeSettings.localTitle') }}</h2>
+            <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.localSub') }}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <MyButton variant="secondary" size="sm" @click="openImportModal">
+              <FolderInput class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.importBtn') }}</span>
+            </MyButton>
+            <MyButton variant="primary" size="sm" @click="openCreateLocalModal">
+              <FolderPlus class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.createLocalBtn') }}</span>
+            </MyButton>
+          </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" class="btn-secondary btn-sm" @click="openImportModal">
-            <FolderInput class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.importBtn') }}</span>
-          </button>
-          <button type="button" class="btn-primary btn-sm" @click="openCreateLocalModal">
-            <FolderPlus class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.createLocalBtn') }}</span>
-          </button>
-        </div>
-      </div>
+      </template>
 
-      <div v-if="localSources.length === 0" class="app-subpanel rounded-xl p-6 text-center text-xs text-zinc-400">
-        {{ t('storeSettings.localEmpty') }}
-      </div>
+      <MyEmptyState v-if="localSources.length === 0" title="" :description="t('storeSettings.localEmpty')" class="my-subpanel rounded-xl" compact />
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div
+        <MyPanel sub
           v-for="src in localSources"
           :key="src.id"
-          class="app-subpanel rounded-xl p-4 flex items-start justify-between gap-3 hover:border-sky-400/40 transition-colors cursor-pointer"
+          class="rounded-xl p-4 flex items-start justify-between gap-3 hover:border-sky-400/40 transition-colors cursor-pointer"
           @click="router.push(`/system/store/${encodeURIComponent(src.id)}`)"
         >
           <div class="min-w-0 flex-1 space-y-1">
@@ -146,256 +141,241 @@
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0" @click.stop>
-            <label
-              class="inline-flex items-center"
-              :class="src.id === 'mingyue-official' ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'"
+            <MySwitch
+              :model-value="src.enabled"
+              :aria-label="src.name"
+              :disabled="src.id === 'mingyue-official'"
+              @update:model-value="toggleSourceEnabled(src)"
               :title="src.id === 'mingyue-official' ? '官方商店源不可停用' : ''"
-            >
-              <input
-                type="checkbox"
-                class="ui-switch"
-                :checked="src.enabled"
-                :disabled="src.id === 'mingyue-official'"
-                @change="toggleSourceEnabled(src)"
-              />
-            </label>
-            <button
-              type="button"
-              class="btn-ghost btn-icon-sm hover:!text-rose-400"
+              class="shrink-0"
+            />
+            <MyButton
+              variant="ghost" size="icon-sm" class="hover:!text-rose-400"
               :title="t('common.delete')"
               @click="requestDeleteLocalStore(src)"
             >
               <Trash2 class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 添加商店源弹窗（固定 MingYue Store 格式，不可选适配器） -->
-    <Teleport to="body">
-      <div
-        v-if="addSourceModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-      >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="text-base font-semibold text-white">{{ t('store.addSourceTitle') }}</h3>
-              <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.addSourceSub') }}</p>
-            </div>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="addSourceModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <form class="space-y-3" @submit.prevent="addCustomSource">
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.sourceNamePh') }} *</label>
-              <input v-model="newSource.name" required placeholder="My MingYue Store" class="ui-input ui-input-sm" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.sourceUrlPh') }} *</label>
-              <input
-                v-model="newSource.repo_url"
-                required
-                placeholder="https://github.com/user/my-mingyue-store"
-                class="ui-input ui-input-sm font-mono"
-              />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
-              <input v-model="newSource.branch" placeholder="main" class="ui-input ui-input-sm font-mono" />
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="addSourceModalOpen = false">{{ t('common.cancel') }}</button>
-              <button type="submit" :disabled="addingSource" class="btn-primary btn-sm px-5">
-                {{ t('store.addSourceBtn') }}
-              </button>
-            </div>
-          </form>
+    <MyModal
+      v-model:open="addSourceModalOpen"
+      :title="t('store.addSourceTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-on-backdrop="false"
+      :close-disabled="addingSource"
+    >
+      <template #header>
+        <div>
+          <h3 class="text-base font-semibold text-white">{{ t('store.addSourceTitle') }}</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.addSourceSub') }}</p>
         </div>
-      </div>
-    </Teleport>
+      </template>
+
+      <MyForm native-validation :id="addSourceFormId" class="gap-3" @submit="addCustomSource">
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.sourceNamePh') }} *</label>
+          <MyInput v-model="newSource.name" required placeholder="My MingYue Store" size="sm" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.sourceUrlPh') }} *</label>
+          <MyInput
+            v-model="newSource.repo_url"
+            required
+            placeholder="https://github.com/user/my-mingyue-store"
+            size="sm" class="font-mono"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
+          <MyInput v-model="newSource.branch" placeholder="main" size="sm" class="font-mono" />
+        </div>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="addingSource" variant="ghost" size="sm" @click="addSourceModalOpen = false">{{ t('common.cancel') }}</MyButton>
+        <MyButton type="submit" :form="addSourceFormId" :disabled="addingSource" variant="primary" size="sm" class="px-5">
+          {{ t('store.addSourceBtn') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 新建本地私有商店弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="createLocalModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-      >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="text-base font-semibold text-white">{{ t('storeSettings.createLocalTitle') }}</h3>
-              <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.createLocalSub') }}</p>
-            </div>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="createLocalModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <form class="space-y-3" @submit.prevent="createLocalStore">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }} *</label>
-                <input v-model="newLocalStore.name" required placeholder="My Lab Store" class="ui-input ui-input-sm" />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localIdPh') }}</label>
-                <input v-model="newLocalStore.id" placeholder="my-lab" class="ui-input ui-input-sm font-mono" />
-              </div>
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localPathLabel') }}</label>
-              <PathInput
-                v-model="newLocalStore.local_path"
-                :placeholder="t('storeSettings.localPathPh')"
-                input-class="ui-input-sm"
-              />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }}</label>
-                <input
-                  v-model="newLocalStore.git_remote"
-                  placeholder="git@github.com:user/my-store.git"
-                  class="ui-input ui-input-sm font-mono"
-                />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
-                <input v-model="newLocalStore.git_branch" placeholder="main" class="ui-input ui-input-sm font-mono" />
-              </div>
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="createLocalModalOpen = false">{{ t('common.cancel') }}</button>
-              <button type="submit" :disabled="creatingLocal" class="btn-primary btn-sm px-5">
-                {{ t('storeSettings.createLocalBtn') }}
-              </button>
-            </div>
-          </form>
+    <MyModal
+      v-model:open="createLocalModalOpen"
+      :title="t('storeSettings.createLocalTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-on-backdrop="false"
+      :close-disabled="creatingLocal"
+    >
+      <template #header>
+        <div>
+          <h3 class="text-base font-semibold text-white">{{ t('storeSettings.createLocalTitle') }}</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.createLocalSub') }}</p>
         </div>
-      </div>
-    </Teleport>
+      </template>
+
+      <MyForm native-validation :id="createLocalFormId" class="gap-3" @submit="createLocalStore">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }} *</label>
+            <MyInput v-model="newLocalStore.name" required placeholder="My Lab Store" size="sm" />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localIdPh') }}</label>
+            <MyInput v-model="newLocalStore.id" placeholder="my-lab" size="sm" class="font-mono" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localPathLabel') }}</label>
+          <PathInput
+            v-model="newLocalStore.local_path"
+            :placeholder="t('storeSettings.localPathPh')"
+            size="sm"
+          />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }}</label>
+            <MyInput
+              v-model="newLocalStore.git_remote"
+              placeholder="git@github.com:user/my-store.git"
+              size="sm" class="font-mono"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
+            <MyInput v-model="newLocalStore.git_branch" placeholder="main" size="sm" class="font-mono" />
+          </div>
+        </div>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="creatingLocal" variant="ghost" size="sm" @click="createLocalModalOpen = false">{{ t('common.cancel') }}</MyButton>
+        <MyButton type="submit" :form="createLocalFormId" :disabled="creatingLocal" variant="primary" size="sm" class="px-5">
+          {{ t('storeSettings.createLocalBtn') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 导入已有商店弹窗（本地目录 / Git 仓库） -->
-    <Teleport to="body">
-      <div
-        v-if="importModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-      >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="text-base font-semibold text-white">{{ t('storeSettings.importTitle') }}</h3>
-              <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.importSub') }}</p>
-            </div>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="importModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <div class="flex items-center gap-2">
-            <button
-              type="button"
-              class="ui-pill !py-1 !px-3 !text-xs"
-              :class="importForm.mode === 'dir' ? 'ui-pill-active' : ''"
-              @click="importForm.mode = 'dir'"
-            >
-              {{ t('storeSettings.importModeDir') }}
-            </button>
-            <button
-              type="button"
-              class="ui-pill !py-1 !px-3 !text-xs"
-              :class="importForm.mode === 'git' ? 'ui-pill-active' : ''"
-              @click="importForm.mode = 'git'"
-            >
-              {{ t('storeSettings.importModeGit') }}
-            </button>
-          </div>
-
-          <form class="space-y-3" @submit.prevent="importLocalStore">
-            <div v-if="importForm.mode === 'git'" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>
-                <input
-                  v-model="importForm.git_remote"
-                  required
-                  placeholder="git@github.com:user/my-store.git"
-                  class="ui-input ui-input-sm font-mono"
-                />
-              </div>
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
-                <input v-model="importForm.git_branch" placeholder="main" class="ui-input ui-input-sm font-mono" />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">
-                {{ importForm.mode === 'git' ? t('storeSettings.cloneDestLabel') : t('storeSettings.localPathLabel') }} *
-              </label>
-              <PathInput
-                v-model="importForm.local_path"
-                required
-                placeholder="/home/user/my-mingyue-store"
-                input-class="ui-input-sm"
-              />
-            </div>
-
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }}</label>
-              <input v-model="importForm.name" :placeholder="t('storeSettings.importNamePh')" class="ui-input ui-input-sm" />
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="importModalOpen = false">{{ t('common.cancel') }}</button>
-              <button type="submit" :disabled="importingLocal" class="btn-primary btn-sm px-5">
-                {{ importingLocal ? t('storeSettings.importing') : t('storeSettings.importConfirmBtn') }}
-              </button>
-            </div>
-          </form>
+    <MyModal
+      v-model:open="importModalOpen"
+      :title="t('storeSettings.importTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-on-backdrop="false"
+      :close-disabled="importingLocal"
+    >
+      <template #header>
+        <div>
+          <h3 class="text-base font-semibold text-white">{{ t('storeSettings.importTitle') }}</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.importSub') }}</p>
         </div>
+      </template>
+
+      <div class="flex items-center gap-2">
+        <MyChip
+          class="!py-1 !px-3 !text-xs"
+          :active="importForm.mode === 'dir'"
+          @click="importForm.mode = 'dir'"
+        >
+          {{ t('storeSettings.importModeDir') }}
+        </MyChip>
+        <MyChip
+          class="!py-1 !px-3 !text-xs"
+          :active="importForm.mode === 'git'"
+          @click="importForm.mode = 'git'"
+        >
+          {{ t('storeSettings.importModeGit') }}
+        </MyChip>
       </div>
-    </Teleport>
+      <MyForm native-validation :id="importFormId" class="gap-3 mt-4" @submit="importLocalStore">
+        <div v-if="importForm.mode === 'git'" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>
+            <MyInput
+              v-model="importForm.git_remote"
+              required
+              placeholder="git@github.com:user/my-store.git"
+              size="sm" class="font-mono"
+            />
+          </div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
+            <MyInput v-model="importForm.git_branch" placeholder="main" size="sm" class="font-mono" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">
+            {{ importForm.mode === 'git' ? t('storeSettings.cloneDestLabel') : t('storeSettings.localPathLabel') }} *
+          </label>
+          <PathInput
+            v-model="importForm.local_path"
+            required
+            placeholder="/home/user/my-mingyue-store"
+            size="sm"
+          />
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }}</label>
+          <MyInput v-model="importForm.name" :placeholder="t('storeSettings.importNamePh')" size="sm" />
+        </div>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="importingLocal" variant="ghost" size="sm" @click="importModalOpen = false">{{ t('common.cancel') }}</MyButton>
+        <MyButton type="submit" :form="importFormId" :disabled="importingLocal" variant="primary" size="sm" class="px-5">
+          {{ importingLocal ? t('storeSettings.importing') : t('storeSettings.importConfirmBtn') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 删除本地私有商店二次确认弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="deleteConfirmTarget"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="deleteConfirmTarget = null"
-      >
-        <div class="fluent-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="space-y-1.5">
-            <h3 class="text-base font-semibold text-white">确认移除私有商店</h3>
-            <p class="text-xs text-zinc-300 leading-relaxed">
-              确定要从 MingYue 中移除本地私有商店 <span class="font-semibold text-white">「{{ deleteConfirmTarget.name }}」</span> 吗？
-              移除后不会删除宿主机上的商店目录文件。
-            </p>
-          </div>
-          <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-            <button type="button" class="btn-ghost btn-sm" @click="deleteConfirmTarget = null">
-              {{ t('common.cancel') }}
-            </button>
-            <button
-              type="button"
-              class="btn-danger-solid btn-sm px-4"
-              @click="confirmDeleteLocalStore"
-            >
-              {{ t('common.delete') }}
-            </button>
-          </div>
-        </div>
+    <MyModal
+      v-if="deleteConfirmTarget"
+      :open="true"
+      @update:open="deleteConfirmTarget = null"
+      :title="'确认移除私有商店'"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+    >
+      <div class="space-y-1.5">
+        <p class="text-xs text-zinc-300 leading-relaxed">
+          确定要从 MingYue 中移除本地私有商店 <span class="font-semibold text-white">「{{ deleteConfirmTarget.name }}」</span> 吗？
+          移除后不会删除宿主机上的商店目录文件。
+        </p>
       </div>
-    </Teleport>
+
+      <template #footer>
+        <MyButton variant="ghost" size="sm" @click="deleteConfirmTarget = null">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          variant="danger-solid" size="sm" class="px-4"
+          @click="confirmDeleteLocalStore"
+        >
+          {{ t('common.delete') }}
+        </MyButton>
+      </template>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2, X } from 'lucide-vue-next'
+import { MyButton, MyForm, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
 import PathInput from '@/components/PathInput.vue'
@@ -403,6 +383,9 @@ import { useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 
 const { t } = useI18n()
+const addSourceFormId = useId()
+const createLocalFormId = useId()
+const importFormId = useId()
 const router = useRouter()
 const toast = useToastStore()
 

@@ -1,6 +1,7 @@
 <template>
   <MyNotificationBell
     :items="mappedItems"
+    :compact="compact"
     :unread-count="telemetry.unreadNotifications"
     :title="t('notify.title')"
     :empty-text="t('notify.empty')"

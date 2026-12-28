@@ -1,63 +1,63 @@
 <template>
   <div class="space-y-6 max-w-4xl">
     <!-- 页面标题 -->
-    <section class="app-panel rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+    <MyPanel as="section" class="rounded-2xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4">
       <div>
         <h2 class="text-lg font-semibold text-white">{{ t('appSet.title') }}</h2>
         <p class="text-xs text-zinc-400 mt-0.5">
           {{ t('appSet.subtitle') }}
         </p>
       </div>
-      <button
-        type="button"
-        class="btn-secondary"
+      <MyButton
+        variant="secondary"
         @click="loadAll"
       >
         <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
         <span>{{ t('appSet.refresh') }}</span>
-      </button>
-    </section>
+      </MyButton>
+    </MyPanel>
 
     <!-- 1. 应用商店与 Docker 默认数据目录 -->
-    <section class="app-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="box" accent="blue" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">应用商店与 Docker 数据目录</h3>
-          <p class="text-xs text-zinc-400">
-            统一存放每个应用的 compose.yml 与持久化数据（&lt;目录&gt;/&lt;应用名&gt;/），备份迁移只需打包此目录
-          </p>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-6 gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="box" accent="blue" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">应用商店与 Docker 数据目录</h3>
+            <p class="text-xs text-zinc-400">
+              统一存放每个应用的 compose.yml 与持久化数据（&lt;目录&gt;/&lt;应用名&gt;/），备份迁移只需打包此目录
+            </p>
+          </div>
         </div>
-      </div>
+      </template>
 
-      <form
-        class="app-subpanel rounded-xl p-4 space-y-3"
-        @submit.prevent="saveAppSettings('默认应用数据目录已保存')"
+      <MyForm native-validation
+        class="my-subpanel rounded-xl p-4 gap-3"
+        @submit="saveAppSettings('默认应用数据目录已保存')"
       >
         <div class="flex flex-wrap gap-2">
           <PathInput
             v-model="appCfg.apps_data_root"
-            class="flex-1 min-w-[220px]"
+            class="flex-1 min-w-[min(220px,100%)]"
             required
             :disabled="appsDataRootLocked"
             placeholder="/srv/mingyue/apps"
             input-class="disabled:opacity-65 disabled:cursor-not-allowed"
           />
-          <button
-            type="button"
+          <MyButton
             :disabled="appsDataRootLocked"
-            class="btn-secondary disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="secondary" class="disabled:opacity-50 disabled:cursor-not-allowed"
             @click="appCfg.apps_data_root = defaultAppsDataRoot"
           >
             {{ t('appSet.fillDefault') }}
-          </button>
-          <button
+          </MyButton>
+          <MyButton
             type="submit"
             :disabled="savingCfg || appsDataRootLocked"
-            class="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+            variant="primary" class="disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {{ t('common.save') }}
-          </button>
+          </MyButton>
         </div>
 
         <p
@@ -66,53 +66,44 @@
         >
           当前数据目录已被使用（检测到 {{ appsDataRootAppCount }} 个应用目录），暂不支持修改。如需更换路径，请先删除所有相关容器并清理该目录下的应用后再修改。
         </p>
-      </form>
-    </section>
+      </MyForm>
+    </MyCard>
 
     <!-- 2. 文件管理设置 -->
-    <section class="app-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="folder-open" accent="amber" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('appSet.filesTitle') }}</h3>
-          <p class="text-xs text-zinc-400">{{ t('appSet.filesSubtitle') }}</p>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-6 gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="folder-open" accent="amber" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('appSet.filesTitle') }}</h3>
+            <p class="text-xs text-zinc-400">{{ t('appSet.filesSubtitle') }}</p>
+          </div>
         </div>
-      </div>
+      </template>
 
-      <div class="app-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="space-y-1 max-w-xl">
-          <div class="text-sm font-medium text-white">{{ t('appSet.filesAllowSys') }}</div>
-          <p class="text-xs text-zinc-400 leading-relaxed">
-            {{ t('appSet.filesAllowSysDesc') }}
-          </p>
-        </div>
-
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input
-            v-model="appCfg.files_allow_system_dirs"
-            type="checkbox"
-            class="sr-only peer"
-            :disabled="savingCfg"
-            @change="saveAppSettings('文件管理目录访问策略已更新')"
-          />
-          <div
-            class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
-          />
-        </label>
-      </div>
-    </section>
+      <MyList class="my-subpanel rounded-xl p-1" :label="t('appSet.filesAllowSys')">
+        <MyListItem :title="t('appSet.filesAllowSys')" :description="t('appSet.filesAllowSysDesc')">
+          <template #actions>
+            <MySwitch v-model="appCfg.files_allow_system_dirs" :disabled="savingCfg"
+              :aria-label="t('appSet.filesAllowSys')" @update:model-value="saveAppSettings('文件管理目录访问策略已更新')" />
+          </template>
+        </MyListItem>
+      </MyList>
+    </MyCard>
 
     <!-- 2. Anydrop 快传存储目录与迁移 -->
-    <section class="app-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="send" accent="violet" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('appSet.anydropTitle') }}</h3>
-          <p class="text-xs text-zinc-400">{{ t('appSet.anydropSubtitle') }}</p>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-6 gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="send" accent="violet" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('appSet.anydropTitle') }}</h3>
+            <p class="text-xs text-zinc-400">{{ t('appSet.anydropSubtitle') }}</p>
+          </div>
         </div>
-      </div>
+      </template>
 
-      <div class="app-subpanel rounded-xl p-4 space-y-4">
+      <MyPanel sub class="rounded-xl p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="text-zinc-400">{{ t('appSet.anydropCurrentDir') }}</span>
           <code class="px-2.5 py-1 rounded-lg bg-violet-500/15 text-violet-200 font-mono">
@@ -120,46 +111,38 @@
           </code>
         </div>
 
-        <form class="space-y-3 pt-2 border-t border-white/8" @submit.prevent="runAnydropMigrate">
+        <MyForm native-validation class="gap-3 pt-2 border-t border-white/8" @submit="runAnydropMigrate">
           <div>
             <label class="block text-xs text-zinc-400 mb-1.5">{{ t('appSet.anydropNewDirLabel') }}</label>
             <div class="flex flex-wrap gap-2">
               <PathInput
                 v-model="anydropTargetDir"
-                class="flex-1 min-w-[220px]"
+                class="flex-1 min-w-[min(220px,100%)]"
                 required
                 placeholder="/mnt/data/Anydrop"
               />
-              <button
-                type="button"
-                class="btn-secondary"
+              <MyButton
+                variant="secondary"
                 @click="anydropTargetDir = defaultAnydropDir"
               >
                 {{ t('appSet.fillDefault') }}
-              </button>
+              </MyButton>
             </div>
           </div>
 
-          <label class="flex items-start gap-2.5 text-xs text-zinc-300 cursor-pointer">
-            <input
-              v-model="anydropMoveFiles"
-              type="checkbox"
-              class="rounded accent-blue-500 w-4 h-4 mt-0.5"
-            />
-            <span>
-              {{ t('appSet.anydropMoveFiles') }}
-            </span>
-          </label>
+          <MyCheckbox v-model="anydropMoveFiles" class="text-zinc-300">
+            {{ t('appSet.anydropMoveFiles') }}
+          </MyCheckbox>
 
           <div class="flex flex-wrap items-center gap-3 pt-1">
-            <button
+            <MyButton
               type="submit"
               :disabled="migratingAnydrop || !anydropTargetDir.trim()"
-              class="btn-primary"
+              variant="primary"
             >
               <FolderSync class="w-3.5 h-3.5" />
               <span>{{ migratingAnydrop ? t('appSet.migrating') : anydropMoveFiles ? t('appSet.switchAndMigrate') : t('appSet.switchOnly') }}</span>
-            </button>
+            </MyButton>
           </div>
 
           <div
@@ -171,69 +154,71 @@
               {{ t('appSet.migratedStats', { files: lastMigrateResult.moved_files, bytes: formatBytes(lastMigrateResult.total_bytes), msgs: lastMigrateResult.updated_messages }) }}
             </div>
           </div>
-        </form>
-      </div>
-    </section>
+        </MyForm>
+      </MyPanel>
+    </MyCard>
 
     <!-- 3. 终端管理 sudo 状态与切换指引 -->
-    <section class="app-panel rounded-2xl p-6 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <AppIcon icon="terminal" accent="obsidian" size="sm" />
-          <div>
-            <h3 class="text-base font-semibold text-white">{{ t('appSet.terminalTitle') }}</h3>
-            <p class="text-xs text-zinc-400">{{ t('appSet.terminalSubtitle') }}</p>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-6 gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <AppIcon icon="terminal" accent="obsidian" size="sm" />
+            <div>
+              <h3 class="text-base font-semibold text-white">{{ t('appSet.terminalTitle') }}</h3>
+              <p class="text-xs text-zinc-400">{{ t('appSet.terminalSubtitle') }}</p>
+            </div>
           </div>
-        </div>
 
-        <span
-          class="px-3 py-1 rounded-full text-xs font-medium"
-          :class="
-            !termStatus.enabled
-              ? 'bg-zinc-800 text-zinc-300 ring-1 ring-white/10'
-              : termStatus.allow_sudo
-                ? 'bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/35'
-                : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-          "
-        >
-          {{
-            !termStatus.enabled
-              ? t('appSet.termLocked')
-              : termStatus.allow_sudo
-                ? t('appSet.termSudo')
-                : t('appSet.termRestricted')
-          }}
-        </span>
-      </div>
+          <span
+            class="px-3 py-1 rounded-full text-xs font-medium"
+            :class="
+              !termStatus.enabled
+                ? 'bg-zinc-800 text-zinc-300 ring-1 ring-white/10'
+                : termStatus.allow_sudo
+                  ? 'bg-amber-500/15 text-amber-200 ring-1 ring-amber-400/35'
+                  : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+            "
+          >
+            {{
+              !termStatus.enabled
+                ? t('appSet.termLocked')
+                : termStatus.allow_sudo
+                  ? t('appSet.termSudo')
+                  : t('appSet.termRestricted')
+            }}
+          </span>
+        </div>
+      </template>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div class="app-subpanel rounded-xl p-3 space-y-1">
+        <MyPanel sub class="rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termGate') }}</div>
           <div class="font-semibold" :class="termStatus.enabled ? 'text-emerald-300' : 'text-zinc-300'">
             {{ termStatus.enabled ? t('appSet.termUnlocked') : t('appSet.termDefaultLock') }}
           </div>
-        </div>
-        <div class="app-subpanel rounded-xl p-3 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termKernelSudo') }}</div>
           <div class="font-semibold" :class="termStatus.allow_sudo ? 'text-amber-300' : 'text-emerald-300'">
             {{ termStatus.allow_sudo ? t('appSet.termSudoAllowed') : t('appSet.termSudoDenied') }}
           </div>
-        </div>
-        <div class="app-subpanel rounded-xl p-3 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termIdentity') }}</div>
           <div class="font-mono text-zinc-100 truncate">
             {{ termStatus.os_user || '-' }} · {{ termStatus.shell || '-' }}
           </div>
-        </div>
-        <div class="app-subpanel rounded-xl p-3 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1">
           <div class="text-zinc-400">{{ t('appSet.termSessions') }}</div>
           <div class="font-mono text-sky-300">
             {{ termStatus.active_sessions }} / {{ termStatus.max_sessions }}
           </div>
-        </div>
+        </MyPanel>
       </div>
 
-      <div class="app-subpanel rounded-xl p-4 space-y-3">
+      <MyPanel sub class="rounded-xl p-4 space-y-3">
         <p class="text-xs text-zinc-400 leading-relaxed">
           {{ t('appSet.termGuide') }}
         </p>
@@ -242,172 +227,130 @@
           <div
             v-for="item in terminalCmds"
             :key="item.cmd"
-            class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#090c14] border border-white/10 px-3.5 py-2.5"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-xl keep-light-text app-code-surface border border-white/10 px-3.5 py-2.5"
           >
             <div class="min-w-0 space-y-0.5">
               <div class="text-[11px] text-zinc-400">{{ item.label }}</div>
               <code class="text-xs font-mono block truncate" :class="item.color">{{ item.cmd }}</code>
             </div>
-            <button
-              type="button"
-              class="btn-secondary btn-xs shrink-0 keep-light-text"
+            <MyButton
+              variant="secondary" size="xs" class="shrink-0 keep-light-text"
               @click="copyCmd(item.cmd)"
             >
               <Copy class="w-3.5 h-3.5" />
               <span>{{ t('common.copy') }}</span>
-            </button>
+            </MyButton>
           </div>
         </div>
-      </div>
-    </section>
+      </MyPanel>
+    </MyCard>
 
     <!-- 4. 共享管理外部配置策略 -->
-    <section class="app-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="share-2" accent="indigo" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('appSet.sharesTitle') }}</h3>
-          <p class="text-xs text-zinc-400">
-            {{ t('appSet.sharesSubtitle') }}
-          </p>
-        </div>
-      </div>
-
-      <div class="space-y-3">
-        <div class="app-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-          <div class="space-y-1 max-w-xl">
-            <div class="text-sm font-medium text-white">{{ t('appSet.sharesInclude') }}</div>
-            <p class="text-xs text-zinc-400 leading-relaxed">
-              {{ t('appSet.sharesIncludeDesc') }}
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-6 gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="share-2" accent="indigo" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('appSet.sharesTitle') }}</h3>
+            <p class="text-xs text-zinc-400">
+              {{ t('appSet.sharesSubtitle') }}
             </p>
           </div>
-          <label class="relative inline-flex items-center cursor-pointer shrink-0">
-            <input
-              v-model="appCfg.shares_include_external"
-              type="checkbox"
-              class="sr-only peer"
-              :disabled="savingCfg"
-              @change="onIncludeExternalChanged"
-            />
-            <div
-              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
-            />
-          </label>
         </div>
+      </template>
 
-        <div
-          class="app-subpanel rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 transition-opacity"
-          :class="
-            appCfg.shares_include_external
-              ? '!border-amber-400/30 opacity-100'
-              : 'opacity-50'
-          "
-        >
-          <div class="space-y-1 max-w-xl">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-medium text-white">{{ t('appSet.sharesManage') }}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{{ t('appSet.caution') }}</span>
-            </div>
-            <p class="text-xs text-zinc-400 leading-relaxed">
-              {{ t('appSet.sharesManageDesc') }}
-            </p>
-          </div>
-          <label class="relative inline-flex items-center shrink-0" :class="appCfg.shares_include_external ? 'cursor-pointer' : 'cursor-not-allowed'">
-            <input
-              v-model="appCfg.shares_manage_external"
-              type="checkbox"
-              class="sr-only peer"
+      <MyList class="my-subpanel rounded-xl p-1" :label="t('appSet.sharesTitle')">
+        <MyListItem :title="t('appSet.sharesInclude')" :description="t('appSet.sharesIncludeDesc')">
+          <template #actions>
+            <MySwitch v-model="appCfg.shares_include_external" :aria-label="t('appSet.sharesInclude')"
+              :disabled="savingCfg" @update:model-value="onIncludeExternalChanged" />
+          </template>
+        </MyListItem>
+        <MyListItem :title="t('appSet.sharesManage')" :class="{ 'opacity-60': !appCfg.shares_include_external }">
+          <strong class="text-[var(--my-warning-text)]">{{ t('appSet.caution') }}</strong>
+          {{ t('appSet.sharesManageDesc') }}
+          <template #actions>
+            <MySwitch v-model="appCfg.shares_manage_external" :aria-label="t('appSet.sharesManage')"
               :disabled="savingCfg || !appCfg.shares_include_external"
-              @change="saveAppSettings('外部共享纳管策略已更新')"
-            />
-            <div
-              class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5"
-            />
-          </label>
-        </div>
-      </div>
-    </section>
+              @update:model-value="saveAppSettings('外部共享纳管策略已更新')" />
+          </template>
+        </MyListItem>
+      </MyList>
+    </MyCard>
 
     <!-- 5. 站内通知与外部 Webhook 告警策略 -->
-    <section class="app-panel rounded-2xl p-6 space-y-4">
-      <div class="flex items-center gap-3">
-        <AppIcon icon="activity" accent="rose" size="sm" />
-        <div>
-          <h3 class="text-base font-semibold text-white">{{ t('alerts.title') }}</h3>
-          <p class="text-xs text-zinc-400">{{ t('alerts.subtitle') }}</p>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-6 gap-4">
+      <template #header>
+        <div class="flex items-center gap-3">
+          <AppIcon icon="activity" accent="rose" size="sm" />
+          <div>
+            <h3 class="text-base font-semibold text-white">{{ t('alerts.title') }}</h3>
+            <p class="text-xs text-zinc-400">{{ t('alerts.subtitle') }}</p>
+          </div>
         </div>
-      </div>
+      </template>
 
-      <div class="app-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
-        <span class="text-sm font-medium text-white">{{ t('alerts.enabled') }}</span>
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input v-model="alertCfg.enabled" type="checkbox" class="sr-only peer" />
-          <div class="ui-toggle-track w-11 h-6 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-5 after:h-5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-5" />
-        </label>
-      </div>
+      <MyList class="my-subpanel rounded-xl p-1" :label="t('alerts.title')">
+        <MyListItem :title="t('alerts.enabled')">
+          <template #actions>
+            <MySwitch v-model="alertCfg.enabled" :aria-label="t('alerts.enabled')" />
+          </template>
+        </MyListItem>
+        <MyListItem :title="t('alerts.notifyCronFailure')">
+          <template #actions>
+            <MySwitch v-model="alertCfg.notify_cron_failure" :aria-label="t('alerts.notifyCronFailure')" />
+          </template>
+        </MyListItem>
+      </MyList>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cpuThreshold') }}</label>
-          <input v-model.number="alertCfg.cpu_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div v-for="field in alertFields" :key="field.key" class="my-field">
+          <label :for="field.key" class="my-field-label">{{ t(field.label) }}</label>
+          <MyInputGroup>
+            <MyInput :id="field.key" v-model.number="alertCfg[field.key]" type="number"
+              :min="field.min" :max="field.max" class="font-mono" />
+            <template #suffix>{{ field.unit }}</template>
+          </MyInputGroup>
         </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.memThreshold') }}</label>
-          <input v-model.number="alertCfg.mem_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.diskThreshold') }}</label>
-          <input v-model.number="alertCfg.disk_threshold" type="number" min="0" max="100" class="ui-input ui-input-sm font-mono" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cooldown') }}</label>
-          <input v-model.number="alertCfg.cooldown_min" type="number" min="1" max="1440" class="ui-input ui-input-sm font-mono" />
-        </div>
-      </div>
-
-      <div class="app-subpanel rounded-xl p-4 flex items-center justify-between gap-4">
-        <span class="text-xs sm:text-sm text-zinc-200">{{ t('alerts.notifyCronFailure') }}</span>
-        <label class="relative inline-flex items-center cursor-pointer shrink-0">
-          <input v-model="alertCfg.notify_cron_failure" type="checkbox" class="sr-only peer" />
-          <div class="ui-toggle-track w-10 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
-        </label>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.webhookType') }}</label>
-          <select v-model="alertCfg.webhook_type" class="ui-select !py-1.5 !text-xs">
+          <MySelect v-model="alertCfg.webhook_type" data-size="sm">
             <option value="generic">Generic JSON</option>
             <option value="feishu">飞书 / Lark</option>
             <option value="wecom">企业微信 (WeCom)</option>
             <option value="discord">Discord</option>
             <option value="gotify">Gotify</option>
-          </select>
+          </MySelect>
         </div>
         <div class="sm:col-span-2">
           <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.webhookUrl') }}</label>
-          <input
+          <MyInput
             v-model="alertCfg.webhook_url"
             type="url"
             placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/..."
-            class="ui-input ui-input-sm font-mono"
+            data-size="sm" class="font-mono"
           />
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5 pt-1">
-        <button type="button" :disabled="savingAlerts" class="btn-primary btn-sm" @click="saveAlertSettings">
+        <MyButton :disabled="savingAlerts" variant="primary" size="sm" @click="saveAlertSettings">
           {{ savingAlerts ? t('common.saving') : t('alerts.saveBtn') }}
-        </button>
-        <button type="button" :disabled="testingAlert" class="btn-secondary btn-sm" @click="sendTestAlert">
+        </MyButton>
+        <MyButton :disabled="testingAlert" variant="secondary" size="sm" @click="sendTestAlert">
           {{ t('alerts.testBtn') }}
-        </button>
+        </MyButton>
       </div>
-    </section>
+    </MyCard>
   </div>
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
+import { MyButton, MyForm, MyList, MyListItem, MyInputGroup, MyCard, MyCheckbox, MyInput, MyPanel, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'
@@ -554,7 +497,7 @@ async function runAnydropMigrate() {
   const confirmMsg = anydropMoveFiles.value
     ? `确认将 Anydrop 存储目录迁移至「${target}」并移动所有历史附件吗？`
     : `确认将 Anydrop 新上传附件目录切换至「${target}」吗？（旧文件将保留在原目录）`
-  if (!window.confirm(confirmMsg)) return
+  if (!(await confirmAction(confirmMsg))) return
 
   migratingAnydrop.value = true
   lastMigrateResult.value = null
@@ -596,6 +539,12 @@ watch(
 
 const savingAlerts = ref(false)
 const testingAlert = ref(false)
+const alertFields = [
+  { key: 'cpu_threshold', label: 'alerts.cpuThreshold', min: 0, max: 100, unit: '%' },
+  { key: 'mem_threshold', label: 'alerts.memThreshold', min: 0, max: 100, unit: '%' },
+  { key: 'disk_threshold', label: 'alerts.diskThreshold', min: 0, max: 100, unit: '%' },
+  { key: 'cooldown_min', label: 'alerts.cooldown', min: 1, max: 1440, unit: 'min' },
+] as const
 const alertCfg = reactive({
   enabled: true,
   cpu_threshold: 90,

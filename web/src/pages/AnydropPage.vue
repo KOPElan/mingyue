@@ -1,353 +1,239 @@
 <template>
   <div
-    class="relative flex flex-col min-h-0 flex-1 overflow-hidden"
-    :class="
-      inAppModal
-        ? 'h-full'
-        : 'h-[calc(100dvh-96px)] md:h-full'
-    "
+    class="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden"
     @dragover.prevent="dragActive = true"
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDrop"
   >
     <!-- 顶部标题栏居中搜索框（点击或输入自动切换为检索页面） -->
-    <AppHeaderPortal position="center">
-      <SearchInput
-        ref="searchInputRef"
-        v-model="drawerQuery"
-        variant="glass"
-        :placeholder="t('anydrop.searchPlaceholder')"
-        :clear-label="t('common.clear')"
-        class="w-full max-w-md min-w-0"
-        @focus="enterSearchMode"
-        @click="enterSearchMode"
-        @keydown="onHeaderSearchKeydown"
-      >
-        <template #suffix>
-          <button
-            type="button"
-            class="btn-ghost btn-icon-xs shrink-0 !w-7 !h-7 relative"
-            :class="searchMode || hasActiveDrawerFilter ? 'ui-accent-text' : 'text-zinc-400 hover:text-white'"
-            :title="t('anydrop.searchMedia')"
-            :aria-label="t('anydrop.searchMedia')"
-            @click.stop="toggleSearchMode"
-          >
-            <SlidersHorizontal class="w-3.5 h-3.5" />
-            <span
-              v-if="hasActiveDrawerFilter"
-              class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
-            />
-          </button>
-        </template>
-      </SearchInput>
-    </AppHeaderPortal>
-
-    <!-- 移动端抽屉遮罩（点击空白关闭左侧主题栏） -->
-    <div
-      v-if="mobileSidebarOpen"
-      class="md:hidden fixed inset-0 z-20 bg-black/35"
-      aria-hidden="true"
-      @click="mobileSidebarOpen = false"
-    />
+    <AppHeaderSearch
+      ref="searchInputRef"
+      v-model="drawerQuery"
+      :placeholder="t('anydrop.searchPlaceholder')"
+      @focus="enterSearchMode"
+      @click="enterSearchMode"
+      @keydown="onHeaderSearchKeydown"
+    >
+      <template #suffix>
+        <MyButton
+          variant="ghost" size="icon-xs" class="shrink-0 !w-7 !h-7 relative"
+          :class="searchMode || hasActiveDrawerFilter ? 'my-accent-text' : 'text-zinc-400 hover:text-white'"
+          :title="t('anydrop.searchMedia')"
+          :aria-label="t('anydrop.searchMedia')"
+          @click.stop="toggleSearchMode"
+        >
+          <SlidersHorizontal class="w-3.5 h-3.5" />
+          <span
+            v-if="hasActiveDrawerFilter"
+            class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.7)]"
+          />
+        </MyButton>
+      </template>
+    </AppHeaderSearch>
 
     <!-- 全区拖拽上传高亮层 -->
     <div
       v-if="dragActive"
       class="absolute inset-0 z-40 rounded-2xl bg-sky-500/15 flex items-center justify-center pointer-events-none"
     >
-      <div class="app-panel rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+      <MyPanel class="rounded-2xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-9 h-9 text-sky-400 mx-auto" />
         <p class="text-base font-semibold text-white">
           {{ t('anydrop.dropTitle', { topic: localizeTopicName(activeTopic?.name) }) }}
         </p>
         <p class="text-xs text-zinc-400">{{ t('anydrop.dropSub') }}</p>
-      </div>
+      </MyPanel>
     </div>
 
     <!-- 一体化多栏工作台：左侧主题轨道 + 中间对话主栏 + 右侧检索抽屉 -->
-    <div class="app-panel rounded-2xl overflow-hidden flex flex-1 min-h-0 min-w-0 relative">
-    <!-- 左侧主题列表轨道 -->
-    <aside
-      class="app-sidebar-rail shrink-0 flex flex-col overflow-hidden border-r border-[var(--canvas-border)] transition-[width] duration-200 ease-out"
-      :class="[
-        mobileSidebarOpen
-          ? 'flex absolute inset-y-0 left-0 z-30 shadow-2xl w-56 lg:w-60'
-          : [
-              'hidden md:flex',
-              isSidebarCompact ? 'md:w-[60px]' : 'w-56 lg:w-60',
-            ],
-      ]"
+    <AppWorkspace
+      v-model:mobile-open="mobileSidebarOpen"
+      :compact="sidebarCollapsed"
+      desktop-width="15rem"
+      :drawer-title="t('app.anydrop.title')"
+      @breakpoint="hideSidebarHover"
     >
-      <!-- 侧边栏头 + 新建主题 + 折叠按钮 -->
-      <div
-        class="border-b border-[var(--canvas-border)] shrink-0"
-        :class="
-          isSidebarCompact
-            ? 'py-2 px-1.5 flex flex-col items-center gap-1.5'
-            : 'px-3.5 py-2.5 flex items-center justify-between gap-2'
-        "
-      >
-        <span v-if="!isSidebarCompact" class="text-[11px] font-medium text-zinc-400 truncate">
-          {{ t('anydrop.topics', { count: activeTopics.length }) }}
-        </span>
+      <template #sidebar>
+        <!-- 侧边栏头 + 新建主题 + 折叠按钮 -->
         <div
-          class="flex items-center gap-0.5 shrink-0"
-          :class="isSidebarCompact ? 'flex-col gap-1.5' : ''"
+          class="border-b border-[var(--my-canvas-border)] shrink-0"
+          :class="
+            isSidebarCompact
+              ? 'py-2 px-1.5 flex flex-col items-center gap-1.5'
+              : 'px-3.5 py-2.5 flex items-center justify-between gap-2'
+          "
         >
-          <button
-            v-if="isSidebarCompact"
-            type="button"
-            class="hidden md:inline-flex btn-ghost btn-icon-xs"
-            :title="t('common.expandSidebar')"
-            :aria-label="t('common.expandSidebar')"
-            @mouseenter="
-              showSidebarHover($event, {
-                label: t('common.expandSidebar'),
-                icon: PanelLeftOpen,
-                iconClass: 'text-zinc-300',
-              })
-            "
-            @focus="
-              showSidebarHover($event, {
-                label: t('common.expandSidebar'),
-                icon: PanelLeftOpen,
-                iconClass: 'text-zinc-300',
-              })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click="toggleSidebarCollapsed"
+          <span v-if="!isSidebarCompact" class="text-[11px] font-medium text-zinc-400 truncate">
+            {{ t('anydrop.topics', { count: activeTopics.length }) }}
+          </span>
+          <div
+            class="flex items-center gap-0.5 shrink-0"
+            :class="isSidebarCompact ? 'flex-col gap-1.5' : ''"
           >
-            <PanelLeftOpen class="w-3.5 h-3.5" />
-          </button>
-          <button
-            type="button"
-            :title="t('anydrop.createTopicTitle')"
-            :aria-label="t('anydrop.createTopicTitle')"
-            class="btn-ghost btn-icon-xs"
-            @mouseenter="
-              showSidebarHover($event, {
-                label: t('anydrop.createTopicTitle'),
-                icon: Plus,
-                iconClass: 'text-sky-400',
-                iconWrapClass: 'bg-sky-500/15',
-              })
-            "
-            @focus="
-              showSidebarHover($event, {
-                label: t('anydrop.createTopicTitle'),
-                icon: Plus,
-                iconClass: 'text-sky-400',
-                iconWrapClass: 'bg-sky-500/15',
-              })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click="hideSidebarHover(); openCreateTopicModal()"
-          >
-            <Plus class="w-3.5 h-3.5" />
-          </button>
-          <button
-            v-if="!isSidebarCompact"
-            type="button"
-            class="hidden md:inline-flex btn-ghost btn-icon-xs"
-            :title="t('common.collapseSidebar')"
-            :aria-label="t('common.collapseSidebar')"
-            @click="toggleSidebarCollapsed"
-          >
-            <PanelLeftClose class="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
-
-      <!-- 活跃主题列表 -->
-      <div
-        class="flex-1 overflow-y-auto space-y-3"
-        :class="isSidebarCompact ? 'p-2 no-scrollbar' : 'p-2.5'"
-        @scroll="hideSidebarHover"
-      >
-        <div class="space-y-1">
-          <button
-            v-for="tp in activeTopics"
-            :key="tp.id"
-            type="button"
-            class="app-nav-item flex items-center rounded-xl text-left cursor-pointer"
-            :class="[
-              tp.id === activeTopicId ? 'app-nav-item-active' : '',
-              isSidebarCompact
-                ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
-                : 'w-full gap-2.5 px-2.5 py-2',
-            ]"
-            @mouseenter="
-              showSidebarHover($event, {
-                label: localizeTopicName(tp.name),
-                subtitle: tp.last_preview || t('anydrop.noMessages'),
-                icon: topicIconComponent(tp.icon),
-                iconClass: tp.id === activeTopicId ? 'ui-accent-text' : 'text-zinc-300',
-                iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
-              })
-            "
-            @focus="
-              showSidebarHover($event, {
-                label: localizeTopicName(tp.name),
-                subtitle: tp.last_preview || t('anydrop.noMessages'),
-                icon: topicIconComponent(tp.icon),
-                iconClass: tp.id === activeTopicId ? 'ui-accent-text' : 'text-zinc-300',
-                iconWrapClass: tp.id === activeTopicId ? 'bg-sky-500/18' : 'bg-white/10',
-              })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click="hideSidebarHover(); selectTopic(tp.id)"
-          >
-            <div
-              class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-              :class="
-                tp.id === activeTopicId
-                  ? 'bg-sky-500/15 ui-accent-text'
-                  : 'bg-zinc-500/10 text-zinc-400'
-              "
-            >
-              <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5" />
-            </div>
-
-            <div v-if="!isSidebarCompact" class="min-w-0 flex-1">
-              <div class="flex items-center justify-between gap-1.5">
-                <span
-                  class="text-[13px] truncate"
-                  :class="tp.id === activeTopicId ? 'font-semibold text-white' : 'font-medium text-zinc-200'"
-                >
-                  {{ localizeTopicName(tp.name) }}
-                </span>
-                <span class="text-[10px] text-zinc-500 shrink-0">
-                  {{ tp.last_message_at ? formatShortTime(tp.last_message_at) : '' }}
-                </span>
-              </div>
-              <div class="text-[11px] text-zinc-400 truncate mt-0.5">
-                {{ tp.last_preview || t('anydrop.noMessages') }}
-              </div>
-            </div>
-          </button>
-        </div>
-
-        <!-- 已归档主题折叠分组 -->
-        <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--canvas-border)]">
-          <button
-            type="button"
-            class="app-nav-item flex items-center rounded-xl text-xs cursor-pointer"
-            :class="
-              isSidebarCompact
-                ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
-                : 'w-full justify-between px-2.5 py-1.5'
-            "
-            @mouseenter="
-              showSidebarHover($event, {
-                label: t('anydrop.archived', { count: archivedTopics.length }),
-                icon: Archive,
-                iconClass: 'text-zinc-300',
-              })
-            "
-            @focus="
-              showSidebarHover($event, {
-                label: t('anydrop.archived', { count: archivedTopics.length }),
-                icon: Archive,
-                iconClass: 'text-zinc-300',
-              })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click="showArchived = !showArchived"
-          >
-            <span class="inline-flex items-center gap-2">
-              <Archive class="w-3.5 h-3.5" />
-              <span v-if="!isSidebarCompact">{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
-            </span>
-            <ChevronDown
-              v-if="!isSidebarCompact"
-              class="w-3.5 h-3.5 transition-transform"
-              :class="showArchived ? 'rotate-180' : ''"
-            />
-          </button>
-
-          <div v-if="showArchived" class="space-y-1">
-            <button
-              v-for="tp in archivedTopics"
-              :key="tp.id"
-              type="button"
-              class="app-nav-item flex items-center rounded-xl text-left text-xs cursor-pointer"
-              :class="[
-                tp.id === activeTopicId ? 'app-nav-item-active' : '',
-                isSidebarCompact
-                  ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
-                  : 'w-full gap-2.5 px-2.5 py-2',
-              ]"
+            <MyButton
+              v-if="isSidebarCompact"
+              variant="ghost" size="icon-xs" class="hidden md:inline-flex"
+              :title="t('common.expandSidebar')"
+              :aria-label="t('common.expandSidebar')"
               @mouseenter="
                 showSidebarHover($event, {
-                  label: localizeTopicName(tp.name),
-                  subtitle: tp.last_preview || t('anydrop.noMessages'),
-                  icon: topicIconComponent(tp.icon),
+                  label: t('common.expandSidebar'),
+                  icon: PanelLeftOpen,
                   iconClass: 'text-zinc-300',
-                  badge: tp.message_count,
                 })
               "
               @focus="
                 showSidebarHover($event, {
-                  label: localizeTopicName(tp.name),
-                  subtitle: tp.last_preview || t('anydrop.noMessages'),
-                  icon: topicIconComponent(tp.icon),
+                  label: t('common.expandSidebar'),
+                  icon: PanelLeftOpen,
                   iconClass: 'text-zinc-300',
-                  badge: tp.message_count,
                 })
               "
               @mouseleave="hideSidebarHover"
               @blur="hideSidebarHover"
-              @click="hideSidebarHover(); selectTopic(tp.id)"
+              @click="toggleSidebarCollapsed"
             >
-              <component :is="topicIconComponent(tp.icon)" class="w-3.5 h-3.5 shrink-0" />
-              <span v-if="!isSidebarCompact" class="truncate flex-1">{{ localizeTopicName(tp.name) }}</span>
-              <span v-if="!isSidebarCompact" class="text-[10px] text-zinc-500">{{ tp.message_count }}</span>
-            </button>
+              <PanelLeftOpen class="w-3.5 h-3.5" />
+            </MyButton>
+            <MyButton
+              :title="t('anydrop.createTopicTitle')"
+              :aria-label="t('anydrop.createTopicTitle')"
+              variant="ghost" size="icon-xs"
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: t('anydrop.createTopicTitle'),
+                  icon: Plus,
+                  iconClass: 'text-sky-400',
+                  iconWrapClass: 'bg-sky-500/15',
+                })
+              "
+              @focus="
+                showSidebarHover($event, {
+                  label: t('anydrop.createTopicTitle'),
+                  icon: Plus,
+                  iconClass: 'text-sky-400',
+                  iconWrapClass: 'bg-sky-500/15',
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              @click="hideSidebarHover(); openCreateTopicModal()"
+            >
+              <Plus class="w-3.5 h-3.5" />
+            </MyButton>
+            <MyButton
+              v-if="!isSidebarCompact"
+              variant="ghost" size="icon-xs" class="hidden md:inline-flex"
+              :title="t('common.collapseSidebar')"
+              :aria-label="t('common.collapseSidebar')"
+              @click="toggleSidebarCollapsed"
+            >
+              <PanelLeftClose class="w-3.5 h-3.5" />
+            </MyButton>
           </div>
         </div>
-      </div>
 
-      <!-- 底部存储路径提示 -->
-      <div
-        class="border-t border-[var(--canvas-border)] text-[11px] text-zinc-500 flex items-center shrink-0"
-        :class="isSidebarCompact ? 'py-2.5 justify-center' : 'px-3.5 py-2 gap-2'"
-        @mouseenter="
-          showSidebarHover($event, {
-            label: storageDir || '~/Anydrop',
-            icon: FolderOpen,
-            iconClass: 'text-amber-400',
-            iconWrapClass: 'bg-amber-500/15',
-          })
-        "
-        @mouseleave="hideSidebarHover"
-      >
-        <FolderOpen class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
-        <span v-if="!isSidebarCompact" class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
-      </div>
-    </aside>
+        <!-- 活跃主题列表 -->
+        <div
+          class="flex-1 overflow-y-auto space-y-3"
+          :class="isSidebarCompact ? 'p-2 no-scrollbar' : 'p-2.5'"
+          @scroll="hideSidebarHover"
+        >
+          <AppSidebarNav
+            :label="t('anydrop.topics', { count: activeTopics.length })"
+            :items="topicNav"
+            :selected="String(activeTopicId)"
+            :compact="isSidebarCompact"
+            @select="selectTopic($event.topicId)"
+          />
 
-    <!-- 中间主列：聊天时间流 / 检索视图切换 -->
-    <div class="flex-1 min-w-0 flex flex-col min-h-0">
+          <!-- 已归档主题折叠分组 -->
+          <div v-if="archivedTopics.length > 0" class="space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
+            <button
+              type="button"
+              class="my-nav-item flex items-center rounded-xl text-xs cursor-pointer"
+              :class="
+                isSidebarCompact
+                  ? 'w-10 h-10 mx-auto p-0 justify-center transition-transform duration-150 hover:scale-110'
+                  : 'w-full justify-between px-2.5 py-1.5'
+              "
+              @mouseenter="
+                showSidebarHover($event, {
+                  label: t('anydrop.archived', { count: archivedTopics.length }),
+                  icon: Archive,
+                  iconClass: 'text-zinc-300',
+                })
+              "
+              @focus="
+                showSidebarHover($event, {
+                  label: t('anydrop.archived', { count: archivedTopics.length }),
+                  icon: Archive,
+                  iconClass: 'text-zinc-300',
+                })
+              "
+              @mouseleave="hideSidebarHover"
+              @blur="hideSidebarHover"
+              :aria-expanded="showArchived"
+              :aria-label="t('anydrop.archived', { count: archivedTopics.length })"
+              @click="showArchived = !showArchived"
+            >
+              <span class="inline-flex items-center gap-2">
+                <Archive class="w-3.5 h-3.5" />
+                <span v-if="!isSidebarCompact">{{ t('anydrop.archived', { count: archivedTopics.length }) }}</span>
+              </span>
+              <ChevronDown
+                v-if="!isSidebarCompact"
+                class="w-3.5 h-3.5 transition-transform"
+                :class="showArchived ? 'rotate-180' : ''"
+              />
+            </button>
+
+            <AppSidebarNav
+              v-if="showArchived"
+              :label="t('anydrop.archived', { count: archivedTopics.length })"
+              :items="archiveNav"
+              :selected="String(activeTopicId)"
+              :compact="isSidebarCompact"
+              @select="selectTopic($event.topicId)"
+            />
+          </div>
+        </div>
+
+        <!-- 底部存储路径提示 -->
+        <div
+          class="border-t border-[var(--my-canvas-border)] text-[11px] text-zinc-500 flex items-center shrink-0"
+          :class="isSidebarCompact ? 'py-2.5 justify-center' : 'px-3.5 py-2 gap-2'"
+          @mouseenter="
+            showSidebarHover($event, {
+              label: storageDir || '~/Anydrop',
+              icon: FolderOpen,
+              iconClass: 'text-amber-400',
+              iconWrapClass: 'bg-amber-500/15',
+            })
+          "
+          @mouseleave="hideSidebarHover"
+        >
+          <FolderOpen class="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+          <span v-if="!isSidebarCompact" class="truncate font-mono" :title="storageDir">{{ storageDir || '~/Anydrop' }}</span>
+        </div>
+      </template>
+
       <!-- 检索与筛选视图（日期筛选 + 消息类别筛选，点击结果直接跳回对应消息） -->
       <section
         v-if="searchMode"
         class="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden"
       >
-        <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--canvas-border)] space-y-3">
+        <div class="shrink-0 px-4 sm:px-5 py-3.5 border-b border-[var(--my-canvas-border)] space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                class="md:hidden btn-ghost btn-icon-sm shrink-0"
+              <MyButton
+                variant="ghost" size="icon-sm" class="md:hidden shrink-0"
                 :aria-label="t('anydrop.topics', { count: activeTopics.length })"
-                @click="mobileSidebarOpen = !mobileSidebarOpen"
+                aria-haspopup="dialog" :aria-expanded="mobileSidebarOpen"
+                @click="mobileSidebarOpen = true"
               >
                 <Menu class="w-4 h-4" />
-              </button>
+              </MyButton>
               <h2 class="text-sm font-semibold text-white truncate">{{ t('anydrop.drawerTitle') }}</h2>
               <span class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-sky-500/12 text-sky-400 shrink-0">
                 {{ drawerResults.length }}
@@ -358,56 +244,53 @@
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0">
-              <button
+              <MyButton
                 v-if="hasActiveDrawerFilter"
-                type="button"
-                class="btn-ghost btn-sm"
+                variant="ghost" size="sm"
                 @click="resetAllSearchFilters"
               >
                 {{ t('common.clear') }}
-              </button>
-              <button
-                type="button"
-                class="btn-ghost btn-sm"
+              </MyButton>
+              <MyButton
+                variant="ghost" size="sm"
                 @click="exitSearchMode"
               >
                 <ArrowLeft class="w-3.5 h-3.5" />
                 <span>{{ t('common.back') }}</span>
-              </button>
+              </MyButton>
             </div>
           </div>
 
           <!-- 第一行：日期筛选 -->
           <div class="flex flex-wrap items-center gap-2">
             <span class="inline-flex items-center gap-1 text-[11px] text-zinc-400 shrink-0">
-              <Calendar class="w-3.5 h-3.5 ui-accent-text" />
+              <Calendar class="w-3.5 h-3.5 my-accent-text" />
               <span>{{ t('anydrop.dateSearch') }}</span>
             </span>
 
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button
+            <MyChipGroup :label="t('anydrop.dateSearch')" class="-mx-1 gap-1.5">
+              <MyChip
                 v-for="preset in datePresets"
                 :key="preset.value"
-                type="button"
-                class="ui-pill ui-pill-sm"
-                :class="drawerDatePreset === preset.value && !drawerDate ? 'ui-pill-active' : ''"
+                class="h-7 px-2.5 text-[11px]"
+                :active="drawerDatePreset === preset.value && !drawerDate"
                 @click="selectDatePreset(preset.value)"
               >
                 {{ preset.label }}
-              </button>
-            </div>
+              </MyChip>
+            </MyChipGroup>
 
-            <input
-              v-model="drawerDate"
-              type="date"
-              class="ui-input ui-input-sm w-auto"
-              @change="onExactDatePicked"
+            <MyDatePicker
+              v-model="drawerDate" clearable width="13rem"
+              :aria-label="t('anydrop.dateSearch')" :picker-label="t('anydrop.dateSearch')"
+              :clear-label="t('common.clear')"
+              @update:model-value="onExactDatePicked"
             />
 
             <button
               v-if="drawerDatePreset !== 'all' || drawerDate"
               type="button"
-              class="text-[11px] ui-accent-text hover:opacity-80 cursor-pointer"
+              class="text-[11px] my-accent-text hover:opacity-80 cursor-pointer"
               @click="clearDateFilter"
             >
               {{ t('anydrop.resetDate') }}
@@ -415,18 +298,17 @@
           </div>
 
           <!-- 第二行：消息类别筛选 -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button
+          <MyChipGroup :label="t('anydrop.messageType')" class="-mx-1 gap-1.5">
+            <MyChip
               v-for="tab in filterTabs"
               :key="tab.value"
-              type="button"
-              class="ui-pill ui-pill-sm"
-              :class="drawerFilter === tab.value ? 'ui-pill-active' : ''"
+              class="h-7 px-2.5 text-[11px]"
+              :active="drawerFilter === tab.value"
               @click="drawerFilter = tab.value"
             >
               {{ tab.label }}
-            </button>
-          </div>
+            </MyChip>
+          </MyChipGroup>
         </div>
 
         <!-- 检索结果区 -->
@@ -444,7 +326,7 @@
               v-for="item in drawerResults"
               :key="item.id"
               type="button"
-              class="group relative rounded-xl overflow-hidden border border-[var(--canvas-border)] hover:border-sky-400/60 bg-black/40 aspect-square text-left cursor-pointer"
+              class="group relative rounded-xl overflow-hidden border border-[var(--my-canvas-border)] hover:border-sky-400/60 bg-black/40 aspect-square text-left cursor-pointer"
               @click="jumpToMessage(item.id)"
             >
               <img
@@ -463,11 +345,11 @@
 
           <!-- 文本 / 链接 / 视频 / 文件 / 全部：结果卡片列表，点击直达聊天位置 -->
           <div v-else class="space-y-2.5">
-            <button
+            <MyPanel as="button" sub
               v-for="item in drawerResults"
               :key="item.id"
               type="button"
-              class="app-subpanel w-full rounded-xl hover:border-sky-400/45 p-3 text-left transition-all space-y-1.5 cursor-pointer"
+              class="w-full rounded-xl hover:border-sky-400/45 p-3 text-left transition-all space-y-1.5 cursor-pointer"
               @click="jumpToMessage(item.id)"
             >
               <div class="flex items-center justify-between gap-2 text-[10px]">
@@ -481,11 +363,11 @@
                 {{ item.file_name || item.link_title || item.content }}
               </div>
 
-              <div class="text-[10px] ui-accent-text flex items-center justify-between">
+              <div class="text-[10px] my-accent-text flex items-center justify-between">
                 <span>{{ item.file_size ? formatBytes(item.file_size) : item.device_label }}</span>
                 <span>{{ t('anydrop.jumpTo') }}</span>
               </div>
-            </button>
+            </MyPanel>
           </div>
         </div>
       </section>
@@ -501,109 +383,122 @@
           class="absolute top-3 inset-x-3 sm:top-3.5 sm:inset-x-4 z-20 flex items-center justify-between gap-2 pointer-events-none"
         >
           <!-- 移动端左上角悬浮主题切换按钮（桌面端左侧主题栏常驻，左上角保持留白） -->
-          <button
-            v-liquid-glass
+          <MyCapsule
+            as="button"
+            glass
             type="button"
-            class="md:hidden liquid-glass liquid-pill liquid-glass-popover pointer-events-auto h-[38px] px-2.5 inline-flex items-center gap-1.5 max-w-[46%] min-w-0"
+            class="md:hidden my-glass-popover pointer-events-auto h-[38px] px-2.5 inline-flex items-center gap-1.5 max-w-[46%] min-w-0"
             :aria-label="t('anydrop.topics', { count: activeTopics.length })"
-            @click="mobileSidebarOpen = !mobileSidebarOpen"
+            aria-haspopup="dialog" :aria-expanded="mobileSidebarOpen"
+            @click="mobileSidebarOpen = true"
           >
             <Menu class="w-4 h-4 shrink-0" />
             <span class="text-xs font-semibold text-white truncate">
               {{ localizeTopicName(activeTopic?.name) }}
             </span>
-          </button>
+          </MyCapsule>
           <div class="hidden md:block" />
 
           <!-- 右上角悬浮液态玻璃操作组（仅图标：多选 / 手机扫码 / 更多操作） -->
-          <div
-            v-liquid-glass
-            class="liquid-glass liquid-pill liquid-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
+          <MyCapsule
+            glass
+            class="my-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
           >
-            <button
-              type="button"
-              class="btn-ghost btn-icon-sm shrink-0"
+            <MyButton
+              variant="ghost" size="icon-sm" class="shrink-0"
               :title="t('anydrop.select')"
               :aria-label="t('anydrop.select')"
               @click="toggleSelectMode"
             >
               <CheckSquare class="w-4 h-4 text-sky-400" />
-            </button>
+            </MyButton>
 
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+            <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-            <button
-              type="button"
-              class="btn-ghost btn-icon-sm shrink-0"
+            <MyButton
+              variant="ghost" size="icon-sm" class="shrink-0"
               :title="t('anydrop.mobileConnect')"
               :aria-label="t('anydrop.mobileConnect')"
               @click="openQrModal"
             >
               <QrCode class="w-4 h-4 text-violet-400" />
-            </button>
+            </MyButton>
 
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+            <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-            <button
-              ref="topicMenuBtnRef"
-              type="button"
-              class="btn-ghost btn-icon-sm shrink-0"
-              :title="t('anydrop.renameTopic')"
-              :aria-label="t('anydrop.renameTopic')"
-              @click="toggleTopicMenu"
+            <MyMenu
+              placement="bottom-end"
+              v-if="activeTopic"
+              v-model:open="topicMenuOpen"
+              :items="topicMenuItems"
+              @select="selectTopicAction"
+              :label="t('anydrop.topicActions')"
+              panel-class="w-48 max-h-[70dvh]"
             >
-              <MoreVertical class="w-4 h-4" />
-            </button>
-          </div>
+              <template #trigger>
+                <MyButton
+                  variant="ghost" size="icon-sm"
+                  aria-haspopup="menu"
+                  :aria-expanded="topicMenuOpen"
+                  :title="t('anydrop.topicActions')"
+                  :aria-label="t('anydrop.topicActions')"
+                >
+                  <MoreVertical class="w-4 h-4" />
+                </MyButton>
+              </template>
+              <template #icon="{ item }">
+                <Pencil v-if="item.id === 'edit'" class="w-3.5 h-3.5 text-sky-400" />
+                <Archive v-else-if="item.id === 'archive'" class="w-3.5 h-3.5 text-amber-400" />
+                <Trash2 v-else class="w-3.5 h-3.5" />
+              </template>
+            </MyMenu>
+          </MyCapsule>
         </div>
 
         <div
           v-else
           class="absolute top-3 inset-x-3 sm:top-3.5 sm:inset-x-4 z-20"
         >
-          <div
-            v-liquid-glass
-            class="liquid-glass liquid-pill liquid-glass-popover h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
+          <MyCapsule
+            glass
+            class="my-glass-popover h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
           >
             <div class="flex items-center gap-2 min-w-0">
-              <button
-                type="button"
-                class="btn-ghost btn-icon-sm shrink-0"
+              <MyButton
+                variant="ghost" size="icon-sm" class="shrink-0"
                 :title="t('common.cancel')"
                 :aria-label="t('common.cancel')"
                 @click="toggleSelectMode"
               >
                 <X class="w-4 h-4" />
-              </button>
-              <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
+              </MyButton>
+              <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
+              <MyBadge tone="accent" class="shrink-0" role="status">
                 {{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}
-              </span>
+              </MyBadge>
             </div>
 
             <div class="flex items-center gap-0.5 shrink-0">
-              <button
-                type="button"
-                class="btn-ghost btn-sm"
+              <MyButton
+                variant="ghost" size="sm"
                 @click="toggleSelectAllMessages"
               >
                 <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
-                <span>{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
-              </button>
+                <span class="max-sm:sr-only">{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
+              </MyButton>
 
-              <div class="h-4 w-px bg-[var(--canvas-border)] mx-1 shrink-0" />
+              <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
 
-              <button
-                type="button"
+              <MyButton
                 :disabled="selectedIds.size === 0"
-                class="btn-danger-solid h-[32px] px-3.5 shrink-0"
+                variant="danger-solid" class="h-[32px] px-3.5 shrink-0"
                 @click="batchDeleteSelected"
               >
                 <Trash2 class="w-3.5 h-3.5" />
-                <span>{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
-              </button>
+                <span class="max-sm:sr-only">{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
+              </MyButton>
             </div>
-          </div>
+          </MyCapsule>
         </div>
 
         <!-- 中间可滚动聊天时间流 -->
@@ -618,9 +513,9 @@
 
         <div
           v-else-if="messages.length === 0"
-          class="h-full flex flex-col items-center justify-center text-center space-y-3 py-12"
+          class="min-h-full flex flex-col items-center justify-center text-center space-y-3 py-2"
         >
-          <div class="w-14 h-14 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center">
+          <div class="w-14 h-14 shrink-0 rounded-2xl bg-sky-500/15 border border-sky-400/25 flex items-center justify-center">
             <MessageSquare class="w-7 h-7 text-sky-400" />
           </div>
           <div class="space-y-1">
@@ -633,14 +528,13 @@
           </div>
         </div>
 
-        <button
+        <MyButton
           v-if="historyEnd"
-          type="button"
-          class="btn-soft btn-sm sticky top-0 z-10 mx-auto"
+          variant="soft" size="sm" class="sticky top-0 z-10 mx-auto"
           @click="loadTopicMessages(true)"
         >
           {{ t('anydrop.returnLatest') }}
-        </button>
+        </MyButton>
 
         <!-- 聊天气泡列表（时间正序，点击搜索结果精准滚动定位并高亮！） -->
         <div
@@ -650,23 +544,23 @@
           class="group flex items-start gap-3 transition-all duration-300"
         >
           <!-- 多选复选框 -->
-          <input
+          <MyCheckbox
             v-if="selectMode"
-            type="checkbox"
-            :checked="selectedIds.has(msg.id)"
-            class="ui-checkbox mt-3"
-            @change="toggleMessageSelect(msg.id)"
+            :model-value="selectedIds.has(msg.id)"
+            :aria-label="t('anydrop.selectMessage', { id: msg.id })"
+            class="mt-3 shrink-0"
+            @update:model-value="setMessageSelected(msg.id, $event)"
           />
 
           <div class="max-w-xl w-full space-y-1.5">
             <!-- 聊天气泡主体（子画布层次，兼顾明暗双主题对比度） -->
-            <div
-              class="app-subpanel rounded-2xl overflow-hidden transition-all duration-200"
+            <MyPanel sub
+              class="rounded-2xl overflow-hidden transition-all duration-200"
               :class="[
                 highlightedId === msg.id
                   ? 'ring-2 ring-sky-400 shadow-[0_0_24px_rgba(56,189,248,0.28)] scale-[1.01]'
                   : selectMode && selectedIds.has(msg.id)
-                    ? 'ring-1 ring-[var(--accent-top)]'
+                    ? 'ring-1 ring-[var(--my-accent-top)]'
                     : msg.pinned
                       ? 'ring-1 ring-amber-400/45'
                       : '',
@@ -694,7 +588,7 @@
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载原图"
-                    class="btn-ghost btn-icon-sm shrink-0"
+                    class="my-btn shrink-0" data-variant="ghost" data-size="icon-sm"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -721,7 +615,7 @@
                   <a
                     :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
                     title="下载视频"
-                    class="btn-ghost btn-icon-sm shrink-0"
+                    class="my-btn shrink-0" data-variant="ghost" data-size="icon-sm"
                   >
                     <Download class="w-4 h-4" />
                   </a>
@@ -736,7 +630,7 @@
                 rel="noopener noreferrer"
                 class="block space-y-1.5 group/link"
               >
-                <div class="flex items-center gap-2 text-[13.5px] font-semibold text-white group-hover/link:ui-accent-text transition-colors">
+                <div class="flex items-center gap-2 text-[13.5px] font-semibold text-white group-hover/link:my-accent-text transition-colors">
                   <ExternalLink class="w-4 h-4 text-sky-400 shrink-0" />
                   <span class="truncate">{{ msg.link_title || msg.content }}</span>
                 </div>
@@ -759,7 +653,7 @@
                 </div>
                 <a
                   :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                  class="btn-secondary btn-icon-sm shrink-0"
+                  class="my-btn shrink-0" data-variant="secondary" data-size="icon-sm"
                   title="下载文件"
                 >
                   <Download class="w-4 h-4" />
@@ -771,7 +665,7 @@
                 v-else
                 class="text-[13.5px] text-zinc-100 whitespace-pre-wrap break-words font-sans leading-relaxed"
               >{{ msg.content }}</pre>
-            </div>
+            </MyPanel>
 
             <!-- 气泡下方时间戳 + 设备来源 + 悬浮快捷操作 -->
             <div class="flex items-center justify-between gap-2 px-1 text-[11px] text-zinc-500">
@@ -783,32 +677,29 @@
               </div>
 
               <div class="flex items-center gap-0.5 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                <button
+                <MyButton
                   v-if="msg.content"
-                  type="button"
                   title="复制文字"
-                  class="btn-ghost btn-icon-xs"
+                  variant="ghost" size="icon-xs"
                   @click="copyText(msg.content)"
                 >
                   <Copy class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   :title="msg.pinned ? '取消置顶' : '置顶收藏'"
-                  class="btn-ghost btn-icon-xs"
+                  variant="ghost" size="icon-xs"
                   :class="msg.pinned ? '!text-amber-400' : ''"
                   @click="togglePin(msg)"
                 >
                   <Pin class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   title="删除"
-                  class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
+                  variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                   @click="deleteSingleMessage(msg)"
                 >
                   <Trash2 class="w-3.5 h-3.5" />
-                </button>
+                </MyButton>
               </div>
             </div>
           </div>
@@ -817,35 +708,34 @@
 
       <!-- 底部悬浮液态玻璃输入栏 -->
       <div class="absolute bottom-3 inset-x-3 sm:bottom-4 sm:inset-x-4 z-20 pointer-events-none space-y-2">
-        <div
+        <MyGlass
           v-if="uploading"
-          v-liquid-glass
-          class="liquid-glass liquid-glass-popover pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
+          popover
+          class="pointer-events-auto rounded-2xl px-3.5 py-2 space-y-1"
         >
-          <div class="flex justify-between text-xs ui-accent-text">
-            <span>正在流式上传附件到「{{ activeTopic?.name }}」({{ uploadPercent }}%)...</span>
+          <div class="flex justify-between text-xs my-accent-text">
+            <span>{{ t('anydrop.uploadProgress', { topic: activeTopic?.name ?? '', percent: uploadPercent }) }}</span>
           </div>
-          <div class="h-1.5 w-full rounded-full bg-zinc-500/15 overflow-hidden">
-            <div
-              class="h-full rounded-full bg-gradient-to-r from-sky-400 to-blue-500 transition-all"
-              :style="{ width: `${uploadPercent}%` }"
-            />
-          </div>
-        </div>
+          <MyProgress
+            :value="uploadPercent"
+            :aria-label="t('common.upload')"
+            height="0.375rem"
+            fill="linear-gradient(90deg, var(--color-sky-400), var(--color-blue-500))"
+          />
+        </MyGlass>
 
-        <div
-          v-liquid-glass
-          class="liquid-glass liquid-pill liquid-glass-popover !rounded-[24px] pointer-events-auto px-2 py-1.5 flex items-end gap-1.5"
+        <MyCapsule
+          glass
+          class="my-glass-popover my-input-group !rounded-[24px] pointer-events-auto px-2 py-1.5 items-end gap-1.5"
         >
           <div class="flex items-center gap-0.5 pb-0.5 shrink-0">
-            <button
-              type="button"
-              title="发送图片或视频"
-              class="btn-ghost btn-icon-sm hover:!text-sky-400"
+            <MyButton
+              :title="t('anydrop.media')"
+              variant="ghost" size="icon-sm" class="hover:!text-sky-400"
               @click="mediaInputRef?.click()"
             >
               <ImageIcon class="w-4 h-4" />
-            </button>
+            </MyButton>
             <input
               ref="mediaInputRef"
               type="file"
@@ -855,14 +745,13 @@
               @change="handleFileSelect"
             />
 
-            <button
-              type="button"
-              title="发送任意文件附件"
-              class="btn-ghost btn-icon-sm hover:!text-sky-400"
+            <MyButton
+              :title="t('anydrop.file')"
+              variant="ghost" size="icon-sm" class="hover:!text-sky-400"
               @click="fileInputRef?.click()"
             >
               <Paperclip class="w-4 h-4" />
-            </button>
+            </MyButton>
             <input
               ref="fileInputRef"
               type="file"
@@ -872,302 +761,219 @@
             />
           </div>
 
-          <textarea
+          <MyTextarea
             v-model="draftText"
-            rows="1"
-            :placeholder="t('anydrop.composerPlaceholder')"
-            class="flex-1 bg-transparent text-[13.5px] text-white placeholder-zinc-400 py-1.5 px-1 focus:outline-none resize-none max-h-32 leading-relaxed"
-            @keydown.ctrl.enter.prevent="sendText"
-            @keydown.meta.enter.prevent="sendText"
+            :rows="1"
+            :aria-label="t('anydrop.message')"
+            :placeholder="t('anydrop.composerShort')"
+            :title="t('anydrop.composerPlaceholder')"
+            :aria-description="t('anydrop.composerPlaceholder')"
+            aria-keyshortcuts="Control+Enter Meta+Enter"
+            class="text-[13.5px] py-1.5 px-1 max-h-32 leading-relaxed"
+            @keydown.enter="onComposerEnter"
             @paste="handlePaste"
           />
 
-          <button
-            type="button"
+          <MyButton
             :disabled="sending || !draftText.trim()"
-            title="发送 (Ctrl + Enter)"
-            class="btn-primary !p-0 w-8 h-8 shrink-0"
+            :title="t('anydrop.send')"
+            variant="primary" class="!p-0 w-8 h-8 shrink-0"
             @click="sendText"
           >
             <ArrowUp class="w-4 h-4 stroke-[2.5]" />
-          </button>
-        </div>
+          </MyButton>
+        </MyCapsule>
       </div>
       </section>
-    </div>
-    </div>
-
-    <!-- 主题操作下拉菜单（Teleport 至 body，避免被裁剪与嵌套 backdrop-filter） -->
-    <Teleport to="body">
-      <div
-        v-if="topicMenuOpen"
-        class="fixed inset-0 z-40"
-        @click="topicMenuOpen = false"
-      />
-      <div
-        v-if="topicMenuOpen && activeTopic"
-        class="fluent-popover fixed z-50 w-48 rounded-2xl p-1.5 text-xs space-y-0.5"
-        :style="{ top: `${topicMenuPos.top}px`, right: `${topicMenuPos.right}px` }"
-      >
-        <button
-          type="button"
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--canvas-row-hover)] text-left transition-colors cursor-pointer"
-          @click="openEditTopicModal"
-        >
-          <Pencil class="w-3.5 h-3.5 text-sky-400" />
-          <span>{{ t('anydrop.renameTopic') }}</span>
-        </button>
-        <button
-          v-if="!activeTopic.is_default"
-          type="button"
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--canvas-row-hover)] text-left transition-colors cursor-pointer"
-          @click="toggleArchiveTopic"
-        >
-          <Archive class="w-3.5 h-3.5 text-amber-400" />
-          <span>{{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}</span>
-        </button>
-        <div class="my-1 border-t border-[var(--canvas-border)]" />
-        <button
-          type="button"
-          :disabled="activeTopic.is_default"
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors"
-          :class="
-            activeTopic.is_default
-              ? 'text-zinc-500 cursor-not-allowed'
-              : 'text-rose-400 hover:bg-rose-500/15 cursor-pointer'
-          "
-          @click="openDeleteTopicConfirm"
-        >
-          <Trash2 class="w-3.5 h-3.5" />
-          <span>{{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}</span>
-        </button>
-      </div>
-    </Teleport>
+    </AppWorkspace>
 
     <!-- 新建 / 编辑主题弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="topicModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="topicModalOpen = false"
-      >
-        <form
-          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
-          @submit.prevent="saveTopic"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ editingTopic ? t('anydrop.editTopicTitle') : t('anydrop.createTopicTitle') }}
-            </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="topicModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicName') }}</label>
-            <input
-              v-model="topicForm.name"
-              required
-              :placeholder="t('anydrop.topicNamePlaceholder')"
-              class="ui-input ui-input-md"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicDesc') }}</label>
-            <input
-              v-model="topicForm.description"
-              :placeholder="t('anydrop.topicDescPlaceholder')"
-              class="ui-input ui-input-md"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('anydrop.topicIcon') }}</label>
-            <div class="grid grid-cols-5 gap-2">
-              <button
-                v-for="opt in topicIconOptions"
-                :key="opt.value"
-                type="button"
-                class="p-2.5 rounded-xl border flex flex-col items-center gap-1 text-[11px] transition-colors"
-                :class="
-                  topicForm.icon === opt.value
-                    ? 'ui-accent-active'
-                    : 'app-subpanel text-zinc-400 hover:text-white'
-                "
-                @click="topicForm.icon = opt.value"
-              >
-                <component :is="opt.comp" class="w-4 h-4" />
-                <span>{{ opt.label }}</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
+    <MyModal
+      v-model:open="topicModalOpen"
+      :title="editingTopic ? t('anydrop.editTopicTitle') : t('anydrop.createTopicTitle')"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+      :close-disabled="savingTopic"
+    >
+      <MyForm native-validation :id="topicFormId" class="gap-4" @submit="saveTopic">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicName') }}</label>
+          <MyInput
+            v-model="topicForm.name"
+            required
+            :placeholder="t('anydrop.topicNamePlaceholder')"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicDesc') }}</label>
+          <MyInput
+            v-model="topicForm.description"
+            :placeholder="t('anydrop.topicDescPlaceholder')"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('anydrop.topicIcon') }}</label>
+          <div class="grid grid-cols-5 gap-2">
             <button
+              v-for="opt in topicIconOptions"
+              :key="opt.value"
               type="button"
-              class="btn-ghost"
-              @click="topicModalOpen = false"
+              class="p-2.5 rounded-xl border flex flex-col items-center gap-1 text-[11px] transition-colors"
+              :class="
+                topicForm.icon === opt.value
+                  ? 'my-accent-active'
+                  : 'my-subpanel text-zinc-400 hover:text-white'
+              "
+              @click="topicForm.icon = opt.value"
             >
-              {{ t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              :disabled="savingTopic"
-              class="btn-primary px-5"
-            >
-              {{ savingTopic ? t('common.saving') : t('anydrop.saveTopic') }}
+              <component :is="opt.comp" class="w-4 h-4" />
+              <span>{{ opt.label }}</span>
             </button>
           </div>
-        </form>
-      </div>
-    </Teleport>
+        </div>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="savingTopic"
+          variant="ghost"
+          @click="topicModalOpen = false"
+        >
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          type="submit" :form="topicFormId"
+          :disabled="savingTopic"
+          variant="primary" class="px-5"
+        >
+          {{ savingTopic ? t('common.saving') : t('anydrop.saveTopic') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 删除主题二次确认弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="deleteTopicModal.open && activeTopic"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="deleteTopicModal.open = false"
-      >
-        <div class="fluent-popover w-full max-w-md rounded-2xl p-6 border border-rose-400/30 space-y-4">
-          <div class="flex items-start gap-3">
-            <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
-              <AlertTriangle class="w-5 h-5 text-rose-300" />
-            </div>
-            <div class="space-y-1">
-              <h3 class="text-base font-semibold text-white">
-                {{ t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(activeTopic.name) }) }}
-              </h3>
-              <p class="text-xs text-zinc-300 leading-relaxed">
-                {{ t('anydrop.deleteConfirmBody', { count: messages.length }) }}
-              </p>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2 border-t border-[var(--canvas-border)]">
-            <button
-              type="button"
-              :disabled="deleteTopicModal.busy"
-              class="btn-ghost"
-              @click="deleteTopicModal.open = false"
-            >
-              {{ t('common.cancel') }}
-            </button>
-            <button
-              type="button"
-              :disabled="deleteTopicModal.busy"
-              class="btn-danger-solid px-5"
-              @click="confirmDeleteTopic"
-            >
-              {{ deleteTopicModal.busy ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
-            </button>
-          </div>
+    <MyModal
+      v-if="activeTopic"
+      v-model:open="deleteTopicModal.open"
+      :close-disabled="deleteTopicModal.busy"
+      :title="t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(activeTopic.name) })"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+    >
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
+          <AlertTriangle class="w-5 h-5 text-rose-300" />
+        </div>
+        <div class="space-y-1">
+          <p class="text-xs text-zinc-300 leading-relaxed">
+            {{ t('anydrop.deleteConfirmBody', { count: messages.length }) }}
+          </p>
         </div>
       </div>
-    </Teleport>
+
+      <template #footer>
+        <MyButton
+          :disabled="deleteTopicModal.busy"
+          variant="ghost"
+          @click="deleteTopicModal.open = false"
+        >
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          :disabled="deleteTopicModal.busy"
+          variant="danger-solid" class="px-5"
+          @click="confirmDeleteTopic"
+        >
+          {{ deleteTopicModal.busy ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 图片全屏灯箱 -->
-    <Teleport to="body">
-      <div
-        v-if="lightboxUrl"
-        class="fixed inset-0 z-50 bg-black/88 flex items-center justify-center p-4 cursor-zoom-out"
-        @click="lightboxUrl = ''"
-      >
-        <img :src="lightboxUrl" class="max-h-[92vh] max-w-[94vw] rounded-2xl shadow-2xl" />
-      </div>
-    </Teleport>
+    <AppImagePreview v-if="lightboxUrl" :src="lightboxUrl" @close="lightboxUrl = ''" />
 
     <!-- 手机扫码直连 & 快捷指令弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="qrModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="qrModalOpen = false"
-      >
-        <div class="fluent-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ t('anydrop.qrModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="qrModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
+    <MyModal
+      v-model:open="qrModalOpen"
+      :title="t('anydrop.qrModalTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+    >
+      <div class="space-y-4">
+        <p class="text-xs text-zinc-300">
+          {{ t('anydrop.qrDesc', { topic: localizeTopicName(activeTopic?.name) }) }}
+        </p>
+        <div class="flex flex-col items-center gap-3 py-2">
+          <div class="p-3.5 rounded-2xl bg-white shadow-xl">
+            <svg
+              v-if="qrSvg.size > 0"
+              :viewBox="`0 0 ${qrSvg.size} ${qrSvg.size}`"
+              class="w-44 h-44 block"
+              shape-rendering="crispEdges"
+            >
+              <rect width="100%" height="100%" fill="#ffffff" />
+              <path :d="qrSvg.path" fill="#090c14" />
+            </svg>
           </div>
 
-          <p class="text-xs text-zinc-300">
-            {{ t('anydrop.qrDesc', { topic: localizeTopicName(activeTopic?.name) }) }}
-          </p>
-
-          <!-- 二维码画布 -->
-          <div class="flex flex-col items-center gap-3 py-2">
-            <div class="p-3.5 rounded-2xl bg-white shadow-xl">
-              <svg
-                v-if="qrSvg.size > 0"
-                :viewBox="`0 0 ${qrSvg.size} ${qrSvg.size}`"
-                class="w-44 h-44 block"
-                shape-rendering="crispEdges"
-              >
-                <rect width="100%" height="100%" fill="#ffffff" />
-                <path :d="qrSvg.path" fill="#090c14" />
-              </svg>
-            </div>
-
-            <div class="w-full space-y-2">
-              <label class="block text-[11px] text-zinc-400">{{ t('anydrop.lanHostLabel') }}</label>
-              <div class="flex items-center gap-2">
-                <input v-model="qrTargetUrl" type="text" class="ui-input ui-input-sm font-mono flex-1" />
-                <button type="button" class="btn-secondary btn-sm shrink-0" @click="copyQuickText(qrTargetUrl)">
-                  <Copy class="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <div v-if="lanIPs.length > 0" class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="ip in lanIPs"
-                  :key="ip"
-                  type="button"
-                  class="ui-pill !text-[11px] !py-0.5 !px-2.5 font-mono"
-                  @click="selectLanIP(ip)"
-                >
-                  {{ ip }}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- iOS 快捷指令 / 脚本投递示例 -->
-          <div class="app-subpanel rounded-xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
-              <button
-                type="button"
-                class="text-[11px] text-sky-400 hover:underline"
-                @click="goCreatePat"
-              >
-                {{ t('anydrop.goCreatePat') }}
-              </button>
-            </div>
-            <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('anydrop.shortcutDesc') }}</p>
-            <div class="keep-light-text relative rounded-lg bg-[#090c14] border border-white/10 p-2.5">
-              <pre class="text-[11px] font-mono text-sky-300 whitespace-pre-wrap break-all pr-8">{{ shortcutCurlSnippet }}</pre>
-              <button
-                type="button"
-                class="btn-ghost btn-icon-sm absolute top-1.5 right-1.5"
-                @click="copyQuickText(shortcutCurlSnippet)"
-              >
+          <div class="w-full space-y-2">
+            <label class="block text-[11px] text-zinc-400">{{ t('anydrop.lanHostLabel') }}</label>
+            <div class="flex items-center gap-2">
+              <MyInput v-model="qrTargetUrl" type="text" size="sm" class="font-mono flex-1" />
+              <MyButton variant="secondary" size="sm" class="shrink-0" @click="copyQuickText(qrTargetUrl)">
                 <Copy class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
+            </div>
+            <div v-if="lanIPs.length > 0" class="flex flex-wrap gap-1.5">
+              <MyChip
+                v-for="ip in lanIPs"
+                :key="ip"
+                class="!text-[11px] !py-0.5 !px-2.5 font-mono"
+                @click="selectLanIP(ip)"
+              >
+                {{ ip }}
+              </MyChip>
             </div>
           </div>
         </div>
+        <MyPanel sub class="rounded-xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-white">{{ t('anydrop.shortcutTitle') }}</span>
+            <button
+              type="button"
+              class="text-[11px] text-sky-400 hover:underline"
+              @click="goCreatePat"
+            >
+              {{ t('anydrop.goCreatePat') }}
+            </button>
+          </div>
+          <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('anydrop.shortcutDesc') }}</p>
+          <div class="keep-light-text relative rounded-lg app-code-surface border border-white/10 p-2.5">
+            <pre class="text-[11px] font-mono text-sky-300 whitespace-pre-wrap break-all pr-8">{{ shortcutCurlSnippet }}</pre>
+            <MyButton
+              variant="ghost" size="icon-sm" class="absolute top-1.5 right-1.5"
+              @click="copyQuickText(shortcutCurlSnippet)"
+            >
+              <Copy class="w-3.5 h-3.5" />
+            </MyButton>
+          </div>
+        </MyPanel>
       </div>
-    </Teleport>
+    </MyModal>
 
     <SidebarHoverPill :state="sidebarHover" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
+import { confirmAction } from '@/composables/useAppDialog'
+import { useAppHeader,
+  MyBadge, MyButton, MyForm, MyDatePicker, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
+  MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea, type MyMenuItem,
+} from '@mingyue-ui/vue'
+import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
   Archive,
@@ -1210,10 +1016,11 @@ import {
   type AnydropTopic,
 } from '@/api/client'
 import { useRoute, useRouter } from 'vue-router'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
-import SearchInput from '@/components/SearchInput.vue'
+import AppImagePreview from '@/components/AppImagePreview.vue'
+import AppWorkspace from '@/components/AppWorkspace.vue'
+import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
+import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { localizeTopicName, useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -1223,9 +1030,9 @@ import { copyToClipboard } from '@/utils/clipboard'
 import { generateQRCodeSvgPath } from '@/utils/qrcode'
 
 const { t } = useI18n()
+const topicFormId = useId()
 const route = useRoute()
 const router = useRouter()
-const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
@@ -1243,21 +1050,6 @@ const {
 } = useCollapsibleSidebar('mingyue.sidebar.collapsed.anydrop', { minDesktopWidth: 768 })
 const isSidebarCompact = computed(() => sidebarCollapsed.value && !mobileSidebarOpen.value)
 const topicMenuOpen = ref(false)
-const topicMenuBtnRef = ref<HTMLElement | null>(null)
-const topicMenuPos = reactive({ top: 0, right: 16 })
-
-function toggleTopicMenu() {
-  if (topicMenuOpen.value) {
-    topicMenuOpen.value = false
-    return
-  }
-  const rect = topicMenuBtnRef.value?.getBoundingClientRect()
-  if (rect) {
-    topicMenuPos.top = rect.bottom + 8
-    topicMenuPos.right = Math.max(12, window.innerWidth - rect.right)
-  }
-  topicMenuOpen.value = true
-}
 
 const messages = ref<AnydropMessage[]>([])
 const historyEnd = ref<number>()
@@ -1294,7 +1086,7 @@ const selectedIds = ref<Set<number>>(new Set())
 
 // 检索与筛选视图状态
 const searchMode = ref(false)
-const searchInputRef = ref<InstanceType<typeof SearchInput> | null>(null)
+const searchInputRef = ref<InstanceType<typeof AppHeaderSearch> | null>(null)
 const drawerQuery = ref('')
 const drawerFilter = ref<'all' | 'pinned' | 'text' | 'link' | 'image' | 'video' | 'file'>('all')
 const drawerDatePreset = ref<'all' | 'today' | '7d' | '30d'>('all')
@@ -1349,7 +1141,46 @@ function topicIconComponent(icon: string): Component {
 
 const activeTopics = computed(() => topics.value.filter((t) => !t.archived))
 const archivedTopics = computed(() => topics.value.filter((t) => t.archived))
+
+function topicEntry(topic: AnydropTopic) {
+  const active = topic.id === activeTopicId.value
+  return {
+    id: String(topic.id), topicId: topic.id, label: localizeTopicName(topic.name),
+    subtitle: topic.last_preview || t('anydrop.noMessages'), icon: topicIconComponent(topic.icon),
+    iconClass: active ? 'my-accent-text' : 'text-zinc-400',
+    iconWrapClass: active ? 'bg-sky-500/15' : 'bg-zinc-500/10',
+    detail: !topic.archived,
+    time: !topic.archived && topic.last_message_at ? formatShortTime(topic.last_message_at) : '',
+    badge: topic.archived ? topic.message_count : undefined,
+  }
+}
+const topicNav = computed(() => activeTopics.value.map(topicEntry))
+const archiveNav = computed(() => archivedTopics.value.map(topicEntry))
 const activeTopic = computed(() => topics.value.find((t) => t.id === activeTopicId.value) ?? topics.value[0] ?? null)
+const topicMenuItems = computed<MyMenuItem[]>(() => {
+  const topic = activeTopic.value
+  if (!topic) return []
+  const items: MyMenuItem[] = [{ id: 'edit', label: t('anydrop.renameTopic') }]
+  if (!topic.is_default) {
+    items.push({ id: 'archive', label: topic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') })
+  }
+  return [
+    ...items,
+    { id: 'divider', divider: true },
+    {
+      id: 'delete',
+      label: topic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic'),
+      tone: 'danger',
+      disabled: topic.is_default,
+    },
+  ]
+})
+
+function selectTopicAction(item: MyMenuItem) {
+  if (item.id === 'edit') openEditTopicModal()
+  if (item.id === 'archive') void toggleArchiveTopic()
+  if (item.id === 'delete') openDeleteTopicConfirm()
+}
 
 function computeDateBounds(): { from?: string; to?: string } {
   if (drawerDate.value) {
@@ -1564,10 +1395,10 @@ function toggleSelectMode() {
   if (!selectMode.value) selectedIds.value = new Set()
 }
 
-function toggleMessageSelect(id: number) {
+function setMessageSelected(id: number, selected: boolean) {
   const next = new Set(selectedIds.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
+  if (selected) next.add(id)
+  else next.delete(id)
   selectedIds.value = next
 }
 
@@ -1586,7 +1417,7 @@ function toggleSelectAllMessages() {
 async function batchDeleteSelected() {
   const ids = Array.from(selectedIds.value)
   if (ids.length === 0) return
-  if (!window.confirm(`确认批量删除已选中的 ${ids.length} 条消息及关联附件吗？`)) return
+  if (!(await confirmAction(`确认批量删除已选中的 ${ids.length} 条消息及关联附件吗？`))) return
 
   const { data, error } = await apiClient.POST('/api/v1/anydrop/messages/batch/delete', {
     body: { ids, delete_files: true },
@@ -1652,6 +1483,12 @@ watch(drawerQuery, (val) => {
     enterSearchMode()
   }
 })
+
+function onComposerEnter(event: KeyboardEvent) {
+  if (event.isComposing || !(event.ctrlKey || event.metaKey)) return
+  event.preventDefault()
+  void sendText()
+}
 
 async function sendText() {
   const topic = activeTopicId.value
@@ -1728,7 +1565,7 @@ async function togglePin(msg: AnydropMessage) {
 }
 
 async function deleteSingleMessage(msg: AnydropMessage) {
-  if (!window.confirm('确认删除这条消息及关联附件吗？')) return
+  if (!(await confirmAction('确认删除这条消息及关联附件吗？'))) return
   const { error } = await apiClient.DELETE('/api/v1/anydrop/messages/{id}', {
     params: { path: { id: msg.id }, query: { delete_file: true } },
   })

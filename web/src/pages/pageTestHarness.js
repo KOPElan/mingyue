@@ -15,7 +15,7 @@ export function gate() {
   let promise = new Promise((r) => (resolve = r))
   return { resolve, promise }
 }
-export async function setup(component) {
+export async function setup(component, stubs = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:pathMatch(.*)*', component: {} }],
@@ -31,6 +31,7 @@ export async function setup(component) {
           ],
         },
       }
+    if (p === '/api/v1/portal/home') return { data: { settings: {}, apps: [] } }
     if (p.endsWith('/status')) return { data: { enabled: true } }
     return { data: null }
   })
@@ -38,8 +39,24 @@ export async function setup(component) {
     shallow: true,
     global: {
       plugins: [router],
-      directives: { 'liquid-glass': {} },
-      stubs: { teleport: true, AgentMentionEditor: false },
+      directives: { 'my-glass': {} },
+      stubs: {
+        teleport: true,
+        AgentMentionEditor: false,
+        MySuggestionList: false,
+        AppWorkspace: false,
+        AppSidebarNav: false,
+        MyForm: false,
+        MyInputGroup: false,
+        MyNavList: false,
+        MySidebar: false,
+        MySplitLayout: false,
+        MyGlass: false,
+        MyCard: false,
+        MyPanel: false,
+        MyCapsule: false,
+        ...stubs,
+      },
     },
   })
   await flushPromises()

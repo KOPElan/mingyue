@@ -5,6 +5,7 @@
     :placeholder="placeholder"
     :variant="variant"
     :size="size"
+    :input-class="inputClass"
     :shortcut="shortcut"
     :clearable="clearable"
     :clear-label="clearLabel || t('common.clear')"

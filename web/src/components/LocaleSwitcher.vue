@@ -1,46 +1,35 @@
 <template>
-  <div ref="rootRef" class="relative">
-    <button
-      type="button"
-      :title="t('common.language')"
-      :aria-label="t('common.language')"
-      class="btn-secondary btn-sm inline-flex items-center gap-1.5"
-      @click="open = !open"
-    >
-      <Languages class="w-4 h-4" />
-      <span class="hidden sm:inline font-medium">{{ currentShort }}</span>
-    </button>
-
-    <Transition
-      enter-active-class="transition duration-120 ease-out"
-      enter-from-class="opacity-0 scale-95 -translate-y-1"
-      enter-to-class="opacity-100 scale-100 translate-y-0"
-      leave-active-class="transition duration-100 ease-in"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-95"
-    >
-      <div
-        v-if="open"
-        class="absolute right-0 mt-1.5 z-50 w-32 fluent-popover rounded-xl p-1 space-y-0.5"
+  <MyMenu placement="bottom-end" v-model:open="open" panel-class="!min-w-32 max-h-[70dvh]" :label="t('common.language')">
+    <template #trigger>
+      <MyButton
+        :title="t('common.language')"
+        :aria-label="t('common.language')"
+        variant="secondary" size="sm" class="inline-flex items-center gap-1.5"
+        aria-haspopup="menu"
+        :aria-expanded="open"
       >
-        <button
-          v-for="opt in options"
-          :key="opt.id"
-          type="button"
-          class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors"
-          :class="locale === opt.id ? 'ui-accent-active font-medium' : 'text-zinc-300 hover:bg-white/10'"
-          @click="pick(opt.id)"
-        >
-          <span>{{ opt.nativeLabel }}</span>
-          <Check v-if="locale === opt.id" class="w-3.5 h-3.5" />
-        </button>
-      </div>
-    </Transition>
-  </div>
+        <Languages class="w-4 h-4" />
+        <span class="hidden sm:inline font-medium">{{ currentShort }}</span>
+      </MyButton>
+    </template>
+    <button
+      v-for="opt in options"
+      :key="opt.id"
+      type="button"
+      role="menuitem"
+      class="my-menu-item"
+      :class="locale === opt.id ? 'my-accent-active font-medium' : ''"
+      @click="pick(opt.id)"
+    >
+      <span>{{ opt.nativeLabel }}</span>
+      <Check v-if="locale === opt.id" class="w-3.5 h-3.5" />
+    </button>
+  </MyMenu>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { MyButton, MyMenu } from '@mingyue-ui/vue'
+import { computed, ref } from 'vue'
 import { Check, Languages } from 'lucide-vue-next'
 import { useI18n, type Locale } from '@/i18n'
 
@@ -54,7 +43,6 @@ const emit = defineEmits<{
 
 const { locale, options, setLocale, t } = useI18n()
 const open = ref(false)
-const rootRef = ref<HTMLElement | null>(null)
 
 const currentShort = computed(() => options.find((o) => o.id === locale.value)?.shortLabel ?? '简')
 
@@ -65,13 +53,4 @@ function pick(next: Locale) {
     emit('change', next)
   }
 }
-
-function handleOutside(ev: MouseEvent) {
-  if (open.value && rootRef.value && !rootRef.value.contains(ev.target as Node)) {
-    open.value = false
-  }
-}
-
-onMounted(() => document.addEventListener('click', handleOutside))
-onUnmounted(() => document.removeEventListener('click', handleOutside))
 </script>

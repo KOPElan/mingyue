@@ -6,26 +6,21 @@
     @drop.prevent="handleDropFiles"
   >
     <!-- 顶部标题栏居中搜索框 -->
-    <AppHeaderPortal position="center">
-      <SearchInput
-        v-model="searchQuery"
-        variant="glass"
-        :placeholder="t('files.filterPlaceholder')"
-        :clear-label="t('common.clear')"
-        class="w-full max-w-md min-w-0"
-      />
-    </AppHeaderPortal>
+    <AppHeaderSearch
+      v-model="searchQuery"
+      :placeholder="t('files.filterPlaceholder')"
+    />
 
     <!-- 拖拽上传高亮遮罩 -->
     <div
       v-if="dragActive"
       class="fixed inset-0 z-50 bg-sky-950/60 flex items-center justify-center pointer-events-none"
     >
-      <div class="app-panel rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
+      <MyPanel class="rounded-3xl px-10 py-8 border-2 border-dashed border-sky-400 text-center space-y-2">
         <Upload class="w-10 h-10 text-sky-300 mx-auto" />
         <p class="text-lg font-semibold text-white">{{ t('files.dropTitle') }}</p>
         <p class="text-xs text-zinc-300 font-mono">{{ currentPath }}</p>
-      </div>
+      </MyPanel>
     </div>
 
     <!-- 顶部悬浮液态水晶胶囊导航与工具栏（多选时原地等高替换为批量操作条，避免列表抖动） -->
@@ -40,31 +35,34 @@
 
       <div
         v-if="selectedCount === 0"
-        class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5"
+        class="flex flex-wrap items-center justify-between gap-2.5"
       >
         <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
-        <div class="glass-capsule h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
-          <button
+        <MyCapsule class="h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
+          <MyButton class="lg:hidden shrink-0" size="icon-sm" variant="ghost"
+            :aria-label="t('files.quickRoots')" :aria-expanded="mobileSidebarOpen"
+            aria-haspopup="dialog" @click="mobileSidebarOpen = true">
+            <PanelLeftOpen class="size-4" />
+          </MyButton>
+          <MyButton
             v-if="returnContext"
-            type="button"
-            class="btn-soft btn-xs shrink-0"
+            variant="soft" size="xs" class="shrink-0"
             @click="handleReturnToSource"
           >
             <ArrowLeft class="w-3.5 h-3.5" />
             <span>{{ returnContext.label }}</span>
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :disabled="!parentPath"
             :title="t('files.parentDir')"
-            class="btn-ghost btn-icon-sm shrink-0"
+            variant="ghost" size="icon-sm" class="shrink-0"
             @click="parentPath && loadDir(parentPath)"
           >
             <ArrowUp class="w-4 h-4" />
-          </button>
+          </MyButton>
 
-          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+          <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
           <!-- 可点击面包屑路径栏 -->
           <div
@@ -78,346 +76,248 @@
               @click="loadDir(crumb.path)"
             >
               <span v-if="idx > 0" class="text-zinc-500">/</span>
-              <span :class="idx === breadcrumbs.length - 1 ? 'ui-accent-text font-semibold' : ''">
+              <span :class="idx === breadcrumbs.length - 1 ? 'my-accent-text font-semibold' : ''">
                 {{ crumb.label }}
               </span>
             </button>
           </div>
 
-          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+          <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-          <button
-            type="button"
+          <MyButton
             :title="t('files.bookmark')"
             :aria-label="t('files.bookmark')"
-            class="btn-ghost btn-icon-sm shrink-0 hover:!text-amber-400"
+            variant="ghost" size="icon-sm" class="shrink-0 hover:!text-amber-400"
             @click="bookmarkCurrentDir"
           >
             <Star class="w-3.5 h-3.5 text-amber-400" />
-          </button>
-        </div>
+          </MyButton>
+        </MyCapsule>
 
         <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <div class="glass-capsule h-[40px] p-1 inline-flex items-center gap-0.5 shrink-0" role="group">
-            <button
-              type="button"
-              :title="t('files.listView')"
-              :aria-label="t('files.listView')"
-              class="liquid-pill-tab !h-[32px] !px-2.5"
-              :class="viewMode === 'list' ? 'liquid-pill-tab-active' : ''"
-              @click="setViewMode('list')"
-            >
-              <List class="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              :title="t('files.gridView')"
-              :aria-label="t('files.gridView')"
-              class="liquid-pill-tab !h-[32px] !px-2.5"
-              :class="viewMode === 'grid' ? 'liquid-pill-tab-active' : ''"
-              @click="setViewMode('grid')"
-            >
-              <LayoutGrid class="w-3.5 h-3.5" />
-            </button>
-          </div>
+        <div class="flex flex-wrap items-center gap-2 max-w-full">
+          <MySegmented
+            icon-only
+            class="h-[40px] p-1 shrink-0"
+            :aria-label="t('files.view')"
+            :model-value="viewMode"
+            :options="[
+              { value: 'list', label: t('files.listView') },
+              { value: 'grid', label: t('files.gridView') },
+            ]"
+            @update:model-value="setViewMode"
+          >
+            <template #item-icon="{ option }">
+              <List v-if="option.value === 'list'" class="w-3.5 h-3.5" />
+              <LayoutGrid v-else class="w-3.5 h-3.5" />
+            </template>
+          </MySegmented>
 
-          <div class="glass-capsule h-[40px] px-1.5 inline-flex items-center gap-0.5 shrink-0">
-            <button
-              type="button"
-              class="btn-ghost btn-sm"
+          <MyCapsule class="h-[40px] px-1.5 gap-0.5 shrink-0">
+            <MyButton
+              variant="ghost" size="sm"
+              :disabled="loading || !currentPath" :title="t('files.newFolder')"
               @click="promptMkdir"
             >
               <FolderPlus class="w-3.5 h-3.5 text-sky-400" />
-              <span>{{ t('files.newFolder') }}</span>
-            </button>
+              <span class="max-[360px]:sr-only">{{ t('files.newFolder') }}</span>
+            </MyButton>
 
-            <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
+            <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-            <button
-              type="button"
-              class="btn-ghost btn-sm"
+            <MyButton
+              variant="ghost" size="sm" aria-label="WebDAV"
               @click="webdavModalOpen = true"
             >
               <Cloud class="w-3.5 h-3.5" :class="webdav.enabled ? 'text-emerald-400' : ''" />
-              <span>WebDAV</span>
+              <span class="hidden sm:inline">WebDAV</span>
               <span
                 v-if="webdav.enabled"
                 class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.7)]"
               />
-            </button>
-          </div>
+            </MyButton>
+          </MyCapsule>
 
-          <button
-            type="button"
-            class="btn-primary h-[40px] px-4 shrink-0"
+          <MyButton
+            variant="primary" class="h-10 w-10 sm:w-auto px-0 sm:px-4 shrink-0"
+            :aria-label="t('files.streamUpload')"
             @click="fileInputRef?.click()"
           >
             <Upload class="w-3.5 h-3.5" />
-            <span>{{ t('files.streamUpload') }}</span>
-          </button>
+            <span class="hidden sm:inline">{{ t('files.streamUpload') }}</span>
+          </MyButton>
         </div>
       </div>
 
-      <!-- 多选批量操作等高单条胶囊栏（原地替换顶部工具栏，零位移） -->
-      <div
-        v-else
-        class="glass-capsule h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
+      <!-- 工具栏按实际宽度收纳次要操作，主下载入口始终可见。 -->
+      <MyToolbar
+        v-else class="my-panel rounded-2xl p-1"
+        :label="t('files.batchActions')" :more-label="t('files.batchActions')"
+        :actions="batchActions" @select="runBatchAction"
       >
         <div class="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            class="btn-ghost btn-icon-sm shrink-0"
+          <MyButton
+            variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('files.clearSelect')"
             :aria-label="t('files.clearSelect')"
             @click="clearSelection"
           >
             <X class="w-4 h-4" />
-          </button>
-          <div class="h-4 w-px bg-[var(--canvas-border)] shrink-0" />
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ui-pill-active shrink-0">
+          </MyButton>
+          <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
+          <MyBadge tone="accent" class="px-2.5 py-0.5 text-xs font-semibold shrink-0">
             {{ t('files.selectedCount', { count: selectedCount }) }}
-          </span>
-          <span v-if="selectedFileBytes > 0" class="text-xs font-mono text-zinc-300 shrink-0">
+          </MyBadge>
+          <span v-if="selectedFileBytes > 0" class="hidden sm:inline text-xs font-mono text-zinc-300 shrink-0">
             {{ formatBytes(selectedFileBytes) }}
           </span>
-          <span class="hidden xl:inline text-[11px] text-zinc-500 truncate">
+          <span class="hidden 2xl:inline text-[11px] text-zinc-500 truncate">
             {{ t('files.shiftHint') }}
           </span>
         </div>
 
-        <div class="flex items-center gap-0.5 shrink-0 overflow-x-auto no-scrollbar">
-          <button
-            type="button"
+        <template #icon="{ item }">
+          <component :is="batchIcons.get(item.id)" class="size-3.5" aria-hidden="true" />
+        </template>
+        <template #end>
+          <MyButton
             :disabled="batchBusy"
-            class="btn-ghost btn-sm"
-            @click="openArchiveModal"
-          >
-            <PackagePlus class="w-3.5 h-3.5 text-amber-400" />
-            <span>{{ t('files.batchArchive') }}</span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="batchBusy"
-            class="btn-ghost btn-sm"
-            @click="openBatchDestModal('move')"
-          >
-            <FolderInput class="w-3.5 h-3.5 text-sky-400" />
-            <span>{{ t('files.batchMove') }}</span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="batchBusy"
-            class="btn-ghost btn-sm"
-            @click="openBatchDestModal('copy')"
-          >
-            <Copy class="w-3.5 h-3.5 text-emerald-400" />
-            <span>{{ t('files.batchCopy') }}</span>
-          </button>
-
-          <button
-            type="button"
-            :disabled="batchBusy"
-            class="btn-ghost btn-sm hover:!bg-rose-500/18 hover:!text-rose-400"
-            @click="runBatchDelete"
-          >
-            <Trash2 class="w-3.5 h-3.5 text-rose-400" />
-            <span>{{ t('files.batchDelete') }}</span>
-          </button>
-
-          <div class="h-4 w-px bg-[var(--canvas-border)] mx-1 shrink-0" />
-
-          <button
-            type="button"
-            :disabled="batchBusy"
-            class="btn-primary h-[32px] px-3.5 shrink-0"
+            :aria-label="t('files.batchZip')"
+            variant="primary" class="h-[32px] px-3.5 shrink-0"
             @click="triggerBatchZipDownload"
           >
             <FileArchive class="w-3.5 h-3.5" />
-            <span>{{ t('files.batchZip') }}</span>
-          </button>
-        </div>
-      </div>
+            <span class="hidden sm:inline">{{ t('files.batchZip') }}</span>
+          </MyButton>
+        </template>
+      </MyToolbar>
 
       <!-- 上传实时进度条 -->
-      <div v-if="uploading" class="app-panel rounded-2xl px-4 py-2.5 space-y-1.5">
+      <MyPanel v-if="uploading" class="rounded-2xl px-4 py-2.5 space-y-1.5">
         <div class="flex items-center justify-between text-xs text-sky-300">
           <span>{{ t('files.uploadingProgress', { percent: uploadPercent }) }}</span>
           <span>{{ t('files.uploadingNote') }}</span>
         </div>
-        <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-          <div
-            class="h-full rounded-full bg-gradient-to-r from-sky-400 to-cyan-300 transition-all duration-200"
-            :style="{ width: `${uploadPercent}%` }"
-          />
-        </div>
-      </div>
+        <MyProgress
+          :value="uploadPercent"
+          :aria-label="t('common.upload')"
+          height="0.375rem"
+          fill="linear-gradient(90deg, var(--color-sky-400), var(--color-cyan-300))"
+        />
+      </MyPanel>
     </div>
 
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
-    <div class="app-panel rounded-2xl overflow-hidden flex flex-col lg:flex-row flex-1 min-h-[420px] md:min-h-0">
-      <!-- 快捷位置与收藏夹 -->
-      <aside
-        class="app-sidebar-rail p-3 space-y-3 lg:space-y-4 border-b lg:border-b-0 lg:border-r border-[var(--canvas-border)] lg:overflow-y-auto lg:min-h-0 lg:transition-[width] lg:duration-200 lg:ease-out shrink-0"
-        :class="sidebarCollapsed ? 'lg:w-[60px] lg:px-2' : 'lg:w-56'"
-        @scroll="hideSidebarHover"
-      >
-        <div class="space-y-1.5 lg:space-y-1">
-          <!-- 标题与桌面端折叠/展开按钮 -->
-          <div
-            class="flex items-center px-2"
-            :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:pb-1' : 'justify-between'"
-          >
+    <AppWorkspace
+      v-model:mobile-open="mobileSidebarOpen"
+      class="file-workspace min-h-[420px] md:min-h-0"
+      desktop-width="14rem" drawer-below="lg"
+      :drawer-title="t('files.quickRoots')" :compact="sidebarCollapsed"
+      @breakpoint="hideSidebarHover"
+    >
+      <template #sidebar>
+        <div
+          class="lg:p-3 space-y-3 lg:space-y-4 lg:overflow-y-auto lg:min-h-0"
+          :class="{ 'lg:px-2': sidebarCollapsed }"
+          @scroll="hideSidebarHover"
+        >
+          <div class="space-y-1.5 lg:space-y-1">
+            <!-- 标题与桌面端折叠/展开按钮 -->
             <div
-              class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 truncate"
+              class="hidden lg:flex items-center px-2"
+              :class="sidebarCollapsed ? 'lg:justify-center lg:px-0 lg:pb-1' : 'justify-between'"
+            >
+              <div
+                class="text-[11px] font-medium uppercase tracking-wider text-zinc-500 truncate"
+                :class="sidebarCollapsed ? 'lg:hidden' : ''"
+              >
+                {{ t('files.quickRoots') }}
+              </div>
+              <MyButton
+                variant="ghost" size="icon-xs" class="hidden lg:inline-flex shrink-0"
+                :title="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
+                :aria-label="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
+                @mouseenter="
+                  showSidebarHover($event, {
+                    label: t('common.expandSidebar'),
+                    icon: PanelLeftOpen,
+                    iconClass: 'text-zinc-300',
+                  })
+                "
+                @focus="
+                  showSidebarHover($event, {
+                    label: t('common.expandSidebar'),
+                    icon: PanelLeftOpen,
+                    iconClass: 'text-zinc-300',
+                  })
+                "
+                @mouseleave="hideSidebarHover"
+                @blur="hideSidebarHover"
+                @click="toggleSidebarCollapsed"
+              >
+                <PanelLeftOpen v-if="sidebarCollapsed" class="w-3.5 h-3.5" />
+                <PanelLeftClose v-else class="w-3.5 h-3.5" />
+              </MyButton>
+            </div>
+            <AppSidebarNav
+              :label="t('files.quickRoots')"
+              :items="rootNav"
+              :selected="currentPath"
+              :compact="sidebarCollapsed && !mobileSidebarOpen"
+              @select="mobileSidebarOpen = false; loadDir($event.id)"
+            />
+          </div>
+
+          <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--my-canvas-border)]">
+            <div
+              class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
               :class="sidebarCollapsed ? 'lg:hidden' : ''"
             >
-              {{ t('files.quickRoots') }}
+              {{ t('files.bookmarks', { count: bookmarks.length }) }}
             </div>
-            <button
-              type="button"
-              class="hidden lg:inline-flex btn-ghost btn-icon-xs shrink-0"
-              :title="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
-              :aria-label="sidebarCollapsed ? t('common.expandSidebar') : t('common.collapseSidebar')"
-              @mouseenter="
-                showSidebarHover($event, {
-                  label: t('common.expandSidebar'),
-                  icon: PanelLeftOpen,
-                  iconClass: 'text-zinc-300',
-                })
-              "
-              @focus="
-                showSidebarHover($event, {
-                  label: t('common.expandSidebar'),
-                  icon: PanelLeftOpen,
-                  iconClass: 'text-zinc-300',
-                })
-              "
-              @mouseleave="hideSidebarHover"
-              @blur="hideSidebarHover"
-              @click="toggleSidebarCollapsed"
+            <AppSidebarNav
+              :label="t('files.bookmarks', { count: bookmarks.length })"
+              :items="bookmarkNav"
+              :selected="currentPath"
+              :compact="sidebarCollapsed && !mobileSidebarOpen"
+              @select="mobileSidebarOpen = false; loadDir($event.id)"
             >
-              <PanelLeftOpen v-if="sidebarCollapsed" class="w-3.5 h-3.5" />
-              <PanelLeftClose v-else class="w-3.5 h-3.5" />
-            </button>
+              <template #actions="{ item }">
+                <MyButton
+                  :title="t('common.delete') + ' ' + item.label"
+                  variant="ghost" size="icon-xs" class="hover:!text-rose-400"
+                  @click="removeBookmark(item.bookmarkId)"
+                >
+                  <X class="w-3.5 h-3.5" />
+                </MyButton>
+              </template>
+            </AppSidebarNav>
           </div>
-          <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
-            <button
-              v-for="r in quickRoots"
-              :key="r.path"
-              type="button"
-              class="app-nav-item flex items-center gap-2 px-2.5 py-1.5 lg:py-2 rounded-xl text-xs text-left whitespace-nowrap shrink-0 cursor-pointer"
-              :class="[
-                currentPath === r.path ? 'app-nav-item-active' : '',
-                sidebarCollapsed
-                  ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
-                  : 'lg:w-full',
-              ]"
-              @mouseenter="
-                showSidebarHover($event, {
-                  label: r.name,
-                  subtitle: r.path,
-                  icon: quickRootMeta(r).icon,
-                  iconClass: quickRootMeta(r).iconClass,
-                  iconWrapClass: quickRootMeta(r).iconWrapClass,
-                })
-              "
-              @focus="
-                showSidebarHover($event, {
-                  label: r.name,
-                  subtitle: r.path,
-                  icon: quickRootMeta(r).icon,
-                  iconClass: quickRootMeta(r).iconClass,
-                  iconWrapClass: quickRootMeta(r).iconWrapClass,
-                })
-              "
-              @mouseleave="hideSidebarHover"
-              @blur="hideSidebarHover"
-              @click="hideSidebarHover(); loadDir(r.path)"
-            >
-              <component
-                :is="quickRootMeta(r).icon"
-                class="w-4 h-4 shrink-0"
-                :class="quickRootMeta(r).iconClass"
-              />
-              <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ r.name }}</span>
-            </button>
-          </div>
-        </div>
-
-        <div v-if="bookmarks.length > 0" class="space-y-1.5 lg:space-y-1 pt-2 border-t border-[var(--canvas-border)]">
           <div
-            class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
-            :class="sidebarCollapsed ? 'lg:hidden' : ''"
+            v-else
+            class="hidden space-y-1 pt-2 border-t border-[var(--my-canvas-border)]"
+            :class="sidebarCollapsed ? '' : 'lg:block'"
           >
-            {{ t('files.bookmarks', { count: bookmarks.length }) }}
-          </div>
-          <div class="flex lg:flex-col gap-1 overflow-x-auto no-scrollbar p-[2px] -m-[2px]">
-            <div
-              v-for="bm in bookmarks"
-              :key="bm.id"
-              class="app-nav-item group flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs whitespace-nowrap shrink-0 cursor-pointer"
-              :class="[
-                currentPath === bm.path ? 'app-nav-item-active' : '',
-                sidebarCollapsed
-                  ? 'lg:w-10 lg:h-10 lg:mx-auto lg:p-0 lg:justify-center lg:transition-transform lg:duration-150 lg:hover:scale-110'
-                  : 'justify-between',
-              ]"
-              @mouseenter="
-                showSidebarHover($event, {
-                  label: bm.name,
-                  subtitle: bm.path,
-                  icon: Star,
-                  iconClass: 'text-amber-400 fill-amber-400/25',
-                  iconWrapClass: 'bg-amber-500/15',
-                })
-              "
-              @mouseleave="hideSidebarHover"
-              @click="hideSidebarHover(); loadDir(bm.path)"
-            >
-              <div class="flex items-center gap-2 min-w-0">
-                <Star class="w-3.5 h-3.5 text-amber-400 fill-amber-400/25 shrink-0" />
-                <span class="truncate" :class="sidebarCollapsed ? 'lg:hidden' : ''">{{ bm.name }}</span>
-              </div>
-              <button
-                type="button"
-                title="移除收藏"
-                class="opacity-70 lg:opacity-0 lg:group-hover:opacity-100 btn-ghost btn-icon-xs hover:!text-rose-400"
-                :class="sidebarCollapsed ? 'lg:hidden' : ''"
-                @click.stop="removeBookmark(bm.id)"
-              >
-                <X class="w-3.5 h-3.5" />
-              </button>
+            <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              {{ t('files.bookmarks', { count: 0 }) }}
+            </div>
+            <div class="px-2 py-2 text-[11px] text-zinc-500">
+              {{ t('files.bookmarksEmpty') }}
             </div>
           </div>
         </div>
-        <div
-          v-else
-          class="hidden space-y-1 pt-2 border-t border-[var(--canvas-border)]"
-          :class="sidebarCollapsed ? '' : 'lg:block'"
-        >
-          <div class="px-2 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-            {{ t('files.bookmarks', { count: 0 }) }}
-          </div>
-          <div class="px-2 py-2 text-[11px] text-zinc-500">
-            {{ t('files.bookmarksEmpty') }}
-          </div>
-        </div>
-      </aside>
+      </template>
 
       <!-- 右侧文件列表 -->
       <section class="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
-        <div class="flex-1 min-h-0 overflow-auto">
+        <div ref="fileScroll" class="file-scroll flex-1 min-h-0 overflow-auto">
           <div v-if="errorMsg" class="p-6 text-sm text-rose-300">{{ errorMsg }}</div>
           <div v-else-if="loading && entries.length === 0" class="p-8 text-center text-sm text-zinc-400">
             {{ t('files.readingDir') }}
           </div>
-          <div v-else-if="filteredEntries.length === 0" class="p-12 text-center space-y-2">
-            <FolderOpen class="w-10 h-10 text-zinc-600 mx-auto" />
-            <p class="text-sm text-zinc-400">{{ t('files.emptyDir') }}</p>
-          </div>
+          <MyEmptyState v-else-if="filteredEntries.length === 0" :title="t('files.emptyDir')">
+            <template #icon><FolderOpen class="w-6 h-6" /></template>
+          </MyEmptyState>
 
           <!-- 网格视图（macOS Finder 无边框呼吸感 + iOS Squircle 图标 + 胶囊悬停操作） -->
           <div
@@ -425,13 +325,13 @@
             class="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2.5 sm:gap-3"
           >
             <div
-              v-for="(item, idx) in filteredEntries"
+              v-for="(item, idx) in pageEntries"
               :key="item.path"
-              class="group relative rounded-2xl border px-2.5 pt-3.5 pb-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition-all duration-150"
+              class="file-tile group relative rounded-2xl border px-2.5 pt-3.5 pb-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition-all duration-150"
               :class="
                 selectedPaths.has(item.path)
                   ? 'bg-sky-500/14 border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
-                  : 'bg-transparent border-transparent hover:bg-[var(--canvas-row-hover)] hover:border-[var(--canvas-border)]'
+                  : 'bg-transparent border-transparent hover:bg-[var(--my-canvas-row-hover)] hover:border-[var(--my-canvas-border)]'
               "
               :title="item.name"
               @click="openEntry(item)"
@@ -439,60 +339,57 @@
               <input
                 type="checkbox"
                 :checked="selectedPaths.has(item.path)"
-                :aria-label="`选择 ${item.name}`"
-                class="ui-checkbox absolute top-2 left-2 z-10 transition-opacity duration-150"
+                :aria-label="t('files.selectFile', { name: item.name })"
+                class="my-checkbox absolute top-2 left-2 z-10 transition-opacity duration-150"
                 :class="
                   selectedPaths.has(item.path) || selectedCount > 0
                     ? 'opacity-100'
                     : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
                 "
-                @click.stop="toggleRowSelection(item, idx, $event)"
+                @click.stop="toggleRowSelection(item, pageOffset + idx, $event)"
               />
 
-              <div
-                class="absolute top-1.5 right-1.5 z-10 glass-capsule h-7 px-0.5 inline-flex items-center gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150"
+              <MyCapsule
+                class="file-tools absolute top-1.5 right-1.5 z-10 h-7 px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
                 @click.stop
               >
-                <button
+                <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
-                  type="button"
-                  :title="t('files.extract')"
-                  class="btn-ghost btn-icon-xs hover:!text-amber-300"
+                  :disabled="loading || !currentPath" :title="t('files.extract')"
+                  variant="ghost" size="icon-xs" class="hover:!text-amber-300"
                   @click="extractArchiveFile(item)"
                 >
                   <ArchiveRestore class="w-3 h-3" />
-                </button>
+                </MyButton>
                 <a
                   v-if="!item.is_dir"
                   :href="rawUrl(item.path, true)"
                   title="下载原文件"
-                  class="btn-ghost btn-icon-xs hover:!text-sky-300"
+                  class="my-btn hover:!text-sky-300" data-variant="ghost" data-size="icon-xs"
                 >
                   <Download class="w-3 h-3" />
                 </a>
-                <button
-                  type="button"
+                <MyButton
                   title="重命名 / 移动"
-                  class="btn-ghost btn-icon-xs"
+                  variant="ghost" size="icon-xs"
                   @click="promptRename(item)"
                 >
                   <Pencil class="w-3 h-3" />
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   title="删除"
-                  class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
+                  variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                   @click="removeEntry(item)"
                 >
                   <Trash2 class="w-3 h-3" />
-                </button>
-              </div>
+                </MyButton>
+              </MyCapsule>
 
               <!-- 统一高度视觉舞台：图片为相框缩略图，文件夹与其他文件为 Squircle 图标 -->
               <div class="w-full h-[78px] sm:h-[84px] flex items-center justify-center">
                 <div
                   v-if="!item.is_dir && item.category === 'image'"
-                  class="relative w-[96px] sm:w-[104px] h-[74px] sm:h-[80px] rounded-xl overflow-hidden bg-[var(--canvas-sub)] border border-[var(--canvas-border)] shadow-md transition-transform duration-200 group-hover:scale-[1.04]"
+                  class="relative w-[96px] sm:w-[104px] h-[74px] sm:h-[80px] rounded-xl overflow-hidden bg-[var(--my-canvas-sub)] border border-[var(--my-canvas-border)] shadow-md transition-transform duration-200 group-hover:scale-[1.04]"
                 >
                   <img
                     :src="thumbUrl(item.path)"
@@ -520,13 +417,13 @@
                   />
                   <span
                     v-if="!item.is_dir && fileExtBadge(item.name)"
-                    class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-semibold tracking-tight leading-none bg-[var(--canvas-sticky-bg)] border border-[var(--canvas-border)] text-zinc-300 shadow-sm"
+                    class="absolute -bottom-1 -right-1 px-1.5 py-0.5 rounded-md text-[9px] font-mono font-semibold tracking-tight leading-none bg-[var(--my-canvas-sticky-bg)] border border-[var(--my-canvas-border)] text-zinc-300 shadow-sm"
                   >
                     {{ fileExtBadge(item.name) }}
                   </span>
                   <span
                     v-if="item.is_symlink"
-                    class="absolute -bottom-1 -left-1 px-1 py-0.5 rounded-md text-[9px] font-medium leading-none bg-[var(--canvas-sticky-bg)] border border-[var(--canvas-border)] text-zinc-300 shadow-sm"
+                    class="absolute -bottom-1 -left-1 px-1 py-0.5 rounded-md text-[9px] font-medium leading-none bg-[var(--my-canvas-sticky-bg)] border border-[var(--my-canvas-border)] text-zinc-300 shadow-sm"
                   >
                     软链
                   </span>
@@ -534,9 +431,10 @@
               </div>
 
               <div class="w-full min-w-0 space-y-0.5">
-                <div class="text-xs font-medium text-zinc-100 leading-snug line-clamp-2 break-all">
+                <button type="button" class="file-open text-xs font-medium text-zinc-100 leading-snug line-clamp-2 break-all mx-auto"
+                  @click.stop="openEntry(item)">
                   {{ item.name }}
-                </div>
+                </button>
                 <div class="text-[10px] text-zinc-500 font-mono truncate">
                   {{ item.is_dir ? '文件夹' : formatBytes(item.size) }}
                 </div>
@@ -545,127 +443,109 @@
           </div>
 
         <!-- 列表视图 -->
-        <table v-else class="w-full text-left text-xs">
-          <thead class="sticky top-0 z-10 text-[11px] font-medium text-zinc-400 bg-[var(--canvas-sticky-bg)] border-b border-[var(--canvas-border)]">
-            <tr>
-              <th class="py-3 pl-4 pr-2 w-10">
-                <input
-                  type="checkbox"
-                  :checked="allVisibleSelected"
-                  :indeterminate="someVisibleSelected && !allVisibleSelected"
-                  aria-label="全选当前目录"
-                  class="ui-checkbox align-middle transition-opacity duration-150"
-                  :class="selectedCount > 0 ? 'opacity-100' : 'opacity-45 hover:opacity-100'"
-                  @change="toggleSelectAll"
-                />
-              </th>
-              <th class="py-3 px-2 font-medium">{{ t('files.colName') }}</th>
-              <th class="py-3 px-3 font-medium w-28">{{ t('files.colSize') }}</th>
-              <th class="py-3 px-3 font-medium w-28 hidden md:table-cell">{{ t('files.colPerms') }}</th>
-              <th class="py-3 px-3 font-medium w-44 hidden sm:table-cell">{{ t('files.colModTime') }}</th>
-              <th class="py-3 pl-3 pr-4 font-medium text-right w-40">{{ t('files.colActions') }}</th>
-            </tr>
-          </thead>
-          <tbody class="app-table-divider">
-            <tr
-              v-for="(item, idx) in filteredEntries"
-              :key="item.path"
-              class="group transition-colors cursor-pointer"
-              :class="
-                selectedPaths.has(item.path)
-                  ? 'bg-sky-400/12 hover:bg-sky-400/18'
-                  : 'hover:bg-[var(--canvas-row-hover)]'
-              "
-              @click="openEntry(item)"
-            >
-                <td class="py-2.5 pl-4 pr-2" @click.stop>
-                  <input
-                    type="checkbox"
-                    :checked="selectedPaths.has(item.path)"
-                    :aria-label="`选择 ${item.name}`"
-                    class="ui-checkbox align-middle transition-opacity duration-150"
-                    :class="selectedPaths.has(item.path) || selectedCount > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
-                    @click="toggleRowSelection(item, idx, $event)"
-                  />
-                </td>
-                <td class="py-2.5 px-2">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <Folder v-if="item.is_dir" class="w-[18px] h-[18px] text-amber-400 fill-amber-400/25 shrink-0" />
-                    <ImageIcon v-else-if="item.category === 'image'" class="w-[17px] h-[17px] text-pink-400 fill-pink-400/15 shrink-0" />
-                    <Film v-else-if="item.category === 'video'" class="w-[17px] h-[17px] text-violet-400 fill-violet-400/15 shrink-0" />
-                    <Music v-else-if="item.category === 'audio'" class="w-[17px] h-[17px] text-emerald-400 fill-emerald-400/15 shrink-0" />
-                    <FileCode v-else-if="item.category === 'text'" class="w-[17px] h-[17px] text-sky-400 fill-sky-400/15 shrink-0" />
-                    <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
-                    <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
+        <MyDataTable
+          responsive="list" action-column="actions"
+          :label="t('files.listView')"
+          v-else
+          :columns="fileColumns"
+          :rows="pageEntries"
+          row-key="path"
+          selectable
+          :selected-keys="Array.from(selectedPaths)"
+          :selection-anchor="selectionAnchor"
+          range-selection
+          preserve-selection
+          :select-all-label="t(paged ? 'files.selectPage' : 'files.selectVisible')"
+          :row-select-label="row => t('files.selectFile', { name: row.name })"
+          @update:selected-keys="keys => selectedPaths = new Set(keys.map(String))"
+          @selection-change="syncRangeSelection"
+          @row-click="(_, index) => openEntry(pageEntries[index]!)"
+          class="text-xs overflow-visible border-0 rounded-none bg-transparent [&_table]:table-fixed [&_tbody_tr]:cursor-pointer"
+        >
+          <template #cell-name="{ row: item }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <Folder v-if="item.is_dir" class="w-[18px] h-[18px] text-amber-400 fill-amber-400/25 shrink-0" />
+              <ImageIcon v-else-if="item.category === 'image'" class="w-[17px] h-[17px] text-pink-400 fill-pink-400/15 shrink-0" />
+              <Film v-else-if="item.category === 'video'" class="w-[17px] h-[17px] text-violet-400 fill-violet-400/15 shrink-0" />
+              <Music v-else-if="item.category === 'audio'" class="w-[17px] h-[17px] text-emerald-400 fill-emerald-400/15 shrink-0" />
+              <FileCode v-else-if="item.category === 'text'" class="w-[17px] h-[17px] text-sky-400 fill-sky-400/15 shrink-0" />
+              <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
+              <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
 
-                    <span class="text-[13px] text-zinc-100 truncate font-medium">{{ item.name }}</span>
-                    <span
-                      v-if="item.is_symlink"
-                      class="text-[10px] px-1.5 py-0.2 rounded bg-white/8 text-zinc-400"
-                    >
-                      软链
-                    </span>
-                  </div>
-                </td>
-                <td class="py-2.5 px-3 text-zinc-400 whitespace-nowrap">
-                  {{ item.is_dir ? '—' : formatBytes(item.size) }}
-                </td>
-                <td class="py-2.5 px-3 font-mono text-zinc-500 hidden md:table-cell">
-                  {{ item.mode_octal }}
-                </td>
-                <td class="py-2.5 px-3 text-zinc-400 whitespace-nowrap hidden sm:table-cell">
-                  {{ formatTime(item.mod_time) }}
-                </td>
-                <td class="py-2.5 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>
-                  <div class="inline-flex items-center gap-0.5 opacity-80 sm:opacity-25 sm:group-hover:opacity-100 transition-opacity duration-150">
-                    <button
-                      v-if="!item.is_dir && isExtractableArchive(item.name)"
-                      type="button"
-                      :title="t('files.extract')"
-                      class="btn-ghost btn-icon-xs hover:!text-amber-300"
-                      @click="extractArchiveFile(item)"
-                    >
-                      <ArchiveRestore class="w-3.5 h-3.5" />
-                    </button>
-                    <a
-                      v-if="!item.is_dir"
-                      :href="rawUrl(item.path, true)"
-                      title="下载原文件"
-                      class="btn-ghost btn-icon-xs hover:!text-sky-300"
-                    >
-                      <Download class="w-3.5 h-3.5" />
-                    </a>
-                    <button
-                      type="button"
-                      title="重命名 / 移动"
-                      class="btn-ghost btn-icon-xs"
-                      @click="promptRename(item)"
-                    >
-                      <Pencil class="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      title="删除"
-                      class="btn-ghost btn-icon-xs hover:!bg-rose-500/18 hover:!text-rose-400"
-                      @click="removeEntry(item)"
-                    >
-                      <Trash2 class="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              <button type="button" class="file-open min-w-0 text-left text-[13px] text-zinc-100 truncate font-medium"
+                :title="item.name" @click.stop="openEntry(item as FileEntry)">{{ item.name }}</button>
+              <span
+                v-if="item.is_symlink"
+                class="text-[10px] px-1.5 py-0.2 rounded bg-white/8 text-zinc-400"
+              >
+                软链
+              </span>
+            </div>
+          </template>
+          <template #cell-size="{ row: item }">
+            <span class="text-zinc-400 whitespace-nowrap">{{ item.is_dir ? '—' : formatBytes(item.size) }}</span>
+          </template>
+          <template #cell-mode_octal="{ row: item }">
+            <span class="font-mono text-zinc-400">{{ item.mode_octal }}</span>
+          </template>
+          <template #cell-mod_time="{ row: item }">
+            <span class="text-zinc-400 whitespace-nowrap">{{ formatTime(item.mod_time) }}</span>
+          </template>
+          <template #cell-actions="{ row: item }">
+            <div class="whitespace-nowrap" @click.stop>
+              <div class="inline-flex items-center gap-0.5">
+                <MyButton
+                  v-if="!item.is_dir && isExtractableArchive(item.name)"
+                  :disabled="loading || !currentPath" :title="t('files.extract')"
+                  variant="ghost" size="icon-xs" class="hover:!text-amber-300"
+                  @click="extractArchiveFile(item as FileEntry)"
+                >
+                  <ArchiveRestore class="w-3.5 h-3.5" />
+                </MyButton>
+                <a
+                  v-if="!item.is_dir"
+                  :href="rawUrl(item.path, true)"
+                  title="下载原文件"
+                  class="my-btn hover:!text-sky-300" data-variant="ghost" data-size="icon-xs"
+                >
+                  <Download class="w-3.5 h-3.5" />
+                </a>
+                <MyButton
+                  title="重命名 / 移动"
+                  variant="ghost" size="icon-xs"
+                  @click="promptRename(item as FileEntry)"
+                >
+                  <Pencil class="w-3.5 h-3.5" />
+                </MyButton>
+                <MyButton
+                  title="删除"
+                  variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
+                  @click="removeEntry(item as FileEntry)"
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </MyButton>
+              </div>
+            </div>
+          </template>
+        </MyDataTable>
         </div>
 
         <footer
-          class="border-t border-[var(--canvas-border)] px-4 py-2 text-[11px] text-zinc-400 flex items-center justify-between gap-3 shrink-0"
+          class="border-t border-[var(--my-canvas-border)] px-4 py-2 text-[11px] text-zinc-400 flex flex-wrap items-center justify-between gap-2 shrink-0"
         >
-          <span class="truncate font-mono">{{ currentPath || '/' }}</span>
-          <span class="shrink-0 font-mono">{{ filteredEntries.length }}</span>
+          <MyPagination
+            v-if="paged" :page="filePage" :page-size="pageSize" :total="filteredEntries.length"
+            :sibling-count="0" :show-total="false" :aria-label="t('files.pagination')"
+            @update:page="changeFilePage"
+          />
+          <span v-else class="truncate font-mono">{{ currentPath || '/' }}</span>
+          <MyButton v-if="paged" variant="ghost" size="sm" :aria-pressed="allMatchesSelected" @click="toggleMatches">
+            {{ t(allMatchesSelected ? 'files.deselectMatches' : 'files.selectMatches', { count: filteredEntries.length }) }}
+          </MyButton>
+          <span v-else class="shrink-0 font-mono">{{ filteredEntries.length }}</span>
         </footer>
       </section>
-    </div>
+    </AppWorkspace>
 
     <!-- 隐藏原生表单用于零内存流式打包下载 .zip -->
     <form
@@ -678,307 +558,260 @@
     </form>
 
     <!-- 批量移动 / 复制目标文件夹选择弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="batchModalMode"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="batchModalMode = null"
-      >
-        <form
-          class="fluent-popover w-full max-w-lg rounded-2xl p-6 space-y-4"
-          @submit.prevent="confirmBatchTransfer"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle') }}
-              <span class="text-xs font-normal ui-accent-text ml-1">({{ selectedCount }})</span>
-            </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="batchModalMode = null">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
+    <MyModal
+      v-if="batchModalMode"
+      :open="true"
+      @update:open="batchModalMode = null"
+      :title="batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-disabled="batchBusy"
+    >
+      <template #header>
+        <h3 class="text-base font-semibold text-white">
+          {{ batchModalMode === 'move' ? t('files.batchMoveTitle') : t('files.batchCopyTitle') }}
+          <span class="text-xs font-normal my-accent-text ml-1">({{ selectedCount }})</span>
+        </h3>
+      </template>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('files.targetDir') }}</label>
-            <PathInput
-              v-model="batchDestDir"
-              required
-              placeholder="/home/user/..."
-            />
-          </div>
-
-          <!-- 快捷选择目标目录（常用位置 + 收藏夹 + 当前目录下的子目录） -->
-          <div class="space-y-2">
-            <div class="text-[11px] text-zinc-400">{{ t('files.quickTargets') }}</div>
-            <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
-              <button
-                v-for="cand in destSuggestions"
-                :key="cand.path"
-                type="button"
-                class="btn-sm"
-                :class="batchDestDir === cand.path ? 'btn-soft' : 'btn-secondary'"
-                @click="batchDestDir = cand.path"
-              >
-                <Folder class="w-3 h-3 text-amber-400" />
-                <span>{{ cand.label }}</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-            <button
-              type="button"
-              class="btn-ghost"
-              @click="batchModalMode = null"
+      <MyForm native-validation :id="batchModalModeFormId" class="gap-4" @submit="confirmBatchTransfer">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('files.targetDir') }}</label>
+          <PathInput
+            v-model="batchDestDir"
+            required
+            placeholder="/home/user/..."
+          />
+        </div>
+        <div class="space-y-2">
+          <div class="text-[11px] text-zinc-400">{{ t('files.quickTargets') }}</div>
+          <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
+            <MyButton
+              v-for="cand in destSuggestions"
+              :key="cand.path"
+              size="sm"
+              :aria-pressed="batchDestDir === cand.path"
+              :variant="batchDestDir === cand.path ? 'soft' : 'secondary'"
+              @click="batchDestDir = cand.path"
             >
-              {{ t('common.cancel') }}
-            </button>
-            <button
-              type="submit"
-              :disabled="batchBusy"
-              class="btn-primary px-5"
-            >
-              {{ batchBusy ? t('common.loading') : batchModalMode === 'move' ? t('files.confirmMove') : t('files.confirmCopy') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Teleport>
-
-    <!-- 流式预览 / 在线代码编辑弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="previewEntry"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="previewEntry = null"
-      >
-        <div
-          class="fluent-popover w-full max-w-4xl max-h-[88vh] rounded-2xl flex flex-col overflow-hidden"
-        >
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
-            <div class="min-w-0">
-              <div class="text-sm font-semibold text-white truncate">{{ previewEntry.name }}</div>
-              <div class="text-[11px] font-mono text-zinc-400 truncate">
-                {{ previewEntry.path }} · {{ formatBytes(previewEntry.size) }}
-              </div>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button
-                v-if="previewEntry.category === 'text'"
-                type="button"
-                :disabled="savingText"
-                class="btn-primary btn-sm"
-                @click="saveEditorText"
-              >
-                {{ savingText ? t('common.saving') : t('files.saveChanges') }}
-              </button>
-              <a
-                :href="rawUrl(previewEntry.path, true)"
-                class="btn-secondary btn-sm"
-              >
-                {{ t('common.download') }}
-              </a>
-              <button
-                type="button"
-                class="btn-ghost btn-icon-sm"
-                :aria-label="t('common.close')"
-                @click="previewEntry = null"
-              >
-                <X class="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          <div class="flex-1 overflow-auto p-4 bg-black/35 flex items-center justify-center">
-            <img
-              v-if="previewEntry.category === 'image'"
-              :src="rawUrl(previewEntry.path, false)"
-              :alt="previewEntry.name"
-              class="max-h-[70vh] max-w-full rounded-xl object-contain"
-            />
-            <video
-              v-else-if="previewEntry.category === 'video'"
-              :src="rawUrl(previewEntry.path, false)"
-              controls
-              autoplay
-              class="max-h-[70vh] w-full rounded-xl bg-black"
-            />
-            <audio
-              v-else-if="previewEntry.category === 'audio'"
-              :src="rawUrl(previewEntry.path, false)"
-              controls
-              class="w-full max-w-lg"
-            />
-            <iframe
-              v-else-if="previewEntry.category === 'pdf'"
-              :src="rawUrl(previewEntry.path, false)"
-              class="w-full h-[70vh] rounded-xl bg-white"
-            />
-            <textarea
-              v-else-if="previewEntry.category === 'text'"
-              v-model="editorContent"
-              spellcheck="false"
-              class="w-full h-[65vh] rounded-xl bg-[#0b0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
-            />
-            <div v-else class="py-12 text-center space-y-3">
-              <FileText class="w-12 h-12 text-zinc-500 mx-auto" />
-              <p class="text-sm text-zinc-300">{{ t('files.noPreview') }}</p>
-              <a
-                :href="rawUrl(previewEntry.path, true)"
-                class="btn-primary"
-              >
-                {{ t('files.downloadNow', { size: formatBytes(previewEntry.size) }) }}
-              </a>
-            </div>
+              <Folder class="w-3 h-3 text-amber-400" />
+              <span>{{ cand.label }}</span>
+            </MyButton>
           </div>
         </div>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="batchBusy"
+          variant="ghost"
+          @click="batchModalMode = null"
+        >
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton
+          type="submit" :form="batchModalModeFormId"
+          :disabled="batchBusy"
+          variant="primary" class="px-5"
+        >
+          {{ batchBusy ? t('common.loading') : batchModalMode === 'move' ? t('files.confirmMove') : t('files.confirmCopy') }}
+        </MyButton>
+      </template>
+    </MyModal>
+
+    <!-- 流式预览 / 在线代码编辑弹窗 -->
+    <MyModal
+      v-if="previewEntry"
+      :open="true"
+      @update:open="previewEntry = null"
+      :title="previewEntry.name"
+      :close-label="t('common.close')"
+      width="56rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold text-white truncate">{{ previewEntry.name }}</div>
+            <div class="text-[11px] font-mono text-zinc-400 truncate">
+              {{ previewEntry.path }} · {{ formatBytes(previewEntry.size) }}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <MyButton
+              v-if="previewEntry.category === 'text'"
+              :disabled="savingText"
+              variant="primary" size="sm"
+              @click="saveEditorText"
+            >
+              {{ savingText ? t('common.saving') : t('files.saveChanges') }}
+            </MyButton>
+            <a
+              :href="rawUrl(previewEntry.path, true)"
+              class="my-btn" data-variant="secondary" data-size="sm"
+            >
+              {{ t('common.download') }}
+            </a>
+          </div>
+        </div>
+      </template>
+
+      <div class="p-4 bg-black/35 flex items-center justify-center">
+        <img
+          v-if="previewEntry.category === 'image'"
+          :src="rawUrl(previewEntry.path, false)"
+          :alt="previewEntry.name"
+          class="max-h-[70vh] max-w-full rounded-xl object-contain"
+        />
+        <video
+          v-else-if="previewEntry.category === 'video'"
+          :src="rawUrl(previewEntry.path, false)"
+          controls
+          autoplay
+          class="max-h-[70vh] w-full rounded-xl bg-black"
+        />
+        <audio
+          v-else-if="previewEntry.category === 'audio'"
+          :src="rawUrl(previewEntry.path, false)"
+          controls
+          class="w-full max-w-lg"
+        />
+        <iframe
+          v-else-if="previewEntry.category === 'pdf'"
+          :src="rawUrl(previewEntry.path, false)"
+          class="w-full h-[70vh] rounded-xl bg-white"
+        />
+        <MyTextarea
+          v-else-if="previewEntry.category === 'text'"
+          v-model="editorContent"
+          spellcheck="false"
+          class="keep-light-text w-full h-[65vh] rounded-xl app-code-surface border border-white/10 p-4 font-mono text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
+        />
+        <div v-else class="py-12 text-center space-y-3">
+          <FileText class="w-12 h-12 text-zinc-500 mx-auto" />
+          <p class="text-sm text-zinc-300">{{ t('files.noPreview') }}</p>
+          <a
+            :href="rawUrl(previewEntry.path, true)"
+            class="my-btn" data-variant="primary"
+          >
+            {{ t('files.downloadNow', { size: formatBytes(previewEntry.size) }) }}
+          </a>
+        </div>
       </div>
-    </Teleport>
+    </MyModal>
 
     <!-- 内置零依赖 WebDAV 配置弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="webdavModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="webdavModalOpen = false"
-      >
-        <form
-          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
-          @submit.prevent="saveWebDAV"
+    <MyModal
+      v-model:open="webdavModalOpen"
+      :title="t('files.webdavTitle')"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+      :close-disabled="savingWebDAV"
+    >
+      <template #header>
+        <h3 class="text-base font-semibold text-white flex items-center gap-2">
+          <Cloud class="w-4 h-4 my-accent-text" />
+          <span>{{ t('files.webdavTitle') }}</span>
+        </h3>
+      </template>
+
+      <MyForm native-validation :id="webdavFormId" class="gap-4" @submit="saveWebDAV">
+        <p class="text-xs text-zinc-400 leading-relaxed">
+          {{ t('files.webdavDesc') }}
+        </p>
+        <MyCheckbox v-model="webdavForm.enabled" class="gap-2.5 text-sm text-zinc-200">{{ t('files.webdavEnable') }} (<code class="text-sky-300">/dav/</code>)</MyCheckbox>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('files.webdavRoot') }}</label>
+          <MyInput
+            v-model="webdavForm.root_dir"
+            required
+            class="font-mono"
+          />
+        </div>
+        <MyPanel sub
+          v-if="webdavForm.enabled"
+          class="rounded-xl p-3 text-xs space-y-1"
         >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <Cloud class="w-4 h-4 ui-accent-text" />
-              <span>{{ t('files.webdavTitle') }}</span>
-            </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="webdavModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <p class="text-xs text-zinc-400 leading-relaxed">
-            {{ t('files.webdavDesc') }}
-          </p>
-
-          <label class="flex items-center gap-2.5 text-sm text-zinc-200 cursor-pointer">
-            <input v-model="webdavForm.enabled" type="checkbox" class="ui-checkbox" />
-            <span>{{ t('files.webdavEnable') }} (<code class="text-sky-300">/dav/</code>)</span>
-          </label>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.webdavRoot') }}</label>
-            <input
-              v-model="webdavForm.root_dir"
-              required
-              class="ui-input font-mono"
-            />
-          </div>
-
-          <div
-            v-if="webdavForm.enabled"
-            class="app-subpanel rounded-xl p-3 text-xs space-y-1"
-          >
-            <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
-            <div class="flex items-center justify-between gap-2">
-              <code class="text-emerald-300 font-mono truncate">{{ webdavEndpoint }}</code>
-              <button
-                type="button"
-                class="btn-secondary btn-sm shrink-0"
-                @click="copyWebDAVUrl"
-              >
-                {{ t('common.copy') }}
-              </button>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2 border-t border-white/10">
-            <button
-              type="button"
-              class="btn-ghost"
-              @click="webdavModalOpen = false"
+          <div class="text-zinc-400">{{ t('files.webdavEndpoint') }}</div>
+          <div class="flex items-center justify-between gap-2">
+            <code class="text-emerald-300 font-mono truncate">{{ webdavEndpoint }}</code>
+            <MyButton
+              variant="secondary" size="sm" class="shrink-0"
+              @click="copyWebDAVUrl"
             >
-              {{ t('common.close') }}
-            </button>
-            <button
-              type="submit"
-              :disabled="savingWebDAV"
-              class="btn-primary px-5"
-            >
-              {{ savingWebDAV ? t('common.saving') : t('files.webdavSave') }}
-            </button>
+              {{ t('common.copy') }}
+            </MyButton>
           </div>
-        </form>
-      </div>
-    </Teleport>
+        </MyPanel>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="savingWebDAV"
+          variant="ghost"
+          @click="webdavModalOpen = false"
+        >
+          {{ t('common.close') }}
+        </MyButton>
+        <MyButton
+          type="submit" :form="webdavFormId"
+          :disabled="savingWebDAV"
+          variant="primary" class="px-5"
+        >
+          {{ savingWebDAV ? t('common.saving') : t('files.webdavSave') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 在线压缩弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="archiveModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="archiveModalOpen = false"
-      >
-        <form
-          class="fluent-popover w-full max-w-md rounded-2xl p-6 space-y-4"
-          @submit.prevent="confirmCreateArchive"
-        >
-          <div class="flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">{{ t('files.archiveModalTitle') }}</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="archiveModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
+    <MyModal
+      v-model:open="archiveModalOpen"
+      :title="t('files.archiveModalTitle')"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+      :close-disabled="archiving"
+    >
+      <MyForm native-validation :id="archiveFormId" class="gap-4" @submit="confirmCreateArchive">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveName') }}</label>
+          <MyInput
+            v-model="archiveForm.name"
+            required
+            placeholder="backup"
+            class="font-mono"
+          />
+        </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveFormat') }}</label>
+          <MySegmented
+            v-model="archiveForm.format"
+            :options="[
+              { value: 'zip', label: '.zip' },
+              { value: 'tar.gz', label: '.tar.gz' },
+            ]"
+          />
+        </div>
+      </MyForm>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveName') }}</label>
-            <input
-              v-model="archiveForm.name"
-              required
-              placeholder="backup"
-              class="ui-input ui-input-md font-mono"
-            />
-          </div>
-
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveFormat') }}</label>
-            <div class="ui-segmented">
-              <button
-                type="button"
-                class="ui-tab !text-xs"
-                :class="archiveForm.format === 'zip' ? 'ui-tab-active' : ''"
-                @click="archiveForm.format = 'zip'"
-              >
-                .zip
-              </button>
-              <button
-                type="button"
-                class="ui-tab !text-xs"
-                :class="archiveForm.format === 'tar.gz' ? 'ui-tab-active' : ''"
-                @click="archiveForm.format = 'tar.gz'"
-              >
-                .tar.gz
-              </button>
-            </div>
-          </div>
-
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" class="btn-secondary btn-sm" @click="archiveModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button type="submit" :disabled="archiving" class="btn-primary btn-sm">
-              {{ archiving ? t('files.archiveCreating') : t('files.archiveConfirm') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton :disabled="archiving" variant="secondary" size="sm" @click="archiveModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton type="submit" :form="archiveFormId" :disabled="archiving" variant="primary" size="sm">
+          {{ archiving ? t('files.archiveCreating') : t('files.archiveConfirm') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <SidebarHoverPill :state="sidebarHover" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { confirmAction, promptText } from '@/composables/useAppDialog'
+import { useAppHeader, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyPagination, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn, type MyTableSelectionChange } from '@mingyue-ui/vue'
+import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArchiveRestore,
@@ -986,6 +819,7 @@ import {
   ArrowUp,
   Cloud,
   Copy,
+  FolderInput,
   Disc,
   Download,
   FileArchive,
@@ -993,7 +827,6 @@ import {
   FileText,
   Film,
   Folder,
-  FolderInput,
   FolderOpen,
   FolderPlus,
   FolderRoot,
@@ -1003,7 +836,6 @@ import {
   LayoutGrid,
   List,
   Music,
-  PackagePlus,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
@@ -1014,11 +846,11 @@ import {
   Upload,
   X,
 } from 'lucide-vue-next'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
-import SearchInput from '@/components/SearchInput.vue'
+import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
+import AppWorkspace from '@/components/AppWorkspace.vue'
+import AppSidebarNav from '@/components/AppSidebarNav.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import {
   apiClient,
@@ -1036,6 +868,19 @@ import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
+const batchModalModeFormId = useId()
+const webdavFormId = useId()
+const archiveFormId = useId()
+
+const mobileSidebarOpen = ref(false)
+const fileColumns = computed<MyTableColumn[]>(() => [
+  { key: 'name', label: t('files.colName') },
+  { key: 'size', label: t('files.colSize'), width: '6rem' },
+  { key: 'mode_octal', label: t('files.colPerms'), width: '5rem' },
+  { key: 'mod_time', label: t('files.colModTime'), width: '10rem' },
+  { key: 'actions', label: t('files.colActions'), align: 'right', width: '10rem' },
+])
+
 const route = useRoute()
 const router = useRouter()
 const portal = usePortalStore()
@@ -1123,7 +968,7 @@ function gridTileStyle(item: FileEntry) {
         icon: FileText,
         iconClass: 'text-zinc-400',
         tileClass:
-          'bg-[var(--canvas-sub)] border-[var(--canvas-border)] shadow-[0_4px_12px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.1)]',
+          'bg-[var(--my-canvas-sub)] border-[var(--my-canvas-border)] shadow-[0_4px_12px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.1)]',
       }
   }
 }
@@ -1139,6 +984,13 @@ const parentPath = ref('')
 const entries = ref<FileEntry[]>([])
 const quickRoots = ref<QuickRoot[]>([])
 const bookmarks = ref<FileBookmark[]>([])
+const rootNav = computed(() => quickRoots.value.map(root => ({
+  id: root.path, label: root.name, subtitle: root.path, ...quickRootMeta(root),
+})))
+const bookmarkNav = computed(() => bookmarks.value.map(bookmark => ({
+  id: bookmark.path, bookmarkId: bookmark.id, label: bookmark.name, subtitle: bookmark.path,
+  icon: Star, iconClass: 'text-amber-400 fill-amber-400/25', iconWrapClass: 'bg-amber-500/15',
+})))
 const webdav = ref<WebDAVSettings>({ enabled: false, root_dir: '' })
 const loading = ref(false)
 const errorMsg = ref('')
@@ -1149,15 +1001,31 @@ const VIEW_MODE_KEY = 'mingyue.files.viewMode'
 const viewMode = ref<'list' | 'grid'>(
   localStorage.getItem(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'list',
 )
-function setViewMode(mode: 'list' | 'grid') {
+function setViewMode(mode: string) {
+  if (mode !== 'list' && mode !== 'grid') return
   viewMode.value = mode
   localStorage.setItem(VIEW_MODE_KEY, mode)
 }
 
 // 多选与批量操作状态
 const selectedPaths = ref<Set<string>>(new Set())
-const lastSelectedIndex = ref<number | null>(null)
+const selectionAnchor = ref<string | number | null>(null)
 const batchBusy = ref(false)
+const batchCommands = [
+  { id: 'files.batchArchive', icon: FileArchive, run: openArchiveModal },
+  { id: 'files.batchMove', icon: FolderInput, run: () => openBatchDestModal('move') },
+  { id: 'files.batchCopy', icon: Copy, run: () => openBatchDestModal('copy') },
+  { id: 'files.batchDelete', icon: Trash2, run: runBatchDelete },
+] as const
+const batchIcons = new Map<string, typeof FileArchive>(batchCommands.map(({ id, icon }) => [id, icon]))
+const batchActions = computed<MyToolbarAction[]>(() => batchCommands.map(({ id }) => ({
+  id, label: t(id), disabled: batchBusy.value,
+  priority: id === 'files.batchMove' ? 2 : id === 'files.batchCopy' ? 1 : 0,
+  tone: id === 'files.batchDelete' ? 'danger' : 'default',
+})))
+function runBatchAction(action: MyToolbarAction) {
+  if (!batchBusy.value) batchCommands.find(command => command.id === action.id)?.run()
+}
 const batchModalMode = ref<'move' | 'copy' | null>(null)
 const batchDestDir = ref('')
 const zipFormRef = ref<HTMLFormElement | null>(null)
@@ -1184,6 +1052,52 @@ const filteredEntries = computed(() => {
   return entries.value.filter((e) => e.name.toLowerCase().includes(q))
 })
 
+// Bound the table and thumbnail DOM. Paths, selection and filtering span the entire directory.
+const pageSize = 60
+const filePage = ref(1)
+const fileScroll = ref<HTMLElement | null>(null)
+const paged = computed(() => filteredEntries.value.length > pageSize)
+const pageOffset = computed(() => (filePage.value - 1) * pageSize)
+const pageEntries = computed(() => filteredEntries.value.slice(pageOffset.value, pageOffset.value + pageSize))
+const allMatchesSelected = computed(() => filteredEntries.value.every(row => selectedPaths.value.has(row.path)))
+
+watch([searchQuery, currentPath], () => { filePage.value = 1 })
+watch(filteredEntries, rows => {
+  filePage.value = Math.min(filePage.value, Math.max(1, Math.ceil(rows.length / pageSize)))
+})
+watch([filePage, searchQuery, currentPath], () => {
+  if (fileScroll.value) fileScroll.value.scrollTop = 0
+}, { flush: 'post' })
+
+async function changeFilePage(page: number) {
+  filePage.value = page
+  await nextTick()
+  const target = fileScroll.value
+  if (!target) return
+  if (target.getBoundingClientRect().top < 0) target.scrollIntoView({ block: 'start' })
+  target.querySelector<HTMLButtonElement>('.file-open')?.focus({ preventScroll: true })
+}
+
+function toggleMatches() {
+  const next = new Set(selectedPaths.value)
+  const clear = allMatchesSelected.value
+  for (const row of filteredEntries.value) {
+    if (clear) next.delete(row.path)
+    else next.add(row.path)
+  }
+  selectedPaths.value = next
+  selectionAnchor.value = null
+}
+
+// MyDataTable handles ranges on the current page. Extend an off-page Shift anchor by path.
+function syncRangeSelection(change: MyTableSelectionChange) {
+  if (change.scope === 'visible') return
+  if (change.scope === 'row' && change.event?.shiftKey && selectionAnchor.value !== null) {
+    applyRange(pageOffset.value + change.index, change.selected, true)
+  }
+  selectionAnchor.value = String(change.key)
+}
+
 const selectedCount = computed(() => selectedPaths.value.size)
 
 const selectedFileBytes = computed(() => {
@@ -1194,15 +1108,6 @@ const selectedFileBytes = computed(() => {
     }
   }
   return total
-})
-
-const allVisibleSelected = computed(() => {
-  if (filteredEntries.value.length === 0) return false
-  return filteredEntries.value.every((e) => selectedPaths.value.has(e.path))
-})
-
-const someVisibleSelected = computed(() => {
-  return filteredEntries.value.some((e) => selectedPaths.value.has(e.path))
 })
 
 const destSuggestions = computed(() => {
@@ -1251,37 +1156,25 @@ const breadcrumbs = computed(() => {
 
 function clearSelection() {
   selectedPaths.value = new Set()
-  lastSelectedIndex.value = null
+  selectionAnchor.value = null
 }
 
-function toggleSelectAll() {
-  const next = new Set(selectedPaths.value)
-  if (allVisibleSelected.value) {
-    for (const e of filteredEntries.value) next.delete(e.path)
-  } else {
-    for (const e of filteredEntries.value) next.add(e.path)
-  }
-  selectedPaths.value = next
-}
-
+// Keep the grid and table anchored to the same path, even when filtering reorders rows.
 function toggleRowSelection(item: FileEntry, idx: number, ev: MouseEvent) {
+  applyRange(idx, !selectedPaths.value.has(item.path), ev.shiftKey)
+  selectionAnchor.value = item.path
+}
+
+function applyRange(idx: number, select: boolean, shift: boolean) {
   const next = new Set(selectedPaths.value)
-  if (ev.shiftKey && lastSelectedIndex.value !== null) {
-    const start = Math.min(lastSelectedIndex.value, idx)
-    const end = Math.max(lastSelectedIndex.value, idx)
-    const shouldSelect = !next.has(item.path)
-    for (let i = start; i <= end; i++) {
-      const target = filteredEntries.value[i]
-      if (!target) continue
-      if (shouldSelect) next.add(target.path)
-      else next.delete(target.path)
-    }
-  } else {
-    if (next.has(item.path)) next.delete(item.path)
-    else next.add(item.path)
+  const anchor = shift ? filteredEntries.value.findIndex(row => row.path === selectionAnchor.value) : -1
+  const start = anchor < 0 ? idx : Math.min(anchor, idx)
+  const end = Math.max(anchor, idx)
+  for (const row of filteredEntries.value.slice(start, end + 1)) {
+    if (select) next.add(row.path)
+    else next.delete(row.path)
   }
   selectedPaths.value = next
-  lastSelectedIndex.value = idx
 }
 
 async function triggerBatchZipDownload() {
@@ -1332,7 +1225,7 @@ async function confirmBatchTransfer() {
 async function runBatchDelete() {
   const paths = Array.from(selectedPaths.value)
   if (paths.length === 0) return
-  if (!window.confirm(`确认批量删除已选中的 ${paths.length} 个文件/文件夹吗？此操作不可撤销！`)) {
+  if (!(await confirmAction(`确认批量删除已选中的 ${paths.length} 个文件/文件夹吗？此操作不可撤销！`))) {
     return
   }
 
@@ -1515,13 +1408,21 @@ function handleDropFiles(e: DragEvent) {
   }
 }
 
+function directoryChanged(path: string, request: number) {
+  if (directoryRequest === request && currentPath.value === path) return false
+  toast.info(t('files.directoryChanged'))
+  return true
+}
+
 async function promptMkdir() {
-  const name = window.prompt('请输入新文件夹名称：')
+  if (loading.value || !currentPath.value) return
+  const directory = currentPath.value
+  const request = directoryRequest
+  const name = await promptText(t('files.folderName'))
   if (!name || !name.trim()) return
-  const sep = currentPath.value.includes('\\') ? '\\' : '/'
-  const target = currentPath.value.endsWith(sep)
-    ? currentPath.value + name.trim()
-    : currentPath.value + sep + name.trim()
+  if (directoryChanged(directory, request)) return
+  const sep = directory.includes('\\') ? '\\' : '/'
+  const target = directory + (directory.endsWith(sep) ? '' : sep) + name.trim()
 
   const { error } = await apiClient.POST('/api/v1/files/mkdir', {
     body: { path: target },
@@ -1531,11 +1432,11 @@ async function promptMkdir() {
     return
   }
   toast.success('文件夹已创建')
-  await loadDir(currentPath.value)
+  if (request === directoryRequest) await loadDir(directory)
 }
 
 async function promptRename(item: FileEntry) {
-  const nextPath = window.prompt('请输入新路径或新名称（支持跨目录移动）：', item.path)
+  const nextPath = await promptText(t('files.newPath'), item.path)
   if (!nextPath || nextPath.trim() === '' || nextPath.trim() === item.path) return
   const { error } = await apiClient.POST('/api/v1/files/rename', {
     body: { src: item.path, dst: nextPath.trim() },
@@ -1552,7 +1453,7 @@ async function removeEntry(item: FileEntry) {
   const warn = item.is_dir
     ? `确认递归删除整个文件夹「${item.name}」吗？此操作不可撤销！`
     : `确认删除文件「${item.name}」吗？此操作不可撤销！`
-  if (!window.confirm(warn)) return
+  if (!(await confirmAction(warn))) return
 
   const { error } = await apiClient.DELETE('/api/v1/files', {
     params: { query: { path: item.path } },
@@ -1668,11 +1569,15 @@ async function confirmCreateArchive() {
 }
 
 async function extractArchiveFile(item: FileEntry) {
-  if (!window.confirm(t('files.extractConfirm', { name: item.name }))) return
+  if (loading.value || !currentPath.value) return
+  const directory = currentPath.value
+  const request = directoryRequest
+  if (!(await confirmAction(t('files.extractConfirm', { name: item.name }), 'primary'))) return
+  if (directoryChanged(directory, request)) return
   const { data, error } = await apiClient.POST('/api/v1/files/extract', {
     body: {
       archive_path: item.path,
-      dest_dir: currentPath.value,
+      dest_dir: directory,
     },
   })
   if (error || !data) {
@@ -1680,7 +1585,7 @@ async function extractArchiveFile(item: FileEntry) {
     return
   }
   toast.success(t('files.extractSuccess', { count: data.entry_count }))
-  await loadDir(currentPath.value)
+  if (request === directoryRequest) await loadDir(directory)
 }
 
 useAppHeader({ refresh: { handler: async () => { await loadDir(currentPath.value) }, loading } })
@@ -1700,3 +1605,32 @@ onMounted(() => {
   void loadRoots()
 })
 </script>
+
+<style scoped>
+.file-scroll { scroll-margin-top: calc(8.5rem + var(--my-safe-top)); }
+.file-open:focus-visible {
+  outline: 2px solid var(--my-accent-top);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .file-tile .my-checkbox { opacity: 1; }
+  .file-tile .file-tools {
+    position: static;
+    order: 1;
+    opacity: 1;
+    height: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .file-scroll .my-btn[data-size="icon-xs"] { min-width: 2rem; min-height: 2rem; }
+  .file-scroll .my-checkbox { width: 1.25rem; height: 1.25rem; }
+}
+
+/* 手机端文件列表随页面滚动。 */
+@media (width < 48rem) {
+  .file-workspace :deep(.my-split-main) {
+    flex: auto;
+  }
+}
+</style>

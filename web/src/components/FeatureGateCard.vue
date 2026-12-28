@@ -1,14 +1,15 @@
 <template>
-  <div
-    class="fluent-card rounded-2xl p-5 flex flex-col justify-between gap-4 border transition-colors"
+  <MyCard
+    as="article"
+    body-class="gap-[inherit]" class="rounded-2xl p-5 gap-3 border transition-colors"
     :class="
       feature.enabled
         ? 'border-emerald-400/30 shadow-[0_0_28px_rgba(16,185,129,0.07)]'
         : 'border-white/8'
     "
   >
-    <div class="space-y-3">
-      <div class="flex items-start justify-between gap-3">
+    <template #header>
+      <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
           <span class="text-[11px] uppercase tracking-wider text-zinc-400">
             {{ localizeFeatureField(feature.id, 'category', feature.category) }}
@@ -17,99 +18,90 @@
             {{ localizeFeatureField(feature.id, 'title', feature.title) }}
           </h3>
         </div>
-        <span
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium shrink-0"
+        <MyBadge :tone="feature.enabled ? 'success' : 'neutral'" class="shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-current" />
+          {{ feature.enabled ? t('gate.unlocked') : t('gate.locked') }}
+        </MyBadge>
+      </div>
+    </template>
+
+    <p class="text-sm text-zinc-300 leading-relaxed">
+      {{ localizeFeatureField(feature.id, 'summary', feature.summary) }}
+    </p>
+
+    <!-- 依赖二进制检查状态 -->
+    <MyPanel sub class="rounded-xl p-3 text-xs space-y-1.5">
+      <div class="flex flex-wrap items-center justify-between gap-1">
+        <span class="text-zinc-400">{{ t('gate.depsLabel') }}</span>
+        <span v-if="feature.deps_satisfied" class="text-emerald-400 font-medium">
+          {{ t('gate.depsReady') }}
+        </span>
+        <span v-else class="text-amber-300 font-medium">
+          {{ t('gate.depsMissing', { bins: (feature.missing_bins ?? []).join(', ') }) }}
+        </span>
+      </div>
+      <div
+        v-if="!feature.deps_satisfied && (feature.install_pkgs ?? []).length > 0"
+        class="text-zinc-400"
+      >
+        {{ t('gate.autoInstall') }}
+        <code class="text-sky-300">{{ (feature.install_pkgs ?? []).join(' ') }}</code>
+      </div>
+      <p class="text-zinc-400 leading-snug pt-0.5">
+        {{ localizeFeatureField(feature.id, 'notes', feature.config_notes) }}
+      </p>
+    </MyPanel>
+
+    <template #footer>
+      <!-- CLI 显式赋权命令与 Helper 实测 -->
+      <div class="min-w-0 w-full space-y-2.5 pt-1">
+        <div
+          class="flex items-center justify-between gap-2 rounded-xl keep-light-text app-code-surface border border-white/10 px-3 py-2"
+        >
+          <code class="text-xs font-mono text-sky-300 truncate">
+            {{ feature.enabled ? feature.disable_command : feature.enable_command }}
+          </code>
+          <MyButton
+            variant="secondary" size="xs" class="shrink-0 keep-light-text"
+            @click="copyCommand"
+          >
+            <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
+            <Copy v-else class="w-3.5 h-3.5" />
+            <span>{{ copied ? t('common.copied') : t('gate.copyCmd') }}</span>
+          </MyButton>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] text-zinc-500">
+            {{ feature.updated_at ? t('gate.lastUpdated', { time: feature.updated_at }) : t('gate.neverUpdated') }}
+          </span>
+          <MyButton
+            :disabled="probing"
+            variant="secondary" size="sm"
+            @click="runProbe"
+          >
+            {{ probing ? t('gate.probing') : t('gate.probe') }}
+          </MyButton>
+        </div>
+
+        <div
+          v-if="probeMessage"
+          class="rounded-xl px-3 py-2 text-xs"
           :class="
-            feature.enabled
-              ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-              : 'bg-zinc-800/80 text-zinc-300 ring-1 ring-white/10'
+            probeOk
+              ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/25'
+              : 'bg-amber-500/15 text-amber-200 border border-amber-400/25'
           "
         >
-          <span
-            class="w-1.5 h-1.5 rounded-full"
-            :class="feature.enabled ? 'bg-emerald-400' : 'bg-zinc-500'"
-          />
-          {{ feature.enabled ? t('gate.unlocked') : t('gate.locked') }}
-        </span>
-      </div>
-
-      <p class="text-sm text-zinc-300 leading-relaxed">
-        {{ localizeFeatureField(feature.id, 'summary', feature.summary) }}
-      </p>
-
-      <!-- 依赖二进制检查状态 -->
-      <div class="rounded-xl bg-black/30 border border-white/6 p-3 text-xs space-y-1.5">
-        <div class="flex items-center justify-between">
-          <span class="text-zinc-400">{{ t('gate.depsLabel') }}</span>
-          <span v-if="feature.deps_satisfied" class="text-emerald-400 font-medium">
-            {{ t('gate.depsReady') }}
-          </span>
-          <span v-else class="text-amber-300 font-medium">
-            {{ t('gate.depsMissing', { bins: (feature.missing_bins ?? []).join(', ') }) }}
-          </span>
+          {{ probeMessage }}
         </div>
-        <div
-          v-if="!feature.deps_satisfied && (feature.install_pkgs ?? []).length > 0"
-          class="text-zinc-400"
-        >
-          {{ t('gate.autoInstall') }}
-          <code class="text-sky-300">{{ (feature.install_pkgs ?? []).join(' ') }}</code>
-        </div>
-        <p class="text-zinc-400/90 leading-snug pt-0.5">
-          {{ localizeFeatureField(feature.id, 'notes', feature.config_notes) }}
-        </p>
       </div>
-    </div>
-
-    <!-- CLI 显式赋权命令与 Helper 实测 -->
-    <div class="space-y-2.5 pt-1">
-      <div
-        class="flex items-center justify-between gap-2 rounded-xl bg-[#0b0d14] border border-white/10 px-3 py-2"
-      >
-        <code class="text-xs font-mono text-sky-300 truncate">
-          {{ feature.enabled ? feature.disable_command : feature.enable_command }}
-        </code>
-        <button
-          type="button"
-          class="btn-secondary btn-xs shrink-0 keep-light-text"
-          @click="copyCommand"
-        >
-          <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
-          <Copy v-else class="w-3.5 h-3.5" />
-          <span>{{ copied ? t('common.copied') : t('gate.copyCmd') }}</span>
-        </button>
-      </div>
-
-      <div class="flex items-center justify-between gap-2">
-        <span class="text-[11px] text-zinc-500">
-          {{ feature.updated_at ? t('gate.lastUpdated', { time: feature.updated_at }) : t('gate.neverUpdated') }}
-        </span>
-        <button
-          type="button"
-          :disabled="probing"
-          class="btn-secondary btn-sm"
-          @click="runProbe"
-        >
-          {{ probing ? t('gate.probing') : t('gate.probe') }}
-        </button>
-      </div>
-
-      <div
-        v-if="probeMessage"
-        class="rounded-xl px-3 py-2 text-xs"
-        :class="
-          probeOk
-            ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/25'
-            : 'bg-amber-500/15 text-amber-200 border border-amber-400/25'
-        "
-      >
-        {{ probeMessage }}
-      </div>
-    </div>
-  </div>
+    </template>
+  </MyCard>
 </template>
 
 <script setup lang="ts">
+import { MyBadge, MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
 import { ref } from 'vue'
 import { Check, Copy } from 'lucide-vue-next'
 import { apiClient, type FeatureStatus } from '@/api/client'

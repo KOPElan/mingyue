@@ -1,40 +1,22 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部悬浮液态玻璃分段标签栏 -->
-    <AppHeaderPortal
+    <MyHeaderPortal
       v-if="enabled && helperReachable && running && !errorMessage"
       position="center"
     >
-      <div
-        v-liquid-glass
-        class="liquid-glass liquid-pill h-[44px] p-1 inline-flex items-center gap-0.5 max-w-full overflow-x-auto no-scrollbar"
-      >
-        <button
-          type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'containers' ? 'liquid-pill-tab-active' : ''"
-          @click="activeTab = 'containers'"
-        >
-          {{ t('docker.tabContainers', { count: containers.length }) }}
-        </button>
-        <button
-          type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'compose' ? 'liquid-pill-tab-active' : ''"
-          @click="switchToCompose"
-        >
-          {{ t('docker.tabCompose', { count: composeStacks.length }) }}
-        </button>
-        <button
-          type="button"
-          class="liquid-pill-tab"
-          :class="activeTab === 'images' ? 'liquid-pill-tab-active' : ''"
-          @click="activeTab = 'images'"
-        >
-          {{ t('docker.tabImages', { count: images.length }) }}
-        </button>
-      </div>
-    </AppHeaderPortal>
+      <MySegmented
+        variant="glass"
+        responsive
+        :model-value="activeTab"
+        :options="[
+          { value: 'containers', label: t('docker.tabContainers', { count: containers.length }) },
+          { value: 'compose', label: t('docker.tabCompose', { count: composeStacks.length }) },
+          { value: 'images', label: t('docker.tabImages', { count: images.length }) },
+        ]"
+        @update:model-value="switchTab"
+      />
+    </MyHeaderPortal>
 
     <!-- 初始加载态 -->
     <AppLoadingState v-if="!initialized" />
@@ -45,15 +27,17 @@
     </section>
 
     <!-- 已启用但 Docker 服务异常提示 -->
-    <section
+    <MyCard
       v-else-if="enabled && (!helperReachable || !running || errorMessage)"
-      class="app-panel rounded-2xl p-6 space-y-2 border border-amber-400/30"
+      body-class="gap-[inherit]" class="rounded-2xl p-6 gap-2 border border-amber-400/30"
     >
-      <div class="text-sm font-semibold text-amber-200">{{ t('docker.unavailableTitle') }}</div>
+      <template #header>
+        <div class="text-sm font-semibold text-amber-200">{{ t('docker.unavailableTitle') }}</div>
+      </template>
       <p class="text-xs text-zinc-300">
         {{ errorMessage || t('docker.unavailableDefault') }}
       </p>
-    </section>
+    </MyCard>
 
     <!-- 容器与镜像管理主工作区 -->
     <template v-else-if="enabled">
@@ -65,68 +49,57 @@
             : 'flex flex-wrap items-center justify-between gap-2.5'
         "
       >
-        <div
+        <MyCapsule
           v-if="running"
-          class="glass-capsule h-[36px] px-3.5 inline-flex items-center gap-2 text-xs text-zinc-200 font-medium lg:justify-self-start"
+          class="h-[36px] px-3.5 gap-2 text-xs text-zinc-200 font-medium lg:justify-self-start"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.65)] shrink-0" />
           <span>Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}</span>
-        </div>
+        </MyCapsule>
         <span v-else class="lg:justify-self-start" />
 
-        <form
-          v-if="activeTab === 'images'"
-          class="glass-capsule h-[36px] pl-3.5 pr-1 flex items-center gap-1.5 w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center focus-within:ring-2 focus-within:ring-[var(--accent-ring)]"
-          @submit.prevent="pullImage"
-        >
-          <input
-            v-model="pullImageRef"
-            type="text"
-            :placeholder="t('docker.pullPlaceholder')"
-            class="flex-1 min-w-0 bg-transparent text-xs font-mono text-white placeholder-zinc-400 focus:outline-none"
-          />
-          <button
-            type="submit"
-            :disabled="pullingImage || !pullImageRef.trim()"
-            class="btn-primary h-[28px] px-3 text-xs shrink-0"
-          >
-            <Download class="w-3.5 h-3.5" />
-            <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
-          </button>
-        </form>
+        <MyForm v-if="activeTab === 'images'" :busy="pullingImage" @submit="pullImage"
+          class="w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center">
+          <MyInputGroup>
+            <MyInput v-model="pullImageRef" size="sm" class="self-stretch font-mono"
+              :aria-label="t('docker.imageLabel')" :placeholder="t('docker.pullPlaceholder')" />
+            <template #suffix>
+              <MyButton type="submit" :disabled="pullingImage || !pullImageRef.trim()" variant="primary" size="sm">
+                <Download class="w-3.5 h-3.5" />
+                <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
+              </MyButton>
+            </template>
+          </MyInputGroup>
+        </MyForm>
 
-        <button
+        <MyButton
           v-if="activeTab === 'images'"
-          type="button"
           :disabled="pruningImages"
-          class="btn-secondary h-[36px] px-3.5 shrink-0 lg:justify-self-end"
+          variant="secondary" class="h-[36px] px-3.5 shrink-0 lg:justify-self-end"
           @click="pruneImages"
         >
           <Trash2 class="w-3.5 h-3.5 text-amber-400" />
           <span>{{ pruningImages ? t('docker.pruning') : t('docker.pruneBtn') }}</span>
-        </button>
+        </MyButton>
 
-        <button
+        <MyButton
           v-else-if="activeTab === 'compose'"
-          type="button"
-          class="btn-primary h-[36px] px-4 shrink-0"
+          variant="primary" class="h-[36px] px-4 shrink-0"
           @click="openComposeModal()"
         >
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('docker.newCompose') }}</span>
-        </button>
+        </MyButton>
       </div>
 
       <!-- 容器列表 -->
       <section v-if="activeTab === 'containers'" class="space-y-3">
-        <div v-if="containers.length === 0" class="app-panel rounded-2xl p-10 text-center text-sm text-zinc-400">
-          {{ t('docker.emptyContainers') }}
-        </div>
+        <MyEmptyState v-if="containers.length === 0" title="" :description="t('docker.emptyContainers')" class="my-panel rounded-2xl" />
 
-        <div
+        <MyPanel
           v-for="c in containers"
           :key="c.id"
-          class="app-panel rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
+          class="rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4"
         >
           <div class="space-y-1 min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-2">
@@ -176,85 +149,80 @@
 
           <div class="flex flex-wrap items-center gap-2">
             <!-- 一键上墙到门户桌面 -->
-            <button
+            <MyButton
               v-if="(c.ports ?? []).length > 0"
-              type="button"
-              class="btn-soft btn-sm"
+              variant="soft" size="sm"
               @click="openPublishModal(c)"
             >
               <Sparkles class="w-3.5 h-3.5" />
               <span>{{ t('docker.publishToPortal') }}</span>
-            </button>
+            </MyButton>
 
-            <button
+            <MyButton
               v-if="c.state !== 'running'"
-              type="button"
               :disabled="busyId === c.id"
-              class="btn-secondary btn-sm"
+              variant="secondary" size="sm"
               @click="runAction(c, 'start')"
             >
               <Play class="w-3.5 h-3.5 text-emerald-400" />
               <span>{{ t('docker.start') }}</span>
-            </button>
+            </MyButton>
 
-            <button
+            <MyButton
               v-if="c.state === 'running'"
-              type="button"
               :disabled="busyId === c.id"
-              class="btn-secondary btn-sm"
+              variant="secondary" size="sm"
               @click="runAction(c, 'stop')"
             >
               <Square class="w-3.5 h-3.5 text-amber-400" />
               <span>{{ t('docker.stop') }}</span>
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
+            <MyButton
               :disabled="busyId === c.id"
-              class="btn-secondary btn-sm"
+              variant="secondary" size="sm"
               @click="runAction(c, 'restart')"
             >
               <RotateCw class="w-3.5 h-3.5" />
               <span>{{ t('docker.restart') }}</span>
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
-              class="btn-secondary btn-sm"
+            <MyButton
+              variant="secondary" size="sm"
               @click="openLogs(c)"
             >
               <Terminal class="w-3.5 h-3.5" />
               <span>{{ t('docker.logs') }}</span>
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
+            <MyButton
               :disabled="busyId === c.id"
               title="删除容器"
-              class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+              variant="ghost" size="icon-sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
               @click="runAction(c, 'remove')"
             >
               <Trash2 class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </section>
 
       <!-- Compose 栈列表 -->
       <section v-else-if="activeTab === 'compose'" class="space-y-3">
         <AppLoadingState v-if="loadingCompose && composeStacks.length === 0" />
-        <div v-else-if="composeStacks.length === 0" class="app-panel rounded-2xl p-10 text-center space-y-3">
-          <p class="text-sm text-zinc-400">{{ t('docker.emptyCompose') }}</p>
-          <button type="button" class="btn-primary btn-sm" @click="openComposeModal()">
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ t('docker.newCompose') }}</span>
-          </button>
-        </div>
+        <MyEmptyState v-else-if="composeStacks.length === 0" title="" :description="t('docker.emptyCompose')" class="my-panel rounded-2xl">
+          <template #actions>
+            <MyButton variant="primary" size="sm" @click="openComposeModal()">
+              <Plus class="w-3.5 h-3.5" />
+              <span>{{ t('docker.newCompose') }}</span>
+            </MyButton>
+          </template>
+        </MyEmptyState>
 
-        <div
+        <MyPanel
           v-for="st in composeStacks"
           :key="st.name"
-          class="app-panel rounded-2xl overflow-hidden"
+          class="rounded-2xl overflow-hidden"
         >
           <div class="p-4 flex flex-wrap items-center justify-between gap-4">
             <button
@@ -300,81 +268,75 @@
             </button>
 
             <div class="flex flex-wrap items-center gap-1.5">
-              <button
+              <MyButton
                 v-if="st.managed"
-                type="button"
-                class="btn-secondary btn-xs"
+                variant="secondary" size="xs"
                 @click="openComposeModal(st.name)"
               >
                 <Pencil class="w-3 h-3" />
                 <span>{{ t('common.edit') }}</span>
-              </button>
-              <button
-                type="button"
+              </MyButton>
+              <MyButton
                 :disabled="busyCompose === st.name"
-                class="btn-soft btn-xs"
+                variant="soft" size="xs"
                 @click="runComposeAction(st.name, 'up')"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'up'" class="w-3 h-3 animate-spin" />
                 <Play v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeUp') }}</span>
-              </button>
-              <button
-                type="button"
+              </MyButton>
+              <MyButton
                 :disabled="busyCompose === st.name"
-                class="btn-secondary btn-xs"
+                variant="secondary" size="xs"
                 @click="runComposeAction(st.name, 'pull')"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'pull'" class="w-3 h-3 animate-spin" />
                 <Download v-else class="w-3 h-3" />
                 <span>{{ t('docker.composePull') }}</span>
-              </button>
-              <button
-                type="button"
+              </MyButton>
+              <MyButton
                 :disabled="busyCompose === st.name"
-                class="btn-secondary btn-xs"
+                variant="secondary" size="xs"
                 @click="runComposeAction(st.name, 'restart')"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'restart'" class="w-3 h-3 animate-spin" />
                 <RotateCw v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeRestart') }}</span>
-              </button>
-              <button
-                type="button"
+              </MyButton>
+              <MyButton
                 :disabled="busyCompose === st.name"
-                class="btn-danger btn-xs"
+                variant="danger" size="xs"
                 @click="runComposeAction(st.name, 'down')"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'down'" class="w-3 h-3 animate-spin" />
                 <Square v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeDown') }}</span>
-              </button>
-              <button
+              </MyButton>
+              <MyButton
                 v-if="st.managed"
-                type="button"
                 :disabled="busyCompose === st.name"
-                class="btn-ghost btn-icon-sm hover:!bg-rose-500/18 hover:!text-rose-400"
+                variant="ghost" size="icon-sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                 :title="t('common.delete')"
                 @click="deleteComposeStack(st.name)"
               >
                 <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'delete'" class="w-3.5 h-3.5 animate-spin" />
                 <Trash2 v-else class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
             </div>
           </div>
 
           <!-- 展开的已部署容器列表 -->
           <div
             v-if="expandedStacks.has(st.name)"
-            class="border-t border-[var(--canvas-border)] bg-[var(--canvas-sub)] px-4 py-3 space-y-2"
+            class="border-t border-[var(--my-canvas-border)] bg-[var(--my-canvas-sub)] px-4 py-3 space-y-2"
           >
             <div v-if="stackContainers(st.name).length === 0" class="text-xs text-zinc-500 py-2 text-center">
               {{ t('docker.composeNoContainers') }}
             </div>
-            <div
+            <MyPanel
               v-for="c in stackContainers(st.name)"
               :key="c.id"
-              class="app-panel flex flex-wrap items-center justify-between gap-3 rounded-xl hover:bg-[var(--canvas-row-hover)] px-3 py-2 text-xs transition-colors"
+              class="flex flex-wrap items-center justify-between gap-3 rounded-xl hover:bg-[var(--my-canvas-row-hover)] px-3 py-2 text-xs transition-colors"
             >
               <div class="flex items-center gap-2.5 min-w-0 flex-1">
                 <span
@@ -397,193 +359,170 @@
               </div>
 
               <div class="flex items-center gap-1 shrink-0">
-                <button
+                <MyButton
                   v-if="c.state !== 'running'"
-                  type="button"
                   :disabled="busyId === c.id"
-                  class="btn-ghost btn-icon-sm hover:!text-emerald-300"
+                  variant="ghost" size="icon-sm" class="hover:!text-emerald-300"
                   :title="t('docker.start')"
                   @click="runAction(c, 'start')"
                 >
                   <Play class="w-3.5 h-3.5" />
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-else
-                  type="button"
                   :disabled="busyId === c.id"
-                  class="btn-ghost btn-icon-sm hover:!text-amber-300"
+                  variant="ghost" size="icon-sm" class="hover:!text-amber-300"
                   :title="t('docker.stop')"
                   @click="runAction(c, 'stop')"
                 >
                   <Square class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
+                </MyButton>
+                <MyButton
                   :disabled="busyId === c.id"
-                  class="btn-ghost btn-icon-sm"
+                  variant="ghost" size="icon-sm"
                   :title="t('docker.restart')"
                   @click="runAction(c, 'restart')"
                 >
                   <RotateCw class="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  class="btn-ghost btn-icon-sm"
+                </MyButton>
+                <MyButton
+                  variant="ghost" size="icon-sm"
                   :title="t('docker.logs')"
                   @click="openLogs(c)"
                 >
                   <Terminal class="w-3.5 h-3.5" />
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-if="(c.ports ?? []).length > 0"
-                  type="button"
-                  class="btn-ghost btn-icon-sm hover:!text-sky-300"
+                  variant="ghost" size="icon-sm" class="hover:!text-sky-300"
                   :title="t('docker.publishToPortal')"
                   @click="openPublishModal(c)"
                 >
                   <Sparkles class="w-3.5 h-3.5" />
-                </button>
+                </MyButton>
               </div>
-            </div>
+            </MyPanel>
           </div>
-        </div>
+        </MyPanel>
       </section>
 
       <!-- 镜像列表 -->
-      <section v-else class="app-panel rounded-2xl overflow-hidden">
-        <div v-if="images.length === 0" class="p-10 text-center text-sm text-zinc-400">
-          {{ t('docker.emptyImages') }}
-        </div>
-        <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
-            <thead class="text-zinc-400 bg-[var(--canvas-sub)] border-b border-[var(--canvas-border)]">
-              <tr>
-                <th class="py-3 pl-4 pr-3 font-medium">{{ t('docker.colRepo') }}</th>
-                <th class="py-3 px-3 font-medium">{{ t('docker.colTag') }}</th>
-                <th class="py-3 px-3 font-medium">{{ t('docker.colId') }}</th>
-                <th class="py-3 px-3 font-medium">{{ t('docker.colSize') }}</th>
-                <th class="py-3 px-3 font-medium">{{ t('docker.colCreated') }}</th>
-                <th class="py-3 pl-3 pr-4 font-medium text-right">{{ t('files.colActions') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--canvas-border)]">
-              <tr v-for="img in images" :key="img.id + img.tag" class="hover:bg-[var(--canvas-row-hover)]">
-                <td class="py-2.5 pl-4 pr-3 font-medium text-white">{{ img.repository }}</td>
-                <td class="py-2.5 px-3 font-mono text-cyan-300">{{ img.tag }}</td>
-                <td class="py-2.5 px-3 font-mono text-zinc-400">{{ img.id }}</td>
-                <td class="py-2.5 px-3 text-zinc-300">{{ img.size }}</td>
-                <td class="py-2.5 px-3 text-zinc-400">{{ img.created }}</td>
-                <td class="py-2.5 pl-3 pr-4 text-right">
-                  <button
-                    type="button"
-                    class="btn-danger btn-sm"
-                    @click="removeImage(img)"
-                  >
-                    {{ t('common.delete') }}
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <MyPanel as="section" v-else class="rounded-2xl overflow-hidden">
+        <MyEmptyState v-if="images.length === 0" title="" :description="t('docker.emptyImages')" />
+        <MyDataTable
+          responsive
+          :label="t('docker.tabImages', { count: images.length })"
+          v-else
+          :columns="imageColumns"
+          :rows="images"
+          :row-key="image => [image.repository, image.tag, image.id].join('/')"
+          class="text-xs"
+        >
+          <template #cell-repository="{ row: img }">
+            <span class="font-medium text-white">{{ img.repository }}</span>
+          </template>
+          <template #cell-tag="{ row: img }">
+            <span class="font-mono text-cyan-300">{{ img.tag }}</span>
+          </template>
+          <template #cell-id="{ row: img }">
+            <span class="font-mono text-zinc-400">{{ img.id }}</span>
+          </template>
+          <template #cell-size="{ row: img }">
+            <span class="text-zinc-300">{{ img.size }}</span>
+          </template>
+          <template #cell-created="{ row: img }">
+            <span class="text-zinc-400">{{ img.created }}</span>
+          </template>
+          <template #cell-actions="{ row: img }">
+            <MyButton
+              variant="danger" size="sm"
+              @click="removeImage(img as DockerImage)"
+            >
+              {{ t('common.delete') }}
+            </MyButton>
+          </template>
+        </MyDataTable>
+      </MyPanel>
     </template>
 
     <!-- 容器日志弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="logContainer"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="logContainer = null"
-      >
-        <div class="fluent-popover w-full max-w-4xl max-h-[85vh] rounded-2xl flex flex-col overflow-hidden">
-          <div class="flex items-center justify-between px-5 py-3.5 border-b border-[var(--canvas-border)]">
-            <div class="text-sm font-semibold text-white">
-              {{ t('docker.logsTitle') }} · <code class="text-sky-300">{{ logContainer.name }}</code>
-            </div>
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                class="btn-secondary btn-sm"
-                @click="fetchLogs(logContainer.id)"
-              >
-                {{ t('docker.refreshLogs') }}
-              </button>
-              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="logContainer = null">
-                <X class="w-4 h-4" />
-              </button>
-            </div>
+    <MyModal
+      v-if="logContainer"
+      :open="true"
+      @update:open="logContainer = null"
+      :title="t('docker.logsTitle') + ' · ' + logContainer.name"
+      :close-label="t('common.close')"
+      width="56rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-sm font-semibold text-white">
+            {{ t('docker.logsTitle') }} · <code class="text-sky-300">{{ logContainer.name }}</code>
           </div>
-          <pre
-            class="flex-1 overflow-auto p-4 bg-[#07090f] font-mono text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap"
-          >{{ logsLoading ? t('docker.loadingLogs') : logsText || t('docker.emptyLogs') }}</pre>
+          <div class="flex items-center gap-2">
+            <MyButton
+              variant="secondary" size="sm"
+              @click="fetchLogs(logContainer.id)"
+            >
+              {{ t('docker.refreshLogs') }}
+            </MyButton>
+          </div>
         </div>
-      </div>
-    </Teleport>
+      </template>
+
+      <pre
+        class="flex-1 overflow-auto p-4 keep-light-text app-code-surface font-mono text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap"
+      >{{ logsLoading ? t('docker.loadingLogs') : logsText || t('docker.emptyLogs') }}</pre>
+    </MyModal>
 
     <!-- Compose 编辑与部署弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="composeModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
-        @click.self="composeModalOpen = false"
-      >
-        <form
-          class="fluent-popover w-full max-w-3xl max-h-[90dvh] flex flex-col rounded-2xl overflow-hidden"
-          @submit.prevent="submitCompose(true)"
-        >
-          <div class="px-5 py-3.5 border-b border-[var(--canvas-border)] flex items-center justify-between">
-            <h3 class="text-base font-semibold text-white">
-              {{ editingCompose ? t('docker.editCompose') : t('docker.newCompose') }}
-            </h3>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="composeModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
+    <MyModal
+      v-model:open="composeModalOpen"
+      :title="editingCompose ? t('docker.editCompose') : t('docker.newCompose')"
+      :close-label="t('common.close')"
+      width="48rem"
+      :z-index="50"
+      :close-disabled="savingCompose"
+    >
+      <MyForm native-validation :id="composeFormId" class="gap-4" @submit="submitCompose(true)">
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeName') }}</label>
+          <MyInput
+            v-model="composeForm.name"
+            required
+            :readonly="editingCompose"
+            placeholder="my-app"
+            class="font-mono"
+          />
+        </div>
 
-          <div class="p-5 space-y-4 overflow-y-auto flex-1">
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeName') }}</label>
-              <input
-                v-model="composeForm.name"
-                required
-                :readonly="editingCompose"
-                placeholder="my-app"
-                class="ui-input ui-input-md font-mono"
-              />
-            </div>
+        <div>
+          <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeYaml') }}</label>
+          <MyTextarea
+            v-model="composeForm.content"
+            required
+            :rows="14"
+            spellcheck="false"
+            class="font-mono text-xs leading-relaxed"
+          />
+        </div>
 
-            <div>
-              <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeYaml') }}</label>
-              <textarea
-                v-model="composeForm.content"
-                required
-                rows="14"
-                spellcheck="false"
-                class="ui-input ui-input-md font-mono text-xs leading-relaxed"
-              />
-            </div>
+        <MyCheckbox v-model="composeForm.pull" class="text-xs text-zinc-300 select-none">{{ t('docker.composePullLatest') }}</MyCheckbox>
+      </MyForm>
 
-            <label class="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer select-none">
-              <input v-model="composeForm.pull" type="checkbox" class="ui-checkbox" />
-              <span>{{ t('docker.composePullLatest') }}</span>
-            </label>
-          </div>
-
-          <div class="px-5 py-3.5 border-t border-[var(--canvas-border)] flex flex-wrap items-center justify-end gap-2">
-            <button type="button" class="btn-secondary btn-sm" @click="composeModalOpen = false">
-              {{ t('common.cancel') }}
-            </button>
-            <button type="button" :disabled="savingCompose" class="btn-secondary btn-sm" @click="submitCompose(false)">
-              {{ t('docker.composeSaveOnly') }}
-            </button>
-            <button type="submit" :disabled="savingCompose" class="btn-primary btn-sm">
-              {{ savingCompose ? t('docker.composeDeploying') : t('docker.composeDeployBtn') }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </Teleport>
+      <template #footer>
+        <MyButton :disabled="savingCompose" variant="secondary" size="sm" @click="composeModalOpen = false">
+          {{ t('common.cancel') }}
+        </MyButton>
+        <MyButton :disabled="savingCompose" variant="secondary" size="sm" @click="submitCompose(false)">
+          {{ t('docker.composeSaveOnly') }}
+        </MyButton>
+        <MyButton type="submit" :form="composeFormId" :disabled="savingCompose" variant="primary" size="sm">
+          {{ savingCompose ? t('docker.composeDeploying') : t('docker.composeDeployBtn') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 一键上墙到门户桌面弹窗 -->
     <AppFormModal
@@ -596,7 +535,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { confirmAction } from '@/composables/useAppDialog'
+import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,
   ChevronRight,
@@ -610,7 +551,6 @@ import {
   Square,
   Terminal,
   Trash2,
-  X,
 } from 'lucide-vue-next'
 import {
   apiClient,
@@ -623,16 +563,25 @@ import {
   type PortalAppInput,
 } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
 const { t } = useI18n()
+const composeFormId = useId()
+
+const imageColumns = computed<MyTableColumn[]>(() => [
+  { key: 'repository', label: t('docker.colRepo') },
+  { key: 'tag', label: t('docker.colTag') },
+  { key: 'id', label: t('docker.colId') },
+  { key: 'size', label: t('docker.colSize') },
+  { key: 'created', label: t('docker.colCreated') },
+  { key: 'actions', label: t('files.colActions'), align: 'right' },
+])
+
 const telemetry = useTelemetryStore()
 const portal = usePortalStore()
 const toast = useToastStore()
@@ -746,14 +695,15 @@ async function loadComposeStacks() {
   }
 }
 
-function switchToCompose() {
-  activeTab.value = 'compose'
-  void loadComposeStacks()
+function switchTab(tab: string) {
+  if (tab !== 'containers' && tab !== 'compose' && tab !== 'images') return
+  activeTab.value = tab
+  if (tab === 'compose') void loadComposeStacks()
 }
 
 async function pullImage() {
   const refName = pullImageRef.value.trim()
-  if (!refName) return
+  if (pullingImage.value || !refName) return
   pullingImage.value = true
   try {
     const { error } = await apiClient.POST('/api/v1/docker/images/pull', {
@@ -764,7 +714,7 @@ async function pullImage() {
       return
     }
     toast.success(t('docker.pullSuccess', { image: refName }))
-    pullImageRef.value = ''
+    if (pullImageRef.value.trim() === refName) pullImageRef.value = ''
     await loadSummary()
   } finally {
     pullingImage.value = false
@@ -853,7 +803,7 @@ async function runComposeAction(name: string, action: 'up' | 'down' | 'restart' 
 }
 
 async function deleteComposeStack(name: string) {
-  if (!window.confirm(t('docker.composeConfirmDelete', { name }))) return
+  if (!(await confirmAction(t('docker.composeConfirmDelete', { name })))) return
   busyCompose.value = name
   busyComposeAction.value = 'delete'
   try {
@@ -880,7 +830,7 @@ async function deleteComposeStack(name: string) {
 }
 
 async function runAction(c: DockerContainer, action: 'start' | 'stop' | 'restart' | 'remove') {
-  if (action === 'remove' && !window.confirm(`确认强制删除容器「${c.name}」吗？此操作不可撤销。`)) {
+  if (action === 'remove' && !(await confirmAction(`确认强制删除容器「${c.name}」吗？此操作不可撤销。`))) {
     return
   }
   busyId.value = c.id
@@ -922,7 +872,7 @@ async function fetchLogs(containerId: string) {
 
 async function removeImage(img: DockerImage) {
   const label = `${img.repository}:${img.tag}`
-  if (!window.confirm(`确认删除本地镜像「${label}」吗？`)) return
+  if (!(await confirmAction(`确认删除本地镜像「${label}」吗？`))) return
   const { error } = await apiClient.DELETE('/api/v1/docker/images/{id}', {
     params: { path: { id: img.id }, query: { force: false } },
   })

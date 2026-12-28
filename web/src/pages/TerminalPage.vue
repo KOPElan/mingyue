@@ -11,13 +11,12 @@
           {{ t('term.httpWarn') }}
         </span>
       </div>
-      <button
-        type="button"
-        class="btn-ghost btn-xs !text-amber-300 hover:!bg-amber-400/15 shrink-0"
+      <MyButton
+        variant="ghost" size="xs" class="!text-amber-300 hover:!bg-amber-400/15 shrink-0"
         @click="httpWarningDismissed = true"
       >
         {{ t('term.gotIt') }}
-      </button>
+      </MyButton>
     </div>
 
     <!-- 初始加载态 -->
@@ -29,19 +28,21 @@
         <FeatureGateCard v-if="terminalFeature" :feature="terminalFeature" @probed="loadStatus" />
 
         <!-- 两种权限模式显式指引卡片 -->
-        <section class="app-panel rounded-2xl p-5 space-y-4">
-          <div class="space-y-1">
-            <h3 class="text-base font-semibold text-white flex items-center gap-2">
-              <TerminalIcon class="w-4 h-4 ui-accent-text" />
-              <span>{{ t('term.boundaryTitle') }}</span>
-            </h3>
-            <p class="text-xs text-zinc-400 leading-relaxed">
-              {{ t('term.boundaryDesc') }}
-            </p>
-          </div>
+        <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
+          <template #header>
+            <div class="space-y-1">
+              <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                <TerminalIcon class="w-4 h-4 my-accent-text" />
+                <span>{{ t('term.boundaryTitle') }}</span>
+              </h3>
+              <p class="text-xs text-zinc-400 leading-relaxed">
+                {{ t('term.boundaryDesc') }}
+              </p>
+            </div>
+          </template>
 
           <div class="space-y-3">
-            <div class="app-subpanel rounded-xl !border-emerald-400/25 p-3.5 space-y-2">
+            <MyPanel sub class="rounded-xl !border-emerald-400/25 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-emerald-300">{{ t('term.mode1Title') }}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">{{ t('term.mode1Badge') }}</span>
@@ -49,20 +50,19 @@
               <p class="text-[11px] text-zinc-400">
                 {{ t('term.mode1Desc') }}
               </p>
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
+              <div class="flex items-center justify-between gap-2 rounded-lg keep-light-text app-code-surface border border-white/10 px-3 py-2">
                 <code class="text-xs font-mono text-sky-300 truncate">{{ status.enable_command }}</code>
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs shrink-0 keep-light-text"
+                <MyButton
+                  variant="secondary" size="xs" class="shrink-0 keep-light-text"
                   @click="copyCmd(status.enable_command)"
                 >
                   <Copy class="w-3 h-3" />
                   <span>{{ t('common.copy') }}</span>
-                </button>
+                </MyButton>
               </div>
-            </div>
+            </MyPanel>
 
-            <div class="app-subpanel rounded-xl !border-amber-400/25 p-3.5 space-y-2">
+            <MyPanel sub class="rounded-xl !border-amber-400/25 p-3.5 space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-xs font-semibold text-amber-200">{{ t('term.mode2Title') }}</span>
                 <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{{ t('term.mode2Badge') }}</span>
@@ -70,31 +70,30 @@
               <p class="text-[11px] text-zinc-400">
                 {{ t('term.mode2Desc') }}
               </p>
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
+              <div class="flex items-center justify-between gap-2 rounded-lg keep-light-text app-code-surface border border-white/10 px-3 py-2">
                 <code class="text-xs font-mono text-amber-200 truncate">{{ status.enable_sudo_command }}</code>
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs shrink-0 keep-light-text"
+                <MyButton
+                  variant="secondary" size="xs" class="shrink-0 keep-light-text"
                   @click="copyCmd(status.enable_sudo_command)"
                 >
                   <Copy class="w-3 h-3" />
                   <span>{{ t('common.copy') }}</span>
-                </button>
+                </MyButton>
               </div>
-            </div>
+            </MyPanel>
           </div>
-        </section>
+        </MyCard>
       </div>
     </template>
 
     <!-- 已解锁：全宽多标签仿真终端工作台 -->
     <template v-else>
-      <section
-        class="app-panel rounded-2xl overflow-hidden flex flex-col"
+      <MyPanel as="section"
+        class="rounded-2xl overflow-hidden flex flex-col"
         :class="inAppModal ? 'flex-1 min-h-0' : ''"
       >
         <!-- 顶部多标签与工具栏 -->
-        <div class="px-3 py-2.5 bg-[var(--canvas-sub)] border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2">
+        <div class="px-3 py-2.5 bg-[var(--my-canvas-sub)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2">
           <!-- 左侧多标签 -->
           <div class="flex items-center gap-1.5 overflow-x-auto max-w-full">
             <div
@@ -127,16 +126,15 @@
               </button>
             </div>
 
-            <button
-              type="button"
+            <MyButton
               :disabled="tabs.length >= status.max_sessions || !status.supported"
-              class="btn-secondary btn-sm shrink-0"
+              variant="secondary" size="sm" class="shrink-0"
               :title="tabs.length >= status.max_sessions ? `最多同时打开 ${status.max_sessions} 个终端` : '新建终端标签'"
               @click="createTab"
             >
               <Plus class="w-3.5 h-3.5" />
               <span>{{ t('term.newTab', { current: tabs.length, max: status.max_sessions }) }}</span>
-            </button>
+            </MyButton>
           </div>
 
           <!-- 右侧状态与快捷控制 -->
@@ -165,61 +163,56 @@
             </span>
 
             <!-- 字体大小调节 -->
-            <div class="inline-flex items-center gap-0.5 rounded-full bg-[var(--ctrl-bg)] border border-[var(--ctrl-border)] p-0.5">
-              <button
-                type="button"
-                class="btn-ghost btn-icon-xs text-[11px]"
+            <div class="inline-flex items-center gap-0.5 rounded-full bg-[var(--my-ctrl-bg)] border border-[var(--my-ctrl-border)] p-0.5">
+              <MyButton
+                variant="ghost" size="icon-xs" class="text-[11px]"
                 title="缩小字号"
                 @click="adjustFontSize(-1)"
               >
                 A-
-              </button>
+              </MyButton>
               <span class="px-1 text-[11px] font-mono text-zinc-400 tabular-nums">{{ fontSize }}</span>
-              <button
-                type="button"
-                class="btn-ghost btn-icon-xs text-[11px]"
+              <MyButton
+                variant="ghost" size="icon-xs" class="text-[11px]"
                 title="放大字号"
                 @click="adjustFontSize(1)"
               >
                 A+
-              </button>
+              </MyButton>
             </div>
 
-            <button
-              type="button"
-              class="btn-secondary btn-sm"
+            <MyButton
+              variant="secondary" size="sm"
               @click="clearActiveTab"
             >
               <Eraser class="w-3.5 h-3.5" />
               <span class="hidden sm:inline">{{ t('term.clearScreen') }}</span>
-            </button>
+            </MyButton>
 
-            <button
-              type="button"
-              class="btn-secondary btn-sm"
+            <MyButton
+              variant="secondary" size="sm"
               @click="reconnectActiveTab"
             >
               <RotateCw class="w-3.5 h-3.5" />
               <span class="hidden sm:inline">{{ t('term.reconnect') }}</span>
-            </button>
+            </MyButton>
 
-            <button
+            <MyButton
               v-if="!inAppModal"
-              type="button"
-              class="btn-secondary btn-icon-sm"
+              variant="secondary" size="icon-sm"
               :title="expanded ? '恢复标准高度' : '最大化终端高度'"
               @click="toggleExpanded"
             >
               <Minimize2 v-if="expanded" class="w-3.5 h-3.5" />
               <Maximize2 v-else class="w-3.5 h-3.5" />
-            </button>
+            </MyButton>
           </div>
         </div>
 
         <!-- 平台不支持提示 (Windows 本地开发调试) -->
         <div
           v-if="!status.supported"
-          class="p-12 text-center space-y-2 bg-[#090c14]"
+          class="p-12 text-center space-y-2 keep-light-text app-code-surface"
         >
           <p class="text-sm font-medium text-amber-200">{{ t('term.linuxOnlyTitle') }}</p>
           <p class="text-xs text-zinc-400">
@@ -230,27 +223,26 @@
         <!-- 无活跃标签空状态 -->
         <div
           v-else-if="tabs.length === 0"
-          class="bg-[#090c14] flex flex-col items-center justify-center gap-3 text-center px-6"
+          class="keep-light-text app-code-surface flex flex-col items-center justify-center gap-3 text-center px-6"
           :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >
           <TerminalIcon class="w-10 h-10 text-zinc-600" />
           <p class="text-sm text-zinc-400">{{ t('term.noTabs') }}</p>
-          <button
-            type="button"
-            class="btn-primary"
+          <MyButton
+            variant="primary"
             @click="createTab"
           >
             <Plus class="w-4 h-4" />
             <span>{{ t('term.openNew') }}</span>
-          </button>
+          </MyButton>
         </div>
 
         <!-- xterm.js 终端渲染画布（多标签保活容器） -->
         <div
           v-else
           ref="viewportRef"
-          class="relative bg-[#090c14] w-full overflow-hidden"
+          class="relative keep-light-text app-code-surface w-full overflow-hidden"
           :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >
@@ -275,12 +267,13 @@
             <span v-else class="text-rose-300">○ {{ activeTab.closeReason || t('term.disconnected') }}</span>
           </div>
         </div>
-      </section>
+      </MyPanel>
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   Copy,

@@ -4555,6 +4555,9 @@
           "portal_host": {
             "type": "string"
           },
+          "preparation_id": {
+            "type": "string"
+          },
           "rollback_on_failure": {
             "type": "boolean"
           },
@@ -6393,6 +6396,9 @@
               "array",
               "null"
             ]
+          },
+          "preparation_id": {
+            "type": "string"
           },
           "stack_dir_created": {
             "type": "boolean"

@@ -1,65 +1,70 @@
 <template>
-  <div class="min-h-screen app-canvas-page my-canvas-page system-mica-page relative">
+  <div class="min-h-screen my-canvas-page system-mica-page relative">
     <!-- 全屏底层 Mica 风格毛玻璃背景（与 App 全屏页/窗口同款，同级 sibling 避免嵌套 backdrop-filter） -->
     <div
       class="system-mica-bg fixed inset-0 z-0 pointer-events-none"
       aria-hidden="true"
     />
 
-    <div class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex flex-col lg:flex-row gap-4 sm:gap-6">
-      <!-- 系统管理工作台导航栏（平静 Mica 侧栏） -->
-      <aside class="w-full lg:w-64 shrink-0">
-        <div class="app-panel my-panel rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
-          <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">
-            <button
-              type="button"
-              class="inline-flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium ui-accent-text hover:opacity-85 transition-opacity cursor-pointer"
-              @click="router.push('/')"
-            >
-              <ArrowLeft class="w-4 h-4" />
+    <MySplitLayout
+      overflow="visible"
+      main-overflow="visible"
+      class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex-col lg:flex-row gap-4 sm:gap-6"
+    >
+      <template #left>
+        <div
+          v-if="narrow"
+          class="system-toolbar sticky top-[calc(0.5rem+var(--my-safe-top))] z-20 flex items-center justify-between gap-2 pointer-events-none"
+        >
+          <MyCapsule as="button" type="button" glass hover
+            class="my-glass-popover pointer-events-auto h-11 min-w-0 px-4 inline-flex items-center gap-2 text-sm font-medium cursor-pointer"
+            :aria-controls="drawerOpen ? 'system-navigation' : undefined"
+            aria-haspopup="dialog"
+            :aria-expanded="drawerOpen"
+            :aria-label="t('layout.systemSettings') + ' · ' + t(currentItem.labelKey)"
+            @click="drawerOpen = true"
+          >
+            <Menu class="size-4 shrink-0" />
+            <span class="truncate">{{ t(currentItem.labelKey) }}</span>
+          </MyCapsule>
+          <RouterLink to="/" :aria-label="t('layout.backHome')" class="pointer-events-auto shrink-0 rounded-full">
+            <MyCapsule as="span" glass hover class="my-glass-popover h-11 min-w-11 px-3.5 inline-flex items-center justify-center gap-2 text-sm">
+              <ArrowLeft class="hidden size-4 sm:block" />
+              <span class="hidden sm:inline">{{ t('layout.backHome') }}</span>
+              <House class="size-4 sm:hidden" />
+            </MyCapsule>
+          </RouterLink>
+        </div>
+
+        <aside :class="narrow ? 'contents' : 'my-panel sticky top-6 self-start w-64 shrink-0 rounded-2xl p-3.5 space-y-4'">
+          <div v-if="!narrow" class="flex items-center justify-between px-2 pt-0.5">
+            <RouterLink to="/" class="inline-flex items-center gap-2 text-sm font-medium my-accent-text hover:opacity-85">
+              <ArrowLeft class="size-4" />
               <span>{{ t('layout.backHome') }}</span>
-            </button>
-            <span class="my-badge" data-tone="neutral">{{ t('common.system') }}</span>
-          </div>
-
-          <!-- 移动端横向滚动导航 -->
-          <nav class="flex lg:hidden gap-1 overflow-x-auto no-scrollbar p-[3px] -m-[3px]">
-            <RouterLink
-              v-for="item in navItems"
-              :key="item.to"
-              :to="item.to"
-              class="flex items-center justify-between px-3 py-2 rounded-xl text-xs whitespace-nowrap shrink-0 transition-colors"
-              :class="
-                route.path === item.to
-                  ? 'ui-accent-active font-medium'
-                  : 'app-nav-item'
-              "
-            >
-              <div class="flex items-center gap-2">
-                <component :is="item.icon" class="w-4 h-4 shrink-0" />
-                <span>{{ t(item.labelKey) }}</span>
-              </div>
             </RouterLink>
-          </nav>
-
-          <!-- 桌面端垂直分组导航（复用 @mingyue-ui/vue MyNavList） -->
-          <MyNavList
-            class="hidden lg:flex"
-            :model-value="route.path"
+            <MyBadge>{{ t('common.system') }}</MyBadge>
+          </div>
+          <MyResponsiveNav
+            id="system-navigation"
+            v-model:open="drawerOpen"
+            external-trigger
+            :mode="narrow ? 'drawer' : 'inline'"
+            :model-value="currentItem.to"
             :groups="navGroups"
-            :aria-label="t('layout.systemSettings')"
-            @select="(item) => router.push(item.id)"
+            :title="t('layout.systemSettings')"
+            :close-label="t('common.close')"
+            :class="narrow ? 'system-nav-mobile' : 'max-h-[calc(100dvh-12rem)] overflow-y-auto overscroll-contain'"
+            @update:model-value="navigate"
           >
             <template #item-icon="{ item }">
-              <component :is="navIconMap[item.id]" class="w-4 h-4 shrink-0" />
+              <component :is="navIconMap[item.id]" class="size-4 shrink-0" />
             </template>
-
             <template #footer>
               <div class="space-y-3 pt-2">
                 <!-- 实时服务器摘要小卡片 -->
-                <div
+                <MyPanel sub
                   v-if="telemetry.snapshot"
-                  class="app-subpanel my-subpanel rounded-xl p-3 space-y-2 text-xs"
+                  class="rounded-xl p-3 space-y-2 text-xs"
                 >
                   <div class="flex items-center justify-between text-zinc-400">
                     <span class="truncate font-medium text-zinc-200">
@@ -71,7 +76,7 @@
                     <span>CPU {{ telemetry.snapshot.cpu_percent.toFixed(0) }}%</span>
                     <span>{{ t('home.memory', { percent: telemetry.snapshot.mem_percent.toFixed(0) }) }}</span>
                   </div>
-                </div>
+                </MyPanel>
 
                 <!-- 版本号标识 -->
                 <div class="flex items-center justify-between px-2 text-[11px] text-zinc-500">
@@ -80,22 +85,22 @@
                 </div>
               </div>
             </template>
-          </MyNavList>
-        </div>
-      </aside>
+          </MyResponsiveNav>
+        </aside>
+      </template>
 
       <!-- 右侧系统管理主视图 -->
-      <main class="flex-1 min-w-0">
+      <main class="flex-1 min-w-0" :inert="drawerOpen || undefined">
         <RouterView />
       </main>
-    </div>
+    </MySplitLayout>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { ArrowLeft, Bot, DatabaseBackup, Image, LayoutGrid, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
-import { MyNavList, type MyNavListGroup } from '@mingyue-ui/vue'
+import { computed, onMounted, ref, watch } from 'vue'
+import { ArrowLeft, Bot, DatabaseBackup, House, Image, LayoutGrid, Menu, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
+import { MyBadge, MyCapsule, MyPanel, MyResponsiveNav, MySplitLayout, useBreakpoint, type MyNavListGroup } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { useI18n, type MessageKey } from '@/i18n'
@@ -125,6 +130,19 @@ const navItems: { to: string; labelKey: MessageKey; icon: typeof ShieldCheck }[]
   { to: '/system/maintenance', labelKey: 'layout.navMaintenance', icon: DatabaseBackup },
 ]
 
+const currentItem = computed(() => navItems.find(item =>
+  route.path === item.to || route.path.startsWith(item.to + '/'),
+) ?? navItems[0]!)
+
+const narrow = useBreakpoint('lg')
+const drawerOpen = ref(false)
+watch(() => route.fullPath, () => { drawerOpen.value = false })
+
+function navigate(path: string) {
+  drawerOpen.value = false
+  if (path !== route.path) void router.push(path)
+}
+
 const navIconMap: Record<string, typeof ShieldCheck> = Object.fromEntries(
   navItems.map((item) => [item.to, item.icon]),
 )
@@ -132,7 +150,7 @@ const navIconMap: Record<string, typeof ShieldCheck> = Object.fromEntries(
 const navGroups = computed<MyNavListGroup[]>(() => [
   {
     id: 'system',
-    label: t('layout.systemSettings'),
+    label: narrow.value ? undefined : t('layout.systemSettings'),
     items: navItems.map((item) => ({
       id: item.to,
       label: t(item.labelKey),
@@ -140,3 +158,9 @@ const navGroups = computed<MyNavListGroup[]>(() => [
   },
 ])
 </script>
+
+<style scoped>
+:global(.system-nav-mobile .my-nav-item) {
+  min-height: var(--my-touch-size);
+}
+</style>

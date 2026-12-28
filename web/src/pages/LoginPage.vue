@@ -3,7 +3,7 @@
     <div class="fixed top-4 right-4 z-20">
       <LocaleSwitcher />
     </div>
-    <div class="fluent-acrylic w-full max-w-sm rounded-3xl p-8 border border-white/15 space-y-6">
+    <div class="fluent-acrylic my-glass w-full max-w-sm rounded-3xl p-8 border border-white/15 space-y-6">
       <div class="text-center space-y-2">
         <div
           class="keep-light-text mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25"
@@ -14,38 +14,32 @@
         <p class="text-xs text-zinc-400">{{ t('login.subtitle') }}</p>
       </div>
 
-      <form class="space-y-4" @submit.prevent="submitLogin">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('login.username') }}</label>
-          <input
+      <MyForm :busy="loading" class="gap-4" @submit="submitLogin">
+        <MyFormField for-id="login-username" :label="t('login.username')" required v-slot="{ control }">
+          <MyInput v-bind="control"
             v-model="username"
-            required
             autocomplete="username"
             :placeholder="t('login.usernamePlaceholder')"
-            class="ui-input ui-input-md"
           />
-        </div>
+        </MyFormField>
 
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('login.password') }}</label>
-          <input
+        <MyFormField for-id="login-password" :label="t('login.password')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="password"
-            type="password"
-            required
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             autocomplete="current-password"
             placeholder="••••••••"
-            class="ui-input ui-input-md"
           />
-        </div>
+        </MyFormField>
 
-        <button
+        <MyButton
           type="submit"
           :disabled="loading"
-          class="btn-primary btn-lg w-full font-semibold"
+          variant="primary" size="lg" class="w-full font-semibold"
         >
           {{ loading ? t('login.verifying') : t('login.submit') }}
-        </button>
-      </form>
+        </MyButton>
+      </MyForm>
 
       <div class="pt-2 border-t border-white/8 text-center">
         <p class="text-[11px] text-zinc-500">
@@ -58,6 +52,7 @@
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyForm, MyPasswordInput, MyFormField, MyInput } from '@mingyue-ui/vue'
 import { ref } from 'vue'
 import { Moon } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

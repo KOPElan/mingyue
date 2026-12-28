@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-4 sm:pt-6 pb-16 sm:pb-28 space-y-5 sm:space-y-8">
     <!-- 顶部状态与快捷操作栏 -->
-    <header class="relative z-30 flex items-center justify-between gap-2.5 sm:gap-4">
+    <header class="relative z-30 flex flex-col min-[400px]:flex-row min-[400px]:items-center justify-between gap-2.5 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <AppIcon
           v-if="portal.settings.logo_icon"
@@ -31,100 +31,98 @@
 
       <div class="flex items-center gap-2 shrink-0">
         <!-- 胶囊 1：快速搜索 -->
-        <button
-          v-my-glass
+        <MyCapsule
+          as="button"
+          glass
+          hover
           type="button"
           :aria-label="t('home.quickSearch')"
-          class="my-glass my-glass-hover my-pill inline-flex items-center justify-center cursor-pointer h-9 w-9 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
+          class="justify-center cursor-pointer h-9 w-9 max-[400px]:flex-1 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
           @click="portal.paletteOpen = true"
         >
-          <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 ui-accent-text" />
-          <span class="hidden sm:inline">{{ t('home.quickSearch') }}</span>
-          <kbd class="ui-kbd hidden sm:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
-        </button>
+          <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 my-accent-text" />
+          <span class="hidden max-[400px]:inline sm:inline">{{ t('home.quickSearch') }}</span>
+          <kbd class="my-kbd hidden sm:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
+        </MyCapsule>
 
         <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
-        <div
-          v-my-glass
-          class="my-glass my-pill h-9 px-1 flex items-center gap-0.5 shrink-0"
+        <MyCapsule
+          glass
+          :label="t('home.systemActions')"
+          class="h-9 px-1 flex items-center gap-0.5 shrink-0"
         >
           <NotificationBell compact />
 
-          <button
-            type="button"
+          <MyButton
+            :variant="portal.customizeMode ? 'primary' : 'secondary'"
+            :size="portal.customizeMode ? 'xs' : 'icon-xs'"
+            :aria-pressed="portal.customizeMode"
             :title="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
             :aria-label="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
-            class="shrink-0"
-            :class="
-              portal.customizeMode
-                ? 'btn-primary !h-7 !px-2.5 !text-xs'
-                : 'btn-secondary btn-icon-sm !w-7 !h-7'
-            "
+            class="shrink-0 !h-7"
             @click="portal.customizeMode = !portal.customizeMode"
           >
             <Check v-if="portal.customizeMode" class="w-3.5 h-3.5" />
             <SlidersHorizontal v-else class="w-3.5 h-3.5" />
             <span v-if="portal.customizeMode" class="hidden sm:inline">{{ t('home.doneCustomize') }}</span>
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
             :aria-label="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
-            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-amber-300"
+            variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-amber-300"
             @click="handleToggleTheme"
           >
             <Sun v-if="portal.resolvedTheme === 'dark'" class="w-3.5 h-3.5" />
             <Moon v-else class="w-3.5 h-3.5" />
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :title="t('home.systemSettings')"
             :aria-label="t('home.systemSettings')"
-            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-sky-300"
+            variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-sky-300"
             @click="router.push('/system/features')"
           >
             <Settings class="w-3.5 h-3.5" />
-          </button>
+          </MyButton>
 
-          <button
-            type="button"
+          <MyButton
             :title="t('home.logout')"
-            class="btn-secondary btn-icon-sm !w-7 !h-7 hover:!text-rose-300"
+            :aria-label="t('home.logout')"
+            variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-rose-300"
             @click="handleLogout"
           >
             <LogOut class="w-3.5 h-3.5" />
-          </button>
-        </div>
+          </MyButton>
+        </MyCapsule>
       </div>
     </header>
 
     <!-- 定制模式统一顶部提示条 -->
-    <section
+    <MyGlass
       v-if="portal.customizeMode"
-      v-my-glass
-      class="my-glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ring-1 ring-sky-400/35"
+      as="section"
+      class="rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 ring-1 ring-sky-400/35"
     >
       <div class="flex items-center gap-2 text-xs text-zinc-200">
-        <SlidersHorizontal class="w-4 h-4 ui-accent-text shrink-0" />
+        <SlidersHorizontal class="w-4 h-4 my-accent-text shrink-0" />
         <span>{{ t('home.customizeBanner') }}</span>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="btn-soft btn-sm" @click="widgetModalOpen = true">
+        <MyButton variant="secondary" size="sm" @click="widgetModalOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('home.addWidget') }}</span>
-        </button>
-        <button type="button" class="btn-secondary btn-sm" @click="appManagerOpen = true">
+        </MyButton>
+        <MyButton variant="secondary" size="sm" @click="appManagerOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('allApps.addApp') }}</span>
-        </button>
-        <button type="button" class="btn-primary btn-sm" @click="portal.customizeMode = false">
+        </MyButton>
+        <MyButton variant="primary" size="sm" @click="portal.customizeMode = false">
           <Check class="w-3.5 h-3.5" />
           <span>{{ t('home.doneCustomize') }}</span>
-        </button>
+        </MyButton>
       </div>
-    </section>
+    </MyGlass>
 
     <!-- 中心大时钟与日期 -->
     <section class="text-center py-1 sm:py-2 select-none">
@@ -150,17 +148,17 @@
 
     <!-- 可定制 6 格信息卡片网格（支持 1 格紧凑卡 / 2 格标准卡 / 多行 / 全部删除 / 拖拽排序） -->
     <section v-if="widgets.length > 0 || portal.customizeMode" class="space-y-3">
-      <div
+      <MyCard
         v-if="widgets.length === 0 && portal.customizeMode"
-        v-my-glass
-        class="my-glass rounded-2xl p-6 border border-dashed border-white/20 flex flex-col items-center justify-center text-center gap-3"
+        glass
+        body-class="gap-[inherit]" class="rounded-2xl p-6 border border-dashed border-white/20 text-center gap-3"
       >
         <p class="text-xs text-zinc-400">{{ t('home.widgetEmptyCustomize') }}</p>
-        <button type="button" class="btn-soft btn-sm" @click="widgetModalOpen = true">
+        <MyButton variant="soft" size="sm" class="self-center" @click="widgetModalOpen = true">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('home.addWidget') }}</span>
-        </button>
-      </div>
+        </MyButton>
+      </MyCard>
 
       <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
         <MyCard
@@ -203,54 +201,52 @@
     <section class="space-y-3.5 sm:space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
         <!-- 轻量独立分类标签（仅当存在 2 个及以上分类时展示） -->
-        <div
+        <MyChipGroup
           v-if="portal.categories.length > 1"
-          class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 max-w-full"
+          :label="t('allApps.categories')"
+          class="-mx-1"
         >
-          <button
-            type="button"
-            class="ui-pill h-8"
-            :class="activeCategory === 'ALL' ? 'ui-pill-active' : ''"
+          <MyChip
+            class="h-8"
+            :active="activeCategory === 'ALL'"
             @click="activeCategory = 'ALL'"
           >
             {{ t('home.allApps') }}
-          </button>
-          <button
+          </MyChip>
+          <MyChip
             v-for="cat in portal.categories"
             :key="cat"
-            type="button"
-            class="ui-pill h-8"
-            :class="activeCategory === cat ? 'ui-pill-active' : ''"
+            class="h-8"
+            :active="activeCategory === cat"
             @click="activeCategory = cat"
           >
             {{ localizeCategory(cat) }}
-          </button>
-        </div>
+          </MyChip>
+        </MyChipGroup>
 
         <!-- 紧凑双按钮胶囊：添加 + 全部应用 -->
-        <div
-          v-my-glass
-          class="my-glass my-pill h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
+        <MyCapsule
+          glass
+          :label="t('home.desktopActions')"
+          class="h-9 px-1 inline-flex items-center gap-0.5 shrink-0 ml-auto"
         >
-          <button
-            type="button"
-            class="btn-secondary btn-icon-sm !w-7 !h-7"
+          <MyButton
+            variant="secondary" size="icon-sm" class="!w-7 !h-7"
             :title="t('allApps.addApp')"
             :aria-label="t('allApps.addApp')"
             @click="appManagerOpen = true"
           >
-            <Plus class="w-4 h-4 ui-accent-text" />
-          </button>
-          <div class="w-px h-4 bg-white/15 shrink-0" />
-          <button
-            type="button"
-            class="btn-secondary !h-7 !px-2.5 !text-xs gap-1.5"
+            <Plus class="w-4 h-4 my-accent-text" />
+          </MyButton>
+          <div class="my-divider" aria-hidden="true" />
+          <MyButton
+            variant="secondary" class="!h-7 !px-2.5 !text-xs gap-1.5"
             @click="portal.openAllApps(router)"
           >
-            <LayoutGrid class="w-3.5 h-3.5 ui-accent-text" />
+            <LayoutGrid class="w-3.5 h-3.5 my-accent-text" />
             <span>{{ t('home.allAppsBtn') }}</span>
-          </button>
-        </div>
+          </MyButton>
+        </MyCapsule>
       </div>
 
       <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-x-3 gap-y-4 sm:gap-x-5 sm:gap-y-5 pt-1">
@@ -266,6 +262,12 @@
             draggingId === app.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',
             dragOverId === app.id && draggingId !== app.id ? 'ring-2 ring-sky-400/70 scale-[1.02] bg-white/[0.08]' : '',
           ]"
+          :role="portal.customizeMode ? undefined : 'button'"
+          :tabindex="portal.customizeMode ? undefined : 0"
+          :aria-label="portal.customizeMode ? undefined : localizeAppTitle(app)"
+          @keydown.enter.self.prevent="handleCardClick(app)"
+          @keydown.space.self.prevent
+          @keyup.space.self.prevent="handleCardClick(app)"
           @click="handleCardClick(app)"
           @dragstart="onCardDragStart($event, app)"
           @dragover.prevent="onCardDragOver($event, app)"
@@ -364,187 +366,167 @@
     </section>
 
     <!-- 添加信息卡片选择弹窗（实时预览效果） -->
-    <Teleport to="body">
-      <div
-        v-if="widgetModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="widgetModalOpen = false"
-      >
-        <div class="fluent-popover w-full max-w-5xl max-h-[88dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-5">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="text-base font-semibold text-white">{{ t('home.widgetModalTitle') }}</h3>
-              <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.widgetModalSub') }}</p>
-            </div>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="widgetModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
+    <MyModal
+      v-model:open="widgetModalOpen"
+      :title="t('home.widgetModalTitle')"
+      :close-label="t('common.close')"
+      width="64rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div>
+          <h3 class="text-base font-semibold text-white">{{ t('home.widgetModalTitle') }}</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.widgetModalSub') }}</p>
+        </div>
+      </template>
 
-          <!-- 2 格标准卡片预览 -->
-          <div class="space-y-2.5">
-            <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
-              <span>{{ t('home.widgetSection2Col') }}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300">
-                {{ t('home.widgetSpan2') }}
-              </span>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-              <button
-                v-for="item in widgetCatalog2Col"
-                :key="item.type"
-                type="button"
-                class="group relative md:col-span-2 text-left fluent-card rounded-2xl p-4 sm:p-5 overflow-hidden border border-white/10 hover:border-sky-400/50 hover:ring-2 hover:ring-sky-400/25 transition-all cursor-pointer"
-                @click="addWidget(item.type, item.span)"
-              >
-                <div class="pointer-events-none">
-                  <PortalWidgetCard :type="item.type" />
-                </div>
-                <div
-                  class="keep-light-text absolute inset-x-0 bottom-0 py-1.5 px-3 bg-gradient-to-t from-black/80 via-black/50 to-transparent flex items-center justify-end gap-1 text-[11px] font-medium text-sky-300 opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <Plus class="w-3.5 h-3.5" />
-                  <span>{{ t('home.widgetClickAdd') }}</span>
-                </div>
-              </button>
-            </div>
+      <div class="space-y-4">
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
+            <span>{{ t('home.widgetSection2Col') }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300">
+              {{ t('home.widgetSpan2') }}
+            </span>
           </div>
-
-          <!-- 1 格紧凑卡片预览 -->
-          <div class="space-y-2.5">
-            <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
-              <span>{{ t('home.widgetSection1Col') }}</span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300">
-                {{ t('home.widgetSpan1') }}
-              </span>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-              <button
-                v-for="item in widgetCatalog1Col"
-                :key="item.type"
-                type="button"
-                class="group relative col-span-1 text-left fluent-card rounded-2xl p-3.5 overflow-hidden border border-white/10 hover:border-emerald-400/50 hover:ring-2 hover:ring-emerald-400/25 transition-all cursor-pointer min-h-[120px]"
-                @click="addWidget(item.type, item.span)"
+          <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
+            <MyPanel as="button"
+              v-for="item in widgetCatalog2Col"
+              :key="item.type"
+              type="button"
+              class="group relative md:col-span-2 text-left rounded-2xl p-4 sm:p-5 overflow-hidden border border-white/10 hover:border-sky-400/50 hover:ring-2 hover:ring-sky-400/25 transition-all cursor-pointer"
+              @click="addWidget(item.type, item.span)"
+            >
+              <div class="pointer-events-none">
+                <PortalWidgetCard :type="item.type" />
+              </div>
+              <div
+                class="keep-light-text absolute inset-x-0 bottom-0 py-1.5 px-3 bg-gradient-to-t from-black/80 via-black/50 to-transparent flex items-center justify-end gap-1 text-[11px] font-medium text-sky-300 opacity-0 group-hover:opacity-100 transition-opacity"
               >
-                <div class="pointer-events-none h-full">
-                  <PortalWidgetCard :type="item.type" />
-                </div>
-                <div
-                  class="keep-light-text absolute inset-x-0 bottom-0 py-1 px-2 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex items-center justify-center gap-1 text-[10px] font-medium text-emerald-300 opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <Plus class="w-3 h-3" />
-                  <span>{{ t('home.widgetClickAdd') }}</span>
-                </div>
-              </button>
-            </div>
+                <Plus class="w-3.5 h-3.5" />
+                <span>{{ t('home.widgetClickAdd') }}</span>
+              </div>
+            </MyPanel>
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
+            <span>{{ t('home.widgetSection1Col') }}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300">
+              {{ t('home.widgetSpan1') }}
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+            <MyPanel as="button"
+              v-for="item in widgetCatalog1Col"
+              :key="item.type"
+              type="button"
+              class="group relative col-span-1 text-left rounded-2xl p-3.5 overflow-hidden border border-white/10 hover:border-emerald-400/50 hover:ring-2 hover:ring-emerald-400/25 transition-all cursor-pointer min-h-[120px]"
+              @click="addWidget(item.type, item.span)"
+            >
+              <div class="pointer-events-none h-full">
+                <PortalWidgetCard :type="item.type" />
+              </div>
+              <div
+                class="keep-light-text absolute inset-x-0 bottom-0 py-1 px-2 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex items-center justify-center gap-1 text-[10px] font-medium text-emerald-300 opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                <Plus class="w-3 h-3" />
+                <span>{{ t('home.widgetClickAdd') }}</span>
+              </div>
+            </MyPanel>
           </div>
         </div>
       </div>
-    </Teleport>
+    </MyModal>
 
     <!-- 添加应用列表弹窗（每项提供桌面 / Dock 两个开关） -->
-    <Teleport to="body">
-      <div
-        v-if="appManagerOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="appManagerOpen = false"
-      >
-        <div class="fluent-popover w-full max-w-2xl max-h-[85dvh] flex flex-col rounded-2xl overflow-hidden">
-          <div class="p-5 pb-3.5 border-b border-white/10 space-y-3 shrink-0">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <h3 class="text-base font-semibold text-white">{{ t('home.appManagerTitle') }}</h3>
-                <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.appManagerSub') }}</p>
-              </div>
-              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="appManagerOpen = false">
-                <X class="w-4 h-4" />
-              </button>
-            </div>
-
-            <div class="flex items-center gap-2.5">
-              <div class="flex-1 min-w-0">
-                <SearchInput
-                  v-model="appManagerQuery"
-                  size="sm"
-                  :placeholder="t('allApps.searchPlaceholder')"
-                />
-              </div>
-              <button type="button" class="btn-soft btn-sm shrink-0" @click="openCreateFromManager">
-                <Plus class="w-3.5 h-3.5" />
-                <span>{{ t('home.createCustomApp') }}</span>
-              </button>
+    <MyModal
+      v-model:open="appManagerOpen"
+      :surface-opacity="0.94"
+      :title="t('home.appManagerTitle')"
+      :close-label="t('common.close')"
+      width="42rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-base font-semibold text-white">{{ t('home.appManagerTitle') }}</h3>
+              <p class="text-xs text-zinc-400 mt-0.5">{{ t('home.appManagerSub') }}</p>
             </div>
           </div>
 
-          <div class="overflow-y-auto p-3 sm:p-4 space-y-1.5 flex-1">
-            <div
-              v-for="app in filteredManagerApps"
-              :key="app.id"
-              class="flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 bg-white/[0.03] hover:bg-white/[0.06] border border-white/6 transition-colors"
-            >
-              <div class="flex items-center gap-3 min-w-0 flex-1">
-                <AppIcon :icon="app.icon" :accent="app.accent" size="sm" class="shrink-0" />
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</span>
-                    <span
-                      v-if="app.is_system"
-                      class="px-1.5 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300 shrink-0"
-                    >
-                      {{ t('allApps.coreBadge') }}
-                    </span>
-                  </div>
-                  <p class="text-[11px] text-zinc-400 truncate">{{ localizeAppSubtitle(app) }}</p>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-4 shrink-0">
-                <!-- 桌面开关 -->
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                  <span class="text-xs text-zinc-300">{{ t('home.appManagerDesktop') }}</span>
-                  <div class="relative inline-flex items-center">
-                    <input
-                      type="checkbox"
-                      :checked="app.is_home"
-                      :disabled="togglingAppId === app.id"
-                      class="sr-only peer"
-                      @change="toggleAppHome(app)"
-                    />
-                    <div
-                      class="ui-toggle-track w-9 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
-                    />
-                  </div>
-                </label>
-
-                <!-- Dock 开关 -->
-                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                  <span class="text-xs text-zinc-300">{{ t('home.appManagerDock') }}</span>
-                  <div class="relative inline-flex items-center">
-                    <input
-                      type="checkbox"
-                      :checked="app.is_dock"
-                      :disabled="togglingAppId === app.id"
-                      class="sr-only peer"
-                      @change="toggleAppDock(app)"
-                    />
-                    <div
-                      class="ui-toggle-track w-9 h-5 rounded-full transition-all after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:after:translate-x-4"
-                    />
-                  </div>
-                </label>
-              </div>
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="flex-1 min-w-0">
+              <SearchInput
+                v-model="appManagerQuery"
+                size="sm"
+                :placeholder="t('allApps.searchPlaceholder')"
+              />
             </div>
-
-            <div
-              v-if="filteredManagerApps.length === 0"
-              class="py-10 text-center text-xs text-zinc-500"
-            >
-              {{ t('allApps.empty') }}
-            </div>
+            <MyButton variant="soft" size="sm" class="shrink-0" @click="openCreateFromManager">
+              <Plus class="w-3.5 h-3.5" />
+              <span>{{ t('home.createCustomApp') }}</span>
+            </MyButton>
           </div>
         </div>
+      </template>
+
+      <div class="space-y-1.5">
+        <MyPanel
+          v-for="app in filteredManagerApps"
+          sub
+          :key="app.id"
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 rounded-xl px-3 py-2.5"
+        >
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <AppIcon :icon="app.icon" :accent="app.accent" size="sm" class="shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="text-sm font-medium text-white truncate">{{ localizeAppTitle(app) }}</span>
+                <MyBadge
+                  v-if="app.is_system"
+                  tone="info"
+                  class="shrink-0 text-[10px]"
+                >
+                  {{ t('allApps.coreBadge') }}
+                </MyBadge>
+              </div>
+              <p class="text-[11px] text-zinc-400 truncate">{{ localizeAppSubtitle(app) }}</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-4 shrink-0">
+            <!-- 桌面开关 -->
+            <MySwitch
+              :model-value="app.is_home"
+              :disabled="togglingAppId === app.id"
+              @update:model-value="toggleAppHome(app)"
+              class="flex-row-reverse"
+            >
+              <span class="text-xs text-zinc-300">{{ t('home.appManagerDesktop') }}</span>
+            </MySwitch>
+
+            <!-- Dock 开关 -->
+            <MySwitch
+              :model-value="app.is_dock"
+              :disabled="togglingAppId === app.id"
+              @update:model-value="toggleAppDock(app)"
+              class="flex-row-reverse"
+            >
+              <span class="text-xs text-zinc-300">{{ t('home.appManagerDock') }}</span>
+            </MySwitch>
+          </div>
+        </MyPanel>
+
+        <div
+          v-if="filteredManagerApps.length === 0"
+          class="py-10 text-center text-xs text-zinc-500"
+        >
+          {{ t('allApps.empty') }}
+        </div>
       </div>
-    </Teleport>
+    </MyModal>
 
     <AppFormModal
       :open="modalOpen"
@@ -571,7 +553,7 @@ import {
   Sun,
   X,
 } from 'lucide-vue-next'
-import { MyCard, vMyGlass } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCapsule, MyCard, MyChip, MyChipGroup, MyGlass, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput, PortalWidget } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'

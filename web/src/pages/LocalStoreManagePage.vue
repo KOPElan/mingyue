@@ -1,116 +1,122 @@
 <template>
   <div class="space-y-5">
     <!-- 顶部商店管理栏 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0 space-y-1">
-          <button
-            type="button"
-            class="inline-flex items-center gap-1.5 text-xs ui-accent-text hover:opacity-85 transition-opacity"
-            @click="router.push('/system/store')"
-          >
-            <ArrowLeft class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.backToStores') }}</span>
-          </button>
-          <div class="flex flex-wrap items-center gap-2 pt-0.5">
-            <h1 class="text-lg font-semibold text-white truncate">{{ storeName || storeId }}</h1>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-3">
+      <template #header>
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 space-y-1">
             <button
               type="button"
-              class="btn-ghost btn-icon-sm !w-6 !h-6"
-              title="编辑商店信息"
-              aria-label="编辑商店信息"
-              @click="openEditStoreModal"
+              class="inline-flex items-center gap-1.5 text-xs my-accent-text hover:opacity-85 transition-opacity"
+              @click="router.push('/system/store')"
             >
-              <Pencil class="w-3.5 h-3.5" />
+              <ArrowLeft class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.backToStores') }}</span>
             </button>
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/15 text-emerald-300">
-              local
-            </span>
-            <span
-              class="px-1.5 py-0.5 rounded text-[10px] font-medium"
-              :class="storeEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-700/60 text-zinc-400'"
-            >
-              {{ storeEnabled ? '已启用' : '已停用' }}
-            </span>
-            <span v-if="gitStatus.initialized" class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/8 text-zinc-300">
-              {{ gitStatus.branch || 'main' }}
-              <template v-if="gitStatus.dirty_count > 0"> · {{ gitStatus.dirty_count }} {{ t('storeSettings.gitDirty') }}</template>
-            </span>
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <h1 class="text-lg font-semibold text-white truncate">{{ storeName || storeId }}</h1>
+              <MyButton
+                variant="ghost" size="icon-sm" class="!w-6 !h-6"
+                title="编辑商店信息"
+                aria-label="编辑商店信息"
+                @click="openEditStoreModal"
+              >
+                <Pencil class="w-3.5 h-3.5" />
+              </MyButton>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/15 text-emerald-300">
+                local
+              </span>
+              <span
+                class="px-1.5 py-0.5 rounded text-[10px] font-medium"
+                :class="storeEnabled ? 'bg-emerald-500/15 text-emerald-300' : 'bg-zinc-700/60 text-zinc-400'"
+              >
+                {{ storeEnabled ? '已启用' : '已停用' }}
+              </span>
+              <span v-if="gitStatus.initialized" class="px-2 py-0.5 rounded text-[10px] font-mono bg-white/8 text-zinc-300">
+                {{ gitStatus.branch || 'main' }}
+                <template v-if="gitStatus.dirty_count > 0"> · {{ gitStatus.dirty_count }} {{ t('storeSettings.gitDirty') }}</template>
+              </span>
+            </div>
+            <div class="text-[11px] font-mono text-zinc-400 break-all">{{ localPath }}</div>
+            <div v-if="gitRemote" class="text-[11px] font-mono text-sky-300/90 break-all">Git: {{ gitRemote }} ({{ gitBranch }})</div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-zinc-400">
+              <span>最后索引：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastIndexedAt) }}</span></span>
+              <span>最后拉取：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPulledAt) }}</span></span>
+              <span>最后推送：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPushedAt) }}</span></span>
+              <span>最后发布：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPublishedAt) }}</span></span>
+            </div>
           </div>
-          <div class="text-[11px] font-mono text-zinc-400 break-all">{{ localPath }}</div>
-          <div v-if="gitRemote" class="text-[11px] font-mono text-sky-300/90 break-all">Git: {{ gitRemote }} ({{ gitBranch }})</div>
-          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px] text-zinc-400">
-            <span>最后索引：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastIndexedAt) }}</span></span>
-            <span>最后拉取：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPulledAt) }}</span></span>
-            <span>最后推送：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPushedAt) }}</span></span>
-            <span>最后发布：<span class="font-mono text-zinc-300">{{ formatTimestamp(lastPublishedAt) }}</span></span>
-          </div>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-2 shrink-0">
-          <button type="button" :disabled="reindexing" class="btn-secondary btn-sm" @click="reindexStore">
-            <RefreshCw class="w-3.5 h-3.5" :class="reindexing ? 'animate-spin' : ''" />
-            <span>{{ t('storeSettings.reindexBtn') }}</span>
-          </button>
-          <button v-if="gitStatus.initialized && gitRemote" type="button" :disabled="pulling" class="btn-secondary btn-sm" @click="pullFromGit">
-            <GitPullRequestArrow class="w-3.5 h-3.5" :class="pulling ? 'animate-spin' : ''" />
-            <span>{{ t('storeSettings.pullBtn') }}</span>
-          </button>
-          <button type="button" class="btn-secondary btn-sm" @click="openPublishModal">
-            <UploadCloud class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.publishBtn') }}</span>
-          </button>
-          <a
-            :href="`/api/v1/appstore/local/${encodeURIComponent(storeId)}/export`"
-            class="btn-secondary btn-sm"
-          >
-            <Download class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.exportZip') }}</span>
-          </a>
+          <div class="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+            <MyButton :disabled="reindexing" variant="secondary" size="sm" @click="reindexStore">
+              <RefreshCw class="w-3.5 h-3.5" :class="reindexing ? 'animate-spin' : ''" />
+              <span>{{ t('storeSettings.reindexBtn') }}</span>
+            </MyButton>
+            <MyButton v-if="gitStatus.initialized && gitRemote" :disabled="pulling" variant="secondary" size="sm" @click="pullFromGit">
+              <GitPullRequestArrow class="w-3.5 h-3.5" :class="pulling ? 'animate-spin' : ''" />
+              <span>{{ t('storeSettings.pullBtn') }}</span>
+            </MyButton>
+            <MyButton variant="secondary" size="sm" @click="openPublishModal">
+              <UploadCloud class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.publishBtn') }}</span>
+            </MyButton>
+            <a
+              :href="`/api/v1/appstore/local/${encodeURIComponent(storeId)}/export`"
+              class="my-btn" data-variant="secondary" data-size="sm"
+            >
+              <Download class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.exportZip') }}</span>
+            </a>
+          </div>
         </div>
-      </div>
-    </section>
+      </template>
+    </MyCard>
 
     <!-- 应用列表 -->
-    <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2.5">
-        <h2 class="text-sm font-semibold text-white shrink-0">
-          {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
-        </h2>
-        <div class="flex items-center gap-2 w-full sm:w-auto">
-          <div class="flex-1 sm:w-64">
-            <SearchInput
-              v-model="appSearchQuery"
-              size="sm"
-              placeholder="搜索名称、Slug 或分类..."
-            />
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-3">
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <h2 class="text-sm font-semibold text-white shrink-0">
+            {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
+          </h2>
+          <div class="flex items-center gap-2 w-full min-w-0 sm:w-auto">
+            <div class="flex-1 min-w-0 sm:w-64">
+              <SearchInput
+                v-model="appSearchQuery"
+                size="sm"
+                placeholder="搜索名称、Slug 或分类..."
+              />
+            </div>
+            <MyButton variant="primary" size="sm" class="shrink-0" @click="openNewLocalApp">
+              <Plus class="w-3.5 h-3.5" />
+              <span>{{ t('storeSettings.addAppBtn') }}</span>
+            </MyButton>
           </div>
-          <button type="button" class="btn-primary btn-sm shrink-0" @click="openNewLocalApp">
-            <Plus class="w-3.5 h-3.5" />
-            <span>{{ t('storeSettings.addAppBtn') }}</span>
-          </button>
         </div>
+      </template>
+
+      <div v-if="loading" role="status" class="space-y-4 py-2">
+        <span class="sr-only">{{ t('common.loading') }}</span>
+        <MySkeleton v-for="n in 3" :key="n" kind="card" :rows="2" />
       </div>
 
-      <div v-if="loading" class="text-xs text-zinc-400 py-6 text-center">{{ t('common.loading') }}</div>
-
-      <div v-else-if="localApps.length === 0" class="app-subpanel rounded-xl p-10 text-center space-y-3">
+      <MyPanel sub v-else-if="localApps.length === 0" class="rounded-xl p-10 text-center space-y-3">
         <p class="text-xs text-zinc-400">{{ t('storeSettings.noLocalApps') }}</p>
-        <button type="button" class="btn-primary btn-sm" @click="openNewLocalApp">
+        <MyButton variant="primary" size="sm" @click="openNewLocalApp">
           <Plus class="w-3.5 h-3.5" />
           <span>{{ t('storeSettings.addAppBtn') }}</span>
-        </button>
-      </div>
+        </MyButton>
+      </MyPanel>
 
-      <div v-else-if="filteredApps.length === 0" class="app-subpanel rounded-xl p-8 text-center text-xs text-zinc-400">
+      <MyPanel sub v-else-if="filteredApps.length === 0" class="rounded-xl p-8 text-center text-xs text-zinc-400">
         没有找到匹配的应用
-      </div>
+      </MyPanel>
 
       <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        <div
+        <MyPanel sub
           v-for="app in filteredApps"
           :key="app.slug"
-          class="app-subpanel rounded-xl p-4 flex flex-col justify-between gap-3"
+          class="rounded-xl p-4 flex flex-col justify-between gap-3"
         >
           <div class="flex items-start gap-3 min-w-0">
             <div class="w-10 h-10 rounded-[22.5%] bg-white/95 p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
@@ -139,493 +145,474 @@
               {{ app.category }} · {{ app.port_map ? `:${app.port_map}` : 'no port' }}
             </div>
             <div class="flex items-center gap-1 shrink-0">
-              <button type="button" class="btn-ghost btn-icon-sm" @click="openEditLocalApp(app)">
+              <MyButton variant="ghost" size="icon-sm" @click="openEditLocalApp(app)">
                 <Pencil class="w-3.5 h-3.5" />
-              </button>
-              <button type="button" class="btn-ghost btn-icon-sm hover:!text-rose-400" @click="deleteLocalApp(app.slug)">
+              </MyButton>
+              <MyButton variant="ghost" size="icon-sm" class="hover:!text-rose-400" @click="deleteLocalApp(app.slug)">
                 <Trash2 class="w-3.5 h-3.5" />
-              </button>
+              </MyButton>
+            </div>
+          </div>
+        </MyPanel>
+      </div>
+    </MyCard>
+
+    <!-- 添加 / 编辑私有商店应用弹窗 -->
+    <MyModal
+      v-model:open="appModalOpen"
+      :title="editingSlug ? t('storeSettings.editAppTitle') : t('storeSettings.addAppTitle')"
+      :close-label="t('common.close')"
+      width="48rem"
+      :z-index="50"
+      :close-on-backdrop="false"
+      :close-disabled="savingApp"
+    >
+      <template #header>
+        <div>
+          <h3 class="text-base font-semibold text-white">
+            {{ editingSlug ? t('storeSettings.editAppTitle') : t('storeSettings.addAppTitle') }}
+          </h3>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.appModalSub') }}</p>
+        </div>
+      </template>
+
+      <MyForm native-validation :id="appFormId" class="gap-5" @submit="saveLocalApp">
+        <!-- 基础信息 -->
+        <div class="space-y-3">
+          <div class="text-xs font-semibold text-zinc-200">基础信息</div>
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">
+              应用标识 (Slug) *
+              <span class="text-zinc-500 ml-1">英文/数字/短横线，用于目录名 apps/&lt;slug&gt;/ 与默认容器栈名，创建后不可修改</span>
+            </label>
+            <MyInput
+              v-model="appForm.slug"
+              required
+              :disabled="Boolean(editingSlug)"
+              placeholder="my-app"
+              size="sm" class="font-mono disabled:opacity-65 disabled:cursor-not-allowed"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleEN') }} *</label>
+              <MyInput v-model="appForm.title" required placeholder="My App" size="sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleZH') }}</label>
+              <MyInput v-model="appForm.title_zh" placeholder="我的应用" size="sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">一句话简介 (English)</label>
+              <MyInput v-model="appForm.tagline" placeholder="Short summary" size="sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTaglineZH') }}</label>
+              <MyInput v-model="appForm.tagline_zh" placeholder="一句话介绍" size="sm" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">详细描述 (English)</label>
+              <MyTextarea v-model="appForm.description" :rows="3" placeholder="Detailed description..." class="resize-y text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">详细描述 (中文)</label>
+              <MyTextarea v-model="appForm.description_zh" :rows="3" placeholder="应用的详细功能与说明..." class="resize-y text-xs" />
             </div>
           </div>
         </div>
-      </div>
-    </section>
 
-    <!-- 添加 / 编辑私有商店应用弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="appModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-      >
-        <div class="fluent-popover w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden rounded-2xl">
-          <div class="shrink-0 flex items-start justify-between gap-3 px-5 sm:px-6 pt-5 pb-3.5 border-b border-white/10">
+        <!-- 分类与元信息 -->
+        <div class="space-y-3 pt-3 border-t border-white/8">
+          <div class="text-xs font-semibold text-zinc-200">分类与访问信息</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
-              <h3 class="text-base font-semibold text-white">
-                {{ editingSlug ? t('storeSettings.editAppTitle') : t('storeSettings.addAppTitle') }}
-              </h3>
-              <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.appModalSub') }}</p>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldCategory') }} *</label>
+              <MySelect v-model="appForm.category" data-size="sm">
+                <option v-for="c in officialCategories" :key="c.id" :value="c.id">
+                  {{ categoryOptionLabel(c) }} ({{ c.id }})
+                </option>
+              </MySelect>
             </div>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="appModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldVersion') }}</label>
+              <MyInput v-model="appForm.version" placeholder="latest" size="sm" class="font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">开发者 (Developer)</label>
+              <MyInput v-model="appForm.developer" placeholder="Upstream project" size="sm" />
+            </div>
           </div>
 
-          <form class="flex flex-col flex-1 min-h-0" @submit.prevent="saveLocalApp">
-            <div class="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 py-4 space-y-5">
-              <!-- 基础信息 -->
-              <div class="space-y-3">
-                <div class="text-xs font-semibold text-zinc-200">基础信息</div>
-                <div>
-                  <label class="block text-[11px] text-zinc-400 mb-1">
-                    应用标识 (Slug) *
-                    <span class="text-zinc-500 ml-1">英文/数字/短横线，用于目录名 apps/&lt;slug&gt;/ 与默认容器栈名，创建后不可修改</span>
-                  </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">作者 (Author)</label>
+              <MyInput v-model="appForm.author" :placeholder="storeName || 'Maintainer'" size="sm" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldScheme') }}</label>
+              <MySelect v-model="appForm.scheme" data-size="sm">
+                <option value="http">http</option>
+                <option value="https">https</option>
+              </MySelect>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldPort') }}</label>
+              <MyInput v-model="appForm.port" placeholder="8080" size="sm" class="font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Index Path</label>
+              <MyInput v-model="appForm.index_path" placeholder="/" size="sm" class="font-mono" />
+            </div>
+          </div>
+          <p class="text-[11px] text-zinc-500">
+            协议 + 端口 + Index Path 用于拼接首页/Dock 快捷方式访问地址（<code class="font-mono">{{ appForm.scheme }}://&lt;IP&gt;:{{ appForm.port || '端口' }}{{ appForm.index_path || '/' }}</code>）；多 service 时仅填主 Web 入口服务端口，不会改动原 Compose 模板。
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1.5">支持架构 (Architectures)</label>
+              <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+                <label v-for="arch in archOptions" :key="arch" class="inline-flex items-center gap-1.5 cursor-pointer">
                   <input
-                    v-model="appForm.slug"
-                    required
-                    :disabled="Boolean(editingSlug)"
-                    placeholder="my-app"
-                    class="ui-input ui-input-sm font-mono disabled:opacity-65 disabled:cursor-not-allowed"
+                    type="checkbox"
+                    :value="arch"
+                    v-model="appForm.architectures"
+                    class="my-checkbox w-3.5 h-3.5"
                   />
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleEN') }} *</label>
-                    <input v-model="appForm.title" required placeholder="My App" class="ui-input ui-input-sm" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTitleZH') }}</label>
-                    <input v-model="appForm.title_zh" placeholder="我的应用" class="ui-input ui-input-sm" />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">一句话简介 (English)</label>
-                    <input v-model="appForm.tagline" placeholder="Short summary" class="ui-input ui-input-sm" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldTaglineZH') }}</label>
-                    <input v-model="appForm.tagline_zh" placeholder="一句话介绍" class="ui-input ui-input-sm" />
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">详细描述 (English)</label>
-                    <textarea v-model="appForm.description" rows="3" placeholder="Detailed description..." class="ui-input ui-input-sm resize-y" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">详细描述 (中文)</label>
-                    <textarea v-model="appForm.description_zh" rows="3" placeholder="应用的详细功能与说明..." class="ui-input ui-input-sm resize-y" />
-                  </div>
-                </div>
+                  <span class="font-mono">{{ arch }}</span>
+                </label>
               </div>
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">安装提示 (Tips)</label>
+              <MyInput v-model="appForm.tips" placeholder="可选：默认账号密码或注意事项" size="sm" />
+            </div>
+          </div>
+        </div>
 
-              <!-- 分类与元信息 -->
-              <div class="space-y-3 pt-3 border-t border-white/8">
-                <div class="text-xs font-semibold text-zinc-200">分类与访问信息</div>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldCategory') }} *</label>
-                    <select v-model="appForm.category" class="ui-select !py-1.5 !text-xs">
-                      <option v-for="c in officialCategories" :key="c.id" :value="c.id">
-                        {{ categoryOptionLabel(c) }} ({{ c.id }})
-                      </option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldVersion') }}</label>
-                    <input v-model="appForm.version" placeholder="latest" class="ui-input ui-input-sm font-mono" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">开发者 (Developer)</label>
-                    <input v-model="appForm.developer" placeholder="Upstream project" class="ui-input ui-input-sm" />
-                  </div>
-                </div>
+        <!-- 图标配置 -->
+        <div class="space-y-2.5 pt-3 border-t border-white/8">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-zinc-200">应用图标</div>
+            <div class="flex items-center gap-2">
+              <input
+                ref="iconFileInputRef"
+                type="file"
+                accept=".png,.svg,.webp,.jpg,.jpeg,image/*"
+                class="hidden"
+                @change="onIconFileSelected"
+              />
+              <MyButton
+                variant="secondary" size="xs"
+                :disabled="!editingSlug || uploadingIcon"
+                :title="editingSlug ? '上传本地图标文件' : '请先保存应用后再上传本地图标'"
+                @click="iconFileInputRef?.click()"
+              >
+                <Upload class="w-3 h-3" />
+                <span>{{ uploadingIcon ? '上传中...' : '上传图标' }}</span>
+              </MyButton>
+            </div>
+          </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">作者 (Author)</label>
-                    <input v-model="appForm.author" :placeholder="storeName || 'Maintainer'" class="ui-input ui-input-sm" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldScheme') }}</label>
-                    <select v-model="appForm.scheme" class="ui-select !py-1.5 !text-xs">
-                      <option value="http">http</option>
-                      <option value="https">https</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.fieldPort') }}</label>
-                    <input v-model="appForm.port" placeholder="8080" class="ui-input ui-input-sm font-mono" />
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">Index Path</label>
-                    <input v-model="appForm.index_path" placeholder="/" class="ui-input ui-input-sm font-mono" />
-                  </div>
-                </div>
-                <p class="text-[11px] text-zinc-500">
-                  协议 + 端口 + Index Path 用于拼接首页/Dock 快捷方式访问地址（<code class="font-mono">{{ appForm.scheme }}://&lt;IP&gt;:{{ appForm.port || '端口' }}{{ appForm.index_path || '/' }}</code>）；多 service 时仅填主 Web 入口服务端口，不会改动原 Compose 模板。
-                </p>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1.5">支持架构 (Architectures)</label>
-                    <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
-                      <label v-for="arch in archOptions" :key="arch" class="inline-flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          :value="arch"
-                          v-model="appForm.architectures"
-                          class="ui-checkbox w-3.5 h-3.5"
-                        />
-                        <span class="font-mono">{{ arch }}</span>
-                      </label>
-                    </div>
-                  </div>
-                  <div>
-                    <label class="block text-[11px] text-zinc-400 mb-1">安装提示 (Tips)</label>
-                    <input v-model="appForm.tips" placeholder="可选：默认账号密码或注意事项" class="ui-input ui-input-sm" />
-                  </div>
-                </div>
-              </div>
-
-              <!-- 图标配置 -->
-              <div class="space-y-2.5 pt-3 border-t border-white/8">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="text-xs font-semibold text-zinc-200">应用图标</div>
-                  <div class="flex items-center gap-2">
-                    <input
-                      ref="iconFileInputRef"
-                      type="file"
-                      accept=".png,.svg,.webp,.jpg,.jpeg,image/*"
-                      class="hidden"
-                      @change="onIconFileSelected"
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-[22.5%] bg-white/95 p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
+              <img v-if="appForm.icon" :src="appForm.icon" class="w-full h-full object-contain" />
+              <Box v-else class="w-6 h-6 text-slate-500" />
+            </div>
+            <div class="flex-1 min-w-0 space-y-2">
+              <MyInput
+                v-model="appForm.icon"
+                placeholder="https://... 或上传本地图标"
+                size="sm" class="font-mono w-full"
+              />
+              <div class="relative space-y-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex-1 min-w-[180px]">
+                    <SearchInput
+                      v-model="dashboardIconQuery"
+                      size="sm"
+                      input-class="font-mono"
+                      placeholder="搜索 homarr-labs/dashboard-icons 图标..."
+                      @focus="openDashboardIconPicker"
+                      @input="debouncedSearchDashboardIcons"
                     />
-                    <button
-                      type="button"
-                      class="btn-secondary btn-xs"
-                      :disabled="!editingSlug || uploadingIcon"
-                      :title="editingSlug ? '上传本地图标文件' : '请先保存应用后再上传本地图标'"
-                      @click="iconFileInputRef?.click()"
-                    >
-                      <Upload class="w-3 h-3" />
-                      <span>{{ uploadingIcon ? '上传中...' : '上传图标' }}</span>
-                    </button>
                   </div>
-                </div>
-
-                <div class="flex items-start gap-3">
-                  <div class="w-12 h-12 rounded-[22.5%] bg-white/95 p-1.5 flex items-center justify-center shrink-0 shadow-sm overflow-hidden">
-                    <img v-if="appForm.icon" :src="appForm.icon" class="w-full h-full object-contain" />
-                    <Box v-else class="w-6 h-6 text-slate-500" />
-                  </div>
-                  <div class="flex-1 min-w-0 space-y-2">
-                    <input
-                      v-model="appForm.icon"
-                      placeholder="https://... 或上传本地图标"
-                      class="ui-input ui-input-sm font-mono w-full"
-                    />
-                    <div class="relative space-y-2">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <div class="flex-1 min-w-[180px]">
-                          <SearchInput
-                            v-model="dashboardIconQuery"
-                            size="sm"
-                            input-class="font-mono"
-                            placeholder="搜索 homarr-labs/dashboard-icons 图标..."
-                            @focus="openDashboardIconPicker"
-                            @input="debouncedSearchDashboardIcons"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          class="btn-secondary btn-xs shrink-0"
-                          @click="toggleDashboardIconPicker"
-                        >
-                          {{ iconPickerOpen ? '收起图标库' : '浏览图标库' }}
-                        </button>
-                      </div>
-
-                      <div
-                        v-if="iconPickerOpen"
-                        class="rounded-xl bg-black/45 border border-white/10 p-2.5 max-h-56 overflow-y-auto space-y-2"
-                      >
-                        <div v-if="loadingDashboardIcons" class="text-[11px] text-zinc-400 py-4 text-center">
-                          正在检索图标库...
-                        </div>
-                        <div v-else-if="dashboardIconResults.length === 0" class="text-[11px] text-zinc-500 py-4 text-center">
-                          {{ dashboardIconSynced ? '未找到匹配的图标' : '本地图标库尚未同步，请先在「系统设置 → 图标库」拉取' }}
-                        </div>
-                        <div v-else class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
-                          <button
-                            v-for="slug in dashboardIconResults"
-                            :key="slug"
-                            type="button"
-                            class="flex flex-col items-center gap-1 p-1.5 rounded-lg border border-transparent bg-white/[0.03] hover:bg-white/10 hover:border-sky-400/40 transition-colors cursor-pointer"
-                            :title="slug"
-                            @click="selectDashboardIcon(slug)"
-                          >
-                            <div class="w-8 h-8 rounded-lg bg-white/95 p-1 flex items-center justify-center">
-                              <img
-                                :src="`/api/v1/icons/dashboard/${encodeURIComponent(slug)}.svg`"
-                                :alt="slug"
-                                class="w-full h-full object-contain"
-                                loading="lazy"
-                              />
-                            </div>
-                            <span class="text-[10px] font-mono text-zinc-300 truncate w-full text-center">{{ slug }}</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- 截屏管理 -->
-              <div class="space-y-2.5 pt-3 border-t border-white/8">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="text-xs font-semibold text-zinc-200">预览截图</div>
-                  <div class="flex items-center gap-2">
-                    <input
-                      ref="screenshotFileInputRef"
-                      type="file"
-                      accept=".png,.svg,.webp,.jpg,.jpeg,image/*"
-                      class="hidden"
-                      @change="onScreenshotFileSelected"
-                    />
-                    <button
-                      type="button"
-                      class="btn-secondary btn-xs"
-                      :disabled="!editingSlug || uploadingScreenshot"
-                      :title="editingSlug ? '上传本地截图' : '请先保存应用后再上传本地截图'"
-                      @click="screenshotFileInputRef?.click()"
-                    >
-                      <Upload class="w-3 h-3" />
-                      <span>{{ uploadingScreenshot ? '上传中...' : '上传截图' }}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="flex items-center gap-2">
-                  <input
-                    v-model="newScreenshotURL"
-                    placeholder="或粘贴远程截图 URL（https://...）"
-                    class="ui-input ui-input-sm font-mono flex-1"
-                    @keydown.enter.prevent="addScreenshotURL"
-                  />
-                  <button type="button" class="btn-secondary btn-xs shrink-0" @click="addScreenshotURL">
-                    添加 URL
-                  </button>
-                </div>
-
-                <div v-if="appForm.screenshots.length > 0" class="flex flex-wrap gap-2.5">
-                  <div
-                    v-for="(shot, idx) in appForm.screenshots"
-                    :key="`${shot}-${idx}`"
-                    class="relative group rounded-lg overflow-hidden border border-white/10 bg-black/30"
+                  <MyButton
+                    variant="secondary" size="xs" class="shrink-0"
+                    @click="toggleDashboardIconPicker"
                   >
-                    <img :src="shot" class="h-20 w-32 object-cover" loading="lazy" />
-                    <button
-                      type="button"
-                      class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                      @click="removeScreenshot(idx)"
-                    >
-                      <X class="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-                <p v-else-if="!editingSlug" class="text-[11px] text-zinc-500">
-                  保存应用后可点击右上角「上传截图」直接上传本地图片到 screenshots/ 目录。
-                </p>
-              </div>
-
-              <!-- 可配置变量 fields -->
-              <div class="space-y-2.5 pt-3 border-t border-white/8">
-                <div class="flex items-center justify-between gap-2">
-                  <div>
-                    <div class="text-xs font-semibold text-zinc-200">可配置变量 (fields)</div>
-                    <p class="text-[11px] text-zinc-400">
-                      对应 docker-compose.yml 中的 <code class="font-mono">${KEY}</code> 占位符，安装向导会自动渲染输入项
-                    </p>
-                  </div>
-                  <button type="button" class="btn-secondary btn-xs shrink-0" @click="addConfigField">
-                    <Plus class="w-3 h-3" />
-                    <span>添加变量</span>
-                  </button>
-                </div>
-
-                <div v-if="appForm.fields.length === 0" class="text-[11px] text-zinc-500">
-                  暂无自定义配置变量（PUID / PGID / TZ / UMASK / AppID 为系统内置变量，无需添加）。
+                    {{ iconPickerOpen ? '收起图标库' : '浏览图标库' }}
+                  </MyButton>
                 </div>
 
                 <div
-                  v-for="(field, idx) in appForm.fields"
-                  :key="idx"
-                  class="app-subpanel rounded-xl p-3 space-y-2"
+                  v-if="iconPickerOpen"
+                  class="rounded-xl bg-black/45 border border-white/10 p-2.5 max-h-56 overflow-y-auto space-y-2"
                 >
-                  <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-                    <div class="sm:col-span-4">
-                      <label class="block text-[10px] text-zinc-400 mb-0.5">变量名 (KEY) *</label>
-                      <input v-model="field.key" placeholder="MEDIA_DIR" class="ui-input ui-input-sm font-mono" />
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="block text-[10px] text-zinc-400 mb-0.5">类型</label>
-                      <select v-model="field.type" class="ui-select !py-1.5 !text-xs">
-                        <option value="path">目录路径 (path)</option>
-                        <option value="text">文本 (text)</option>
-                        <option value="password">密码 (password)</option>
-                        <option value="number">数字 (number)</option>
-                      </select>
-                    </div>
-                    <div class="sm:col-span-3">
-                      <label class="block text-[10px] text-zinc-400 mb-0.5">默认值</label>
-                      <input v-model="field.default" placeholder="/srv/media" class="ui-input ui-input-sm font-mono" />
-                    </div>
-                    <div class="sm:col-span-2 flex items-center justify-end gap-2">
-                      <label class="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
-                        <input v-model="field.required" type="checkbox" class="ui-checkbox w-3.5 h-3.5" />
-                        <span>必填</span>
-                      </label>
-                      <button
-                        type="button"
-                        class="btn-ghost btn-icon-sm !w-7 !h-7 hover:!text-rose-400"
-                        @click="removeConfigField(idx)"
-                      >
-                        <Trash2 class="w-3.5 h-3.5" />
-                      </button>
-                    </div>
+                  <div v-if="loadingDashboardIcons" class="text-[11px] text-zinc-400 py-4 text-center">
+                    正在检索图标库...
                   </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <input v-model="field.label_zh" placeholder="中文标签（如 媒体目录）" class="ui-input ui-input-sm" />
-                    <input v-model="field.label_en" placeholder="English Label" class="ui-input ui-input-sm" />
-                    <input v-model="field.desc_zh" placeholder="说明（可选）" class="ui-input ui-input-sm" />
+                  <div v-else-if="dashboardIconResults.length === 0" class="text-[11px] text-zinc-500 py-4 text-center">
+                    {{ dashboardIconSynced ? '未找到匹配的图标' : '本地图标库尚未同步，请先在「系统设置 → 图标库」拉取' }}
+                  </div>
+                  <div v-else class="grid grid-cols-4 sm:grid-cols-6 gap-1.5">
+                    <button
+                      v-for="slug in dashboardIconResults"
+                      :key="slug"
+                      type="button"
+                      class="flex flex-col items-center gap-1 p-1.5 rounded-lg border border-transparent bg-white/[0.03] hover:bg-white/10 hover:border-sky-400/40 transition-colors cursor-pointer"
+                      :title="slug"
+                      @click="selectDashboardIcon(slug)"
+                    >
+                      <div class="w-8 h-8 rounded-lg bg-white/95 p-1 flex items-center justify-center">
+                        <img
+                          :src="`/api/v1/icons/dashboard/${encodeURIComponent(slug)}.svg`"
+                          :alt="slug"
+                          class="w-full h-full object-contain"
+                          loading="lazy"
+                        />
+                      </div>
+                      <span class="text-[10px] font-mono text-zinc-300 truncate w-full text-center">{{ slug }}</span>
+                    </button>
                   </div>
                 </div>
               </div>
-
-              <!-- Docker Compose -->
-              <div class="space-y-2 pt-3 border-t border-white/8">
-                <label class="block text-xs font-semibold text-zinc-200">docker-compose.yml *</label>
-                <textarea
-                  v-model="appForm.compose_yaml"
-                  required
-                  rows="10"
-                  class="w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
-                />
-              </div>
             </div>
+          </div>
+        </div>
 
-            <div class="shrink-0 flex items-center justify-end gap-2 px-5 sm:px-6 py-3.5 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="appModalOpen = false">{{ t('common.cancel') }}</button>
-              <button type="submit" :disabled="savingApp" class="btn-primary btn-sm px-5">
-                {{ savingApp ? t('common.saving') : t('common.save') }}
+        <!-- 截屏管理 -->
+        <div class="space-y-2.5 pt-3 border-t border-white/8">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-semibold text-zinc-200">预览截图</div>
+            <div class="flex items-center gap-2">
+              <input
+                ref="screenshotFileInputRef"
+                type="file"
+                accept=".png,.svg,.webp,.jpg,.jpeg,image/*"
+                class="hidden"
+                @change="onScreenshotFileSelected"
+              />
+              <MyButton
+                variant="secondary" size="xs"
+                :disabled="!editingSlug || uploadingScreenshot"
+                :title="editingSlug ? '上传本地截图' : '请先保存应用后再上传本地截图'"
+                @click="screenshotFileInputRef?.click()"
+              >
+                <Upload class="w-3 h-3" />
+                <span>{{ uploadingScreenshot ? '上传中...' : '上传截图' }}</span>
+              </MyButton>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <MyInput
+              v-model="newScreenshotURL"
+              placeholder="或粘贴远程截图 URL（https://...）"
+              size="sm" class="font-mono flex-1"
+              @keydown.enter.prevent="addScreenshotURL"
+            />
+            <MyButton variant="secondary" size="xs" class="shrink-0" @click="addScreenshotURL">
+              添加 URL
+            </MyButton>
+          </div>
+
+          <div v-if="appForm.screenshots.length > 0" class="flex flex-wrap gap-2.5">
+            <div
+              v-for="(shot, idx) in appForm.screenshots"
+              :key="`${shot}-${idx}`"
+              class="relative group rounded-lg overflow-hidden border border-white/10 bg-black/30"
+            >
+              <img :src="shot" class="h-20 w-32 object-cover" loading="lazy" />
+              <button
+                type="button"
+                class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                @click="removeScreenshot(idx)"
+              >
+                <X class="w-3 h-3" />
               </button>
             </div>
-          </form>
+          </div>
+          <p v-else-if="!editingSlug" class="text-[11px] text-zinc-500">
+            保存应用后可点击右上角「上传截图」直接上传本地图片到 screenshots/ 目录。
+          </p>
         </div>
-      </div>
-    </Teleport>
+
+        <!-- 可配置变量 fields -->
+        <div class="space-y-2.5 pt-3 border-t border-white/8">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-xs font-semibold text-zinc-200">可配置变量 (fields)</div>
+              <p class="text-[11px] text-zinc-400">
+                对应 docker-compose.yml 中的 <code class="font-mono">${KEY}</code> 占位符，安装向导会自动渲染输入项
+              </p>
+            </div>
+            <MyButton variant="secondary" size="xs" class="shrink-0" @click="addConfigField">
+              <Plus class="w-3 h-3" />
+              <span>添加变量</span>
+            </MyButton>
+          </div>
+
+          <div v-if="appForm.fields.length === 0" class="text-[11px] text-zinc-500">
+            暂无自定义配置变量（PUID / PGID / TZ / UMASK / AppID 为系统内置变量，无需添加）。
+          </div>
+
+          <MyPanel sub
+            v-for="(field, idx) in appForm.fields"
+            :key="idx"
+            class="rounded-xl p-3 space-y-2"
+          >
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
+              <div class="sm:col-span-4">
+                <label class="block text-[10px] text-zinc-400 mb-0.5">变量名 (KEY) *</label>
+                <MyInput v-model="field.key" placeholder="MEDIA_DIR" size="sm" class="font-mono" />
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-[10px] text-zinc-400 mb-0.5">类型</label>
+                <MySelect v-model="field.type" data-size="sm">
+                  <option value="path">目录路径 (path)</option>
+                  <option value="text">文本 (text)</option>
+                  <option value="password">密码 (password)</option>
+                  <option value="number">数字 (number)</option>
+                </MySelect>
+              </div>
+              <div class="sm:col-span-3">
+                <label class="block text-[10px] text-zinc-400 mb-0.5">默认值</label>
+                <MyInput v-model="field.default" placeholder="/srv/media" size="sm" class="font-mono" />
+              </div>
+              <div class="sm:col-span-2 flex items-center justify-end gap-2">
+                <MyCheckbox v-model="field.required" class="text-zinc-300">必填</MyCheckbox>
+                <MyButton
+                  variant="ghost" size="icon-sm" class="!w-7 !h-7 hover:!text-rose-400"
+                  @click="removeConfigField(idx)"
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </MyButton>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <MyInput v-model="field.label_zh" placeholder="中文标签（如 媒体目录）" size="sm" />
+              <MyInput v-model="field.label_en" placeholder="English Label" size="sm" />
+              <MyInput v-model="field.desc_zh" placeholder="说明（可选）" size="sm" />
+            </div>
+          </MyPanel>
+        </div>
+
+        <!-- Docker Compose -->
+        <div class="space-y-2 pt-3 border-t border-white/8">
+          <label class="block text-xs font-semibold text-zinc-200">docker-compose.yml *</label>
+          <MyTextarea
+            v-model="appForm.compose_yaml"
+            required
+            :rows="10"
+            class="keep-light-text w-full rounded-xl app-code-surface border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
+          />
+        </div>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="savingApp" variant="ghost" size="sm" @click="appModalOpen = false">{{ t('common.cancel') }}</MyButton>
+        <MyButton type="submit" :form="appFormId" :disabled="savingApp" variant="primary" size="sm" class="px-5">
+          {{ savingApp ? t('common.saving') : t('common.save') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 发布到 Git 弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="publishModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-      >
-        <div class="fluent-popover w-full max-w-lg rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <div>
-              <h3 class="text-base font-semibold text-white">{{ t('storeSettings.publishTitle') }}</h3>
-              <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.publishSub') }}</p>
-            </div>
-            <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="publishModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-
-          <form class="space-y-3" @submit.prevent="publishToGit">
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>
-              <input
-                v-model="publishForm.git_remote"
-                required
-                placeholder="git@github.com:user/my-mingyue-store.git"
-                class="ui-input ui-input-sm font-mono"
-              />
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              <div>
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
-                <input v-model="publishForm.git_branch" placeholder="main" class="ui-input ui-input-sm font-mono" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.commitMsgLabel') }}</label>
-                <input v-model="publishForm.message" placeholder="chore: update store index" class="ui-input ui-input-sm" />
-              </div>
-            </div>
-
-            <pre
-              v-if="publishOutput"
-              class="rounded-xl bg-[#090c14] border border-white/10 p-3 text-[11px] font-mono text-zinc-300 max-h-40 overflow-auto whitespace-pre-wrap"
-            >{{ publishOutput }}</pre>
-
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="publishModalOpen = false">{{ t('common.close') }}</button>
-              <button type="submit" :disabled="publishing" class="btn-primary btn-sm px-5">
-                {{ publishing ? t('storeSettings.publishing') : t('storeSettings.publishConfirmBtn') }}
-              </button>
-            </div>
-          </form>
+    <MyModal
+      v-model:open="publishModalOpen"
+      :title="t('storeSettings.publishTitle')"
+      :close-label="t('common.close')"
+      width="32rem"
+      :z-index="50"
+      :close-on-backdrop="false"
+      :close-disabled="publishing"
+    >
+      <template #header>
+        <div>
+          <h3 class="text-base font-semibold text-white">{{ t('storeSettings.publishTitle') }}</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('storeSettings.publishSub') }}</p>
         </div>
-      </div>
-    </Teleport>
+      </template>
+
+      <MyForm native-validation :id="publishFormId" class="gap-3" @submit="publishToGit">
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>
+          <MyInput
+            v-model="publishForm.git_remote"
+            required
+            placeholder="git@github.com:user/my-mingyue-store.git"
+            size="sm" class="font-mono"
+          />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
+            <MyInput v-model="publishForm.git_branch" placeholder="main" size="sm" class="font-mono" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.commitMsgLabel') }}</label>
+            <MyInput v-model="publishForm.message" placeholder="chore: update store index" size="sm" />
+          </div>
+        </div>
+        <pre
+          v-if="publishOutput"
+          class="rounded-xl keep-light-text app-code-surface border border-white/10 p-3 text-[11px] font-mono text-zinc-300 max-h-40 overflow-auto whitespace-pre-wrap"
+        >{{ publishOutput }}</pre>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="publishing" variant="ghost" size="sm" @click="publishModalOpen = false">{{ t('common.close') }}</MyButton>
+        <MyButton type="submit" :form="publishFormId" :disabled="publishing" variant="primary" size="sm" class="px-5">
+          {{ publishing ? t('storeSettings.publishing') : t('storeSettings.publishConfirmBtn') }}
+        </MyButton>
+      </template>
+    </MyModal>
 
     <!-- 编辑商店信息弹窗 -->
-    <Teleport to="body">
-      <div
-        v-if="editStoreModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-4"
-        @click.self="editStoreModalOpen = false"
-      >
-        <div class="fluent-popover w-full max-w-md rounded-2xl p-5 sm:p-6 space-y-4">
-          <div class="flex items-start justify-between gap-3">
-            <h3 class="text-base font-semibold text-white">编辑商店信息</h3>
-            <button type="button" class="btn-ghost btn-icon-sm" @click="editStoreModalOpen = false">
-              <X class="w-4 h-4" />
-            </button>
-          </div>
-          <form class="space-y-3" @submit.prevent="saveStoreInfo">
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">商店名称 *</label>
-              <input v-model="editStoreName" required class="ui-input ui-input-sm" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">商店标识（只读）</label>
-              <input :value="storeId" disabled class="ui-input ui-input-sm font-mono opacity-65 cursor-not-allowed" />
-            </div>
-            <div>
-              <label class="block text-[11px] text-zinc-400 mb-1">本地目录（只读）</label>
-              <input :value="localPath" disabled class="ui-input ui-input-sm font-mono opacity-65 cursor-not-allowed" />
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
-              <button type="button" class="btn-ghost btn-sm" @click="editStoreModalOpen = false">{{ t('common.cancel') }}</button>
-              <button type="submit" :disabled="savingStoreInfo || !editStoreName.trim()" class="btn-primary btn-sm px-5">
-                {{ t('common.save') }}
-              </button>
-            </div>
-          </form>
+    <MyModal
+      v-model:open="editStoreModalOpen"
+      :title="'编辑商店信息'"
+      :close-label="t('common.close')"
+      width="28rem"
+      :z-index="50"
+      :close-disabled="savingStoreInfo"
+    >
+      <MyForm native-validation :id="editStoreFormId" class="gap-3" @submit="saveStoreInfo">
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">商店名称 *</label>
+          <MyInput v-model="editStoreName" required size="sm" />
         </div>
-      </div>
-    </Teleport>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">商店标识（只读）</label>
+          <MyInput :model-value="storeId" disabled size="sm" class="font-mono opacity-65 cursor-not-allowed" />
+        </div>
+        <div>
+          <label class="block text-[11px] text-zinc-400 mb-1">本地目录（只读）</label>
+          <MyInput :model-value="localPath" disabled size="sm" class="font-mono opacity-65 cursor-not-allowed" />
+        </div>
+      </MyForm>
+
+      <template #footer>
+        <MyButton :disabled="savingStoreInfo" variant="ghost" size="sm" @click="editStoreModalOpen = false">{{ t('common.cancel') }}</MyButton>
+        <MyButton type="submit" :form="editStoreFormId" :disabled="savingStoreInfo || !editStoreName.trim()" variant="primary" size="sm" class="px-5">
+          {{ t('common.save') }}
+        </MyButton>
+      </template>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { MySkeleton, MyButton, MyForm, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { useId, computed, onMounted, reactive, ref } from 'vue'
 import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
 import SearchInput from '@/components/SearchInput.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -634,6 +621,9 @@ import { useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 
 const { t, locale } = useI18n()
+const appFormId = useId()
+const publishFormId = useId()
+const editStoreFormId = useId()
 const route = useRoute()
 const router = useRouter()
 const toast = useToastStore()

@@ -3,7 +3,7 @@
     <div class="fixed top-4 right-4 z-20">
       <LocaleSwitcher />
     </div>
-    <div class="fluent-acrylic w-full max-w-md rounded-3xl p-8 border border-white/15 space-y-6">
+    <div class="fluent-acrylic my-glass w-full max-w-md rounded-3xl p-8 border border-white/15 space-y-6">
       <div class="text-center space-y-2">
         <div
           class="keep-light-text mx-auto w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25"
@@ -16,74 +16,66 @@
         </p>
       </div>
 
-      <form class="space-y-4" @submit.prevent="submitSetup">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.portalTitle') }}</label>
-          <input
+      <MyForm :busy="loading" class="gap-4" @submit="submitSetup">
+        <MyFormField for-id="setup-portalTitle" :label="t('setup.portalTitle')">
+          <MyInput
+            id="setup-portalTitle"
             v-model="form.portalTitle"
             placeholder="MingYue Portal"
-            class="ui-input ui-input-md"
           />
-        </div>
+        </MyFormField>
 
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.adminUsername') }}</label>
-            <input
+          <MyFormField for-id="setup-adminUsername" :label="t('setup.adminUsername')" required v-slot="{ control }">
+            <MyInput v-bind="control"
               v-model="form.username"
-              required
               minlength="2"
               placeholder=""
-              class="ui-input ui-input-md"
             />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.displayName') }}</label>
-            <input
+          </MyFormField>
+          <MyFormField for-id="setup-displayName" :label="t('setup.displayName')">
+            <MyInput
+              id="setup-displayName"
               v-model="form.displayName"
               placeholder=""
-              class="ui-input ui-input-md"
             />
-          </div>
+          </MyFormField>
         </div>
 
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.password') }}</label>
-          <input
+        <MyFormField for-id="setup-password" :label="t('setup.password')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="form.password"
-            type="password"
-            required
+            autocomplete="new-password"
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             minlength="8"
             placeholder="••••••••"
-            class="ui-input ui-input-md"
           />
-        </div>
+        </MyFormField>
 
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.confirmPassword') }}</label>
-          <input
+        <MyFormField for-id="setup-confirmPassword" :label="t('setup.confirmPassword')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="form.confirmPassword"
-            type="password"
-            required
+            autocomplete="new-password"
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             minlength="8"
             placeholder="••••••••"
-            class="ui-input ui-input-md"
           />
-        </div>
+        </MyFormField>
 
-        <button
+        <MyButton
           type="submit"
           :disabled="loading"
-          class="btn-primary btn-lg w-full font-semibold"
+          variant="primary" size="lg" class="w-full font-semibold"
         >
           {{ loading ? t('setup.submitting') : t('setup.submit') }}
-        </button>
-      </form>
+        </MyButton>
+      </MyForm>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { MyButton, MyForm, MyPasswordInput, MyFormField, MyInput } from '@mingyue-ui/vue'
 import { reactive, ref } from 'vue'
 import { Sparkles } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

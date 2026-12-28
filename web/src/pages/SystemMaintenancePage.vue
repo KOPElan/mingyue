@@ -1,28 +1,29 @@
 <template>
   <div class="space-y-5">
     <!-- 1. 版本信息与更新检测 -->
-    <section class="app-panel rounded-2xl p-5 sm:p-6 space-y-4">
-      <div class="flex flex-wrap items-start justify-between gap-4">
-        <div class="space-y-1">
-          <div class="flex items-center gap-2.5">
-            <h2 class="text-base font-semibold text-white">{{ t('maint.versionTitle') }}</h2>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-400/25">
-              v{{ versionInfo.current_version.replace(/^v/i, '') }}
-            </span>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 sm:p-6 gap-4">
+      <template #header>
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-base font-semibold text-white">{{ t('maint.versionTitle') }}</h2>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-400/25">
+                v{{ versionInfo.current_version.replace(/^v/i, '') }}
+              </span>
+            </div>
+            <p class="text-xs text-zinc-400">{{ t('maint.versionSub') }}</p>
           </div>
-          <p class="text-xs text-zinc-400">{{ t('maint.versionSub') }}</p>
-        </div>
 
-        <button
-          type="button"
-          :disabled="checkingUpdate"
-          class="btn-primary btn-sm shrink-0"
-          @click="checkUpdate"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="checkingUpdate ? 'animate-spin' : ''" />
-          <span>{{ checkingUpdate ? t('maint.checking') : t('maint.checkUpdateBtn') }}</span>
-        </button>
-      </div>
+          <MyButton
+            :disabled="checkingUpdate"
+            variant="primary" size="sm" class="shrink-0"
+            @click="checkUpdate"
+          >
+            <RefreshCw class="w-3.5 h-3.5" :class="checkingUpdate ? 'animate-spin' : ''" />
+            <span>{{ checkingUpdate ? t('maint.checking') : t('maint.checkUpdateBtn') }}</span>
+          </MyButton>
+        </div>
+      </template>
 
       <!-- 检测结果 -->
       <div
@@ -62,39 +63,41 @@
 
         <div v-if="updateResult.has_update" class="space-y-1.5 pt-1">
           <div class="text-[11px] text-zinc-300">{{ t('maint.upgradeCmdLabel') }}</div>
-          <div class="keep-light-text flex items-center gap-2 rounded-lg bg-[#0b0d14] border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
+          <div class="keep-light-text flex items-center gap-2 rounded-lg app-code-surface border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
             <span class="truncate flex-1 select-all">{{ upgradeCommand }}</span>
-            <button type="button" class="btn-ghost btn-xs shrink-0" @click="copyCmd">
+            <MyButton variant="ghost" size="xs" class="shrink-0" @click="copyCmd">
               <Copy class="w-3 h-3" />
               <span>{{ t('common.copy') }}</span>
-            </button>
+            </MyButton>
           </div>
         </div>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 2. 数据备份与恢复 -->
-    <section class="app-panel rounded-2xl p-5 sm:p-6 space-y-4">
-      <div class="space-y-1">
-        <h3 class="text-base font-semibold text-white">{{ t('maint.backupTitle') }}</h3>
-        <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupSub') }}</p>
-      </div>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 sm:p-6 gap-4">
+      <template #header>
+        <div class="space-y-1">
+          <h3 class="text-base font-semibold text-white">{{ t('maint.backupTitle') }}</h3>
+          <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupSub') }}</p>
+        </div>
+      </template>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <!-- 导出备份 -->
-        <div class="app-subpanel rounded-xl p-4 flex flex-col justify-between gap-3">
+        <MyPanel sub class="rounded-xl p-4 flex flex-col justify-between gap-3">
           <div class="space-y-1">
             <div class="text-sm font-medium text-white">{{ t('maint.exportTitle') }}</div>
             <p class="text-xs text-zinc-400">{{ t('maint.exportDesc') }}</p>
           </div>
-          <button type="button" class="btn-soft btn-sm self-start" @click="exportBackup">
+          <MyButton variant="soft" size="sm" class="self-start" @click="exportBackup">
             <Download class="w-3.5 h-3.5" />
             <span>{{ t('maint.exportBtn') }}</span>
-          </button>
-        </div>
+          </MyButton>
+        </MyPanel>
 
         <!-- 恢复备份 -->
-        <div class="app-subpanel rounded-xl p-4 flex flex-col justify-between gap-3">
+        <MyPanel sub class="rounded-xl p-4 flex flex-col justify-between gap-3">
           <div class="space-y-1">
             <div class="text-sm font-medium text-white">{{ t('maint.restoreTitle') }}</div>
             <p class="text-xs text-zinc-400">{{ t('maint.restoreDesc') }}</p>
@@ -107,23 +110,24 @@
               class="hidden"
               @change="handleRestoreFile"
             />
-            <button
-              type="button"
+            <MyButton
               :disabled="restoring"
-              class="btn-secondary btn-sm"
+              variant="secondary" size="sm"
               @click="triggerRestore"
             >
               <Upload class="w-3.5 h-3.5" />
               <span>{{ restoring ? t('common.saving') : t('maint.restoreBtn') }}</span>
-            </button>
+            </MyButton>
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
   </div>
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
+import { MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
 import { onMounted, reactive, ref } from 'vue'
 import { Copy, Download, ExternalLink, RefreshCw, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
@@ -199,7 +203,7 @@ async function handleRestoreFile(ev: Event) {
   input.value = ''
   if (!file) return
 
-  if (!window.confirm(t('maint.confirmRestore'))) return
+  if (!(await confirmAction(t('maint.confirmRestore')))) return
 
   restoring.value = true
   try {

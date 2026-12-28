@@ -17,6 +17,10 @@ describe('AgentRichText Markdown & Mention rendering', () => {
           '- [危险链接](javascript:alert(1)) 与 [安全链接](https://example.com)',
           '- 查看 [立项方案](./赵云救阿斗-立项方案.md)',
           '',
+          '| Name | Count |',
+          '| ---- | ----: |',
+          '| Docs | 5 |',
+          '',
           '<script>alert("xss")</script>',
           '',
           '```go',
@@ -43,6 +47,9 @@ describe('AgentRichText Markdown & Mention rendering', () => {
     })
 
     const html = wrapper.html()
+    const table = wrapper.get('.my-table-wrap > table.my-table')
+    expect(table.get('tbody td:last-child').text()).toBe('5')
+    expect(table.get('thead th:last-child').attributes('style')).toContain('right')
     expect(html).toContain('<h2>修改总结</h2>')
     expect(html).toContain('架构评审')
     expect(html).toContain('<strong>Markdown</strong>')

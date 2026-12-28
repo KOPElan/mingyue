@@ -1,7 +1,7 @@
 <template>
   <div
     ref="wrapperRef"
-    class="relative rounded-xl app-subpanel transition-colors"
+    class="relative rounded-xl my-subpanel transition-colors"
     :class="dragging ? '!border-violet-400/70 !bg-violet-500/10' : 'focus-within:!border-sky-400/50'"
     @dragover.prevent="dragging = true"
     @dragleave.prevent="onDragLeave"
@@ -19,7 +19,12 @@
         ref="editorRef"
         :contenteditable="!disabled"
         role="textbox"
+        :aria-label="placeholder || t('agents.commentPlaceholder')"
+        :aria-disabled="disabled || undefined"
         aria-multiline="true"
+        aria-autocomplete="list"
+        :aria-controls="showSuggestions ? menuId : undefined"
+        :aria-activedescendant="showSuggestions ? `${menuId}-${activeIndex}` : undefined"
         spellcheck="false"
         class="w-full px-3 py-2.5 text-sm text-zinc-100 outline-none whitespace-pre-wrap break-words leading-relaxed"
         :class="[minHeightClass, disabled ? 'opacity-60 cursor-not-allowed' : '']"
@@ -30,44 +35,27 @@
         @compositionstart="isComposing = true"
         @compositionend="onCompositionEnd"
         @paste="onPaste"
-        @blur="onBlur"
+        @blur="menuOpen = false"
       />
     </div>
 
-    <!-- 浮层：输入 @ 时弹出的 Agent 选择菜单（Teleport 至 body 避免嵌套 backdrop-filter 导致毛玻璃失效） -->
-    <Teleport to="body">
-      <div
-        v-if="menuOpen && filteredProfiles.length > 0"
-        ref="menuRef"
-        :style="menuStyle"
-        class="fluent-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-60 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
-      >
-        <div class="px-2.5 py-1 text-[10px] uppercase tracking-wider text-zinc-400 border-b border-white/8">
-          选择要触发的 Agent（↑↓ 选择，Enter 确认）
-        </div>
-        <button
-          v-for="(prof, idx) in filteredProfiles"
-          :key="prof.slug"
-          :data-mention-idx="idx"
-          type="button"
-          class="w-full px-2.5 py-2 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
-          :class="idx === activeIndex ? 'bg-violet-500/25 text-white' : 'text-zinc-300 hover:bg-white/10'"
-          @mouseenter="activeIndex = idx"
-          @mousedown.prevent="selectProfile(prof)"
-        >
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
-              <Bot class="w-3.5 h-3.5 text-violet-300 shrink-0" />
-              <span class="text-xs font-semibold truncate">{{ prof.name }}</span>
-              <span class="text-[10px] font-mono text-zinc-400">@{{ prof.slug }}</span>
-            </div>
-            <div class="text-[10px] text-zinc-400 truncate pl-5 mt-0.5">
-              {{ prof.cli_type }} · {{ prof.model || '默认模型' }} · {{ prof.reasoning_effort || '默认强度' }}
-            </div>
-          </div>
-        </button>
-      </div>
-    </Teleport>
+    <MySuggestionList
+      :id="menuId"
+      ref="suggestions"
+      v-model:open="menuOpen"
+      v-model:active-index="activeIndex"
+      :anchor="wrapperRef"
+      :items="filteredProfiles"
+      :label="t('agents.mentionHint')"
+      placement="top-start"
+      select-on-tab
+      @select="(_, index) => selectProfile(filteredProfiles[index]!)"
+    >
+      <template #header>{{ t('agents.mentionHint') }}</template>
+      <template #default="{ index }">
+        <AgentMenuProfile :profile="filteredProfiles[index]!" />
+      </template>
+    </MySuggestionList>
 
     <!-- 待发送附件/图片预览条 -->
     <div
@@ -106,7 +94,7 @@
     </div>
 
     <!-- 底部轻工具栏 -->
-    <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border-t border-[var(--canvas-border)] rounded-b-xl">
+    <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border-t border-[var(--my-canvas-border)] rounded-b-xl">
       <div class="flex items-center gap-1.5">
         <input
           ref="fileInputRef"
@@ -115,24 +103,22 @@
           class="hidden"
           @change="onFilePick"
         />
-        <button
-          type="button"
-          class="btn-ghost btn-xs"
+        <MyButton
+          variant="ghost" size="xs"
           :disabled="disabled || uploading"
           @click="fileInputRef?.click()"
         >
           <Paperclip class="w-3.5 h-3.5 text-sky-400" />
           <span>图片 / 附件</span>
-        </button>
-        <button
-          type="button"
-          class="btn-ghost btn-xs !text-violet-300 hover:!bg-violet-500/15"
+        </MyButton>
+        <MyButton
+          variant="ghost" size="xs" class="!text-violet-300 hover:!bg-violet-500/15"
           :disabled="disabled || enabledProfiles.length === 0"
           @mousedown.prevent="triggerAtInsert"
         >
           <AtSign class="w-3.5 h-3.5 text-violet-400" />
           <span>提及 Agent</span>
-        </button>
+        </MyButton>
       </div>
       <span class="text-[10px] text-zinc-500 hidden sm:inline">
         输入 @ 选择 Agent · 支持粘贴截图或拖拽文件
@@ -142,8 +128,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
-import { AtSign, Bot, Loader2, Paperclip, X } from 'lucide-vue-next'
+import { MyButton, MySuggestionList } from '@mingyue-ui/vue'
+import { computed, onMounted, ref, useId, watch } from 'vue'
+import { AtSign, Loader2, Paperclip, X } from 'lucide-vue-next'
+import AgentMenuProfile from './AgentMenuProfile.vue'
+import { useI18n } from '@/i18n'
 import type { components } from '@/api/generated/schema'
 
 type AgentProfile = components['schemas']['AgentProfile']
@@ -174,11 +163,12 @@ const emit = defineEmits<{
   (e: 'remove-attachment', id: number): void
 }>()
 
+const { t } = useI18n()
+const menuId = useId()
 const wrapperRef = ref<HTMLElement | null>(null)
 const editorRef = ref<HTMLElement | null>(null)
-const menuRef = ref<HTMLElement | null>(null)
+const suggestions = ref<InstanceType<typeof MySuggestionList> | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
-const menuStyle = ref<Record<string, string>>({})
 
 const isComposing = ref(false)
 const dragging = ref(false)
@@ -349,34 +339,6 @@ function onKeyup(e: KeyboardEvent) {
   updateMentionQuery()
 }
 
-function updateMenuPosition() {
-  const el = wrapperRef.value
-  if (!el) return
-  const rect = el.getBoundingClientRect()
-  const menuWidth = Math.min(288, Math.max(200, window.innerWidth - 24))
-  const left = Math.max(12, Math.min(rect.left + 12, window.innerWidth - menuWidth - 12))
-  const spaceAbove = rect.top
-  const spaceBelow = window.innerHeight - rect.bottom
-  if (spaceAbove >= 160 || spaceAbove >= spaceBelow) {
-    menuStyle.value = {
-      left: `${Math.round(left)}px`,
-      bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`,
-    }
-  } else {
-    menuStyle.value = {
-      left: `${Math.round(left)}px`,
-      top: `${Math.round(rect.bottom + 6)}px`,
-    }
-  }
-}
-
-function scrollActiveOptionIntoView() {
-  const el = menuRef.value?.querySelector(`[data-mention-idx="${activeIndex.value}"]`)
-  if (el instanceof HTMLElement) {
-    el.scrollIntoView({ block: 'nearest' })
-  }
-}
-
 function selectProfile(prof: AgentProfile) {
   const el = editorRef.value
   if (!el) return
@@ -439,34 +401,11 @@ function triggerAtInsert() {
   updateMentionQuery()
 }
 
-function onKeydown(e: KeyboardEvent) {
-  if (menuOpen.value && filteredProfiles.value.length > 0) {
-    if (e.key === 'ArrowDown') {
-      e.preventDefault()
-      activeIndex.value = (activeIndex.value + 1) % filteredProfiles.value.length
-      scrollActiveOptionIntoView()
-      return
-    }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault()
-      activeIndex.value =
-        (activeIndex.value - 1 + filteredProfiles.value.length) % filteredProfiles.value.length
-      scrollActiveOptionIntoView()
-      return
-    }
-    if (e.key === 'Enter' || e.key === 'Tab') {
-      e.preventDefault()
-      const chosen = filteredProfiles.value[activeIndex.value]
-      if (chosen) selectProfile(chosen)
-      return
-    }
-    if (e.key === 'Escape') {
-      e.preventDefault()
-      menuOpen.value = false
-      return
-    }
-  }
+const showSuggestions = computed(() => menuOpen.value && filteredProfiles.value.length > 0)
 
+function onKeydown(e: KeyboardEvent) {
+  if (e.isComposing || isComposing.value) return
+  if (showSuggestions.value && suggestions.value?.handleKeydown(e)) return
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     e.preventDefault()
     emit('submit')
@@ -496,12 +435,6 @@ function onPaste(e: ClipboardEvent) {
     sel.addRange(after)
     syncFromDOM()
   }
-}
-
-function onBlur() {
-  setTimeout(() => {
-    menuOpen.value = false
-  }, 150)
 }
 
 function onFilePick(e: Event) {
@@ -544,23 +477,7 @@ watch(
   },
 )
 
-watch(menuOpen, (open) => {
-  if (open) {
-    updateMenuPosition()
-    window.addEventListener('resize', updateMenuPosition, { passive: true })
-    window.addEventListener('scroll', updateMenuPosition, { passive: true, capture: true })
-  } else {
-    window.removeEventListener('resize', updateMenuPosition)
-    window.removeEventListener('scroll', updateMenuPosition, true)
-  }
-})
-
 onMounted(() => {
   renderValueToDOM(props.modelValue)
-})
-
-onUnmounted(() => {
-  window.removeEventListener('resize', updateMenuPosition)
-  window.removeEventListener('scroll', updateMenuPosition, true)
 })
 </script>

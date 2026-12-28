@@ -1,14 +1,10 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部标题栏居中搜索框 -->
-    <AppHeaderPortal position="center">
-      <SearchInput
-        v-model="searchQuery"
-        variant="glass"
-        :placeholder="searchPlaceholder"
-        class="w-full max-w-md min-w-0"
-      />
-    </AppHeaderPortal>
+    <AppHeaderSearch
+      v-model="searchQuery"
+      :placeholder="searchPlaceholder"
+    />
 
     <!-- 全局 60 秒网络防失联回滚倒计时警示横幅 -->
     <section
@@ -31,54 +27,54 @@
       </div>
 
       <div class="flex items-center gap-2 shrink-0">
-        <button
-          type="button"
+        <MyButton
           :disabled="rollbackBusy"
-          class="btn-primary btn-sm"
+          variant="primary" size="sm"
           @click="confirmNetworkRollback"
         >
           <Check class="w-3.5 h-3.5" />
           <span>{{ t('ops.rollbackConfirm') }}</span>
-        </button>
-        <button
-          type="button"
+        </MyButton>
+        <MyButton
           :disabled="rollbackBusy"
-          class="btn-danger-solid btn-sm"
+          variant="danger-solid" size="sm"
           @click="revertNetworkRollback"
         >
           <RotateCcw class="w-3.5 h-3.5" />
           <span>{{ t('ops.rollbackRevert') }}</span>
-        </button>
+        </MyButton>
       </div>
     </section>
 
     <!-- 顶部实时资源趋势折线图 -->
-    <section
+    <MyCard
       v-if="telemetry.history.length > 1"
-      class="app-panel rounded-2xl p-4 space-y-3"
+      body-class="gap-[inherit]" class="rounded-2xl p-4 gap-3"
     >
-      <div class="flex items-center justify-between text-xs">
-        <span class="font-semibold text-white">{{ t('trends.title') }}</span>
-        <span v-if="telemetry.snapshot" class="text-zinc-400 font-mono">
-          CPU {{ telemetry.snapshot.cpu_percent.toFixed(1) }}% · MEM {{ telemetry.snapshot.mem_percent.toFixed(1) }}%
-        </span>
-      </div>
+      <template #header>
+        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs">
+          <span class="font-semibold text-white">{{ t('trends.title') }}</span>
+          <span v-if="telemetry.snapshot" class="text-zinc-400 font-mono">
+            CPU {{ telemetry.snapshot.cpu_percent.toFixed(1) }}% · MEM {{ telemetry.snapshot.mem_percent.toFixed(1) }}%
+          </span>
+        </div>
+      </template>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div class="app-subpanel rounded-xl p-3 space-y-1.5">
+        <MyPanel sub class="rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.cpu') }}</span>
             <span class="font-mono text-sky-300">{{ (telemetry.snapshot?.cpu_percent ?? 0).toFixed(1) }}%</span>
           </div>
           <SparklineChart :values="cpuSeries" :max="100" color="#38bdf8" :height="52" show-grid />
-        </div>
-        <div class="app-subpanel rounded-xl p-3 space-y-1.5">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.mem') }}</span>
             <span class="font-mono text-violet-300">{{ (telemetry.snapshot?.mem_percent ?? 0).toFixed(1) }}%</span>
           </div>
           <SparklineChart :values="memSeries" :max="100" color="#a78bfa" :height="52" show-grid />
-        </div>
-        <div class="app-subpanel rounded-xl p-3 space-y-1.5">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl p-3 space-y-1.5">
           <div class="flex items-center justify-between text-[11px]">
             <span class="text-zinc-400">{{ t('trends.net') }}</span>
             <span class="font-mono text-emerald-300">
@@ -93,272 +89,225 @@
             :height="52"
             show-grid
           />
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 顶部悬浮液态水晶导航栏 -->
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="ui-segmented overflow-x-auto max-w-full">
-        <button
-          type="button"
-          class="ui-tab"
-          :class="activeTab === 'processes' ? 'ui-tab-active' : ''"
-          @click="switchTab('processes')"
-        >
-          <Cpu class="w-3.5 h-3.5" />
-          <span>{{ t('ops.tabProcesses') }}</span>
-        </button>
-        <button
-          type="button"
-          class="ui-tab"
-          :class="activeTab === 'services' ? 'ui-tab-active' : ''"
-          @click="switchTab('services')"
-        >
-          <Server class="w-3.5 h-3.5" />
-          <span>{{ t('ops.tabServices') }}</span>
-        </button>
-        <button
-          type="button"
-          class="ui-tab"
-          :class="activeTab === 'network' ? 'ui-tab-active' : ''"
-          @click="switchTab('network')"
-        >
-          <Network class="w-3.5 h-3.5" />
-          <span>{{ t('ops.tabNetwork') }}</span>
-        </button>
-      </div>
+      <MySegmented
+        responsive
+        :model-value="activeTab"
+        :options="[
+          { value: 'processes', label: t('ops.tabProcesses') },
+          { value: 'services', label: t('ops.tabServices') },
+          { value: 'network', label: t('ops.tabNetwork') },
+        ]"
+        @update:model-value="switchTab"
+      >
+        <template #item-icon="{ option }">
+          <Cpu v-if="option.value === 'processes'" class="w-3.5 h-3.5" />
+          <Server v-else-if="option.value === 'services'" class="w-3.5 h-3.5" />
+          <Network v-else class="w-3.5 h-3.5" />
+        </template>
+      </MySegmented>
     </div>
 
     <!-- ====================================================================== -->
     <!-- TAB 1: 进程管理 -->
     <!-- ====================================================================== -->
     <template v-if="activeTab === 'processes'">
-      <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-2 text-xs">
-            <span class="px-3 py-1 rounded-full bg-white/8 text-zinc-200 font-medium">
-              {{ t('ops.procCount', { count: filteredProcesses.length }) }}
-            </span>
-            <span v-if="currentOSUser" class="px-3 py-1 rounded-full bg-white/6 text-zinc-300 font-mono">
-              {{ t('ops.currentUser', { user: currentOSUser }) }}
-            </span>
-            <span
-              class="px-3 py-1 rounded-full font-medium"
-              :class="
-                opsFeatureEnabled
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-              "
-            >
-              {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
-            </span>
-            <button
-              v-if="!opsFeatureEnabled && opsFeature"
-              type="button"
-              class="btn-ghost btn-xs"
-              @click="showOpsGate = !showOpsGate"
-            >
-              <Shield class="w-3 h-3" />
-              <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </button>
-          </div>
+      <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="px-3 py-1 rounded-full bg-white/8 text-zinc-200 font-medium">
+                {{ t('ops.procCount', { count: filteredProcesses.length }) }}
+              </span>
+              <span v-if="currentOSUser" class="px-3 py-1 rounded-full bg-white/6 text-zinc-300 font-mono">
+                {{ t('ops.currentUser', { user: currentOSUser }) }}
+              </span>
+              <span
+                class="px-3 py-1 rounded-full font-medium"
+                :class="
+                  opsFeatureEnabled
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                "
+              >
+                {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
+              </span>
+              <MyButton
+                v-if="!opsFeatureEnabled && opsFeature"
+                variant="ghost" size="xs"
+                @click="showOpsGate = !showOpsGate"
+              >
+                <Shield class="w-3 h-3" />
+                <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
+              </MyButton>
+            </div>
 
-          <div class="ui-segmented">
-            <button
-              type="button"
-              class="ui-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'cpu' ? 'ui-tab-active' : ''"
-              @click="procSortBy = 'cpu'"
-            >
-              {{ t('ops.sortCpu') }}
-            </button>
-            <button
-              type="button"
-              class="ui-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'mem' ? 'ui-tab-active' : ''"
-              @click="procSortBy = 'mem'"
-            >
-              {{ t('ops.sortMem') }}
-            </button>
-            <button
-              type="button"
-              class="ui-tab !py-1 !px-2.5 !text-xs"
-              :class="procSortBy === 'pid' ? 'ui-tab-active' : ''"
-              @click="procSortBy = 'pid'"
-            >
-              {{ t('ops.sortPid') }}
-            </button>
+            <MySegmented
+              v-model="procSortBy"
+              size="sm"
+              :options="[
+                { value: 'cpu', label: t('ops.sortCpu') },
+                { value: 'mem', label: t('ops.sortMem') },
+                { value: 'pid', label: t('ops.sortPid') },
+              ]"
+            />
           </div>
-        </div>
+        </template>
 
         <div v-if="!opsFeatureEnabled && showOpsGate && opsFeature" class="max-w-3xl">
           <FeatureGateCard :feature="opsFeature" @probed="loadProcesses" />
         </div>
 
-        <div v-if="filteredProcesses.length === 0" class="py-10 text-center text-sm text-zinc-500">
-          {{ t('ops.emptyProcesses') }}
-        </div>
+        <MyEmptyState v-if="filteredProcesses.length === 0" title="" :description="t('ops.emptyProcesses')" />
 
-        <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr class="border-b border-[var(--canvas-border)] text-zinc-400">
-                <th class="py-2.5 pr-3 font-medium">{{ t('ops.colPid') }}</th>
-                <th class="py-2.5 px-3 font-medium">{{ t('ops.colProcess') }}</th>
-                <th class="py-2.5 px-3 font-medium hidden sm:table-cell">{{ t('ops.colUser') }}</th>
-                <th class="py-2.5 px-3 font-medium text-right">{{ t('ops.colCpu') }}</th>
-                <th class="py-2.5 px-3 font-medium text-right">{{ t('ops.colMem') }}</th>
-                <th class="py-2.5 px-3 font-medium hidden md:table-cell">{{ t('ops.colStatus') }}</th>
-                <th class="py-2.5 pl-3 font-medium text-right">{{ t('ops.colActions') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--canvas-border)]">
-              <tr
-                v-for="proc in filteredProcesses"
-                :key="proc.pid"
-                class="hover:bg-[var(--canvas-row-hover)] transition-colors"
-              >
-                <td class="py-2.5 pr-3 font-mono text-zinc-300 whitespace-nowrap">{{ proc.pid }}</td>
-                <td class="py-2.5 px-3 max-w-[260px] sm:max-w-md">
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-medium text-white truncate">{{ proc.name }}</span>
-                    <span
-                      v-if="proc.own_process"
-                      class="px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300 text-[10px] shrink-0"
-                    >
-                      {{ t('ops.ownTag') }}
-                    </span>
-                  </div>
-                  <div v-if="proc.cmdline" class="text-[11px] text-zinc-500 font-mono truncate mt-0.5">
-                    {{ proc.cmdline }}
-                  </div>
-                </td>
-                <td class="py-2.5 px-3 text-zinc-300 font-mono hidden sm:table-cell whitespace-nowrap">
-                  {{ proc.username || '-' }}
-                </td>
-                <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap" :class="proc.cpu_percent >= 50 ? 'text-amber-300 font-semibold' : 'text-zinc-200'">
-                  {{ proc.cpu_percent.toFixed(1) }}%
-                </td>
-                <td class="py-2.5 px-3 text-right font-mono text-zinc-200 whitespace-nowrap">
-                  <span>{{ formatBytes(proc.mem_rss) }}</span>
-                  <span class="text-zinc-500 ml-1 hidden sm:inline">({{ proc.mem_percent.toFixed(1) }}%)</span>
-                </td>
-                <td class="py-2.5 px-3 text-zinc-400 hidden md:table-cell whitespace-nowrap">
-                  {{ proc.status || '-' }}
-                </td>
-                <td class="py-2.5 pl-3 text-right whitespace-nowrap">
-                  <div class="inline-flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      class="btn-secondary btn-xs"
-                      :disabled="!canSignalProcess(proc) || signalingPid === proc.pid"
-                      :title="canSignalProcess(proc) ? 'SIGTERM' : t('ops.needServiceFeature')"
-                      @click="sendProcessSignal(proc, 'TERM')"
-                    >
-                      {{ t('ops.signalTerm') }}
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-danger btn-xs"
-                      :disabled="!canSignalProcess(proc) || signalingPid === proc.pid"
-                      :title="canSignalProcess(proc) ? 'SIGKILL' : t('ops.needServiceFeature')"
-                      @click="sendProcessSignal(proc, 'KILL')"
-                    >
-                      {{ t('ops.signalKill') }}
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+        <MyDataTable
+          responsive
+          :label="t('ops.tabProcesses')"
+          v-else
+          :columns="processColumns"
+          :rows="filteredProcesses"
+          row-key="pid"
+          class="text-xs"
+        >
+          <template #cell-pid="{ row: proc }">
+            <span class="font-mono text-zinc-300 whitespace-nowrap">{{ proc.pid }}</span>
+          </template>
+          <template #cell-name="{ row: proc }">
+            <div class="min-w-0 max-w-[260px] sm:max-w-md">
+              <div class="flex items-center gap-1.5">
+                <span class="font-medium text-white truncate">{{ proc.name }}</span>
+                <span
+                  v-if="proc.own_process"
+                  class="px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300 text-[10px] shrink-0"
+                >
+                  {{ t('ops.ownTag') }}
+                </span>
+              </div>
+              <div v-if="proc.cmdline" class="text-[11px] text-zinc-500 font-mono truncate mt-0.5">
+                {{ proc.cmdline }}
+              </div>
+            </div>
+          </template>
+          <template #cell-username="{ row: proc }">
+            <span class="text-zinc-300 font-mono whitespace-nowrap">{{ proc.username || '-' }}</span>
+          </template>
+          <template #cell-cpu_percent="{ row: proc }">
+            <span class="font-mono whitespace-nowrap" :class="proc.cpu_percent >= 50 ? 'text-amber-300 font-semibold' : 'text-zinc-200'">{{ proc.cpu_percent.toFixed(1) }}%</span>
+          </template>
+          <template #cell-mem_rss="{ row: proc }">
+            <div class="font-mono text-zinc-200 whitespace-nowrap">
+              <span>{{ formatBytes(proc.mem_rss) }}</span>
+              <span class="text-zinc-500 ml-1 hidden sm:inline">({{ proc.mem_percent.toFixed(1) }}%)</span>
+            </div>
+          </template>
+          <template #cell-status="{ row: proc }">
+            <span class="text-zinc-400 whitespace-nowrap">{{ proc.status || '-' }}</span>
+          </template>
+          <template #cell-actions="{ row: proc }">
+            <div class="whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <MyButton
+                  variant="secondary" size="xs"
+                  :disabled="!canSignalProcess(proc as ProcessInfo) || signalingPid === proc.pid"
+                  :title="canSignalProcess(proc as ProcessInfo) ? 'SIGTERM' : t('ops.needServiceFeature')"
+                  @click="sendProcessSignal(proc as ProcessInfo, 'TERM')"
+                >
+                  {{ t('ops.signalTerm') }}
+                </MyButton>
+                <MyButton
+                  variant="danger" size="xs"
+                  :disabled="!canSignalProcess(proc as ProcessInfo) || signalingPid === proc.pid"
+                  :title="canSignalProcess(proc as ProcessInfo) ? 'SIGKILL' : t('ops.needServiceFeature')"
+                  @click="sendProcessSignal(proc as ProcessInfo, 'KILL')"
+                >
+                  {{ t('ops.signalKill') }}
+                </MyButton>
+              </div>
+            </div>
+          </template>
+        </MyDataTable>
+      </MyCard>
     </template>
 
     <!-- ====================================================================== -->
     <!-- TAB 2: Systemd 服务与日志 -->
     <!-- ====================================================================== -->
     <template v-else-if="activeTab === 'services'">
-      <section v-if="!servicesSupported && !loading" class="app-panel rounded-2xl p-8 text-center space-y-2">
+      <MyCard v-if="!servicesSupported && !loading" body-class="gap-[inherit]" class="rounded-2xl p-8 text-center gap-2">
         <Server class="w-9 h-9 text-zinc-400 mx-auto" />
         <h3 class="text-base font-semibold text-white">{{ t('ops.servicesUnsupportedTitle') }}</h3>
         <p class="text-xs text-zinc-400 max-w-md mx-auto">{{ t('ops.servicesUnsupportedDesc') }}</p>
-      </section>
+      </MyCard>
 
-      <section v-else class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <div class="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              class="ui-pill"
-              :class="svcFilter === 'all' ? 'ui-pill-active' : ''"
-              @click="svcFilter = 'all'"
-            >
-              {{ t('ops.filterAll', { count: services.length }) }}
-            </button>
-            <button
-              type="button"
-              class="ui-pill"
-              :class="svcFilter === 'active' ? 'ui-pill-active' : ''"
-              @click="svcFilter = 'active'"
-            >
-              {{ t('ops.filterActive', { count: svcCounts.active }) }}
-            </button>
-            <button
-              type="button"
-              class="ui-pill"
-              :class="svcFilter === 'failed' ? 'ui-pill-active' : ''"
-              @click="svcFilter = 'failed'"
-            >
-              {{ t('ops.filterFailed', { count: svcCounts.failed }) }}
-            </button>
-            <button
-              type="button"
-              class="ui-pill"
-              :class="svcFilter === 'inactive' ? 'ui-pill-active' : ''"
-              @click="svcFilter = 'inactive'"
-            >
-              {{ t('ops.filterInactive', { count: svcCounts.inactive }) }}
-            </button>
-          </div>
+      <MyCard v-else body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <MyChip
+                :active="svcFilter === 'all'"
+                @click="svcFilter = 'all'"
+              >
+                {{ t('ops.filterAll', { count: services.length }) }}
+              </MyChip>
+              <MyChip
+                :active="svcFilter === 'active'"
+                @click="svcFilter = 'active'"
+              >
+                {{ t('ops.filterActive', { count: svcCounts.active }) }}
+              </MyChip>
+              <MyChip
+                :active="svcFilter === 'failed'"
+                @click="svcFilter = 'failed'"
+              >
+                {{ t('ops.filterFailed', { count: svcCounts.failed }) }}
+              </MyChip>
+              <MyChip
+                :active="svcFilter === 'inactive'"
+                @click="svcFilter = 'inactive'"
+              >
+                {{ t('ops.filterInactive', { count: svcCounts.inactive }) }}
+              </MyChip>
+            </div>
 
-          <div class="flex items-center gap-2 text-xs">
-            <span
-              class="px-3 py-1 rounded-full font-medium"
-              :class="
-                opsFeatureEnabled
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-              "
-            >
-              {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
-            </span>
-            <button
-              v-if="!opsFeatureEnabled && opsFeature"
-              type="button"
-              class="btn-ghost btn-xs"
-              @click="showOpsGate = !showOpsGate"
-            >
-              <Shield class="w-3 h-3" />
-              <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </button>
+            <div class="flex items-center gap-2 text-xs">
+              <span
+                class="px-3 py-1 rounded-full font-medium"
+                :class="
+                  opsFeatureEnabled
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                "
+              >
+                {{ opsFeatureEnabled ? t('ops.serviceUnlocked') : t('ops.serviceReadOnly') }}
+              </span>
+              <MyButton
+                v-if="!opsFeatureEnabled && opsFeature"
+                variant="ghost" size="xs"
+                @click="showOpsGate = !showOpsGate"
+              >
+                <Shield class="w-3 h-3" />
+                <span>{{ showOpsGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
+              </MyButton>
+            </div>
           </div>
-        </div>
+        </template>
 
         <div v-if="!opsFeatureEnabled && showOpsGate && opsFeature" class="max-w-3xl">
           <FeatureGateCard :feature="opsFeature" @probed="loadServices" />
         </div>
 
-        <div v-if="filteredServices.length === 0" class="py-10 text-center text-sm text-zinc-500">
-          {{ t('ops.emptyServices') }}
-        </div>
+        <MyEmptyState v-if="filteredServices.length === 0" title="" :description="t('ops.emptyServices')" />
 
         <div v-else class="space-y-2">
-          <div
+          <MyPanel sub
             v-for="svc in filteredServices"
             :key="svc.unit"
-            class="app-subpanel rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 hover:border-white/15 transition-colors"
+            class="rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 hover:border-white/15 transition-colors"
           >
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex flex-wrap items-center gap-2">
@@ -386,59 +335,54 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                class="btn-secondary btn-xs"
+              <MyButton
+                variant="secondary" size="xs"
                 @click="openServiceLogs(svc.unit)"
               >
                 <FileText class="w-3 h-3" />
                 <span>{{ t('ops.svcLogs') }}</span>
-              </button>
+              </MyButton>
 
               <template v-if="opsFeatureEnabled">
-                <button
+                <MyButton
                   v-if="svc.active_state !== 'active'"
-                  type="button"
-                  class="btn-soft btn-xs"
+                  variant="soft" size="xs"
                   :disabled="busyServiceUnit === svc.unit"
                   @click="runServiceAction(svc, 'start')"
                 >
                   <Play class="w-3 h-3" />
                   <span>{{ t('ops.svcStart') }}</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs"
+                </MyButton>
+                <MyButton
+                  variant="secondary" size="xs"
                   :disabled="busyServiceUnit === svc.unit"
                   @click="runServiceAction(svc, 'restart')"
                 >
                   <RotateCw class="w-3 h-3" />
                   <span>{{ t('ops.svcRestart') }}</span>
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-if="svc.active_state === 'active' && !svc.protected"
-                  type="button"
-                  class="btn-danger btn-xs"
+                  variant="danger" size="xs"
                   :disabled="busyServiceUnit === svc.unit"
                   @click="runServiceAction(svc, 'stop')"
                 >
                   <Square class="w-3 h-3" />
                   <span>{{ t('ops.svcStop') }}</span>
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-if="!svc.protected && (svc.unit_file_state === 'enabled' || svc.unit_file_state === 'disabled')"
-                  type="button"
-                  class="btn-ghost btn-xs"
+                  variant="ghost" size="xs"
                   :disabled="busyServiceUnit === svc.unit"
                   @click="runServiceAction(svc, svc.unit_file_state === 'enabled' ? 'disable' : 'enable')"
                 >
                   {{ svc.unit_file_state === 'enabled' ? t('ops.svcDisable') : t('ops.svcEnable') }}
-                </button>
+                </MyButton>
               </template>
             </div>
-          </div>
+          </MyPanel>
         </div>
-      </section>
+      </MyCard>
     </template>
 
     <!-- ====================================================================== -->
@@ -446,43 +390,44 @@
     <!-- ====================================================================== -->
     <template v-else-if="activeTab === 'network'">
       <!-- 网卡区块 -->
-      <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2.5">
-          <h3 class="text-sm sm:text-base font-semibold text-white">
-            {{ t('ops.ifacesTitle', { count: filteredInterfaces.length }) }}
-          </h3>
-          <div class="flex items-center gap-2 text-xs">
-            <span
-              class="px-3 py-1 rounded-full font-medium"
-              :class="
-                networkFeatureEnabled
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
-                  : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
-              "
-            >
-              {{ networkFeatureEnabled ? t('ops.networkUnlocked') : t('ops.networkReadOnly') }}
-            </span>
-            <button
-              v-if="!networkFeatureEnabled && networkFeature"
-              type="button"
-              class="btn-ghost btn-xs"
-              @click="showNetworkGate = !showNetworkGate"
-            >
-              <Shield class="w-3 h-3" />
-              <span>{{ showNetworkGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
-            </button>
+      <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
+        <template #header>
+          <div class="flex flex-wrap items-center justify-between gap-2.5">
+            <h3 class="text-sm sm:text-base font-semibold text-white">
+              {{ t('ops.ifacesTitle', { count: filteredInterfaces.length }) }}
+            </h3>
+            <div class="flex items-center gap-2 text-xs">
+              <span
+                class="px-3 py-1 rounded-full font-medium"
+                :class="
+                  networkFeatureEnabled
+                    ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/30'
+                    : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30'
+                "
+              >
+                {{ networkFeatureEnabled ? t('ops.networkUnlocked') : t('ops.networkReadOnly') }}
+              </span>
+              <MyButton
+                v-if="!networkFeatureEnabled && networkFeature"
+                variant="ghost" size="xs"
+                @click="showNetworkGate = !showNetworkGate"
+              >
+                <Shield class="w-3 h-3" />
+                <span>{{ showNetworkGate ? t('ops.hideGuide') : t('ops.unlockGuide') }}</span>
+              </MyButton>
+            </div>
           </div>
-        </div>
+        </template>
 
         <div v-if="!networkFeatureEnabled && showNetworkGate && networkFeature" class="max-w-3xl">
           <FeatureGateCard :feature="networkFeature" @probed="loadNetwork" />
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
-          <div
+          <MyPanel sub
             v-for="ifa in filteredInterfaces"
             :key="ifa.name"
-            class="app-subpanel rounded-2xl p-4 space-y-3"
+            class="rounded-2xl p-4 space-y-3"
           >
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -512,32 +457,29 @@
               </div>
 
               <div v-if="networkFeatureEnabled && !ifa.is_loopback" class="flex items-center gap-1.5 shrink-0">
-                <button
+                <MyButton
                   v-if="!ifa.is_up"
-                  type="button"
-                  class="btn-soft btn-xs"
+                  variant="soft" size="xs"
                   :disabled="busyIface === ifa.name"
                   @click="runIfaceAction(ifa.name, 'up')"
                 >
                   {{ t('ops.ifaceUp') }}
-                </button>
-                <button
+                </MyButton>
+                <MyButton
                   v-else
-                  type="button"
-                  class="btn-danger btn-xs"
+                  variant="danger" size="xs"
                   :disabled="busyIface === ifa.name || rollback.active"
                   @click="runIfaceAction(ifa.name, 'down')"
                 >
                   {{ t('ops.ifaceDown') }}
-                </button>
-                <button
-                  type="button"
-                  class="btn-secondary btn-xs"
+                </MyButton>
+                <MyButton
+                  variant="secondary" size="xs"
                   :disabled="busyIface === ifa.name"
                   @click="runIfaceAction(ifa.name, 'renew_dhcp')"
                 >
                   {{ t('ops.ifaceRenewDhcp') }}
-                </button>
+                </MyButton>
               </div>
             </div>
 
@@ -558,7 +500,7 @@
               </span>
             </div>
 
-            <div class="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-[var(--canvas-border)]">
+            <div class="grid grid-cols-2 gap-2 text-xs pt-1 border-t border-[var(--my-canvas-border)]">
               <div class="text-zinc-400">
                 {{ t('ops.ifaceRx') }}:
                 <span class="text-emerald-300 font-mono ml-1">{{ formatBytes(ifa.bytes_recv) }}</span>
@@ -568,127 +510,123 @@
                 <span class="text-sky-300 font-mono ml-1">{{ formatBytes(ifa.bytes_sent) }}</span>
               </div>
             </div>
-          </div>
+          </MyPanel>
         </div>
-      </section>
+      </MyCard>
 
       <!-- 监听端口区块 -->
-      <section class="app-panel rounded-2xl p-4 sm:p-5 space-y-4">
-        <h3 class="text-sm sm:text-base font-semibold text-white">
-          {{ t('ops.portsTitle', { count: filteredPorts.length }) }}
-        </h3>
+      <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
+        <template #header>
+          <h3 class="text-sm sm:text-base font-semibold text-white">
+            {{ t('ops.portsTitle', { count: filteredPorts.length }) }}
+          </h3>
+        </template>
 
-        <div v-if="filteredPorts.length === 0" class="py-8 text-center text-sm text-zinc-500">
-          {{ t('ops.emptyPorts') }}
-        </div>
+        <MyEmptyState v-if="filteredPorts.length === 0" title="" :description="t('ops.emptyPorts')" />
 
-        <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
-            <thead>
-              <tr class="border-b border-[var(--canvas-border)] text-zinc-400">
-                <th class="py-2 pr-3 font-medium">{{ t('ops.colProto') }}</th>
-                <th class="py-2 px-3 font-medium">{{ t('ops.colBindAddr') }}</th>
-                <th class="py-2 px-3 font-medium">{{ t('ops.colPort') }}</th>
-                <th class="py-2 px-3 font-medium hidden sm:table-cell">{{ t('ops.colState') }}</th>
-                <th class="py-2 pl-3 font-medium">{{ t('ops.colProcPid') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--canvas-border)]">
-              <tr
-                v-for="(pt, idx) in filteredPorts"
-                :key="`${pt.protocol}-${pt.local_addr}-${pt.port}-${pt.pid}-${idx}`"
-                class="hover:bg-[var(--canvas-row-hover)]"
-              >
-                <td class="py-2 pr-3">
-                  <span
-                    class="px-2 py-0.5 rounded font-mono text-[11px] uppercase"
-                    :class="
-                      pt.protocol.startsWith('tcp')
-                        ? 'bg-sky-500/15 text-sky-300'
-                        : 'bg-violet-500/15 text-violet-300'
-                    "
-                  >
-                    {{ pt.protocol }}
-                  </span>
-                </td>
-                <td class="py-2 px-3 font-mono text-zinc-300">{{ pt.local_addr || '*' }}</td>
-                <td class="py-2 px-3 font-mono font-semibold text-white">{{ pt.port }}</td>
-                <td class="py-2 px-3 font-mono text-zinc-400 hidden sm:table-cell">{{ pt.state }}</td>
-                <td class="py-2 pl-3 font-mono text-zinc-200">
-                  <span v-if="pt.process_name">{{ pt.process_name }}</span>
-                  <span v-if="pt.pid > 0" class="text-zinc-500 ml-1.5">(PID {{ pt.pid }})</span>
-                  <span v-if="!pt.process_name && pt.pid <= 0" class="text-zinc-500">-</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+        <MyDataTable
+          responsive
+          :label="t('ops.portsTitle', { count: filteredPorts.length })"
+          v-else
+          :columns="portColumns"
+          :rows="filteredPorts"
+          :row-key="(port, index) => [port.protocol, port.local_addr, port.port, port.pid, index].join('/')"
+          class="text-xs"
+        >
+          <template #cell-protocol="{ row: pt }">
+            <span
+              class="px-2 py-0.5 rounded font-mono text-[11px] uppercase"
+              :class="
+                pt.protocol.startsWith('tcp')
+                  ? 'bg-sky-500/15 text-sky-300'
+                  : 'bg-violet-500/15 text-violet-300'
+              "
+            >
+              {{ pt.protocol }}
+            </span>
+          </template>
+          <template #cell-local_addr="{ row: pt }">
+            <span class="font-mono text-zinc-300">{{ pt.local_addr || '*' }}</span>
+          </template>
+          <template #cell-port="{ row: pt }">
+            <span class="font-mono font-semibold text-white">{{ pt.port }}</span>
+          </template>
+          <template #cell-state="{ row: pt }">
+            <span class="font-mono text-zinc-400">{{ pt.state }}</span>
+          </template>
+          <template #cell-process_name="{ row: pt }">
+            <div class="font-mono text-zinc-200">
+              <span v-if="pt.process_name">{{ pt.process_name }}</span>
+              <span v-if="pt.pid > 0" class="text-zinc-500 ml-1.5">(PID {{ pt.pid }})</span>
+              <span v-if="!pt.process_name && pt.pid <= 0" class="text-zinc-500">-</span>
+            </div>
+          </template>
+        </MyDataTable>
+      </MyCard>
     </template>
 
     <!-- ====================================================================== -->
     <!-- 弹窗：Systemd 服务 journalctl 日志查看 -->
     <!-- ====================================================================== -->
-    <Teleport to="body">
-      <div
-        v-if="logsModalOpen"
-        class="ui-modal-backdrop fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5"
-        @click.self="logsModalOpen = false"
-      >
-        <div class="fluent-popover w-full max-w-4xl max-h-[88dvh] flex flex-col rounded-2xl overflow-hidden">
-          <div class="px-5 py-3.5 border-b border-[var(--canvas-border)] flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <h3 class="text-sm sm:text-base font-semibold text-white truncate">
-                {{ t('ops.logsTitle', { unit: logsUnit }) }}
-              </h3>
-              <span
-                v-if="logsSource"
-                class="px-2 py-0.5 rounded-full text-[10px] font-medium"
-                :class="
-                  logsSource === 'helper'
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-white/10 text-zinc-300'
-                "
-              >
-                {{ logsSource === 'helper' ? t('ops.logsSourceHelper') : t('ops.logsSourceLocal') }}
-              </span>
-            </div>
-
-            <div class="flex items-center gap-2">
-              <select
-                v-model.number="logsLines"
-                class="ui-select !py-1 !text-xs !w-auto"
-                @change="fetchServiceLogs"
-              >
-                <option :value="80">{{ t('ops.logsLines', { n: 80 }) }}</option>
-                <option :value="120">{{ t('ops.logsLines', { n: 120 }) }}</option>
-                <option :value="300">{{ t('ops.logsLines', { n: 300 }) }}</option>
-              </select>
-              <button type="button" class="btn-secondary btn-icon-sm" @click="fetchServiceLogs">
-                <RefreshCw class="w-3.5 h-3.5" :class="logsLoading ? 'animate-spin' : ''" />
-              </button>
-              <button type="button" class="btn-ghost btn-icon-sm" :aria-label="t('common.close')" @click="logsModalOpen = false">
-                <X class="w-4 h-4" />
-              </button>
-            </div>
+    <MyModal
+      v-model:open="logsModalOpen"
+      :title="t('ops.logsTitle', { unit: logsUnit })"
+      :close-label="t('common.close')"
+      width="56rem"
+      :z-index="50"
+    >
+      <template #header>
+        <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h3 class="text-sm sm:text-base font-semibold text-white truncate">
+              {{ t('ops.logsTitle', { unit: logsUnit }) }}
+            </h3>
+            <span
+              v-if="logsSource"
+              class="px-2 py-0.5 rounded-full text-[10px] font-medium"
+              :class="
+                logsSource === 'helper'
+                  ? 'bg-emerald-500/15 text-emerald-300'
+                  : 'bg-white/10 text-zinc-300'
+              "
+            >
+              {{ logsSource === 'helper' ? t('ops.logsSourceHelper') : t('ops.logsSourceLocal') }}
+            </span>
           </div>
 
-          <div class="flex-1 overflow-auto p-4 bg-[#090b10]">
-            <div v-if="logsLoading" class="text-xs text-zinc-400 font-mono py-8 text-center">
-              {{ t('ops.logsLoading') }}
-            </div>
-            <pre
-              v-else
-              class="text-xs font-mono text-zinc-200 whitespace-pre-wrap break-all leading-relaxed"
-            >{{ logsContent.trim() || t('ops.logsEmpty') }}</pre>
+          <div class="flex items-center gap-2">
+            <MySelect
+              v-model="logsLines"
+              data-size="sm" class="!w-auto"
+              @change="fetchServiceLogs"
+            >
+              <option :value="80">{{ t('ops.logsLines', { n: 80 }) }}</option>
+              <option :value="120">{{ t('ops.logsLines', { n: 120 }) }}</option>
+              <option :value="300">{{ t('ops.logsLines', { n: 300 }) }}</option>
+            </MySelect>
+            <MyButton variant="secondary" size="icon-sm" @click="fetchServiceLogs">
+              <RefreshCw class="w-3.5 h-3.5" :class="logsLoading ? 'animate-spin' : ''" />
+            </MyButton>
           </div>
         </div>
+      </template>
+
+      <div class="p-4 keep-light-text app-code-surface">
+        <div v-if="logsLoading" class="text-xs text-zinc-400 font-mono py-8 text-center">
+          {{ t('ops.logsLoading') }}
+        </div>
+        <pre
+          v-else
+          class="text-xs font-mono text-zinc-200 whitespace-pre-wrap break-all leading-relaxed"
+        >{{ logsContent.trim() || t('ops.logsEmpty') }}</pre>
       </div>
-    </Teleport>
+    </MyModal>
   </div>
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
+import { useAppHeader, MyButton, MyCard, MyChip, MyDataTable, MyEmptyState, MyModal, MyPanel, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,
@@ -703,7 +641,6 @@ import {
   Server,
   Shield,
   Square,
-  X,
 } from 'lucide-vue-next'
 import {
   apiClient,
@@ -714,11 +651,9 @@ import {
   type ProcessInfo,
   type SystemdServiceInfo,
 } from '@/api/client'
-import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
-import SearchInput from '@/components/SearchInput.vue'
+import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import SparklineChart from '@/components/SparklineChart.vue'
-import { useAppHeader } from '@/composables/useAppHeader'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -727,6 +662,25 @@ import { formatBytes } from '@/utils/format'
 type OpsTab = 'processes' | 'services' | 'network'
 
 const { t } = useI18n()
+
+const processColumns = computed<MyTableColumn[]>(() => [
+  { key: 'pid', label: t('ops.colPid') },
+  { key: 'name', label: t('ops.colProcess') },
+  { key: 'username', label: t('ops.colUser') },
+  { key: 'cpu_percent', label: t('ops.colCpu'), align: 'right' },
+  { key: 'mem_rss', label: t('ops.colMem'), align: 'right' },
+  { key: 'status', label: t('ops.colStatus') },
+  { key: 'actions', label: t('ops.colActions'), align: 'right' },
+])
+
+const portColumns = computed<MyTableColumn[]>(() => [
+  { key: 'protocol', label: t('ops.colProto') },
+  { key: 'local_addr', label: t('ops.colBindAddr') },
+  { key: 'port', label: t('ops.colPort') },
+  { key: 'state', label: t('ops.colState') },
+  { key: 'process_name', label: t('ops.colProcPid') },
+])
+
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
@@ -937,7 +891,8 @@ async function loadNetwork() {
   }
 }
 
-function switchTab(tab: OpsTab) {
+function switchTab(tab: string) {
+  if (tab !== 'processes' && tab !== 'services' && tab !== 'network') return
   activeTab.value = tab
   searchQuery.value = ''
   void refreshActiveTab()
@@ -961,7 +916,7 @@ function canSignalProcess(proc: ProcessInfo): boolean {
 }
 
 async function sendProcessSignal(proc: ProcessInfo, signal: 'TERM' | 'KILL') {
-  if (!window.confirm(t('ops.confirmSignal', { name: proc.name, pid: proc.pid, signal }))) {
+  if (!(await confirmAction(t('ops.confirmSignal', { name: proc.name, pid: proc.pid, signal })))) {
     return
   }
   signalingPid.value = proc.pid
@@ -1000,7 +955,7 @@ async function runServiceAction(
   svc: SystemdServiceInfo,
   action: 'start' | 'stop' | 'restart' | 'enable' | 'disable',
 ) {
-  if (action === 'stop' && !window.confirm(t('ops.confirmSvcStop', { unit: svc.unit }))) {
+  if (action === 'stop' && !(await confirmAction(t('ops.confirmSvcStop', { unit: svc.unit })))) {
     return
   }
   busyServiceUnit.value = svc.unit
@@ -1050,7 +1005,7 @@ async function fetchServiceLogs() {
 
 // ── Network actions & 60s rollback ──
 async function runIfaceAction(ifaceName: string, action: 'up' | 'down' | 'renew_dhcp') {
-  if (action === 'down' && !window.confirm(t('ops.confirmIfaceDown', { iface: ifaceName }))) {
+  if (action === 'down' && !(await confirmAction(t('ops.confirmIfaceDown', { iface: ifaceName })))) {
     return
   }
   busyIface.value = ifaceName

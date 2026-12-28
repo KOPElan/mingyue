@@ -1,5 +1,8 @@
 <template>
   <MyPathInput
+    :size="size"
+    :input-class="inputClass"
+    :required="required"
     :model-value="modelValue"
     :placeholder="placeholder"
     :disabled="disabled"
@@ -18,6 +21,7 @@ const props = withDefaults(
     placeholder?: string
     required?: boolean
     disabled?: boolean
+    size?: 'sm' | 'md'
     inputClass?: string
     mode?: 'dir' | 'all'
   }>(),
@@ -25,6 +29,7 @@ const props = withDefaults(
     placeholder: '/path/to/dir',
     required: false,
     disabled: false,
+    size: 'md',
     inputClass: '',
     mode: 'dir',
   },

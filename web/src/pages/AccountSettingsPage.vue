@@ -1,74 +1,74 @@
 <template>
   <div class="space-y-6 max-w-3xl">
     <!-- 当前管理员账户概览 -->
-    <section class="app-panel rounded-2xl p-6 space-y-3">
-      <div>
-        <h2 class="text-lg font-semibold text-white">{{ t('account.title') }}</h2>
-        <p class="text-xs text-zinc-400 mt-0.5">{{ t('account.subtitle') }}</p>
-      </div>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-3">
+      <template #header>
+        <div>
+          <h2 class="text-lg font-semibold text-white">{{ t('account.title') }}</h2>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('account.subtitle') }}</p>
+        </div>
+      </template>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs pt-1">
-        <div class="app-subpanel rounded-xl px-4 py-3 space-y-1">
+        <MyPanel sub class="rounded-xl px-4 py-3 space-y-1">
           <div class="text-zinc-400">{{ t('account.currentUser') }}</div>
           <div class="text-sm font-semibold text-sky-300 font-mono">
             {{ session.user?.username || '-' }}
           </div>
-        </div>
-        <div class="app-subpanel rounded-xl px-4 py-3 space-y-1">
+        </MyPanel>
+        <MyPanel sub class="rounded-xl px-4 py-3 space-y-1">
           <div class="text-zinc-400">{{ t('account.displayName') }}</div>
           <div class="text-sm font-semibold text-white">
             {{ session.user?.display_name || session.user?.username || '-' }}
           </div>
-        </div>
+        </MyPanel>
       </div>
-    </section>
+    </MyCard>
 
     <!-- 修改管理员登录密码 -->
-    <form class="app-panel rounded-2xl p-6 space-y-4" @submit.prevent="saveNewPassword">
+    <MyForm :busy="savingPwd" class="my-panel rounded-2xl p-6 gap-4" @submit="saveNewPassword">
       <div>
         <h3 class="text-base font-semibold text-white">{{ t('account.changePwdTitle') }}</h3>
         <p class="text-xs text-zinc-400 mt-0.5">{{ t('account.changePwdDesc') }}</p>
       </div>
 
       <div class="space-y-3 max-w-md">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('account.currentPwd') }}</label>
-          <input
+        <MyFormField for-id="account-currentPwd" :label="t('account.currentPwd')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="pwdForm.currentPassword"
-            type="password"
-            required
-            class="ui-input ui-input-md"
+            autocomplete="current-password"
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
           />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('account.newPwd') }}</label>
-          <input
+        </MyFormField>
+        <MyFormField for-id="account-newPwd" :label="t('account.newPwd')" required v-slot="{ control }">
+          <MyPasswordInput v-bind="control"
             v-model="pwdForm.newPassword"
-            type="password"
-            required
+            autocomplete="new-password"
+            :show-label="t('common.showPassword')" :hide-label="t('common.hidePassword')"
             minlength="8"
-            class="ui-input ui-input-md"
           />
-        </div>
+        </MyFormField>
       </div>
 
       <div class="pt-2">
-        <button
+        <MyButton
           type="submit"
           :disabled="savingPwd"
-          class="btn-primary btn-lg"
+          variant="primary" size="lg"
         >
           {{ savingPwd ? t('common.submitting') : t('account.updatePwdBtn') }}
-        </button>
+        </MyButton>
       </div>
-    </form>
+    </MyForm>
 
     <!-- 个人访问令牌 (PAT) -->
-    <section class="app-panel rounded-2xl p-6 space-y-4">
-      <div>
-        <h3 class="text-base font-semibold text-white">{{ t('pat.title') }}</h3>
-        <p class="text-xs text-zinc-400 mt-0.5">{{ t('pat.subtitle') }}</p>
-      </div>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
+      <template #header>
+        <div>
+          <h3 class="text-base font-semibold text-white">{{ t('pat.title') }}</h3>
+          <p class="text-xs text-zinc-400 mt-0.5">{{ t('pat.subtitle') }}</p>
+        </div>
+      </template>
 
       <!-- 新签发令牌明文一次性展示条 -->
       <div
@@ -76,101 +76,91 @@
         class="rounded-xl bg-emerald-500/15 border border-emerald-400/30 p-4 space-y-2"
       >
         <div class="text-xs font-semibold text-emerald-200">{{ t('pat.createdBannerTitle') }}</div>
-        <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
+        <div class="flex items-center justify-between gap-2 rounded-lg keep-light-text app-code-surface border border-white/10 px-3 py-2">
           <code class="text-xs font-mono text-emerald-300 break-all">{{ newlyCreatedToken }}</code>
-          <button type="button" class="btn-secondary btn-xs shrink-0" @click="copyToken(newlyCreatedToken)">
+          <MyButton variant="secondary" size="xs" class="shrink-0" @click="copyToken(newlyCreatedToken)">
             <Copy class="w-3.5 h-3.5" />
             <span>{{ t('common.copy') }}</span>
-          </button>
+          </MyButton>
         </div>
       </div>
 
-      <form class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit.prevent="createToken">
-        <div class="sm:col-span-4">
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('pat.nameLabel') }}</label>
-          <input
+      <MyForm :busy="creatingToken" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit="createToken">
+        <MyFormField for-id="pat-nameLabel" :label="t('pat.nameLabel')" required class="sm:col-span-4" v-slot="{ control }">
+          <MyInput v-bind="control"
             v-model="patForm.name"
-            required
             :placeholder="t('pat.namePlaceholder')"
-            class="ui-input ui-input-sm"
+            size="sm"
           />
-        </div>
-        <div class="sm:col-span-4">
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('pat.scopeLabel') }}</label>
-          <select v-model="patForm.scope" class="ui-select !py-1.5 !text-xs">
+        </MyFormField>
+        <MyFormField for-id="pat-scopeLabel" :label="t('pat.scopeLabel')" class="sm:col-span-4">
+          <MySelect id="pat-scopeLabel" v-model="patForm.scope" data-size="sm">
             <option value="anydrop">{{ t('pat.scopeAnydrop') }}</option>
             <option value="readonly">{{ t('pat.scopeReadonly') }}</option>
             <option value="full">{{ t('pat.scopeFull') }}</option>
-          </select>
-        </div>
-        <div class="sm:col-span-2">
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('pat.expireLabel') }}</label>
-          <input
+          </MySelect>
+        </MyFormField>
+        <MyFormField v-slot="{ control }" for-id="pat-expireLabel" :label="t('pat.expireLabel')" class="sm:col-span-2">
+          <MyInput
+            v-bind="control"
             v-model.number="patForm.expire_days"
             type="number"
             min="0"
             max="3650"
-            class="ui-input ui-input-sm font-mono"
+            size="sm" class="font-mono"
           />
-        </div>
+        </MyFormField>
         <div class="sm:col-span-2">
-          <button type="submit" :disabled="creatingToken" class="btn-primary btn-sm w-full">
+          <MyButton type="submit" :disabled="creatingToken" variant="primary" size="sm" class="w-full">
             {{ creatingToken ? t('pat.creating') : t('pat.createBtn') }}
-          </button>
+          </MyButton>
         </div>
-      </form>
+      </MyForm>
 
-      <div v-if="tokens.length === 0" class="py-4 text-center text-xs text-zinc-500">
-        {{ t('pat.empty') }}
-      </div>
+      <MyEmptyState v-if="tokens.length === 0" title="" :description="t('pat.empty')" />
 
-      <div v-else class="space-y-2 pt-1">
-        <div
-          v-for="tok in tokens"
-          :key="tok.id"
-          class="app-subpanel rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-        >
-          <div class="min-w-0 space-y-0.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-semibold text-white">{{ tok.name }}</span>
-              <code class="px-2 py-0.5 rounded bg-white/8 text-sky-300 font-mono text-[11px]">{{ tok.token_prefix }}…</code>
-              <span class="px-2 py-0.5 rounded-full bg-white/8 text-zinc-300 text-[10px] uppercase">{{ tok.scope }}</span>
-            </div>
-            <div class="text-[11px] text-zinc-400 flex flex-wrap gap-x-3">
-              <span>{{ tok.last_used_at ? t('pat.lastUsed', { time: formatTime(tok.last_used_at) }) : t('pat.neverUsed') }}</span>
-              <span>{{ tok.expires_at ? t('pat.expires', { time: formatTime(tok.expires_at) }) : t('pat.neverExpires') }}</span>
-            </div>
-          </div>
-
-          <button type="button" class="btn-danger btn-xs" @click="revokeToken(tok)">
-            {{ t('pat.revoke') }}
-          </button>
-        </div>
-      </div>
-    </section>
+      <MyList v-else :label="t('pat.title')" class="my-subpanel rounded-xl p-1">
+        <MyListItem v-for="tok in tokens" :key="tok.id" :title="tok.name">
+          <span class="flex flex-wrap items-center gap-2">
+            <code class="text-xs font-mono my-accent-text">{{ tok.token_prefix }}…</code>
+            <span class="my-badge uppercase">{{ tok.scope }}</span>
+          </span>
+          <span class="flex flex-wrap gap-x-3 text-xs">
+            <span>{{ tok.last_used_at ? t('pat.lastUsed', { time: formatTime(tok.last_used_at) }) : t('pat.neverUsed') }}</span>
+            <span>{{ tok.expires_at ? t('pat.expires', { time: formatTime(tok.expires_at) }) : t('pat.neverExpires') }}</span>
+          </span>
+          <template #actions>
+            <MyButton variant="danger" size="sm" @click="revokeToken(tok)">{{ t('pat.revoke') }}</MyButton>
+          </template>
+        </MyListItem>
+      </MyList>
+    </MyCard>
 
     <!-- CLI 应急重置提示 -->
-    <section class="app-panel rounded-2xl p-5 space-y-2.5">
-      <div class="text-sm font-medium text-white">{{ t('account.resetTitle') }}</div>
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-2.5">
+      <template #header>
+        <div class="text-sm font-medium text-white">{{ t('account.resetTitle') }}</div>
+      </template>
       <p class="text-xs text-zinc-400 leading-relaxed">
         {{ t('account.resetDesc') }}
       </p>
-      <div class="flex items-center justify-between gap-2 rounded-xl bg-[#090c14] border border-white/10 px-3.5 py-2.5">
+      <div class="flex items-center justify-between gap-2 rounded-xl keep-light-text app-code-surface border border-white/10 px-3.5 py-2.5">
         <code class="text-xs font-mono text-sky-300 truncate">{{ resetCmd }}</code>
-        <button
-          type="button"
-          class="btn-secondary btn-xs shrink-0 keep-light-text"
+        <MyButton
+          variant="secondary" size="xs" class="shrink-0 keep-light-text"
           @click="copyResetCmd"
         >
           <Copy class="w-3.5 h-3.5" />
           <span>{{ t('common.copy') }}</span>
-        </button>
+        </MyButton>
       </div>
-    </section>
+    </MyCard>
   </div>
 </template>
 
 <script setup lang="ts">
+import { confirmAction } from '@/composables/useAppDialog'
+import { MyButton, MyForm, MyList, MyListItem, MyPasswordInput, MyCard, MyEmptyState, MyFormField, MyInput, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
 import { apiClient, extractApiError, type APIToken } from '@/api/client'
@@ -228,7 +218,7 @@ async function createToken() {
 }
 
 async function revokeToken(tok: APIToken) {
-  if (!window.confirm(t('pat.confirmRevoke', { name: tok.name }))) return
+  if (!(await confirmAction(t('pat.confirmRevoke', { name: tok.name })))) return
   const { error } = await apiClient.DELETE('/api/v1/auth/tokens/{id}', {
     params: { path: { id: tok.id } },
   })

@@ -161,7 +161,7 @@ MingYue's Liquid Glass 4-layer optical surface spec, zero-framework CSS primitiv
 - **`@mingyue-ui/vue`**: 48 thin Vue 3 wrapper components (`MyNavbar`, `MyNavList`, `MyCard`, `MyDock`, `MyWindowModal`, `MyAppShell`, `MyDataTable`, `MyDrawer`, `MyCommandPalette`, `MyNotificationBell`, `MyIconPicker`, etc.), `v-my-glass`, and Teleport overlays;
 - **`@mingyue-ui/ai`**: `llms.txt`, `manifest.json`, Agent `SKILL.md`, and static compositor guardrails (`mingyue-ui check`) to prevent nested-blur regressions.
 
-MingYue v3 (`web/`) is progressively adopting `@mingyue-ui/*` in phases to unify component ergonomics and shrink duplicated stylesheet rules.
+MingYue v3 uses `@mingyue-ui/core` and `@mingyue-ui/vue` for themes, glass surfaces, and shared controls. See the [integration notes and upstream checklist (Chinese)](docs/mingyue-ui.md).
 
 ---
 

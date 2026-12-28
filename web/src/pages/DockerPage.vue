@@ -436,8 +436,8 @@
         <MyDataTable
           v-else
           :columns="imageColumns"
-          :rows="imageRows"
-          row-key="imageKey"
+          :rows="images"
+          :row-key="image => [image.repository, image.tag, image.id].join('/')"
           class="text-xs"
         >
           <template #cell-repository="{ row: img }">
@@ -605,11 +605,6 @@ const imageColumns = computed<MyTableColumn[]>(() => [
   { key: 'created', label: t('docker.colCreated') },
   { key: 'actions', label: t('files.colActions'), align: 'right' },
 ])
-
-const imageRows = computed(() => images.value.map((image) => ({
-  ...image,
-  imageKey: [image.repository, image.tag, image.id].join('/'),
-})))
 
 const telemetry = useTelemetryStore()
 const portal = usePortalStore()

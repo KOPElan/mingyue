@@ -183,7 +183,7 @@
           :columns="processColumns"
           :rows="filteredProcesses"
           row-key="pid"
-          class="text-xs max-sm:[&_tr>:nth-child(3)]:hidden max-md:[&_tr>:nth-child(6)]:hidden"
+          class="text-xs"
         >
           <template #cell-pid="{ row: proc }">
             <span class="font-mono text-zinc-300 whitespace-nowrap">{{ proc.pid }}</span>
@@ -532,9 +532,9 @@
         <MyDataTable
           v-else
           :columns="portColumns"
-          :rows="portRows"
-          row-key="portKey"
-          class="text-xs max-sm:[&_tr>:nth-child(4)]:hidden"
+          :rows="filteredPorts"
+          :row-key="(port, index) => [port.protocol, port.local_addr, port.port, port.pid, index].join('/')"
+          class="text-xs"
         >
           <template #cell-protocol="{ row: pt }">
             <span
@@ -671,10 +671,10 @@ const { t } = useI18n()
 const processColumns = computed<MyTableColumn[]>(() => [
   { key: 'pid', label: t('ops.colPid') },
   { key: 'name', label: t('ops.colProcess') },
-  { key: 'username', label: t('ops.colUser') },
+  { key: 'username', label: t('ops.colUser'), class: 'max-sm:hidden' },
   { key: 'cpu_percent', label: t('ops.colCpu'), align: 'right' },
   { key: 'mem_rss', label: t('ops.colMem'), align: 'right' },
-  { key: 'status', label: t('ops.colStatus') },
+  { key: 'status', label: t('ops.colStatus'), class: 'max-md:hidden' },
   { key: 'actions', label: t('ops.colActions'), align: 'right' },
 ])
 
@@ -682,14 +682,9 @@ const portColumns = computed<MyTableColumn[]>(() => [
   { key: 'protocol', label: t('ops.colProto') },
   { key: 'local_addr', label: t('ops.colBindAddr') },
   { key: 'port', label: t('ops.colPort') },
-  { key: 'state', label: t('ops.colState') },
+  { key: 'state', label: t('ops.colState'), class: 'max-sm:hidden' },
   { key: 'process_name', label: t('ops.colProcPid') },
 ])
-
-const portRows = computed(() => filteredPorts.value.map((port, index) => ({
-  ...port,
-  portKey: [port.protocol, port.local_addr, port.port, port.pid, index].join('/'),
-})))
 
 const telemetry = useTelemetryStore()
 const toast = useToastStore()

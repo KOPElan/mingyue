@@ -78,3 +78,24 @@ it('keeps hidden selections during range selection and filtered select-all', asy
   expect(s.selectedPaths.size).toBe(4)
   expect(s.previewEntry).toBeNull()
 })
+
+it('shares the range anchor by path across grid and list even after filtering', async () => {
+  const { w, s } = await setup(Files, { MyDataTable: false })
+  document.body.appendChild(w.element)
+  s.viewMode = 'grid'
+  s.errorMsg = ''
+  s.entries = ['hidden', 'doc-1', 'doc-2', 'doc-3'].map(name => ({
+    name, path: '/' + name, size: 10, mod_time: new Date().toISOString(),
+  }))
+  await w.vm.$nextTick()
+  await w.get('input[aria-label*="doc-1"]').trigger('click')
+  s.viewMode = 'list'
+  s.searchQuery = 'doc'
+  await w.vm.$nextTick()
+  await w.get('tbody input[aria-label*="doc-3"]').trigger('click', { shiftKey: true })
+  expect([...s.selectedPaths]).toEqual(['/doc-1', '/doc-2', '/doc-3'])
+  s.viewMode = 'grid'
+  await w.vm.$nextTick()
+  await w.get('input[aria-label*="doc-2"]').trigger('click', { shiftKey: true })
+  expect([...s.selectedPaths]).toEqual(['/doc-1'])
+})

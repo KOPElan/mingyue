@@ -195,7 +195,7 @@
             </MyButton>
           </div>
           <div class="md:hidden">
-            <AppActionMenu :label="t('files.batchActions')" panel-class="max-h-[65dvh]">
+            <MyMenu placement="bottom-end" :label="t('files.batchActions')" panel-class="max-h-[65dvh]">
               <template #trigger="{ open }">
                 <MyButton
                   variant="ghost" size="icon-sm"
@@ -219,7 +219,7 @@
                 <component :is="action.icon" class="w-4 h-4" :class="action.color" />
                 {{ t(action.label) }}
               </button>
-            </AppActionMenu>
+            </MyMenu>
           </div>
           <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
           <MyButton
@@ -429,7 +429,7 @@
               <input
                 type="checkbox"
                 :checked="selectedPaths.has(item.path)"
-                :aria-label="`选择 ${item.name}`"
+                :aria-label="t('files.selectFile', { name: item.name })"
                 class="my-checkbox absolute top-2 left-2 z-10 transition-opacity duration-150"
                 :class="
                   selectedPaths.has(item.path) || selectedCount > 0
@@ -539,10 +539,14 @@
           row-key="path"
           selectable
           :selected-keys="Array.from(selectedPaths)"
-          @click.capture="rememberTableClick"
-          @update:selected-keys="updateTableSelection"
+          v-model:selection-anchor="selectionAnchor"
+          range-selection
+          preserve-selection
+          :select-all-label="t('files.selectVisible')"
+          :row-select-label="row => t('files.selectFile', { name: row.name })"
+          @update:selected-keys="keys => selectedPaths = new Set(keys.map(String))"
           @row-click="(_, index) => openEntry(filteredEntries[index]!)"
-          class="text-xs overflow-visible border-0 rounded-none bg-transparent [&_tbody_tr]:cursor-pointer max-md:[&_tr>:nth-child(4)]:hidden max-sm:[&_tr>:nth-child(5)]:hidden"
+          class="text-xs overflow-visible border-0 rounded-none bg-transparent [&_tbody_tr]:cursor-pointer"
         >
           <template #cell-name="{ row: item }">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -883,7 +887,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -921,7 +925,6 @@ import {
   Upload,
   X,
 } from 'lucide-vue-next'
-import AppActionMenu from '@/components/AppActionMenu.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import PathInput from '@/components/PathInput.vue'
 import SearchInput from '@/components/SearchInput.vue'
@@ -950,9 +953,9 @@ const archiveFormId = useId()
 
 const fileColumns = computed<MyTableColumn[]>(() => [
   { key: 'name', label: t('files.colName') },
-  { key: 'size', label: t('files.colSize'), width: '7rem' },
-  { key: 'mode_octal', label: t('files.colPerms'), width: '7rem' },
-  { key: 'mod_time', label: t('files.colModTime'), width: '11rem' },
+  { key: 'size', label: t('files.colSize'), class: 'max-[380px]:hidden', width: '7rem' },
+  { key: 'mode_octal', label: t('files.colPerms'), class: 'max-md:hidden', width: '7rem' },
+  { key: 'mod_time', label: t('files.colModTime'), class: 'max-sm:hidden', width: '11rem' },
   { key: 'actions', label: t('files.colActions'), align: 'right', width: '10rem' },
 ])
 
@@ -1076,7 +1079,7 @@ function setViewMode(mode: 'list' | 'grid') {
 
 // 多选与批量操作状态
 const selectedPaths = ref<Set<string>>(new Set())
-const lastSelectedIndex = ref<number | null>(null)
+const selectionAnchor = ref<string | number | null>(null)
 const batchBusy = ref(false)
 const batchActions = [
   { label: 'files.batchArchive', icon: PackagePlus, color: 'text-amber-400', run: openArchiveModal },
@@ -1168,52 +1171,22 @@ const breadcrumbs = computed(() => {
 
 function clearSelection() {
   selectedPaths.value = new Set()
-  lastSelectedIndex.value = null
+  selectionAnchor.value = null
 }
 
-// MyDataTable 0.2.1 仅回传选中键。保留原始点击的 Shift 信息，让列表和网格共用范围选择。
-let rangeClick: MouseEvent | null = null
-function rememberTableClick(event: MouseEvent) {
-  rangeClick = event.target instanceof HTMLInputElement && event.target.closest('tbody') ? event : null
-}
-
-function updateTableSelection(keys: (string | number)[]) {
-  const click = rangeClick
-  rangeClick = null
-  const selected = new Set(keys)
-  if (click) {
-    const index = filteredEntries.value.findIndex(({ path }) => selected.has(path) !== selectedPaths.value.has(path))
-    const item = filteredEntries.value[index]
-    if (item) toggleRowSelection(item, index, click)
-    return
-  }
-  // 全选和取消全选只影响筛选结果。
-  const next = new Set(selectedPaths.value)
-  for (const { path } of filteredEntries.value) {
-    if (selected.has(path)) next.add(path)
-    else next.delete(path)
-  }
-  selectedPaths.value = next
-}
-
+// Keep the grid and table anchored to the same path, even when filtering reorders rows.
 function toggleRowSelection(item: FileEntry, idx: number, ev: MouseEvent) {
   const next = new Set(selectedPaths.value)
-  if (ev.shiftKey && lastSelectedIndex.value !== null) {
-    const start = Math.min(lastSelectedIndex.value, idx)
-    const end = Math.max(lastSelectedIndex.value, idx)
-    const shouldSelect = !next.has(item.path)
-    for (let i = start; i <= end; i++) {
-      const target = filteredEntries.value[i]
-      if (!target) continue
-      if (shouldSelect) next.add(target.path)
-      else next.delete(target.path)
-    }
-  } else {
-    if (next.has(item.path)) next.delete(item.path)
-    else next.add(item.path)
+  const anchor = ev.shiftKey ? filteredEntries.value.findIndex(row => row.path === selectionAnchor.value) : -1
+  const start = anchor < 0 ? idx : Math.min(anchor, idx)
+  const end = Math.max(anchor, idx)
+  const select = !next.has(item.path)
+  for (const row of filteredEntries.value.slice(start, end + 1)) {
+    if (select) next.add(row.path)
+    else next.delete(row.path)
   }
   selectedPaths.value = next
-  lastSelectedIndex.value = idx
+  selectionAnchor.value = item.path
 }
 
 async function triggerBatchZipDownload() {

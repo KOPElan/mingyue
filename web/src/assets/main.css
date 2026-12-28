@@ -5,15 +5,10 @@
 @layer base {
   body {
     font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-    background-color: #08090e;
-    color: #f4f4f5;
+    background-color: var(--my-bg);
+    color: var(--my-fg);
     overflow-x: hidden;
     transition: background-color 0.25s ease, color 0.2s ease;
-  }
-
-  html.light body {
-    background-color: #eef3f9;
-    color: #0f172a;
   }
 
   input[type="checkbox"],
@@ -37,6 +32,11 @@
     .app-section-tabs > .my-tab > svg {
       display: none;
     }
+  }
+
+  /* Terminal, command snippets and logs share the same fixed dark surface. */
+  .app-code-surface {
+    background-color: #0b0e16;
   }
 
   /* Naked desktop app icons floating directly on wallpaper (pure transform spring bounce) */
@@ -157,13 +157,12 @@ html.light .system-mica-page {
 /* Light-mode readable ink tokens (while preserving white text on colored tiles/buttons & dark code boxes) */
 html.light .text-white:not(
   .app-icon-tile *, .keep-light-text, .keep-light-text *,
-  .my-btn-primary, .my-btn-danger-solid, .my-btn-primary *, .my-btn-danger-solid *,
   .my-btn[data-variant="primary"], .my-btn[data-variant="danger-solid"],
   .my-btn[data-variant="primary"] *, .my-btn[data-variant="danger-solid"] *,
   .my-chip[data-active="true"], .my-chip[data-active="true"] *, .my-chip.is-active,
   .bg-rose-500, .bg-blue-600
 ) {
-  color: #0f172a;
+  color: var(--my-fg);
 }
 html.light .text-zinc-100:not(.keep-light-text):not(.keep-light-text *) {
   color: #1e293b;
@@ -172,22 +171,19 @@ html.light .text-zinc-200:not(.keep-light-text):not(.keep-light-text *) {
   color: #334155;
 }
 html.light .text-zinc-300:not(.keep-light-text):not(.keep-light-text *) {
-  color: #475569;
+  color: var(--my-fg-muted);
 }
-html.light .text-zinc-400:not(.keep-light-text):not(.keep-light-text *) {
-  color: #64748b;
-}
-html.light .text-zinc-500:not(.keep-light-text):not(.keep-light-text *) {
-  color: #64748b;
+html.light :is(.text-zinc-400, .text-zinc-500):not(.keep-light-text, .keep-light-text *) {
+  color: var(--my-fg-subtle);
 }
 
 /* Light-mode accent text deepened for crisp WCAG AA+ legibility on bright frosted glass */
-html.light .text-blue-200,
-html.light .text-blue-300 {
+html.light .text-blue-200:not(.keep-light-text, .keep-light-text *),
+html.light .text-blue-300:not(.keep-light-text, .keep-light-text *) {
   color: #1d4ed8;
 }
-html.light .text-sky-200,
-html.light .text-sky-300 {
+html.light .text-sky-200:not(.keep-light-text, .keep-light-text *),
+html.light .text-sky-300:not(.keep-light-text, .keep-light-text *) {
   color: #0284c7;
 }
 
@@ -321,28 +317,6 @@ html.light .bg-black\/30,
 html.light .bg-black\/35,
 html.light .bg-black\/40 {
   background-color: rgba(15, 23, 42, 0.045);
-}
-
-/* Light-mode dark code & CLI command strips keep dark aesthetic with crisp light text */
-html.light .bg-\[\#090c14\],
-html.light .bg-\[\#0b0d14\] {
-  background-color: #0f172a;
-}
-html.light .bg-\[\#090c14\] code,
-html.light .bg-\[\#0b0d14\] code,
-html.light .bg-\[\#090c14\] button,
-html.light .bg-\[\#0b0d14\] button {
-  color: #e2e8f0;
-}
-html.light .bg-\[\#090c14\] .text-sky-300,
-html.light .bg-\[\#0b0d14\] .text-sky-300 {
-  color: #7dd3fc;
-}
-html.light .bg-\[\#090c14\] .text-emerald-300 {
-  color: #6ee7b7;
-}
-html.light .bg-\[\#090c14\] .text-amber-200 {
-  color: #fde68a;
 }
 
 /* Light-mode ultra-subtle hairline borders & dividers */

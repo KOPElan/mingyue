@@ -63,7 +63,7 @@
 
         <div v-if="updateResult.has_update" class="space-y-1.5 pt-1">
           <div class="text-[11px] text-zinc-300">{{ t('maint.upgradeCmdLabel') }}</div>
-          <div class="keep-light-text flex items-center gap-2 rounded-lg bg-[#0b0d14] border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
+          <div class="keep-light-text flex items-center gap-2 rounded-lg app-code-surface border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
             <span class="truncate flex-1 select-all">{{ upgradeCommand }}</span>
             <MyButton variant="ghost" size="xs" class="shrink-0" @click="copyCmd">
               <Copy class="w-3 h-3" />

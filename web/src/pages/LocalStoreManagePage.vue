@@ -512,7 +512,7 @@
             v-model="appForm.compose_yaml"
             required
             :rows="10"
-            class="keep-light-text w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
+            class="keep-light-text w-full rounded-xl app-code-surface border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
           />
         </div>
       </MyForm>
@@ -564,7 +564,7 @@
         </div>
         <pre
           v-if="publishOutput"
-          class="rounded-xl bg-[#090c14] border border-white/10 p-3 text-[11px] font-mono text-zinc-300 max-h-40 overflow-auto whitespace-pre-wrap"
+          class="rounded-xl keep-light-text app-code-surface border border-white/10 p-3 text-[11px] font-mono text-zinc-300 max-h-40 overflow-auto whitespace-pre-wrap"
         >{{ publishOutput }}</pre>
       </MyForm>
 

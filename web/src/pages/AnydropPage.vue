@@ -955,7 +955,7 @@
             </button>
           </div>
           <p class="text-[11px] text-zinc-400 leading-relaxed">{{ t('anydrop.shortcutDesc') }}</p>
-          <div class="keep-light-text relative rounded-lg bg-[#090c14] border border-white/10 p-2.5">
+          <div class="keep-light-text relative rounded-lg app-code-surface border border-white/10 p-2.5">
             <pre class="text-[11px] font-mono text-sky-300 whitespace-pre-wrap break-all pr-8">{{ shortcutCurlSnippet }}</pre>
             <MyButton
               variant="ghost" size="icon-sm" class="absolute top-1.5 right-1.5"

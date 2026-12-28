@@ -506,7 +506,7 @@
             v-if="showComposeEditor"
             v-model="installForm.compose_yaml"
             :rows="12"
-            class="keep-light-text mt-2 w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
+            class="keep-light-text mt-2 w-full rounded-xl app-code-surface border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
           />
         </div>
 
@@ -620,7 +620,7 @@
           该 Compose 模板使用了长语法 <code class="font-mono text-sky-300">type: bind</code> 挂载且未启用 <code class="font-mono text-sky-300">create_host_path: true</code>，以下宿主机目录当前不存在：
         </p>
 
-        <div class="rounded-xl bg-[#090c14] border border-white/10 p-3 space-y-2 keep-light-text">
+        <div class="rounded-xl app-code-surface border border-white/10 p-3 space-y-2 keep-light-text">
           <div class="flex items-center justify-between gap-2">
             <span class="text-[11px] text-zinc-400">缺失目录（{{ preflightMissingDirs.length }}）</span>
             <MyButton

@@ -679,7 +679,7 @@
           v-else-if="previewEntry.category === 'text'"
           v-model="editorContent"
           spellcheck="false"
-          class="keep-light-text w-full h-[65vh] rounded-xl bg-[#0b0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
+          class="keep-light-text w-full h-[65vh] rounded-xl app-code-surface border border-white/10 p-4 font-mono text-xs text-zinc-100 leading-relaxed focus:outline-none focus:border-sky-400 resize-none"
         />
         <div v-else class="py-12 text-center space-y-3">
           <FileText class="w-12 h-12 text-zinc-500 mx-auto" />

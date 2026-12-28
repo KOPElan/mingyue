@@ -56,7 +56,7 @@
       <!-- CLI 显式赋权命令与 Helper 实测 -->
       <div class="min-w-0 w-full space-y-2.5 pt-1">
         <div
-          class="flex items-center justify-between gap-2 rounded-xl bg-[#0b0d14] border border-white/10 px-3 py-2"
+          class="flex items-center justify-between gap-2 rounded-xl keep-light-text app-code-surface border border-white/10 px-3 py-2"
         >
           <code class="text-xs font-mono text-sky-300 truncate">
             {{ feature.enabled ? feature.disable_command : feature.enable_command }}

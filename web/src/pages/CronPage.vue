@@ -308,7 +308,7 @@
 
           <pre
             v-if="run.output"
-            class="text-xs font-mono text-zinc-200 bg-[#090b10] rounded-lg p-3 max-h-60 overflow-auto whitespace-pre-wrap break-all border border-white/6"
+            class="text-xs font-mono text-zinc-200 keep-light-text app-code-surface rounded-lg p-3 max-h-60 overflow-auto whitespace-pre-wrap break-all border border-white/6"
           >{{ run.output }}</pre>
         </MyPanel>
       </div>

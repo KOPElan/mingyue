@@ -472,7 +472,7 @@
       </template>
 
       <pre
-        class="flex-1 overflow-auto p-4 bg-[#07090f] font-mono text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap"
+        class="flex-1 overflow-auto p-4 keep-light-text app-code-surface font-mono text-xs text-zinc-200 leading-relaxed whitespace-pre-wrap"
       >{{ logsLoading ? t('docker.loadingLogs') : logsText || t('docker.emptyLogs') }}</pre>
     </MyModal>
 

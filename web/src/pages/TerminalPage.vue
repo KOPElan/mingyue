@@ -50,7 +50,7 @@
               <p class="text-[11px] text-zinc-400">
                 {{ t('term.mode1Desc') }}
               </p>
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
+              <div class="flex items-center justify-between gap-2 rounded-lg keep-light-text app-code-surface border border-white/10 px-3 py-2">
                 <code class="text-xs font-mono text-sky-300 truncate">{{ status.enable_command }}</code>
                 <MyButton
                   variant="secondary" size="xs" class="shrink-0 keep-light-text"
@@ -70,7 +70,7 @@
               <p class="text-[11px] text-zinc-400">
                 {{ t('term.mode2Desc') }}
               </p>
-              <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
+              <div class="flex items-center justify-between gap-2 rounded-lg keep-light-text app-code-surface border border-white/10 px-3 py-2">
                 <code class="text-xs font-mono text-amber-200 truncate">{{ status.enable_sudo_command }}</code>
                 <MyButton
                   variant="secondary" size="xs" class="shrink-0 keep-light-text"
@@ -212,7 +212,7 @@
         <!-- 平台不支持提示 (Windows 本地开发调试) -->
         <div
           v-if="!status.supported"
-          class="p-12 text-center space-y-2 bg-[#090c14]"
+          class="p-12 text-center space-y-2 keep-light-text app-code-surface"
         >
           <p class="text-sm font-medium text-amber-200">{{ t('term.linuxOnlyTitle') }}</p>
           <p class="text-xs text-zinc-400">
@@ -223,7 +223,7 @@
         <!-- 无活跃标签空状态 -->
         <div
           v-else-if="tabs.length === 0"
-          class="bg-[#090c14] flex flex-col items-center justify-center gap-3 text-center px-6"
+          class="keep-light-text app-code-surface flex flex-col items-center justify-center gap-3 text-center px-6"
           :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >
@@ -242,7 +242,7 @@
         <div
           v-else
           ref="viewportRef"
-          class="relative bg-[#090c14] w-full overflow-hidden"
+          class="relative keep-light-text app-code-surface w-full overflow-hidden"
           :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >

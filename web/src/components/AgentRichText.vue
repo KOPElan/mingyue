@@ -121,7 +121,7 @@ const renderedHtml = computed(() => {
     code({ text, lang }) {
       const cleanLang = escapeHtml((lang || '').trim().split(/\s+/)[0] || 'text')
       const encoded = encodeURIComponent(text)
-      return `<div class="agent-code-block keep-light-text my-2.5 rounded-xl overflow-hidden border border-white/10 bg-[#0b0e17]">
+      return `<div class="agent-code-block keep-light-text my-2.5 rounded-xl overflow-hidden border border-white/10 app-code-surface">
   <div class="flex items-center justify-between px-3 py-1.5 bg-white/5 border-b border-white/8 text-[11px] font-mono text-zinc-400">
     <span>${cleanLang}</span>
     <button type="button" class="agent-copy-code-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/8 hover:bg-white/16 text-zinc-200 transition-colors cursor-pointer" data-code="${encoded}">复制</button>

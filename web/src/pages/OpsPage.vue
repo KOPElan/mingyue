@@ -615,7 +615,7 @@
         </div>
       </template>
 
-      <div class="p-4 bg-[#090b10]">
+      <div class="p-4 keep-light-text app-code-surface">
         <div v-if="logsLoading" class="text-xs text-zinc-400 font-mono py-8 text-center">
           {{ t('ops.logsLoading') }}
         </div>

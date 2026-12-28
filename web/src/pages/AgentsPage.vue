@@ -39,7 +39,7 @@
         <h2 class="text-lg font-semibold text-white">{{ t('agents.lockedTitle') }}</h2>
         <p class="text-sm text-zinc-300 leading-relaxed">{{ t('agents.lockedDesc') }}</p>
       </div>
-      <div class="keep-light-text flex items-center justify-between gap-2 rounded-xl bg-[#0b0d14] border border-white/10 px-4 py-2.5 text-left">
+      <div class="keep-light-text flex items-center justify-between gap-2 rounded-xl app-code-surface border border-white/10 px-4 py-2.5 text-left">
         <code class="text-xs sm:text-sm font-mono text-sky-300 truncate">{{ enableCommand }}</code>
         <MyButton
           variant="secondary" size="xs" class="shrink-0"
@@ -751,7 +751,7 @@
                           </div>
                           <div
                             v-if="appr.command"
-                            class="keep-light-text rounded-lg bg-[#0b0e16] border border-white/10 px-3 py-2 font-mono text-xs text-amber-200 overflow-x-auto"
+                            class="keep-light-text rounded-lg app-code-surface border border-white/10 px-3 py-2 font-mono text-xs text-amber-200 overflow-x-auto"
                           >
                             {{ appr.command }}
                           </div>
@@ -760,7 +760,7 @@
                           </div>
                           <pre
                             v-if="appr.diff"
-                            class="keep-light-text rounded-lg bg-[#0b0e16] border border-white/10 p-2.5 text-[11px] font-mono text-zinc-200 max-h-40 overflow-auto"
+                            class="keep-light-text rounded-lg app-code-surface border border-white/10 p-2.5 text-[11px] font-mono text-zinc-200 max-h-40 overflow-auto"
                           >{{ appr.diff }}</pre>
                           <div class="flex flex-wrap items-center gap-2 pt-1">
                             <button
@@ -1200,7 +1200,7 @@
                         <div class="text-xs font-medium text-amber-400">{{ appr.title }}</div>
                         <div
                           v-if="appr.command"
-                          class="keep-light-text rounded-lg bg-[#0b0e16] border border-white/10 px-3 py-2 font-mono text-xs text-amber-200 overflow-x-auto"
+                          class="keep-light-text rounded-lg app-code-surface border border-white/10 px-3 py-2 font-mono text-xs text-amber-200 overflow-x-auto"
                         >
                           {{ appr.command }}
                         </div>
@@ -1722,7 +1722,7 @@
             </MyPanel>
           </div>
 
-          <div class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-3 font-mono text-xs overflow-x-auto leading-relaxed">
+          <div class="keep-light-text rounded-xl app-code-surface border border-white/10 p-3 font-mono text-xs overflow-x-auto leading-relaxed">
             <div
               v-for="(line, idx) in diffLines"
               :key="idx"
@@ -1834,7 +1834,7 @@
         </div>
         <pre
           v-else
-          class="keep-light-text rounded-xl bg-[#0a0d14] border border-white/10 p-4 font-mono text-xs text-zinc-100 overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"
+          class="keep-light-text rounded-xl app-code-surface border border-white/10 p-4 font-mono text-xs text-zinc-100 overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"
         >{{ filePreviewModal.content }}</pre>
       </div>
     </MyModal>

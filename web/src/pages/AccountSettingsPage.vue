@@ -76,7 +76,7 @@
         class="rounded-xl bg-emerald-500/15 border border-emerald-400/30 p-4 space-y-2"
       >
         <div class="text-xs font-semibold text-emerald-200">{{ t('pat.createdBannerTitle') }}</div>
-        <div class="flex items-center justify-between gap-2 rounded-lg bg-[#090c14] border border-white/10 px-3 py-2">
+        <div class="flex items-center justify-between gap-2 rounded-lg keep-light-text app-code-surface border border-white/10 px-3 py-2">
           <code class="text-xs font-mono text-emerald-300 break-all">{{ newlyCreatedToken }}</code>
           <MyButton variant="secondary" size="xs" class="shrink-0" @click="copyToken(newlyCreatedToken)">
             <Copy class="w-3.5 h-3.5" />
@@ -144,7 +144,7 @@
       <p class="text-xs text-zinc-400 leading-relaxed">
         {{ t('account.resetDesc') }}
       </p>
-      <div class="flex items-center justify-between gap-2 rounded-xl bg-[#090c14] border border-white/10 px-3.5 py-2.5">
+      <div class="flex items-center justify-between gap-2 rounded-xl keep-light-text app-code-surface border border-white/10 px-3.5 py-2.5">
         <code class="text-xs font-mono text-sky-300 truncate">{{ resetCmd }}</code>
         <MyButton
           variant="secondary" size="xs" class="shrink-0 keep-light-text"

@@ -227,7 +227,7 @@
           <div
             v-for="item in terminalCmds"
             :key="item.cmd"
-            class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#090c14] border border-white/10 px-3.5 py-2.5"
+            class="flex flex-wrap items-center justify-between gap-2 rounded-xl keep-light-text app-code-surface border border-white/10 px-3.5 py-2.5"
           >
             <div class="min-w-0 space-y-0.5">
               <div class="text-[11px] text-zinc-400">{{ item.label }}</div>

@@ -315,7 +315,7 @@
 
       <!-- 右侧文件列表 -->
       <section class="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
-        <div class="flex-1 min-h-0 overflow-auto">
+        <div ref="fileScroll" class="file-scroll flex-1 min-h-0 overflow-auto">
           <div v-if="errorMsg" class="p-6 text-sm text-rose-300">{{ errorMsg }}</div>
           <div v-else-if="loading && entries.length === 0" class="p-8 text-center text-sm text-zinc-400">
             {{ t('files.readingDir') }}
@@ -330,9 +330,9 @@
             class="p-4 sm:p-5 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-2.5 sm:gap-3"
           >
             <div
-              v-for="(item, idx) in filteredEntries"
+              v-for="(item, idx) in pageEntries"
               :key="item.path"
-              class="group relative rounded-2xl border px-2.5 pt-3.5 pb-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition-all duration-150"
+              class="file-tile group relative rounded-2xl border px-2.5 pt-3.5 pb-2.5 flex flex-col items-center text-center gap-2 cursor-pointer transition-all duration-150"
               :class="
                 selectedPaths.has(item.path)
                   ? 'bg-sky-500/14 border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
@@ -351,11 +351,11 @@
                     ? 'opacity-100'
                     : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
                 "
-                @click.stop="toggleRowSelection(item, idx, $event)"
+                @click.stop="toggleRowSelection(item, pageOffset + idx, $event)"
               />
 
               <MyCapsule
-                class="absolute top-1.5 right-1.5 z-10 h-7 px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-150"
+                class="file-tools absolute top-1.5 right-1.5 z-10 h-7 px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
                 @click.stop
               >
                 <MyButton
@@ -436,9 +436,10 @@
               </div>
 
               <div class="w-full min-w-0 space-y-0.5">
-                <div class="text-xs font-medium text-zinc-100 leading-snug line-clamp-2 break-all">
+                <button type="button" class="file-open text-xs font-medium text-zinc-100 leading-snug line-clamp-2 break-all mx-auto"
+                  @click.stop="openEntry(item)">
                   {{ item.name }}
-                </div>
+                </button>
                 <div class="text-[10px] text-zinc-500 font-mono truncate">
                   {{ item.is_dir ? '文件夹' : formatBytes(item.size) }}
                 </div>
@@ -452,17 +453,18 @@
           :label="t('files.listView')"
           v-else
           :columns="fileColumns"
-          :rows="filteredEntries"
+          :rows="pageEntries"
           row-key="path"
           selectable
           :selected-keys="Array.from(selectedPaths)"
-          v-model:selection-anchor="selectionAnchor"
+          :selection-anchor="selectionAnchor"
           range-selection
           preserve-selection
-          :select-all-label="t('files.selectVisible')"
+          :select-all-label="t(paged ? 'files.selectPage' : 'files.selectVisible')"
           :row-select-label="row => t('files.selectFile', { name: row.name })"
           @update:selected-keys="keys => selectedPaths = new Set(keys.map(String))"
-          @row-click="(_, index) => openEntry(filteredEntries[index]!)"
+          @selection-change="syncRangeSelection"
+          @row-click="(_, index) => openEntry(pageEntries[index]!)"
           class="text-xs overflow-visible border-0 rounded-none bg-transparent [&_table]:table-fixed [&_tbody_tr]:cursor-pointer"
         >
           <template #cell-name="{ row: item }">
@@ -475,7 +477,8 @@
               <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
               <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
 
-              <span class="text-[13px] text-zinc-100 truncate font-medium" :title="item.name">{{ item.name }}</span>
+              <button type="button" class="file-open min-w-0 text-left text-[13px] text-zinc-100 truncate font-medium"
+                :title="item.name" @click.stop="openEntry(item as FileEntry)">{{ item.name }}</button>
               <span
                 v-if="item.is_symlink"
                 class="text-[10px] px-1.5 py-0.2 rounded bg-white/8 text-zinc-400"
@@ -533,10 +536,18 @@
         </div>
 
         <footer
-          class="border-t border-[var(--my-canvas-border)] px-4 py-2 text-[11px] text-zinc-400 flex items-center justify-between gap-3 shrink-0"
+          class="border-t border-[var(--my-canvas-border)] px-4 py-2 text-[11px] text-zinc-400 flex flex-wrap items-center justify-between gap-2 shrink-0"
         >
-          <span class="truncate font-mono">{{ currentPath || '/' }}</span>
-          <span class="shrink-0 font-mono">{{ filteredEntries.length }}</span>
+          <MyPagination
+            v-if="paged" :page="filePage" :page-size="pageSize" :total="filteredEntries.length"
+            :sibling-count="0" :show-total="false" :aria-label="t('files.pagination')"
+            @update:page="changeFilePage"
+          />
+          <span v-else class="truncate font-mono">{{ currentPath || '/' }}</span>
+          <MyButton v-if="paged" variant="ghost" size="sm" :aria-pressed="allMatchesSelected" @click="toggleMatches">
+            {{ t(allMatchesSelected ? 'files.deselectMatches' : 'files.selectMatches', { count: filteredEntries.length }) }}
+          </MyButton>
+          <span v-else class="shrink-0 font-mono">{{ filteredEntries.length }}</span>
         </footer>
       </section>
     </AppWorkspace>
@@ -804,7 +815,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyHeaderPortal, useAppHeader, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyHeaderPortal, useAppHeader, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyPagination, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn, type MyTableSelectionChange } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -1046,6 +1057,52 @@ const filteredEntries = computed(() => {
   return entries.value.filter((e) => e.name.toLowerCase().includes(q))
 })
 
+// Bound the table and thumbnail DOM. Paths, selection and filtering span the entire directory.
+const pageSize = 60
+const filePage = ref(1)
+const fileScroll = ref<HTMLElement | null>(null)
+const paged = computed(() => filteredEntries.value.length > pageSize)
+const pageOffset = computed(() => (filePage.value - 1) * pageSize)
+const pageEntries = computed(() => filteredEntries.value.slice(pageOffset.value, pageOffset.value + pageSize))
+const allMatchesSelected = computed(() => filteredEntries.value.every(row => selectedPaths.value.has(row.path)))
+
+watch([searchQuery, currentPath], () => { filePage.value = 1 })
+watch(filteredEntries, rows => {
+  filePage.value = Math.min(filePage.value, Math.max(1, Math.ceil(rows.length / pageSize)))
+})
+watch([filePage, searchQuery, currentPath], () => {
+  if (fileScroll.value) fileScroll.value.scrollTop = 0
+}, { flush: 'post' })
+
+async function changeFilePage(page: number) {
+  filePage.value = page
+  await nextTick()
+  const target = fileScroll.value
+  if (!target) return
+  if (target.getBoundingClientRect().top < 0) target.scrollIntoView({ block: 'start' })
+  target.querySelector<HTMLButtonElement>('.file-open')?.focus({ preventScroll: true })
+}
+
+function toggleMatches() {
+  const next = new Set(selectedPaths.value)
+  const clear = allMatchesSelected.value
+  for (const row of filteredEntries.value) {
+    if (clear) next.delete(row.path)
+    else next.add(row.path)
+  }
+  selectedPaths.value = next
+  selectionAnchor.value = null
+}
+
+// MyDataTable handles ranges on the current page. Extend an off-page Shift anchor by path.
+function syncRangeSelection(change: MyTableSelectionChange) {
+  if (change.scope === 'visible') return
+  if (change.scope === 'row' && change.event?.shiftKey && selectionAnchor.value !== null) {
+    applyRange(pageOffset.value + change.index, change.selected, true)
+  }
+  selectionAnchor.value = String(change.key)
+}
+
 const selectedCount = computed(() => selectedPaths.value.size)
 
 const selectedFileBytes = computed(() => {
@@ -1109,17 +1166,20 @@ function clearSelection() {
 
 // Keep the grid and table anchored to the same path, even when filtering reorders rows.
 function toggleRowSelection(item: FileEntry, idx: number, ev: MouseEvent) {
+  applyRange(idx, !selectedPaths.value.has(item.path), ev.shiftKey)
+  selectionAnchor.value = item.path
+}
+
+function applyRange(idx: number, select: boolean, shift: boolean) {
   const next = new Set(selectedPaths.value)
-  const anchor = ev.shiftKey ? filteredEntries.value.findIndex(row => row.path === selectionAnchor.value) : -1
+  const anchor = shift ? filteredEntries.value.findIndex(row => row.path === selectionAnchor.value) : -1
   const start = anchor < 0 ? idx : Math.min(anchor, idx)
   const end = Math.max(anchor, idx)
-  const select = !next.has(item.path)
   for (const row of filteredEntries.value.slice(start, end + 1)) {
     if (select) next.add(row.path)
     else next.delete(row.path)
   }
   selectedPaths.value = next
-  selectionAnchor.value = item.path
 }
 
 async function triggerBatchZipDownload() {
@@ -1540,6 +1600,26 @@ onMounted(() => {
 </script>
 
 <style scoped>
+.file-scroll { scroll-margin-top: calc(8.5rem + var(--my-safe-top)); }
+.file-open:focus-visible {
+  outline: 2px solid var(--my-accent-top);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .file-tile .my-checkbox { opacity: 1; }
+  .file-tile .file-tools {
+    position: static;
+    order: 1;
+    opacity: 1;
+    height: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .file-scroll .my-btn[data-size="icon-xs"] { min-width: 2rem; min-height: 2rem; }
+  .file-scroll .my-checkbox { width: 1.25rem; height: 1.25rem; }
+}
+
 /* 手机端文件列表随页面滚动。 */
 @media (width < 48rem) {
   .file-workspace :deep(.my-split-main) {

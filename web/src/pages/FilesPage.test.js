@@ -136,3 +136,40 @@ it('keeps file commands bound to stable action IDs and ignores input while trans
   toolbar.vm.$emit('select', { id: 'files.batchCopy' })
   expect(s.batchModalMode).toBe('move')
 })
+
+it('bounds large directories, extends Shift selection across pages and preserves hidden paths', async () => {
+  const { w, s } = await setup(Files, { MyDataTable: false, MyPagination: false })
+  document.body.appendChild(w.element)
+  s.viewMode = 'list'
+  s.errorMsg = ''
+  s.entries = Array.from({ length: 121 }, (_, i) => ({
+    name: 'report-' + i, path: '/report-' + i, size: 1, mod_time: new Date().toISOString(),
+  }))
+  await w.vm.$nextTick()
+  expect(w.findAll('tbody tr')).toHaveLength(60)
+  await w.get('tbody input[aria-label*="report-58"]').trigger('click')
+  await w.get('.my-pagination button:last-child').trigger('click')
+  expect(w.get('tbody .file-open').text()).toBe('report-60')
+  await w.get('tbody input[aria-label*="report-61"]').trigger('click', { shiftKey: true })
+  expect([...s.selectedPaths].sort()).toEqual(['/report-58', '/report-59', '/report-60', '/report-61'])
+  s.viewMode = 'grid'
+  await w.vm.$nextTick()
+  expect(w.findAll('.file-tile')).toHaveLength(60)
+  await w.get('.file-tile input[aria-label*="report-62"]').trigger('click', { shiftKey: true })
+  expect(s.selectedPaths.has('/report-62')).toBe(true)
+  s.searchQuery = 'report-1'
+  await w.vm.$nextTick()
+  expect(s.filePage).toBe(1)
+  expect(w.find('.my-pagination').exists()).toBe(false)
+  s.toggleMatches()
+  expect(s.selectedPaths.has('/report-120')).toBe(true)
+  s.toggleMatches()
+  expect(s.selectedPaths.size).toBe(5)
+  s.searchQuery = ''
+  await w.vm.$nextTick()
+  await s.changeFilePage(3)
+  expect(w.findAll('.file-tile')).toHaveLength(1)
+  s.entries = s.entries.slice(0, 120)
+  await w.vm.$nextTick()
+  expect(s.filePage).toBe(2)
+})

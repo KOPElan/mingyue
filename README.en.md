@@ -1,10 +1,31 @@
-# MingYue (v3) — Private Linux Server Manager & Personal Cloud Portal
+# MingYue — Private Linux Server Manager & Personal Cloud Portal
 
 **[简体中文](README.md) | [English](README.en.md)**
 
 > Single-binary delivery · Zero-intrusion start · Dual-process least-privilege isolation · On-demand CLI bootstrap · Liquid Glass desktop portal
 
 MingYue is a single-binary server manager and personal cloud portal built for **personal / home Linux servers** (Ubuntu / Debian / Fedora / Arch / Proxmox LXC / homelab mini-PCs). The entire frontend (Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) Liquid Glass design system) and pure-Go database (`modernc.org/sqlite`, zero CGO) are embedded into **one standalone executable**.
+
+## v1.2.0 · A unified interface and better mobile navigation
+
+- **Portal and app windows** now share MingYue UI 0.3.3 across cards, toolbars, forms, menus, and dialogs. Light mode has softer button shadows, dialogs are easier to read, and image previews support keyboard navigation.
+- **Navigation and search** use side drawers on narrow screens in Settings, Files, Anydrop, and Agent Hub. Tap the search icon in seven apps to expand the field. Tapping outside collapses it without clearing filters. Hover over a collapsed desktop sidebar icon to see its label.
+- **Dock and tables** adapt to the available space. The Dock retains drag sorting, touch activation, and an overflow menu. Eight tables switch to cards or compact rows. Mobile layouts account for the on-screen keyboard and safe areas, and respect reduced motion and transparency preferences.
+- **File Manager** renders up to 60 items per page in both list and grid views. Shift-select across pages, select the current page, or select all filtered results. Switching folders during creation or extraction no longer redirects the operation to the wrong folder.
+- **Anydrop and Settings** improve date filtering, topic menus, and landscape input. Agent Hub adds accessible labels to the mention editor. Live portal previews preserve unsaved edits, and forms support password visibility controls and native validation.
+- **App Store** uses the same settings for preflight, directory preparation, and installation. Editing them stops the current deployment. The Helper normalizes stack names, removes only verified empty directories created during this attempt on failure, and tries to restore the previous `compose.yml`.
+
+[Download v1.2.0](https://github.com/KOPElan/mingyue/releases/tag/v1.2.0) · [All changes since v1.1.7](https://github.com/KOPElan/mingyue/compare/v1.1.7...v1.2.0)
+
+---
+
+## Screenshots
+
+| Portal desktop | All apps |
+| :---: | :---: |
+| ![Portal desktop](docs/screenshots/home.png) | ![All apps](docs/screenshots/all-apps.png) |
+| **File Manager** | **Anydrop** |
+| ![File Manager](docs/screenshots/files.png) | ![Anydrop](docs/screenshots/anydrop.png) |
 
 ---
 
@@ -32,7 +53,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   ```bash
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
-> - Pin a specific release tag: `--version v3.0.0`
+> - Pin a specific release tag: `--version v1.2.0`
 > - Installing directly as `root` for the first time? Specify the unprivileged web service user: `--user <your-username>`
 
 <details>
@@ -84,6 +105,10 @@ sudo mingyue feature disable <module>
 
 ### 4. Upgrade & Uninstall
 
+Back up configuration and application data before upgrading. Update both Web and Helper services with the same binary, then run `mingyue version` and `mingyue doctor` to verify the version and service status.
+
+For custom Store API clients, if directory preparation returns a `preparation_id`, pass it to the install request for the same stack within five minutes. The ID is single-use. Sending `created_dirs` or `rollback_on_failure` alone no longer authorizes directory removal.
+
 **In-place Upgrade** (preserves all data, portal layout, unlocked features, service identity, and listen address):
 
 ```bash
@@ -125,7 +150,7 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
   - Task view supports inline `@Agent` mentions & dispatch, draft tasks, GFM Markdown with code copy, multimodal image/file attachments, live streaming output & step tracking, Git Diff review, workspace file preview, collapsible right summary sidebar, and a single icon-only floating capsule toolbar. Powered by multi-profile Agent configs (Codex CLI `app-server` adapter with per-profile model & reasoning effort), approval/unattended modes, and direct notification jump links.
 - **All Apps Launchpad (`/apps/all`)**: macOS Launchpad-style borderless squircle launcher with centered header search & sort, centered category pills, a unified edit/new action capsule, click-outside-to-close, and jiggle edit mode.
 - **Icon Library & iOS Squircle Tiles (`/system/icons`)**: One-click sync/update for **`homarr-labs/dashboard-icons`** (SVG vector format), searchable autocomplete `IconPicker` with live preview, `22.5%` iOS-style squircle radius, and dedicated solid/light/muted surfaces for colorful brand logos.
-- **File Manager (`/apps/files`)**: Locked top toolbar with independent file-list scrolling, list/grid views, streaming large-file upload/download, in-place single-capsule batch toolbar on multi-select (zero list jump), online archive/extract, image thumbnails, text/image/video preview, and built-in zero-dependency **WebDAV** (`/dav`).
+- **File Manager (`/apps/files`)**: Locked top toolbar with independent file-list scrolling, paginated list and grid views, cross-page selection, streaming large-file upload/download, in-place single-capsule batch toolbar on multi-select (zero list jump), online archive/extract, image thumbnails, text/image/video preview, and built-in zero-dependency **WebDAV** (`/dav`).
 - **Anydrop Quick Share (`/apps/anydrop`)**: Multi-topic chat-style cross-device transfer (text, link cards, images/videos/files) with header-integrated search & filter view (date + category filters with jump-to-message highlighting), floating icon-only controls & bottom composer over the chat stream, and QR code direct connect.
 - **Docker Manager (`/apps/docker`)**: Container lifecycle, live stats & logs, image pull/prune integrated onto the Engine status row, Compose stacks (expandable container list) unified under `apps_data_root`, and one-click publish to the portal desktop.
 - **App Store & Private Stores (`/apps/store` · `/system/store`)**:
@@ -158,10 +183,10 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
 MingYue's Liquid Glass 4-layer optical surface spec, zero-framework CSS primitives, and reusable Vue 3 components are extracted into the open-source companion repository **[KOPElan/mingyue-ui](https://github.com/KOPElan/mingyue-ui)** (MIT):
 
 - **`@mingyue-ui/core`**: Zero-framework `my-*` CSS primitives, dark/light tokens, unified control height scale (`26 / 32 / 36 / 42px`), and Chromium SVG lens refraction engine;
-- **`@mingyue-ui/vue`**: 48 thin Vue 3 wrapper components (`MyNavbar`, `MyNavList`, `MyCard`, `MyDock`, `MyWindowModal`, `MyAppShell`, `MyDataTable`, `MyDrawer`, `MyCommandPalette`, `MyNotificationBell`, `MyIconPicker`, etc.), `v-my-glass`, and Teleport overlays;
+- **`@mingyue-ui/vue`**: Vue 3 components (`MyNavbar`, `MyNavList`, `MyCard`, `MyDock`, `MyWindowModal`, `MyAppShell`, `MyDataTable`, `MyDrawer`, `MyCommandPalette`, `MyNotificationBell`, `MyIconPicker`, etc.), `v-my-glass`, and Teleport overlays;
 - **`@mingyue-ui/ai`**: `llms.txt`, `manifest.json`, Agent `SKILL.md`, and static compositor guardrails (`mingyue-ui check`) to prevent nested-blur regressions.
 
-MingYue v3 uses `@mingyue-ui/core` and `@mingyue-ui/vue` for themes, glass surfaces, and shared controls. See the [integration notes and upstream checklist (Chinese)](docs/mingyue-ui.md).
+MingYue v1.2.0 uses MingYue UI 0.3.3 packages `@mingyue-ui/core` and `@mingyue-ui/vue` for themes, glass surfaces, and shared controls. See the [integration notes and upstream checklist (Chinese)](docs/mingyue-ui.md).
 
 ---
 
@@ -200,5 +225,5 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
 ### Publishing Releases via GitHub Actions
 
 This repository ships with [release.yml](.github/workflows/release.yml):
-- Go to **Actions → Release → Run workflow** and enter a version tag (e.g. `v3.0.0`) to build and publish `mingyue-linux-amd64`, `mingyue-linux-arm64`, and `SHA256SUMS.txt` directly to GitHub Releases (no leftover workflow artifacts);
-- Or push a `v*` tag (`git tag v3.0.0 && git push origin v3.0.0`) to trigger a release automatically.
+- Go to **Actions → Release → Run workflow** and enter a new version tag (`vX.Y.Z`) and release notes to build and publish `mingyue-linux-amd64`, `mingyue-linux-arm64`, and `SHA256SUMS.txt` directly to GitHub Releases (no leftover workflow artifacts);
+- Or push a `v*` tag to publish with auto-generated release notes.

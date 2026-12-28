@@ -1,10 +1,21 @@
-# 明月 MingYue (v3) — 私人 Linux 服务器管家与个人云门户
+# 明月 MingYue — 私人 Linux 服务器管家与个人云门户
 
 **[简体中文](README.md) | [English](README.en.md)**
 
 > 单二进制交付 · 零侵入起步 · 双进程最小特权分离 · CLI 按需一键自举 · Liquid Glass 液态玻璃门户桌面
 
 MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) 液态玻璃设计系统）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
+
+## v1.2.0 · 全新界面体系与移动端体验升级
+
+- **门户与应用窗口**统一采用 MingYue UI 0.3.3。桌面卡片、工具栏、表单、菜单和弹窗在明暗主题下保持一致，改善了浅色按钮阴影、弹窗文字对比度和图片预览的键盘操作。
+- **导航与搜索**在窄屏上为系统设置、文件管理器、Anydrop 和 Agent Hub 提供侧边抽屉。七个应用的顶栏搜索可点按展开，点外部收起后保留筛选条件。桌面侧栏折叠后，悬停图标即可查看名称。
+- **Dock 与表格**随可用空间调整布局。Dock 保留拖拽排序、触屏唤醒和溢出菜单，八处数据表可切换为卡片或紧凑行。移动端为软键盘和屏幕安全区留出空间，并适配系统的减弱动态效果和降低透明度偏好。
+- **文件管理器**的列表和网格每页最多渲染 60 项，支持跨页 Shift 连选、全选当前页或全部筛选结果。修复了切换目录时新建文件夹或解压操作可能落到错误目录的问题。
+- **快传与系统设置**改进了 Anydrop 日期筛选、主题菜单和横屏输入，完善了 Agent Hub 提及编辑器的无障碍标注。门户设置实时预览时保留未保存的修改，表单支持密码显隐和原生校验。
+- **应用商店**在预检、准备目录和安装时使用同一份参数，参数变化会中止本次部署。Helper 统一处理栈名，失败时只清理能核实为本次新建且仍为空的目录，尽量还原原有 `compose.yml`，避免误删已有数据。
+
+[下载 v1.2.0](https://github.com/KOPElan/mingyue/releases/tag/v1.2.0) · [查看自 v1.1.7 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.1.7...v1.2.0)
 
 ---
 ## 界面截图
@@ -41,7 +52,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   ```bash
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
-> - 指定版本安装：追加 `--version v3.0.0`
+> - 指定版本安装：追加 `--version v1.2.0`
 > - 首次安装时如果直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：追加 `--user <你的用户名>`
 
 <details>
@@ -93,6 +104,10 @@ sudo mingyue feature disable <模块名>
 
 ### 4. 升级与卸载
 
+升级前建议备份配置和应用数据。请用同一版本的二进制文件更新 Web 和 Helper 两个服务，升级后运行 `mingyue version` 和 `mingyue doctor` 核对版本与服务状态。
+
+如果自行调用商店 API，准备目录返回 `preparation_id` 时，请在 5 分钟内将它传给同一栈的安装请求。该标识只能使用一次。仅传入 `created_dirs` 或 `rollback_on_failure` 不再授权 Helper 删除目录。
+
 **平滑升级**（保留所有数据、门户配置、已解锁的特权状态、服务运行账号及监听地址）：
 
 ```bash
@@ -134,7 +149,7 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
   - 任务页支持内联 `@Agent` 提及指派、草稿任务、GFM Markdown 代码复制、多模态图片/附件、实时流式输出与步骤追踪、Git Diff 改动审查、工作区文件预览、可折叠右侧摘要栏与统一纯图标浮动操作胶囊；底层支持多 Agent Profile（基于 Codex CLI `app-server` 适配器，独立配置模型与推理强度）、审批/无人值守执行模式及通知中心待审批/待验收直达。
 - **全部应用 Launchpad（`/apps/all`）**：macOS Launchpad 风格无边框 Squircle 大图标启动器，标题栏居中搜索与排序、居中分类筛选标签、合并的编辑/新建胶囊按钮组与图标微摇编辑模式。
 - **图标库与 iOS 比例 Squircle 图标（`/system/icons`）**：一键拉取/更新 `homarr-labs/dashboard-icons`（SVG 矢量格式），新建/编辑应用支持自动补全搜索与实时预览，并为彩色品牌 Logo 配备专属纯白/灰白/多色系实体微渐变底色。
-- **文件管理器（`/apps/files`）**：锁定顶部工具栏与独立滚动文件列表、列表/网格视图、流式大文件上传下载、多选时原地替换为单胶囊批量操作栏（零列表跳动）、在线压缩/解压、图片缩略图、文本/图片/视频在线预览、内置零依赖 **WebDAV**（`/dav`）。
+- **文件管理器（`/apps/files`）**：锁定顶部工具栏与独立滚动文件列表、列表与网格分页、跨页选择、流式大文件上传下载、多选时原地替换为单胶囊批量操作栏（零列表跳动）、在线压缩/解压、图片缩略图、文本/图片/视频在线预览、内置零依赖 **WebDAV**（`/dav`）。
 - **Anydrop 快传（`/apps/anydrop`）**：多主题聊天式跨设备快传（文字、链接卡片、图片/视频/附件），搜索与筛选视图集成到标题栏（日期 + 消息类别筛选，点击结果跳转回消息记录并高亮定位），右侧纯图标浮动操作组与底部浮动输入框最大化阅读空间，支持二维码直连。
 - **Docker 容器管理（`/apps/docker`）**：容器启停/重启/资源统计/日志流、镜像拉取/清理（集成至 Engine 版本状态行）、Compose 堆栈管理（支持展开查看关联容器），统一使用 `apps_data_root` 目录，支持一键发布容器端口到门户桌面。
 - **应用商店与私有商店（`/apps/store` · `/system/store`）**：
@@ -166,10 +181,10 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
 MingYue 桌面沉淀出的 Liquid Glass 四层光学表面规范、零框架核心样式与常用交互组件已独立开源为 **[KOPElan/mingyue-ui](https://github.com/KOPElan/mingyue-ui)**（MIT 协议）：
 
 - **`@mingyue-ui/core`**：零框架原子样式（`my-*`）、明暗双主题变量、统一控件高度标尺（26/32/36/42px）与 Chromium SVG 透镜折射引擎；
-- **`@mingyue-ui/vue`**：48 个 Vue 3 薄封装组件（`MyNavbar`、`MyNavList`、`MyCard`、`MyDock`、`MyWindowModal`、`MyAppShell`、`MyDataTable`、`MyDrawer`、`MyCommandPalette`、`MyNotificationBell`、`MyIconPicker` 等）、`v-my-glass` 与 Teleport 浮层体系；
+- **`@mingyue-ui/vue`**：Vue 3 组件（`MyNavbar`、`MyNavList`、`MyCard`、`MyDock`、`MyWindowModal`、`MyAppShell`、`MyDataTable`、`MyDrawer`、`MyCommandPalette`、`MyNotificationBell`、`MyIconPicker` 等）、`v-my-glass` 与 Teleport 浮层体系；
 - **`@mingyue-ui/ai`**：`llms.txt`、`manifest.json`、Agent `SKILL.md` 与静态光学护栏校验器（`mingyue-ui check`），防止嵌套模糊等 Chromium 合成器回归。
 
-MingYue v3 前端使用 `@mingyue-ui/core` 和 `@mingyue-ui/vue` 提供主题、玻璃材质和通用交互组件。详见[接入说明与框架回同步清单](docs/mingyue-ui.md)。
+明月 v1.2.0 使用 MingYue UI 0.3.3 的 `@mingyue-ui/core` 和 `@mingyue-ui/vue` 提供主题、玻璃材质和通用交互组件。详见[接入说明与框架回同步清单](docs/mingyue-ui.md)。
 
 ---
 
@@ -208,5 +223,5 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
 ### 通过 GitHub Actions 发布新版本
 
 本仓库已内置 [release.yml](.github/workflows/release.yml) 工作流：
-- 在 GitHub 仓库的 **Actions → Release → Run workflow** 中填写版本号（例如 `v3.0.0`）即可一键构建并发布 `mingyue-linux-amd64`、`mingyue-linux-arm64` 与 `SHA256SUMS.txt` 至 GitHub Releases（不保留中间产物）；
-- 或直接推送 `v*` 标签（如 `git tag v3.0.0 && git push origin v3.0.0`）自动触发发布。
+- 在 GitHub 仓库的 **Actions → Release → Run workflow** 中填写版本号（`vX.Y.Z`）和更新说明即可一键构建并发布 `mingyue-linux-amd64`、`mingyue-linux-arm64` 与 `SHA256SUMS.txt` 至 GitHub Releases（不保留中间产物）；
+- 或直接推送 `v*` 标签自动触发发布并由 GitHub 生成更新说明。

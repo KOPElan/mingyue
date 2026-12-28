@@ -20,11 +20,13 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 - [全局样式](../web/src/assets/main.css) 在 Tailwind 的 components 层引入框架样式。保留 `fluent-acrylic`、`fluent-popover`、`ui-modal-backdrop` 项目标记。深底区域的 `keep-light-text` 由 core 处理，已移除本地兼容规则。
 - 应用窗口和 Dock 复用框架的材质、标题栏与图标样式。窗口切换、拖拽、溢出菜单、移动端自动隐藏和表格多选仍由业务层管理。多层预览保留 Teleport 结构，遮罩不做模糊。
 
-## 后续可回补项
+## 0.2.1 之后的接入与回补
 
-- [Anydrop](../web/src/pages/AnydropPage.vue) 的消息输入区保留原生 textarea，需要单行起始高度、附件粘贴和 Ctrl / Command + Enter 发送。可为 `MyTextarea` 增加紧凑模式，允许调整最小高度。
-- [Docker](../web/src/pages/DockerPage.vue) 的镜像拉取输入框嵌在组合操作条内，可为 `MyInput` 增加透明无边框样式。
-- 文件选择、隐藏提交字段和带列表选择逻辑的复选框继续使用原生控件。
+- [Anydrop](../web/src/pages/AnydropPage.vue) 使用单行起始的 `MyTextarea`。Enter 换行，Ctrl / Command + Enter 发送，中文选字时不触发发送。粘贴文件走附件上传，粘贴文本仍由浏览器处理。
+- [Docker](../web/src/pages/DockerPage.vue) 使用 `MyInput` 输入镜像名。提交中的重复请求会被忽略，成功后保留用户键入的下一个镜像名。
+- 两处均在外层容器添加 `.my-input-group`，直接子级输入控件共用外层背景和焦点环。样式、文档示例和 AI 清单已回补到 [mingyue-ui 929f173](https://github.com/KOPElan/mingyue-ui/commit/929f173)。**待新版 core 发布后**，升级依赖并移除 [main.css](../web/src/assets/main.css) 中标注的同名兼容规则，保留模板类名。
+- 文件管理、Anydrop 上传和已挂载分区用量使用带无障碍名称的 `MyProgress`。文件选择、隐藏提交字段和涉及列表多选的复选框继续使用原生控件。
+- Anydrop 和 Agent Hub 的高度由 [AppPageLayout](../web/src/layouts/AppPageLayout.vue) 根据可用视口分配。移动端为 Dock 预留空间，顶栏换行高度只在布局层计算一次。
 
 ## 回归检查
 
@@ -33,7 +35,9 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentsPage.test AnydropPage.test FilesPage.test
+npm run test -- AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。
+
+在 320px、390px 和桌面宽度下检查 Anydrop 和 Docker 的输入框，确保聚焦后只有一层焦点环，发送栏在 Dock 上方，键盘提交不会清掉下一次输入。

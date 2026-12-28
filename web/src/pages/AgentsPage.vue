@@ -566,7 +566,7 @@
 
                     <div class="p-4 sm:p-5 space-y-3">
                       <!-- 1 楼编辑态 -->
-                      <MyForm :novalidate="false" v-if="editingTaskBody" class="gap-3" @submit="saveTaskBodyEdit">
+                      <MyForm native-validation v-if="editingTaskBody" class="gap-3" @submit="saveTaskBodyEdit">
                         <MyInput
                           v-model="editTaskForm.title"
                           type="text"
@@ -1568,7 +1568,7 @@
       :z-index="50"
       :close-disabled="savingProject"
     >
-      <MyForm :novalidate="false" :id="projectFormId" class="gap-3.5" @submit="saveProject">
+      <MyForm native-validation :id="projectFormId" class="gap-3.5" @submit="saveProject">
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.projectName') }}</label>
           <MyInput
@@ -1622,7 +1622,7 @@
       :z-index="50"
       :close-disabled="creatingTask || uploadingNewTaskAtts"
     >
-      <MyForm :novalidate="false" :id="taskFormId" class="gap-3.5" @submit="submitNewTask">
+      <MyForm native-validation :id="taskFormId" class="gap-3.5" @submit="submitNewTask">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="space-y-1">
             <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>

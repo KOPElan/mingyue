@@ -178,7 +178,7 @@
         </div>
       </template>
 
-      <MyForm :novalidate="false" :id="addSourceFormId" class="gap-3" @submit="addCustomSource">
+      <MyForm native-validation :id="addSourceFormId" class="gap-3" @submit="addCustomSource">
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.sourceNamePh') }} *</label>
           <MyInput v-model="newSource.name" required placeholder="My MingYue Store" size="sm" />
@@ -223,7 +223,7 @@
         </div>
       </template>
 
-      <MyForm :novalidate="false" :id="createLocalFormId" class="gap-3" @submit="createLocalStore">
+      <MyForm native-validation :id="createLocalFormId" class="gap-3" @submit="createLocalStore">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }} *</label>
@@ -299,7 +299,7 @@
           {{ t('storeSettings.importModeGit') }}
         </MyChip>
       </div>
-      <MyForm :novalidate="false" :id="importFormId" class="gap-3 mt-4" @submit="importLocalStore">
+      <MyForm native-validation :id="importFormId" class="gap-3 mt-4" @submit="importLocalStore">
         <div v-if="importForm.mode === 'git'" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div class="sm:col-span-2">
             <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>

@@ -176,7 +176,7 @@
         </div>
       </template>
 
-      <MyForm :novalidate="false" :id="appFormId" class="gap-5" @submit="saveLocalApp">
+      <MyForm native-validation :id="appFormId" class="gap-5" @submit="saveLocalApp">
         <!-- 基础信息 -->
         <div class="space-y-3">
           <div class="text-xs font-semibold text-zinc-200">基础信息</div>
@@ -542,7 +542,7 @@
         </div>
       </template>
 
-      <MyForm :novalidate="false" :id="publishFormId" class="gap-3" @submit="publishToGit">
+      <MyForm native-validation :id="publishFormId" class="gap-3" @submit="publishToGit">
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>
           <MyInput
@@ -585,7 +585,7 @@
       :z-index="50"
       :close-disabled="savingStoreInfo"
     >
-      <MyForm :novalidate="false" :id="editStoreFormId" class="gap-3" @submit="saveStoreInfo">
+      <MyForm native-validation :id="editStoreFormId" class="gap-3" @submit="saveStoreInfo">
         <div>
           <label class="block text-[11px] text-zinc-400 mb-1">商店名称 *</label>
           <MyInput v-model="editStoreName" required size="sm" />

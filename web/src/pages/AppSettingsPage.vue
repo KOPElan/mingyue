@@ -31,7 +31,7 @@
         </div>
       </template>
 
-      <MyForm :novalidate="false"
+      <MyForm native-validation
         class="my-subpanel rounded-xl p-4 gap-3"
         @submit="saveAppSettings('默认应用数据目录已保存')"
       >
@@ -111,7 +111,7 @@
           </code>
         </div>
 
-        <MyForm :novalidate="false" class="gap-3 pt-2 border-t border-white/8" @submit="runAnydropMigrate">
+        <MyForm native-validation class="gap-3 pt-2 border-t border-white/8" @submit="runAnydropMigrate">
           <div>
             <label class="block text-xs text-zinc-400 mb-1.5">{{ t('appSet.anydropNewDirLabel') }}</label>
             <div class="flex flex-wrap gap-2">

@@ -162,7 +162,7 @@
       </div>
 
       <!-- 路径与默认策略表单 -->
-      <MyForm :novalidate="false" class="my-subpanel rounded-xl p-4 gap-3.5" @submit="saveSettings">
+      <MyForm native-validation class="my-subpanel rounded-xl p-4 gap-3.5" @submit="saveSettings">
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.defaultProjectsDir') }}</label>
           <PathInput
@@ -235,7 +235,7 @@
       :z-index="50"
       :close-disabled="savingProfile"
     >
-      <MyForm :novalidate="false" :id="profileFormId" class="gap-3.5" @submit="saveProfile">
+      <MyForm native-validation :id="profileFormId" class="gap-3.5" @submit="saveProfile">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="space-y-1">
             <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>

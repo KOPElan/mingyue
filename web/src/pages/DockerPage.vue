@@ -485,7 +485,7 @@
       :z-index="50"
       :close-disabled="savingCompose"
     >
-      <MyForm :novalidate="false" :id="composeFormId" class="gap-4" @submit="submitCompose(true)">
+      <MyForm native-validation :id="composeFormId" class="gap-4" @submit="submitCompose(true)">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('docker.composeName') }}</label>
           <MyInput

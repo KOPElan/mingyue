@@ -246,7 +246,7 @@
       :z-index="50"
       :close-disabled="submittingMount"
     >
-      <MyForm :novalidate="false" :id="mountFormId" class="gap-4" @submit="submitMount">
+      <MyForm native-validation :id="mountFormId" class="gap-4" @submit="submitMount">
         <MySegmented
           v-model="mountForm.kind"
           class="w-full grid grid-cols-3"

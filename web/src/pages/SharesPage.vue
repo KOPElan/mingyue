@@ -158,7 +158,7 @@
               </p>
             </div>
 
-            <MyForm :novalidate="false" class="gap-2.5" @submit="submitSambaUser">
+            <MyForm native-validation class="gap-2.5" @submit="submitSambaUser">
               <MyInput
                 v-model="smbUserForm.username"
                 required
@@ -320,7 +320,7 @@
       width="28rem"
       :z-index="50"
     >
-      <MyForm :novalidate="false" :id="sambaFormId" class="gap-4" @submit="submitSambaShare">
+      <MyForm native-validation :id="sambaFormId" class="gap-4" @submit="submitSambaShare">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">共享名称 *</label>
           <MyInput
@@ -372,7 +372,7 @@
       width="28rem"
       :z-index="50"
     >
-      <MyForm :novalidate="false" :id="nfsFormId" class="gap-4" @submit="submitNFSExport">
+      <MyForm native-validation :id="nfsFormId" class="gap-4" @submit="submitNFSExport">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">导出标识名 *</label>
           <MyInput

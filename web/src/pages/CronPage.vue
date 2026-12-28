@@ -149,7 +149,7 @@
       :z-index="50"
       :close-disabled="savingCron"
     >
-      <MyForm :novalidate="false" :id="cronFormId" class="gap-4" @submit="submitCronTask">
+      <MyForm native-validation :id="cronFormId" class="gap-4" @submit="submitCronTask">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('ops.cronFieldName') }}</label>
           <MyInput

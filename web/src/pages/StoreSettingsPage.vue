@@ -177,20 +177,20 @@
           <form class="space-y-3" @submit.prevent="addCustomSource">
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.sourceNamePh') }} *</label>
-              <input v-model="newSource.name" required placeholder="My MingYue Store" data-size="sm" class="my-input" />
+              <MyInput v-model="newSource.name" required placeholder="My MingYue Store" size="sm" />
             </div>
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.sourceUrlPh') }} *</label>
-              <input
+              <MyInput
                 v-model="newSource.repo_url"
                 required
                 placeholder="https://github.com/user/my-mingyue-store"
-                data-size="sm" class="my-input font-mono"
+                size="sm" class="font-mono"
               />
             </div>
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
-              <input v-model="newSource.branch" placeholder="main" data-size="sm" class="my-input font-mono" />
+              <MyInput v-model="newSource.branch" placeholder="main" size="sm" class="font-mono" />
             </div>
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
               <MyButton variant="ghost" size="sm" @click="addSourceModalOpen = false">{{ t('common.cancel') }}</MyButton>
@@ -224,11 +224,11 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }} *</label>
-                <input v-model="newLocalStore.name" required placeholder="My Lab Store" data-size="sm" class="my-input" />
+                <MyInput v-model="newLocalStore.name" required placeholder="My Lab Store" size="sm" />
               </div>
               <div>
                 <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localIdPh') }}</label>
-                <input v-model="newLocalStore.id" placeholder="my-lab" data-size="sm" class="my-input font-mono" />
+                <MyInput v-model="newLocalStore.id" placeholder="my-lab" size="sm" class="font-mono" />
               </div>
             </div>
             <div>
@@ -242,15 +242,15 @@
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="sm:col-span-2">
                 <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }}</label>
-                <input
+                <MyInput
                   v-model="newLocalStore.git_remote"
                   placeholder="git@github.com:user/my-store.git"
-                  data-size="sm" class="my-input font-mono"
+                  size="sm" class="font-mono"
                 />
               </div>
               <div>
                 <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
-                <input v-model="newLocalStore.git_branch" placeholder="main" data-size="sm" class="my-input font-mono" />
+                <MyInput v-model="newLocalStore.git_branch" placeholder="main" size="sm" class="font-mono" />
               </div>
             </div>
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
@@ -302,16 +302,16 @@
             <div v-if="importForm.mode === 'git'" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div class="sm:col-span-2">
                 <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitRemoteLabel') }} *</label>
-                <input
+                <MyInput
                   v-model="importForm.git_remote"
                   required
                   placeholder="git@github.com:user/my-store.git"
-                  data-size="sm" class="my-input font-mono"
+                  size="sm" class="font-mono"
                 />
               </div>
               <div>
                 <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.gitBranchLabel') }}</label>
-                <input v-model="importForm.git_branch" placeholder="main" data-size="sm" class="my-input font-mono" />
+                <MyInput v-model="importForm.git_branch" placeholder="main" size="sm" class="font-mono" />
               </div>
             </div>
 
@@ -329,7 +329,7 @@
 
             <div>
               <label class="block text-[11px] text-zinc-400 mb-1">{{ t('storeSettings.localNamePh') }}</label>
-              <input v-model="importForm.name" :placeholder="t('storeSettings.importNamePh')" data-size="sm" class="my-input" />
+              <MyInput v-model="importForm.name" :placeholder="t('storeSettings.importNamePh')" size="sm" />
             </div>
 
             <div class="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
@@ -376,7 +376,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyChip, MyEmptyState, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyEmptyState, MyInput, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2, X } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

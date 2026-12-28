@@ -253,48 +253,38 @@
     >
       <div class="flex items-center gap-3">
         <span class="tabular-nums">{{ t('store.resultCount', { count: totalApps }) }}</span>
-        <select
-          v-model.number="pageSize"
-          data-size="sm" class="my-select !w-auto !rounded-lg"
+        <MySelect
+          v-model="pageSize"
+          :aria-label="t('store.pageSize')"
+          data-size="sm" class="!w-auto !rounded-lg"
           @change="onPageSizeChange"
         >
           <option v-for="sz in pageSizeOptions" :key="sz" :value="sz">
             {{ t('store.perPage', { count: sz }) }}
           </option>
-        </select>
+        </MySelect>
       </div>
 
-      <div v-if="totalPages > 1" class="flex items-center gap-1">
-        <MyChip
-          class="!py-1 !px-2.5 !text-xs disabled:opacity-40 disabled:cursor-not-allowed"
-          :disabled="currentPage <= 1"
-          @click="goToPage(currentPage - 1)"
-        >
+      <MyPagination
+        v-if="totalPages > 1"
+        :page="currentPage"
+        :page-size="pageSize"
+        :total="totalApps"
+        :show-total="false"
+        :aria-label="t('store.pagination')"
+        :prev-label="t('store.prevPage')"
+        :next-label="t('store.nextPage')"
+        @update:page="goToPage"
+      >
+        <template #prev>
           <ChevronLeft class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">{{ t('store.prevPage') }}</span>
-        </MyChip>
-
-        <template v-for="(p, idx) in paginationItems" :key="`${p}-${idx}`">
-          <span v-if="p === '...'" class="px-1.5 text-zinc-500 select-none">…</span>
-          <MyChip
-            v-else
-            class="!py-1 !min-w-[28px] !px-2 !text-xs tabular-nums"
-            :active="currentPage === p"
-            @click="goToPage(p)"
-          >
-            {{ p }}
-          </MyChip>
         </template>
-
-        <MyChip
-          class="!py-1 !px-2.5 !text-xs disabled:opacity-40 disabled:cursor-not-allowed"
-          :disabled="currentPage >= totalPages"
-          @click="goToPage(currentPage + 1)"
-        >
+        <template #next>
           <span class="hidden sm:inline">{{ t('store.nextPage') }}</span>
           <ChevronRight class="w-3.5 h-3.5" />
-        </MyChip>
-      </div>
+        </template>
+      </MyPagination>
     </section>
 
     <!-- 应用详情与安装向导弹窗 -->
@@ -438,11 +428,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
-                  <input v-model="installForm.app_id" data-size="sm" class="my-input font-mono" />
+                  <MyInput v-model="installForm.app_id" size="sm" class="font-mono" />
                 </div>
                 <div>
                   <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailHostPort') }}</label>
-                  <input v-model="installForm.host_port" data-size="sm" class="my-input font-mono" placeholder="auto" />
+                  <MyInput v-model="installForm.host_port" size="sm" class="font-mono" placeholder="auto" />
                 </div>
                 <div>
                   <label class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
@@ -455,11 +445,11 @@
                       去设置修改
                     </button>
                   </label>
-                  <input
-                    :value="installForm.data_root"
+                  <MyInput
+                    :model-value="installForm.data_root"
                     readonly
                     disabled
-                    data-size="sm" class="my-input font-mono opacity-75 cursor-not-allowed"
+                    size="sm" class="font-mono opacity-75 cursor-not-allowed"
                   />
                 </div>
               </div>
@@ -487,12 +477,13 @@
                       <span v-if="field.required" class="text-rose-400 ml-0.5">*</span>
                       <span class="ml-1.5 font-mono text-[10px] text-zinc-500">{{ field.key }}</span>
                     </label>
-                    <input
-                      v-model="fieldValues[field.key]"
+                    <MyInput
+                      :model-value="fieldValues[field.key] ?? ''"
+                      @update:model-value="fieldValues[field.key] = String($event)"
                       :type="field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'"
                       :placeholder="field.placeholder || field.default || ''"
                       :required="field.required"
-                      data-size="sm" class="my-input"
+                      size="sm"
                       :class="field.type === 'path' ? 'font-mono' : ''"
                     />
                     <p
@@ -519,11 +510,11 @@
                 >
                   {{ t('store.detailComposePreview') }}
                 </button>
-                <textarea
+                <MyTextarea
                   v-if="showComposeEditor"
                   v-model="installForm.compose_yaml"
-                  rows="12"
-                  class="mt-2 w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
+                  :rows="12"
+                  class="keep-light-text mt-2 w-full rounded-xl bg-[#090c14] border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
                 />
               </div>
 
@@ -786,7 +777,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyPopover } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyInput, MyPagination, MyPopover, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
@@ -1026,23 +1017,6 @@ const allSourcesCount = computed(() =>
   enabledSources.value.reduce((sum, s) => sum + (s.app_count || 0), 0),
 )
 const totalPages = computed(() => Math.max(1, Math.ceil(totalApps.value / pageSize.value)))
-const paginationItems = computed<(number | '...')[]>(() => {
-  const total = totalPages.value
-  const cur = currentPage.value
-  if (total <= 7) {
-    return Array.from({ length: total }, (_, i) => i + 1)
-  }
-  const items: (number | '...')[] = [1]
-  if (cur > 3) items.push('...')
-  const start = Math.max(2, cur - 1)
-  const end = Math.min(total - 1, cur + 1)
-  for (let i = start; i <= end; i++) {
-    items.push(i)
-  }
-  if (cur < total - 2) items.push('...')
-  items.push(total)
-  return items
-})
 
 function pickLocalizedText(map: Record<string, string> | undefined, fallback: string): string {
   if (!map) return fallback

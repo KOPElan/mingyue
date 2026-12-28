@@ -29,20 +29,14 @@
         <!-- 悬浮液态玻璃胶囊顶栏（内容在顶栏下方滚动穿越） -->
         <MyNavbar
           variant="split"
+          :center-id="centerTargetId"
           :sticky="false"
           :container="false"
           :title="t(currentApp.titleKey)"
-          class="absolute top-3 left-3.5 right-3.5 sm:left-4 sm:right-4 z-30 pointer-events-none select-none [&_.my-navbar-segment]:pointer-events-auto [&_.my-navbar-center>*]:pointer-events-auto"
+          class="absolute top-3 left-3.5 right-3.5 sm:left-4 sm:right-4 z-30 pointer-events-none select-none"
         >
           <template #icon>
             <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" bare />
-          </template>
-
-          <template #center>
-            <div
-              :id="centerTargetId"
-              class="w-full flex items-center justify-center min-w-0 px-1 pointer-events-none [&>*]:pointer-events-auto"
-            />
           </template>
 
           <template #actions>

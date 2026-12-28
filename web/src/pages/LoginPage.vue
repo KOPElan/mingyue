@@ -15,27 +15,26 @@
       </div>
 
       <form class="space-y-4" @submit.prevent="submitLogin">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('login.username') }}</label>
-          <input
+        <MyFormField for-id="login-username" :label="t('login.username')" required>
+          <MyInput
+            id="login-username"
             v-model="username"
             required
             autocomplete="username"
             :placeholder="t('login.usernamePlaceholder')"
-            class="my-input"
           />
-        </div>
+        </MyFormField>
 
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('login.password') }}</label>
+        <MyFormField for-id="login-password" :label="t('login.password')" required>
           <MyInput
+            id="login-password"
             v-model="password"
             type="password"
             required
             autocomplete="current-password"
             placeholder="••••••••"
           />
-        </div>
+        </MyFormField>
 
         <MyButton
           type="submit"
@@ -57,7 +56,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyInput } from '@mingyue-ui/vue'
+import { MyButton, MyFormField, MyInput } from '@mingyue-ui/vue'
 import { ref } from 'vue'
 import { Moon } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

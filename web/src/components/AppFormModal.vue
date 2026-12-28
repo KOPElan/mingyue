@@ -1,112 +1,93 @@
 <template>
-  <Teleport to="body">
-    <div
-      v-if="open"
-      class="ui-modal-backdrop my-modal-backdrop z-50 p-4"
-      @click.self="$emit('close')"
-    >
-      <form
-        class="fluent-popover my-popover w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl p-5 sm:p-6 space-y-4"
-        @submit.prevent="handleSubmit"
-      >
-        <div class="flex items-center justify-between">
-          <h3 class="text-lg font-semibold text-white">
-            {{ editingApp ? t('appForm.editTitle') : t('appForm.createTitle') }}
-          </h3>
-          <MyButton variant="ghost" size="icon-sm" :aria-label="t('common.close')" @click="$emit('close')">
-            <X class="w-4 h-4" />
-          </MyButton>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.name') }}</label>
-            <input
-              v-model="form.title"
-              required
-              :placeholder="t('appForm.namePlaceholder')"
-              class="my-input"
-            />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.category') }}</label>
-            <input
-              v-model="form.category"
-              list="mingyue-app-categories"
-              :placeholder="t('appForm.categoryPlaceholder')"
-              class="my-input"
-            />
-            <datalist id="mingyue-app-categories">
-              <option v-for="cat in existingCategories" :key="cat" :value="cat" />
-            </datalist>
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.url') }}</label>
-          <input
-            v-model="form.url"
+  <MyModal
+    :open="open"
+    :title="editingApp ? t('appForm.editTitle') : t('appForm.createTitle')"
+    :close-label="t('common.close')"
+    width="32rem"
+    @update:open="!$event && emit('close')"
+  >
+    <form :id="formId" class="space-y-4" @submit.prevent="handleSubmit">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <MyFormField :for-id="`${formId}-name`" :label="t('appForm.name')" required>
+          <MyInput
+            :id="`${formId}-name`"
+            v-model="form.title"
+            data-my-autofocus
             required
-            placeholder="http://192.168.100.200:8096 or /apps/files"
-            class="my-input font-mono"
+            :placeholder="t('appForm.namePlaceholder')"
           />
-        </div>
-
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.subtitle') }}</label>
-          <input
-            v-model="form.subtitle"
-            :placeholder="t('appForm.subtitlePlaceholder')"
-            class="my-input"
+        </MyFormField>
+        <MyFormField :for-id="`${formId}-category`" :label="t('appForm.category')">
+          <MyInput
+            :id="`${formId}-category`"
+            v-model="form.category"
+            :list="`${formId}-categories`"
+            :placeholder="t('appForm.categoryPlaceholder')"
           />
-        </div>
+          <datalist :id="`${formId}-categories`">
+            <option v-for="cat in existingCategories" :key="cat" :value="cat" />
+          </datalist>
+        </MyFormField>
+      </div>
 
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('appForm.icon') }}</label>
-          <IconPicker v-model="form.icon" :accent="form.accent" />
-        </div>
+      <MyFormField :for-id="`${formId}-url`" :label="t('appForm.url')" required>
+        <MyInput
+          :id="`${formId}-url`"
+          v-model="form.url"
+          required
+          placeholder="http://192.168.100.200:8096 or /apps/files"
+          class="font-mono"
+        />
+      </MyFormField>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.accent') }}</label>
-            <MySelect v-model="form.accent">
-              <option v-for="opt in accentOptions" :key="opt.value" :value="opt.value">
-                {{ opt.label }}
-              </option>
-            </MySelect>
-          </div>
+      <MyFormField :for-id="`${formId}-subtitle`" :label="t('appForm.subtitle')">
+        <MyInput
+          :id="`${formId}-subtitle`"
+          v-model="form.subtitle"
+          :placeholder="t('appForm.subtitlePlaceholder')"
+        />
+      </MyFormField>
 
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">{{ t('appForm.openMode') }}</label>
-            <MySelect v-model="form.open_mode">
-              <option value="new_tab">{{ t('appForm.openNewTab') }}</option>
-              <option value="same_tab">{{ t('appForm.openSameTab') }}</option>
-              <option value="workspace">{{ t('appForm.openWorkspace') }}</option>
-            </MySelect>
-          </div>
-        </div>
+      <div>
+        <label class="block text-xs text-zinc-400 mb-1.5">{{ t('appForm.icon') }}</label>
+        <IconPicker v-model="form.icon" :accent="form.accent" />
+      </div>
 
-        <div class="flex items-center justify-between pt-1">
-          <MyCheckbox v-model="form.is_dock" class="text-sm text-zinc-300">{{ t('appForm.pinDock') }}</MyCheckbox>
-        </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <MyFormField :for-id="`${formId}-accent`" :label="t('appForm.accent')">
+          <MySelect :id="`${formId}-accent`" v-model="form.accent">
+            <option v-for="opt in accentOptions" :key="opt.value" :value="opt.value">
+              {{ opt.label }}
+            </option>
+          </MySelect>
+        </MyFormField>
 
-        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--my-canvas-border)]">
-          <MyButton variant="ghost" @click="$emit('close')">
-            {{ t('common.cancel') }}
-          </MyButton>
-          <MyButton type="submit" :disabled="submitting" variant="primary" class="px-5">
-            {{ submitting ? t('common.saving') : t('appForm.saveBtn') }}
-          </MyButton>
-        </div>
-      </form>
-    </div>
-  </Teleport>
+        <MyFormField :for-id="`${formId}-openMode`" :label="t('appForm.openMode')">
+          <MySelect :id="`${formId}-openMode`" v-model="form.open_mode">
+            <option value="new_tab">{{ t('appForm.openNewTab') }}</option>
+            <option value="same_tab">{{ t('appForm.openSameTab') }}</option>
+            <option value="workspace">{{ t('appForm.openWorkspace') }}</option>
+          </MySelect>
+        </MyFormField>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <MyCheckbox v-model="form.is_dock" class="text-sm text-zinc-300">{{ t('appForm.pinDock') }}</MyCheckbox>
+      </div>
+    </form>
+
+    <template #footer>
+      <MyButton variant="ghost" @click="emit('close')">{{ t('common.cancel') }}</MyButton>
+      <MyButton type="submit" :form="formId" variant="primary" class="px-5">
+        {{ t('appForm.saveBtn') }}
+      </MyButton>
+    </template>
+  </MyModal>
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MySelect } from '@mingyue-ui/vue'
-import { computed, reactive, ref, watch } from 'vue'
-import { X } from 'lucide-vue-next'
+import { MyButton, MyCheckbox, MyFormField, MyInput, MyModal, MySelect } from '@mingyue-ui/vue'
+import { computed, reactive, useId, watch } from 'vue'
 import type { PortalApp, PortalAppInput } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
 import { useI18n } from '@/i18n'
@@ -144,7 +125,7 @@ const emit = defineEmits<{
   save: [payload: PortalAppInput]
 }>()
 
-const submitting = ref(false)
+const formId = useId()
 
 const form = reactive<PortalAppInput>({
   title: '',

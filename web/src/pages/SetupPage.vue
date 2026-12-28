@@ -17,57 +17,56 @@
       </div>
 
       <form class="space-y-4" @submit.prevent="submitSetup">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.portalTitle') }}</label>
-          <input
+        <MyFormField for-id="setup-portalTitle" :label="t('setup.portalTitle')">
+          <MyInput
+            id="setup-portalTitle"
             v-model="form.portalTitle"
             placeholder="MingYue Portal"
-            class="my-input"
           />
-        </div>
+        </MyFormField>
 
         <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.adminUsername') }}</label>
-            <input
+          <MyFormField for-id="setup-adminUsername" :label="t('setup.adminUsername')" required>
+            <MyInput
+              id="setup-adminUsername"
               v-model="form.username"
               required
               minlength="2"
               placeholder=""
-              class="my-input"
             />
-          </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.displayName') }}</label>
-            <input
+          </MyFormField>
+          <MyFormField for-id="setup-displayName" :label="t('setup.displayName')">
+            <MyInput
+              id="setup-displayName"
               v-model="form.displayName"
               placeholder=""
-              class="my-input"
             />
-          </div>
+          </MyFormField>
         </div>
 
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.password') }}</label>
+        <MyFormField for-id="setup-password" :label="t('setup.password')" required>
           <MyInput
+            id="setup-password"
             v-model="form.password"
+            autocomplete="new-password"
             type="password"
             required
             minlength="8"
             placeholder="••••••••"
           />
-        </div>
+        </MyFormField>
 
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('setup.confirmPassword') }}</label>
+        <MyFormField for-id="setup-confirmPassword" :label="t('setup.confirmPassword')" required>
           <MyInput
+            id="setup-confirmPassword"
             v-model="form.confirmPassword"
+            autocomplete="new-password"
             type="password"
             required
             minlength="8"
             placeholder="••••••••"
           />
-        </div>
+        </MyFormField>
 
         <MyButton
           type="submit"
@@ -82,7 +81,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyInput } from '@mingyue-ui/vue'
+import { MyButton, MyFormField, MyInput } from '@mingyue-ui/vue'
 import { reactive, ref } from 'vue'
 import { Sparkles } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'

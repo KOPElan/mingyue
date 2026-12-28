@@ -97,10 +97,10 @@
                 @select="(icon) => updateAppIcon(app, icon)"
               />
             </div>
-            <select
-              :value="normalizeAccentForIcon(app.icon, app.accent)"
-              data-size="sm" class="my-select sm:!w-40 shrink-0"
-              @change="updateAppAccent(app, ($event.target as HTMLSelectElement).value)"
+            <MySelect
+              :model-value="normalizeAccentForIcon(app.icon, app.accent)"
+              data-size="sm" class="sm:!w-40 shrink-0"
+              @update:model-value="updateAppAccent(app, String($event))"
             >
               <option
                 v-for="opt in isLibraryIcon(app.icon) ? LIBRARY_ACCENT_OPTIONS : BUILTIN_ACCENT_OPTIONS"
@@ -109,7 +109,7 @@
               >
                 {{ opt.label }}
               </option>
-            </select>
+            </MySelect>
           </div>
         </div>
       </div>
@@ -119,7 +119,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton } from '@mingyue-ui/vue'
+import { MyButton, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, onUnmounted, reactive } from 'vue'
 import { RefreshCw, Trash2 } from 'lucide-vue-next'
 import { apiClient, type PortalApp } from '@/api/client'

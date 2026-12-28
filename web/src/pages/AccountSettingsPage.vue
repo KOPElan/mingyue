@@ -31,23 +31,25 @@
       </div>
 
       <div class="space-y-3 max-w-md">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('account.currentPwd') }}</label>
+        <MyFormField for-id="account-currentPwd" :label="t('account.currentPwd')" required>
           <MyInput
+            id="account-currentPwd"
             v-model="pwdForm.currentPassword"
+            autocomplete="current-password"
             type="password"
             required
           />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1.5">{{ t('account.newPwd') }}</label>
+        </MyFormField>
+        <MyFormField for-id="account-newPwd" :label="t('account.newPwd')" required>
           <MyInput
+            id="account-newPwd"
             v-model="pwdForm.newPassword"
+            autocomplete="new-password"
             type="password"
             required
             minlength="8"
           />
-        </div>
+        </MyFormField>
       </div>
 
       <div class="pt-2">
@@ -84,33 +86,32 @@
       </div>
 
       <form class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end" @submit.prevent="createToken">
-        <div class="sm:col-span-4">
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('pat.nameLabel') }}</label>
-          <input
+        <MyFormField for-id="pat-nameLabel" :label="t('pat.nameLabel')" required class="sm:col-span-4">
+          <MyInput
+            id="pat-nameLabel"
             v-model="patForm.name"
             required
             :placeholder="t('pat.namePlaceholder')"
-            data-size="sm" class="my-input"
+            size="sm"
           />
-        </div>
-        <div class="sm:col-span-4">
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('pat.scopeLabel') }}</label>
-          <MySelect v-model="patForm.scope" data-size="sm">
+        </MyFormField>
+        <MyFormField for-id="pat-scopeLabel" :label="t('pat.scopeLabel')" class="sm:col-span-4">
+          <MySelect id="pat-scopeLabel" v-model="patForm.scope" data-size="sm">
             <option value="anydrop">{{ t('pat.scopeAnydrop') }}</option>
             <option value="readonly">{{ t('pat.scopeReadonly') }}</option>
             <option value="full">{{ t('pat.scopeFull') }}</option>
           </MySelect>
-        </div>
-        <div class="sm:col-span-2">
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('pat.expireLabel') }}</label>
-          <input
+        </MyFormField>
+        <MyFormField for-id="pat-expireLabel" :label="t('pat.expireLabel')" class="sm:col-span-2">
+          <MyInput
+            id="pat-expireLabel"
             v-model.number="patForm.expire_days"
             type="number"
             min="0"
             max="3650"
-            data-size="sm" class="my-input font-mono"
+            size="sm" class="font-mono"
           />
-        </div>
+        </MyFormField>
         <div class="sm:col-span-2">
           <MyButton type="submit" :disabled="creatingToken" variant="primary" size="sm" class="w-full">
             {{ creatingToken ? t('pat.creating') : t('pat.createBtn') }}
@@ -167,7 +168,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyEmptyState, MyInput, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyEmptyState, MyFormField, MyInput, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
 import { apiClient, extractApiError, type APIToken } from '@/api/client'

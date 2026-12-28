@@ -12,6 +12,7 @@
       class="max-w-[calc(100vw-1rem)] overflow-y-auto"
       :class="[info ? '' : 'my-menu', panelClass]"
       @keydown="onPanelKey"
+      @click.capture="beforeSelect"
       @click="onSelect"
     >
       <slot />
@@ -51,12 +52,18 @@ function onTriggerKey(event: KeyboardEvent) {
   open.value = true
 }
 
+function isAction(event: MouseEvent) {
+  return event.target instanceof Element && event.target.closest('[role="menuitem"]:not(:disabled)')
+}
+
+function beforeSelect(event: MouseEvent) {
+  // A dialog may mount during the target's click handler and record the current focus.
+  if (isAction(event) && panel.value?.contains(document.activeElement)) focusTrigger()
+}
+
 function onSelect(event: MouseEvent) {
-  // Restore the trigger before an action opens a dialog, so closing it returns here.
-  if (event.target instanceof Element && event.target.closest('[role="menuitem"]:not(:disabled)')) {
-    if (panel.value?.contains(document.activeElement)) focusTrigger()
-    open.value = false
-  }
+  // Keep the item mounted through its own click handler.
+  if (isAction(event)) open.value = false
 }
 
 function onPanelKey(event: KeyboardEvent) {

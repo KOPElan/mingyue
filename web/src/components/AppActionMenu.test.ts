@@ -7,7 +7,7 @@ enableAutoUnmount(afterEach)
 afterEach(() => document.body.replaceChildren())
 
 function render() {
-  const select = vi.fn()
+  const select = vi.fn(() => document.activeElement)
   const wrapper = mount(AppActionMenu, {
     attachTo: document.body,
     props: { label: 'Actions' },
@@ -56,6 +56,7 @@ it('executes nested targets once and dismisses outside clicks without selecting'
   document.querySelector<HTMLElement>('[role=menuitem] span')!.click()
   await flushPromises()
   expect(select).toHaveBeenCalledOnce()
+  expect(select).toHaveReturnedWith(trigger.element)
   expect(document.activeElement).toBe(trigger.element)
   expect(document.querySelector('[role=menu]')).toBeNull()
   await trigger.trigger('click')

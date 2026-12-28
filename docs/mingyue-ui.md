@@ -1,6 +1,6 @@
 # MingYue UI 接入与回同步清单
 
-MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.1 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.1)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
+MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@mingyue-ui/ai`。[依赖锁文件](../web/package-lock.json)已经锁定三个包的 [0.2.2 版本](https://github.com/KOPElan/mingyue-ui/tree/v0.2.2)。在 `web` 中执行 `npm ci` 即可复现，不需要相邻的框架源码目录。
 
 ## 0.2.1 已回补并接入
 
@@ -16,29 +16,33 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 
 ## 主题和业务布局
 
-- [入口](../web/src/main.ts) 注册 Vue 插件和唯一的 SVG 滤镜根节点。浮动玻璃使用 `v-my-glass`。[主题适配](../web/src/utils/theme.ts) 保留旧版的三个本地缓存键。
+- [入口](../web/src/main.ts) 只全局注册 `v-my-glass` 指令和唯一的 SVG 滤镜根节点。各页显式导入使用的组件，避免把整套组件加入首屏。[主题适配](../web/src/utils/theme.ts) 保留旧版的三个本地缓存键。
 - [全局样式](../web/src/assets/main.css) 在 Tailwind 的 components 层引入框架样式。保留 `fluent-acrylic`、`fluent-popover`、`ui-modal-backdrop` 项目标记。深底区域的 `keep-light-text` 由 core 处理，已移除本地兼容规则。
 - 应用窗口和 Dock 复用框架的材质、标题栏与图标样式。窗口切换、拖拽、应用的启动与移除、移动端自动隐藏仍由业务层管理。多层预览由框架传送到 body，遮罩不做模糊。
 
-## 0.2.1 之后的接入与回补
+## 0.2.2 接入与回补
 
 - [Anydrop](../web/src/pages/AnydropPage.vue) 使用单行起始的 `MyTextarea`。Enter 换行，Ctrl / Command + Enter 发送，中文选字时不触发发送。粘贴文件走附件上传，粘贴文本仍由浏览器处理。
 - [Docker](../web/src/pages/DockerPage.vue) 使用 `MyInput` 输入镜像名。提交中的重复请求会被忽略，成功后保留用户键入的下一个镜像名。
-- 两处均在外层容器添加 `.my-input-group`，直接子级输入控件共用外层背景和焦点环。样式、文档示例和 AI 清单已回补到 [mingyue-ui 929f173](https://github.com/KOPElan/mingyue-ui/commit/929f173)。**待新版 core 发布后**，升级依赖并移除 [main.css](../web/src/assets/main.css) 中标注的同名兼容规则，保留模板类名。
+- 两处均在外层容器添加 `.my-input-group`，直接子级输入控件共用外层背景和焦点环。样式由 core 提供，已移除 [main.css](../web/src/assets/main.css) 中的同名兼容规则。
 - 文件管理、Anydrop 上传和已挂载分区用量使用带无障碍名称的 `MyProgress`。文件上传和隐藏提交字段继续使用原生控件。文件列表复选框由表格提供。
 - Anydrop 和 Agent Hub 的高度由 [AppPageLayout](../web/src/layouts/AppPageLayout.vue) 根据可用视口分配。移动端为 Dock 预留空间，顶栏换行高度只在布局层计算一次。
 
-## 复杂弹窗、表格和浮动菜单
+### 复杂弹窗、表格和浮动菜单
 
-本轮使用 npm 0.2.1 的公开接口。以下业务适配放在 MingYue，待回补项尚未发布。
+[框架 0.2.2](https://github.com/KOPElan/mingyue-ui/tree/v0.2.2) 已覆盖上轮清单。新增组件、插槽和事件同步记录在框架文档及 `@mingyue-ui/ai` 清单中。
 
-| 接入范围 | 业务层保留的行为 | 建议回补到 mingyue-ui |
+| 接入范围 | 框架负责 | 项目保留 |
 | --- | --- | --- |
-| 35 处业务弹窗接入 `MyModal`，包括[计划任务](../web/src/pages/CronPage.vue)、[商店安装与预检](../web/src/pages/AppStorePage.vue)、[Agent](../web/src/pages/AgentsPage.vue) 和文件操作 | 用 `useId()` 和 `form` 关联固定页脚与可滚动表单，保留原生校验、保存中禁止关闭、日志自动滚动和多层关闭顺序。 | 提供窄屏紧凑间距、正文滚动容器引用，以及固定页脚提交按钮与表单关联的示例。 |
-| [AppImagePreview](../web/src/components/AppImagePreview.vue) 统一 Agent、Anydrop、应用商店的图片预览 | 业务提供图片地址、当前下标、切图逻辑和原图链接。方向键仅响应当前预览。 | 基于 `MyModal` 增加图片预览组件，支持自适应宽高、序号、上一张与下一张、打开原图和嵌套焦点恢复。 |
-| 文件、磁盘、Docker、运维新增 6 处 `MyDataTable`，共 8 处。Agent Markdown 使用 `.my-table-wrap` 和 `.my-table` | [文件页](../web/src/pages/FilesPage.vue) 在捕获阶段读取 Shift，保留筛选范围外的选择。窄屏按列隐藏权限和时间，批量操作折叠进菜单。 | 选择事件提供行、索引、修饰键和全选范围。支持保留不可见项、复选框译文、函数行键、表头插槽和按列设置响应式样式，移除页面对列序号的依赖。 |
-| [AppActionMenu](../web/src/components/AppActionMenu.vue) 基于 `MyPopover` 和 `.my-menu`，覆盖语言、商店分类、Dock、快传主题、文件批量操作、Agent 指派与引擎信息 | 指派项展示模型和命令行类型，Dock 区分打开、移除。使用方向键、Home、End、Tab 和 Esc，跳过禁用项。打开弹窗前先把焦点还给菜单按钮。 | `MyMenu` 增加富内容、图标、独立次操作插槽和键盘导航。浮层支持根据可用空间自动翻转、动态内容重新定位，Esc 只关闭最上层。 |
-| [AgentMentionEditor](../web/src/components/AgentMentionEditor.vue) 使用框架菜单样式和 `listbox` | 编辑器持有光标和选区，保留独立 Teleport 与上下定位。通过 `aria-activedescendant` 指示选项，中文选字时不提交。 | 为 `MyPopover` 增加外部锚点与虚拟锚点，提供焦点留在输入区的建议列表模式。 |
+| 35 处业务弹窗，包括[计划任务](../web/src/pages/CronPage.vue)和[商店安装与预检](../web/src/pages/AppStorePage.vue) | `MyModal` 提供窄屏间距、固定页脚、正文引用、焦点恢复和分层关闭。 | 用 `useId()` 关联原生表单，保存时锁定关闭。安装日志只滚动 `detailDialog.body`，不滚动底层页面。 |
+| Agent、Anydrop、应用商店的[图片预览](../web/src/components/AppImagePreview.vue) | `MyImagePreview` 支持序号、方向键、打开原图和自适应尺寸。 | 提供文案、预览层级、图片地址和下标切换策略。 |
+| 8 处 `MyDataTable` | 通过列的 `class` 同步控制表头和单元格，支持函数行键、表头插槽、复选框译文和 `selection-change` 事件。 | [文件页](../web/src/pages/FilesPage.vue) 启用 `range-selection` 与 `preserve-selection`，用文件路径共享表格与网格的选择起点。运维和 Docker 使用函数行键。Markdown 用 `.my-table-wrap` 和 `.my-table`。 |
+| 语言、商店分类、Dock、快传主题、文件批量操作、Agent 指派和引擎信息 | `MyMenu` 支持富内容、图标和独立次操作插槽，负责方向键、Home、End、Tab 和 Esc。`MyPopover` 自动翻转、监听尺寸变化并支持外部或虚拟锚点。 | 已删除本地菜单封装。Dock 独立处理打开与移除，Agent 指派与提及共用 [AgentMenuProfile](../web/src/components/AgentMenuProfile.vue)。 |
+| [Agent 提及编辑器](../web/src/components/AgentMentionEditor.vue) | `MySuggestionList` 管理下拉列表、活动项滚动、方向键和确认，焦点保留在编辑器。 | 维护光标选区、过滤和插入逻辑。输入法选字期间不转发确认键。 |
+
+### 后续观察
+
+文件管理的网格视图仍单独实现 Shift 区间选择。若另一处网格也需要跨视图多选，可以将基于稳定键的区间计算提取为框架组合函数。Agent 的命令行类型、模型与推理强度属于业务数据，展示组件保留在 MingYue。
 
 ## 回归检查
 
@@ -47,7 +51,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- BusinessModals.test AppImagePreview.test AppActionMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
+npm run test -- BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test AgentSettingsPage.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。

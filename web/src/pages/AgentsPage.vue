@@ -67,17 +67,17 @@
       v-model:mobile-open="mobileSidebarOpen"
       :compact="sidebarCollapsed"
       desktop-width="16rem"
-      :drawer-title="t('layout.navAgents')"
+      :drawer-title="t('app.agents.title')"
       @breakpoint="hideSidebarHover"
     >
       <template #sidebar>
         <!-- 顶部折叠/展开控制条 -->
-        <div
+        <div v-if="!mobileSidebarOpen"
           class="border-b border-[var(--my-canvas-border)] shrink-0 flex items-center"
           :class="isSidebarCompact ? 'py-2 justify-center' : 'px-3.5 py-2 justify-between gap-2'"
         >
           <span v-if="!isSidebarCompact" class="text-[11px] font-semibold tracking-wide text-zinc-400 truncate">
-            AI Agents
+            {{ t('app.agents.title') }}
           </span>
           <MyButton
             variant="ghost" size="icon-xs" class="hidden md:inline-flex shrink-0"

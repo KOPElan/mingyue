@@ -55,7 +55,7 @@
       v-model:mobile-open="mobileSidebarOpen"
       :compact="sidebarCollapsed"
       desktop-width="15rem"
-      :drawer-title="t('anydrop.topics', { count: activeTopics.length })"
+      :drawer-title="t('app.anydrop.title')"
       @breakpoint="hideSidebarHover"
     >
       <template #sidebar>

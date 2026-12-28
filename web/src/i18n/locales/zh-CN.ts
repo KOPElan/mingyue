@@ -406,6 +406,7 @@ const zhCN = {
   'files.listView': '列表视图',
   'files.gridView': '网格视图',
   'files.bookmark': '收藏',
+  'files.directoryChanged': '目录已切换，请在目标目录重试。',
   'files.folderName': '新文件夹名称',
   'files.newPath': '新路径或名称（支持跨目录移动）',
   'files.newFolder': '新建文件夹',

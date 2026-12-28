@@ -173,3 +173,29 @@ it('bounds large directories, extends Shift selection across pages and preserves
   await w.vm.$nextTick()
   expect(s.filePage).toBe(2)
 })
+
+it.each(['mkdir', 'extract'])('blocks %s on a stale listing or after navigation during confirmation', async action => {
+  const { s, get } = await setup(Files)
+  const dialogs = await import('@/composables/useAppDialog')
+  const answer = gate()
+  const dialog = vi.spyOn(dialogs, action === 'mkdir' ? 'promptText' : 'confirmAction').mockReturnValue(answer.promise)
+  const post = vi.spyOn(apiClient, 'POST').mockResolvedValue({ data: { entry_count: 1 } })
+  const start = () => action === 'mkdir' ? s.promptMkdir() : s.extractArchiveFile({ name: 'abc.zip', path: '/old/abc.zip' })
+  s.currentPath = '/old'
+  const pending = start()
+  const listing = gate()
+  get.mockReturnValueOnce(listing.promise)
+  const navigating = s.loadDir('/new')
+  await start()
+  expect(dialog).toHaveBeenCalledTimes(1)
+  listing.resolve({ data: { path: '/new', entries: [] } })
+  await navigating
+  answer.resolve(action === 'mkdir' ? 'abc' : true)
+  await pending
+  expect(post).not.toHaveBeenCalled()
+  s.currentPath = '/old'
+  await start()
+  expect(post).toHaveBeenCalledWith('/api/v1/files/' + action, {
+    body: action === 'mkdir' ? { path: '/old/abc' } : { archive_path: '/old/abc.zip', dest_dir: '/old' },
+  })
+})

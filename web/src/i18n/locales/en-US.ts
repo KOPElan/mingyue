@@ -408,6 +408,7 @@ const enUS: Record<MessageKey, string> = {
   'files.listView': 'List View',
   'files.gridView': 'Grid View',
   'files.bookmark': 'Bookmark',
+  'files.directoryChanged': 'The directory changed. Try again in the intended directory.',
   'files.folderName': 'New folder name',
   'files.newPath': 'New path or name (can move across folders)',
   'files.newFolder': 'New Folder',

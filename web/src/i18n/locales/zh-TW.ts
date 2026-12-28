@@ -408,6 +408,7 @@ const zhTW: Record<MessageKey, string> = {
   'files.listView': '清單檢視',
   'files.gridView': '格狀檢視',
   'files.bookmark': '收藏',
+  'files.directoryChanged': '目錄已切換，請在目標目錄重試。',
   'files.folderName': '新資料夾名稱',
   'files.newPath': '新路徑或名稱（支援跨目錄移動）',
   'files.newFolder': '新增資料夾',

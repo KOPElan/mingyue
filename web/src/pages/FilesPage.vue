@@ -116,7 +116,7 @@
           <MyCapsule class="h-[40px] px-1.5 gap-0.5 shrink-0">
             <MyButton
               variant="ghost" size="sm"
-              :title="t('files.newFolder')"
+              :disabled="loading || !currentPath" :title="t('files.newFolder')"
               @click="promptMkdir"
             >
               <FolderPlus class="w-3.5 h-3.5 text-sky-400" />
@@ -355,7 +355,7 @@
               >
                 <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
-                  :title="t('files.extract')"
+                  :disabled="loading || !currentPath" :title="t('files.extract')"
                   variant="ghost" size="icon-xs" class="hover:!text-amber-300"
                   @click="extractArchiveFile(item)"
                 >
@@ -496,7 +496,7 @@
               <div class="inline-flex items-center gap-0.5">
                 <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
-                  :title="t('files.extract')"
+                  :disabled="loading || !currentPath" :title="t('files.extract')"
                   variant="ghost" size="icon-xs" class="hover:!text-amber-300"
                   @click="extractArchiveFile(item as FileEntry)"
                 >
@@ -1408,13 +1408,21 @@ function handleDropFiles(e: DragEvent) {
   }
 }
 
+function directoryChanged(path: string, request: number) {
+  if (directoryRequest === request && currentPath.value === path) return false
+  toast.info(t('files.directoryChanged'))
+  return true
+}
+
 async function promptMkdir() {
+  if (loading.value || !currentPath.value) return
+  const directory = currentPath.value
+  const request = directoryRequest
   const name = await promptText(t('files.folderName'))
   if (!name || !name.trim()) return
-  const sep = currentPath.value.includes('\\') ? '\\' : '/'
-  const target = currentPath.value.endsWith(sep)
-    ? currentPath.value + name.trim()
-    : currentPath.value + sep + name.trim()
+  if (directoryChanged(directory, request)) return
+  const sep = directory.includes('\\') ? '\\' : '/'
+  const target = directory + (directory.endsWith(sep) ? '' : sep) + name.trim()
 
   const { error } = await apiClient.POST('/api/v1/files/mkdir', {
     body: { path: target },
@@ -1424,7 +1432,7 @@ async function promptMkdir() {
     return
   }
   toast.success('文件夹已创建')
-  await loadDir(currentPath.value)
+  if (request === directoryRequest) await loadDir(directory)
 }
 
 async function promptRename(item: FileEntry) {
@@ -1561,11 +1569,15 @@ async function confirmCreateArchive() {
 }
 
 async function extractArchiveFile(item: FileEntry) {
+  if (loading.value || !currentPath.value) return
+  const directory = currentPath.value
+  const request = directoryRequest
   if (!(await confirmAction(t('files.extractConfirm', { name: item.name }), 'primary'))) return
+  if (directoryChanged(directory, request)) return
   const { data, error } = await apiClient.POST('/api/v1/files/extract', {
     body: {
       archive_path: item.path,
-      dest_dir: currentPath.value,
+      dest_dir: directory,
     },
   })
   if (error || !data) {
@@ -1573,7 +1585,7 @@ async function extractArchiveFile(item: FileEntry) {
     return
   }
   toast.success(t('files.extractSuccess', { count: data.entry_count }))
-  await loadDir(currentPath.value)
+  if (request === directoryRequest) await loadDir(directory)
 }
 
 useAppHeader({ refresh: { handler: async () => { await loadDir(currentPath.value) }, loading } })

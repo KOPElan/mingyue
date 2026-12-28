@@ -3934,6 +3934,7 @@ export interface components {
             host_port?: string;
             id: string;
             portal_host?: string;
+            preparation_id?: string;
             rollback_on_failure?: boolean;
             vars?: {
                 [key: string]: string;
@@ -4559,6 +4560,7 @@ export interface components {
              */
             readonly $schema?: string;
             created_dirs: string[] | null;
+            preparation_id?: string;
             stack_dir_created: boolean;
         };
         ProbeFeatureOutputBody: {

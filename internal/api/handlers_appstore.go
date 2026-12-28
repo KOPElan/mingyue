@@ -277,6 +277,7 @@ type AppStoreDetailOutput struct {
 
 type InstallAppStoreInput struct {
 	Body struct {
+		PreparationID     string            `json:"preparation_id,omitempty"`
 		ID                string            `json:"id" minLength:"1"`
 		AppID             string            `json:"app_id" minLength:"1"`
 		HostPort          string            `json:"host_port,omitempty"`
@@ -320,6 +321,7 @@ type PrepareAppStoreDirsInput struct {
 
 type PrepareAppStoreDirsOutput struct {
 	Body struct {
+		PreparationID   string   `json:"preparation_id,omitempty"`
 		CreatedDirs     []string `json:"created_dirs"`
 		StackDirCreated bool     `json:"stack_dir_created"`
 	}
@@ -1309,11 +1311,15 @@ func (s *Server) registerAppStoreRoutes() {
 		if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "docker") {
 			return nil, huma.Error403Forbidden("请先在终端启用 Docker 特权模块：sudo mingyue feature enable docker")
 		}
-		_, rendered, dataRoot, err := s.renderAppStoreCompose(ctx, input.Body.ID, input.Body.AppID, input.Body.HostPort, input.Body.DataRoot, input.Body.ComposeYAML, input.Body.Vars)
+		stackName, err := helper.ValidateComposeName(input.Body.AppID)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		_, rendered, dataRoot, err := s.renderAppStoreCompose(ctx, input.Body.ID, stackName, input.Body.HostPort, input.Body.DataRoot, input.Body.ComposeYAML, input.Body.Vars)
 		if err != nil {
 			return nil, err
 		}
-		stackName := strings.TrimSpace(input.Body.AppID)
+
 		stackDir := filepath.Join(dataRoot, stackName)
 		_, statErr := os.Stat(stackDir)
 		missing := appstore.FindMissingBindDirs(rendered, stackDir)
@@ -1344,6 +1350,10 @@ func (s *Server) registerAppStoreRoutes() {
 		if s.deps.HelperClient == nil {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 客户端未配置")
 		}
+		stackName, err := helper.ValidateComposeName(input.Body.AppID)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
 		dataRoot := strings.TrimSpace(input.Body.DataRoot)
 		if dataRoot == "" {
 			dataRoot = s.appsDataRoot(ctx)
@@ -1352,7 +1362,7 @@ func (s *Server) registerAppStoreRoutes() {
 		defer cancel()
 		var res helper.DockerComposePrepareDirsResult
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.prepare_dirs", helper.DockerComposePrepareDirsParams{
-			Name:        strings.TrimSpace(input.Body.AppID),
+			Name:        stackName,
 			ComposeRoot: dataRoot,
 			Paths:       input.Body.Paths,
 		}, &res); err != nil {
@@ -1362,6 +1372,7 @@ func (s *Server) registerAppStoreRoutes() {
 			res.CreatedDirs = []string{}
 		}
 		out := &PrepareAppStoreDirsOutput{}
+		out.Body.PreparationID = res.PreparationID
 		out.Body.CreatedDirs = res.CreatedDirs
 		out.Body.StackDirCreated = res.StackDirCreated
 		return out, nil
@@ -1385,19 +1396,22 @@ func (s *Server) registerAppStoreRoutes() {
 			return nil, huma.Error503ServiceUnavailable("特权 Helper 客户端未配置")
 		}
 
-		meta, rendered, dataRoot, err := s.renderAppStoreCompose(ctx, input.Body.ID, input.Body.AppID, input.Body.HostPort, input.Body.DataRoot, input.Body.ComposeYAML, input.Body.Vars)
+		stackName, err := helper.ValidateComposeName(input.Body.AppID)
+		if err != nil {
+			return nil, huma.Error400BadRequest(err.Error())
+		}
+		meta, rendered, dataRoot, err := s.renderAppStoreCompose(ctx, input.Body.ID, stackName, input.Body.HostPort, input.Body.DataRoot, input.Body.ComposeYAML, input.Body.Vars)
 		if err != nil {
 			return nil, err
 		}
 
 		var cmdResp helper.DockerCommandOutput
 		params := helper.DockerComposeDeployParams{
-			Name:              strings.TrimSpace(input.Body.AppID),
-			Content:           rendered,
-			ComposeRoot:       dataRoot,
-			Deploy:            true,
-			RollbackOnFailure: input.Body.RollbackOnFailure,
-			CreatedDirs:       input.Body.CreatedDirs,
+			Name:          stackName,
+			Content:       rendered,
+			ComposeRoot:   dataRoot,
+			Deploy:        true,
+			PreparationID: input.Body.PreparationID,
 		}
 		cctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 		defer cancel()
@@ -1406,7 +1420,7 @@ func (s *Server) registerAppStoreRoutes() {
 		}
 
 		out := &InstallAppStoreOutput{}
-		out.Body.StackName = strings.TrimSpace(input.Body.AppID)
+		out.Body.StackName = stackName
 		out.Body.Output = cmdResp.Output
 
 		port := strings.TrimSpace(input.Body.HostPort)

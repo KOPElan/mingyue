@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +17,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/KOPElan/mingyue/internal/bootstrap"
@@ -125,6 +127,7 @@ type DockerComposeGetParams struct {
 }
 
 type DockerComposeDeployParams struct {
+	PreparationID     string   `json:"preparation_id,omitempty"`
 	Name              string   `json:"name"`
 	Content           string   `json:"content"`
 	ComposeRoot       string   `json:"compose_root,omitempty"`
@@ -141,6 +144,7 @@ type DockerComposePrepareDirsParams struct {
 }
 
 type DockerComposePrepareDirsResult struct {
+	PreparationID   string   `json:"preparation_id,omitempty"`
 	CreatedDirs     []string `json:"created_dirs"`
 	StackDirCreated bool     `json:"stack_dir_created"`
 }
@@ -878,63 +882,66 @@ func handleDockerComposePrepareDirs(_ context.Context, raw json.RawMessage) (any
 
 	root := resolveComposeRoot(p.ComposeRoot)
 	stackDir := filepath.Join(root, name)
-	stackExistedBefore := helperPathExists(stackDir)
-
-	createdSet := make(map[string]struct{})
-	createdDirs := make([]string, 0, len(validated))
+	created := make(composeDirectories)
 	for _, dir := range validated {
-		if helperPathExists(dir) {
-			continue
-		}
-		missingAncestors := collectMissingAncestors(dir)
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return nil, fmt.Errorf("创建挂载目录 %s 失败: %w", dir, err)
-		}
-		for _, created := range missingAncestors {
-			if _, ok := createdSet[created]; ok {
-				continue
+		missing := collectMissingAncestors(dir)
+		for i := len(missing) - 1; i >= 0; i-- {
+			if err := created.mkdir(missing[i]); err != nil {
+				created.cleanup()
+				return nil, fmt.Errorf("创建挂载目录 %s 失败: %w", dir, err)
 			}
-			createdSet[created] = struct{}{}
-			createdDirs = append(createdDirs, created)
 		}
 	}
-
-	return DockerComposePrepareDirsResult{
-		CreatedDirs:     createdDirs,
-		StackDirCreated: !stackExistedBefore && helperPathExists(stackDir),
-	}, nil
+	result := DockerComposePrepareDirsResult{CreatedDirs: make([]string, 0, len(created)), StackDirCreated: created[stackDir] != nil}
+	if len(created) > 0 {
+		for dir := range created {
+			result.CreatedDirs = append(result.CreatedDirs, dir)
+		}
+		sort.Strings(result.CreatedDirs)
+		result.PreparationID = rand.Text()
+		key := composePreparation{stackDir, result.PreparationID}
+		preparedComposeDirs.Store(key, created)
+		time.AfterFunc(5*time.Minute, func() { preparedComposeDirs.Delete(key) })
+	}
+	return result, nil
 }
 
-func rollbackComposeDeploy(name, stackDir, ymlPath string, removeStackDir, removeYML bool, createdDirs []string) {
-	if helperPathExists(ymlPath) {
-		downCtx, downCancel := context.WithTimeout(context.Background(), 20*time.Second)
-		_, _ = runDockerCompose(downCtx, "-p", name, "-f", ymlPath, "down", "--remove-orphans")
-		downCancel()
+// Only the helper can attest to which directories it created. A client-supplied
+// path list or rollback flag is never permission to remove existing data.
+type composePreparation struct{ stackDir, id string }
+
+var preparedComposeDirs sync.Map
+
+type composeDirectories map[string]os.FileInfo
+
+func (dirs composeDirectories) mkdir(dir string) error {
+	err := os.Mkdir(dir, 0755)
+	if err != nil && !os.IsExist(err) {
+		return err
 	}
-	if removeStackDir {
-		_ = os.RemoveAll(stackDir)
-	} else if removeYML {
-		_ = os.Remove(ymlPath)
+	info, statErr := os.Lstat(dir)
+	if statErr != nil {
+		return statErr
 	}
-	if len(createdDirs) > 0 {
-		dirs := make([]string, 0, len(createdDirs))
-		seen := make(map[string]struct{}, len(createdDirs))
-		for _, raw := range createdDirs {
-			cleaned, ok := normalizePrepareDirPath(raw)
-			if !ok {
-				continue
-			}
-			if _, exists := seen[cleaned]; exists {
-				continue
-			}
-			seen[cleaned] = struct{}{}
-			dirs = append(dirs, cleaned)
-		}
-		sort.Slice(dirs, func(i, j int) bool {
-			return len(dirs[i]) > len(dirs[j])
-		})
-		for _, d := range dirs {
-			_ = os.Remove(d)
+	if !info.IsDir() {
+		return fmt.Errorf("%s 不是目录", dir)
+	}
+	if err == nil {
+		dirs[dir] = info
+	}
+	return nil
+}
+
+func (dirs composeDirectories) cleanup() {
+	paths := make([]string, 0, len(dirs))
+	for path := range dirs {
+		paths = append(paths, path)
+	}
+	sort.Slice(paths, func(i, j int) bool { return len(paths[i]) > len(paths[j]) })
+	for _, path := range paths {
+		info, err := os.Lstat(path)
+		if err == nil && info.IsDir() && os.SameFile(info, dirs[path]) {
+			_ = os.Remove(path) // Leave non-empty directories, including newly written data, intact.
 		}
 	}
 }
@@ -958,23 +965,61 @@ func handleDockerComposeDeploy(ctx context.Context, raw json.RawMessage) (any, e
 	root := resolveComposeRoot(p.ComposeRoot)
 	stackDir := filepath.Join(root, name)
 	ymlPath := filepath.Join(stackDir, "compose.yml")
-	stackExistedBefore := helperPathExists(stackDir)
-	ymlExistedBefore := helperPathExists(ymlPath)
-
-	if err := os.MkdirAll(stackDir, 0o755); err != nil {
+	created := make(composeDirectories)
+	if p.PreparationID != "" {
+		dirs, ok := preparedComposeDirs.LoadAndDelete(composePreparation{stackDir, p.PreparationID})
+		if !ok {
+			return nil, errors.New("目录准备记录失效或栈不匹配，请重新预检")
+		}
+		created = dirs.(composeDirectories)
+		for dir, original := range created {
+			if current, err := os.Lstat(dir); err != nil || !os.SameFile(current, original) {
+				return nil, errors.New("已准备的目录发生变化，请重新预检")
+			}
+		}
+	}
+	if err := os.MkdirAll(root, 0755); err != nil {
+		return nil, err
+	}
+	if err := created.mkdir(stackDir); err != nil {
 		return nil, fmt.Errorf("创建 Compose 目录失败: %w", err)
 	}
-	if err := os.WriteFile(ymlPath, []byte(p.Content), 0o640); err != nil {
-		if !stackExistedBefore || p.RollbackOnFailure {
-			_ = os.RemoveAll(stackDir)
+	completed := false
+	defer func() {
+		if !completed {
+			created.cleanup()
 		}
+	}()
+
+	// Keep the original file until the replacement is completely written.
+	prev, err := os.Lstat(ymlPath)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	var original []byte
+	mode := os.FileMode(0o640)
+	if prev != nil {
+		mode = prev.Mode().Perm()
+		if !prev.Mode().IsRegular() || prev.Size() > 256*1024 {
+			return nil, errors.New("已有 compose.yml 不是常规文件或超过 256KB")
+		}
+		original, err = os.ReadFile(ymlPath)
+		if err != nil {
+			return nil, err
+		}
+	}
+	if err := writeFileAtomic(ymlPath, []byte(p.Content), mode); err != nil {
 		return nil, fmt.Errorf("写入 compose.yml 失败: %w", err)
 	}
-
 	if !p.Deploy {
+		completed = true
 		return DockerCommandOutput{OK: true, Output: "已保存 " + ymlPath}, nil
 	}
 
+	written, err := os.Lstat(ymlPath)
+	if err != nil {
+		return nil, err
+	}
 	args := []string{"-p", name, "-f", ymlPath, "up", "-d", "--remove-orphans"}
 	if p.Pull {
 		args = append(args, "--pull", "always")
@@ -983,9 +1028,32 @@ func handleDockerComposeDeploy(ctx context.Context, raw json.RawMessage) (any, e
 	defer cancel()
 	out, err := runDockerCompose(cctx, args...)
 	if err != nil {
-		rollbackComposeDeploy(name, stackDir, ymlPath, !stackExistedBefore || p.RollbackOnFailure, !ymlExistedBefore, p.CreatedDirs)
+		// Never tear down an existing deployment or overwrite a replacement file.
+		unchanged := func() bool {
+			current, e := os.Lstat(ymlPath)
+			if e != nil || !os.SameFile(current, written) || current.Size() != int64(len(p.Content)) {
+				return false
+			}
+			data, e := os.ReadFile(ymlPath)
+			return e == nil && string(data) == p.Content
+		}
+		if unchanged() {
+			if prev == nil {
+				if created[stackDir] != nil {
+					downCtx, downCancel := context.WithTimeout(context.Background(), 20*time.Second)
+					_, _ = runDockerCompose(downCtx, "-p", name, "-f", ymlPath, "down", "--remove-orphans")
+					downCancel()
+				}
+				if unchanged() {
+					_ = os.Remove(ymlPath)
+				}
+			} else if restoreErr := writeFileAtomic(ymlPath, original, prev.Mode().Perm()); restoreErr != nil {
+				return nil, fmt.Errorf("部署 Compose 栈 %s 失败: %s，恢复配置失败: %w", name, formatCmdFailure(out, err), restoreErr)
+			}
+		}
 		return nil, fmt.Errorf("部署 Compose 栈 %s 失败: %s", name, formatCmdFailure(out, err))
 	}
+	completed = true
 	return DockerCommandOutput{OK: true, Output: strings.TrimSpace(string(out))}, nil
 }
 

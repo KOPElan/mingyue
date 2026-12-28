@@ -228,8 +228,16 @@ func TestDockerComposeDeployRollbackOnFailure(t *testing.T) {
 	}
 	prepRes := prepAny.(DockerComposePrepareDirsResult)
 
+	if prepRes.PreparationID == "" {
+		t.Fatal("expected helper preparation ID")
+	}
+	wrong, _ := json.Marshal(DockerComposeDeployParams{Name: "wrong", ComposeRoot: root2, Content: "services: {}", PreparationID: prepRes.PreparationID})
+	if _, err := handleDockerComposeDeploy(context.Background(), wrong); err == nil {
+		t.Fatal("preparation must be bound to stack")
+	}
 	raw2, _ := json.Marshal(DockerComposeDeployParams{
 		Name:              "prepared-app",
+		PreparationID:     prepRes.PreparationID,
 		Content:           "services:\n  app:\n    image: alpine\n",
 		ComposeRoot:       root2,
 		Deploy:            true,
@@ -246,7 +254,10 @@ func TestDockerComposeDeployRollbackOnFailure(t *testing.T) {
 		t.Fatalf("expected empty created dir tree to be removed on rollback")
 	}
 
-	// 3) Pre-existing stack fails with RollbackOnFailure=false -> existing directory & data preserved.
+	if _, err := handleDockerComposeDeploy(context.Background(), raw2); err == nil || !strings.Contains(err.Error(), "记录失效") {
+		t.Fatal("preparation reused")
+	}
+	// 3) A stale rollback flag and caller-supplied paths cannot delete existing data.
 	root3 := t.TempDir()
 	stack3 := filepath.Join(root3, "existing-app")
 	sentinel := filepath.Join(stack3, "keep.txt")
@@ -256,17 +267,71 @@ func TestDockerComposeDeployRollbackOnFailure(t *testing.T) {
 	if err := os.WriteFile(sentinel, []byte("keep"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	extra := t.TempDir()
+	config := filepath.Join(stack3, "compose.yml")
+	if err := os.WriteFile(config, []byte("original"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	raw3, _ := json.Marshal(DockerComposeDeployParams{
 		Name:              "existing-app",
 		Content:           "services:\n  app:\n    image: alpine\n",
 		ComposeRoot:       root3,
 		Deploy:            true,
-		RollbackOnFailure: false,
+		RollbackOnFailure: true,
+		CreatedDirs:       []string{sentinel, extra, stack3},
 	})
 	if _, err := handleDockerComposeDeploy(context.Background(), raw3); err == nil {
 		t.Fatalf("expected deploy error")
 	}
 	if _, err := os.Stat(sentinel); err != nil {
 		t.Fatalf("expected pre-existing data file to be preserved: %v", err)
+	}
+
+	if _, err := os.Stat(extra); err != nil {
+		t.Fatal("removed unrelated empty directory")
+	}
+	if data, err := os.ReadFile(config); err != nil || string(data) != "original" {
+		t.Fatalf("lost existing config: %s %v", data, err)
+	}
+	// 4) A blocked config write must not recursively remove a pre-existing stack.
+	if err := os.Remove(config); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(config, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := handleDockerComposeDeploy(context.Background(), raw3); err == nil {
+		t.Fatal("expected config write failure")
+	}
+	if _, err := os.Stat(sentinel); err != nil {
+		t.Fatal("lost data after config write failure")
+	}
+}
+
+func TestComposeCleanupPreservesReplacedAndPopulatedDirectories(t *testing.T) {
+	root := t.TempDir()
+	created := make(composeDirectories)
+	replaced := filepath.Join(root, "replaced")
+	populated := filepath.Join(root, "populated")
+	for _, path := range []string{replaced, populated} {
+		if err := created.mkdir(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Rename(replaced, replaced+".original"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(replaced, 0755); err != nil {
+		t.Fatal(err)
+	}
+	marker := filepath.Join(populated, "keep")
+	if err := os.WriteFile(marker, []byte("keep"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	created.cleanup()
+	for _, path := range []string{replaced, marker} {
+		if _, err := os.Stat(path); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

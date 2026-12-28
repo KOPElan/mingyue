@@ -252,7 +252,11 @@ func RenderComposeVars(raw, appID, origPort, hostPort, dataRoot string, fields [
 		}
 		values[key] = composeValue{v, set || v != ""}
 	}
-	cleanID := sanitizeStackName(appID)
+	cleanID := strings.ToLower(strings.TrimSpace(appID))
+	// Preserve valid trailing hyphens and underscores in the helper's stack name.
+	if !IsValidSlug(cleanID) || strings.Contains(cleanID, ".") {
+		cleanID = sanitizeStackName(appID)
+	}
 	values["AppID"] = composeValue{cleanID, true}
 	values["APP_ID"] = values["AppID"]
 	values["PUID"] = composeValue{"1000", true}

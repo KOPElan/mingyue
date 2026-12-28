@@ -134,3 +134,10 @@ x-casaos:
 		t.Fatal("unmatched prefix changed template")
 	}
 }
+
+func TestRenderComposePreservesValidatedStackName(t *testing.T) {
+	got := RenderCompose("volumes:\n  - /DATA/AppData/$AppID/data\n", " My-App_ ", "", "", "/srv/apps")
+	if !strings.Contains(got, "/srv/apps/my-app_/data") {
+		t.Fatal(got)
+	}
+}

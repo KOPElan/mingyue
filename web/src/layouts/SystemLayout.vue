@@ -12,12 +12,12 @@
       class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex-col lg:flex-row gap-4 sm:gap-6"
     >
       <template #left>
-        <MyPanel
+        <div
           v-if="narrow"
-          class="system-toolbar sticky top-2 z-20 flex items-center justify-between gap-2 rounded-2xl p-2"
+          class="system-toolbar sticky top-2 z-20 flex items-center justify-between gap-2 pointer-events-none"
         >
-          <MyButton
-            variant="soft" size="sm" class="min-w-0"
+          <MyCapsule as="button" type="button" glass hover
+            class="my-glass-popover pointer-events-auto h-11 min-w-0 px-4 inline-flex items-center gap-2 text-sm font-medium cursor-pointer"
             :aria-controls="drawerOpen ? 'system-navigation' : undefined"
             aria-haspopup="dialog"
             :aria-expanded="drawerOpen"
@@ -26,13 +26,15 @@
           >
             <Menu class="size-4 shrink-0" />
             <span class="truncate">{{ t(currentItem.labelKey) }}</span>
-          </MyButton>
-          <RouterLink to="/" class="my-btn shrink-0" data-variant="ghost" data-size="sm" :aria-label="t('layout.backHome')">
-            <ArrowLeft class="hidden size-4 sm:block" />
-            <span class="hidden sm:inline">{{ t('layout.backHome') }}</span>
-            <House class="size-4 sm:hidden" />
+          </MyCapsule>
+          <RouterLink to="/" :aria-label="t('layout.backHome')" class="pointer-events-auto shrink-0 rounded-full">
+            <MyCapsule as="span" glass hover class="my-glass-popover h-11 min-w-11 px-3.5 inline-flex items-center justify-center gap-2 text-sm">
+              <ArrowLeft class="hidden size-4 sm:block" />
+              <span class="hidden sm:inline">{{ t('layout.backHome') }}</span>
+              <House class="size-4 sm:hidden" />
+            </MyCapsule>
           </RouterLink>
-        </MyPanel>
+        </div>
 
         <aside :class="narrow ? 'contents' : 'my-panel sticky top-6 self-start w-64 shrink-0 rounded-2xl p-3.5 space-y-4'">
           <div v-if="!narrow" class="flex items-center justify-between px-2 pt-0.5">
@@ -98,7 +100,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { ArrowLeft, Bot, DatabaseBackup, House, Image, LayoutGrid, Menu, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
-import { MyBadge, MyButton, MyPanel, MyResponsiveNav, MySplitLayout, useBreakpoint, type MyNavListGroup } from '@mingyue-ui/vue'
+import { MyBadge, MyCapsule, MyPanel, MyResponsiveNav, MySplitLayout, useBreakpoint, type MyNavListGroup } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { useI18n, type MessageKey } from '@/i18n'
@@ -158,9 +160,6 @@ const navGroups = computed<MyNavListGroup[]>(() => [
 </script>
 
 <style scoped>
-.system-toolbar {
-  background: var(--my-canvas-bg);
-}
 :global(.system-nav-mobile .my-nav-item) {
   min-height: var(--my-touch-size);
 }

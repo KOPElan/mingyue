@@ -43,6 +43,8 @@ async function render(path = '/system/features', narrow = true) {
 
 it('exposes all eight sections in the drawer and closes after choosing the last one', async () => {
   const { wrapper, router, open, sidebar, trigger } = await render()
+  expect(wrapper.get('.system-toolbar').classes()).not.toContain('my-panel')
+  expect(wrapper.findAll('.system-toolbar .my-capsule-glass')).toHaveLength(2)
   expect(trigger().text()).toBe(t('layout.navFeatures'))
   expect(sidebar()).toBeNull()
   await open()

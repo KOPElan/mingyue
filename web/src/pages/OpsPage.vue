@@ -178,77 +178,70 @@
 
         <MyEmptyState v-if="filteredProcesses.length === 0" title="" :description="t('ops.emptyProcesses')" />
 
-        <div v-else class="overflow-x-auto">
-          <table class="my-table text-left text-xs">
-            <thead>
-              <tr class="border-b border-[var(--my-canvas-border)] text-zinc-400">
-                <th class="py-2.5 pr-3 font-medium">{{ t('ops.colPid') }}</th>
-                <th class="py-2.5 px-3 font-medium">{{ t('ops.colProcess') }}</th>
-                <th class="py-2.5 px-3 font-medium hidden sm:table-cell">{{ t('ops.colUser') }}</th>
-                <th class="py-2.5 px-3 font-medium text-right">{{ t('ops.colCpu') }}</th>
-                <th class="py-2.5 px-3 font-medium text-right">{{ t('ops.colMem') }}</th>
-                <th class="py-2.5 px-3 font-medium hidden md:table-cell">{{ t('ops.colStatus') }}</th>
-                <th class="py-2.5 pl-3 font-medium text-right">{{ t('ops.colActions') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--my-canvas-border)]">
-              <tr
-                v-for="proc in filteredProcesses"
-                :key="proc.pid"
-                class="hover:bg-[var(--my-canvas-row-hover)] transition-colors"
-              >
-                <td class="py-2.5 pr-3 font-mono text-zinc-300 whitespace-nowrap">{{ proc.pid }}</td>
-                <td class="py-2.5 px-3 max-w-[260px] sm:max-w-md">
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-medium text-white truncate">{{ proc.name }}</span>
-                    <span
-                      v-if="proc.own_process"
-                      class="px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300 text-[10px] shrink-0"
-                    >
-                      {{ t('ops.ownTag') }}
-                    </span>
-                  </div>
-                  <div v-if="proc.cmdline" class="text-[11px] text-zinc-500 font-mono truncate mt-0.5">
-                    {{ proc.cmdline }}
-                  </div>
-                </td>
-                <td class="py-2.5 px-3 text-zinc-300 font-mono hidden sm:table-cell whitespace-nowrap">
-                  {{ proc.username || '-' }}
-                </td>
-                <td class="py-2.5 px-3 text-right font-mono whitespace-nowrap" :class="proc.cpu_percent >= 50 ? 'text-amber-300 font-semibold' : 'text-zinc-200'">
-                  {{ proc.cpu_percent.toFixed(1) }}%
-                </td>
-                <td class="py-2.5 px-3 text-right font-mono text-zinc-200 whitespace-nowrap">
-                  <span>{{ formatBytes(proc.mem_rss) }}</span>
-                  <span class="text-zinc-500 ml-1 hidden sm:inline">({{ proc.mem_percent.toFixed(1) }}%)</span>
-                </td>
-                <td class="py-2.5 px-3 text-zinc-400 hidden md:table-cell whitespace-nowrap">
-                  {{ proc.status || '-' }}
-                </td>
-                <td class="py-2.5 pl-3 text-right whitespace-nowrap">
-                  <div class="inline-flex items-center gap-1.5">
-                    <MyButton
-                      variant="secondary" size="xs"
-                      :disabled="!canSignalProcess(proc) || signalingPid === proc.pid"
-                      :title="canSignalProcess(proc) ? 'SIGTERM' : t('ops.needServiceFeature')"
-                      @click="sendProcessSignal(proc, 'TERM')"
-                    >
-                      {{ t('ops.signalTerm') }}
-                    </MyButton>
-                    <MyButton
-                      variant="danger" size="xs"
-                      :disabled="!canSignalProcess(proc) || signalingPid === proc.pid"
-                      :title="canSignalProcess(proc) ? 'SIGKILL' : t('ops.needServiceFeature')"
-                      @click="sendProcessSignal(proc, 'KILL')"
-                    >
-                      {{ t('ops.signalKill') }}
-                    </MyButton>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <MyDataTable
+          v-else
+          :columns="processColumns"
+          :rows="filteredProcesses"
+          row-key="pid"
+          class="text-xs max-sm:[&_tr>:nth-child(3)]:hidden max-md:[&_tr>:nth-child(6)]:hidden"
+        >
+          <template #cell-pid="{ row: proc }">
+            <span class="font-mono text-zinc-300 whitespace-nowrap">{{ proc.pid }}</span>
+          </template>
+          <template #cell-name="{ row: proc }">
+            <div class="max-w-[260px] sm:max-w-md">
+              <div class="flex items-center gap-1.5">
+                <span class="font-medium text-white truncate">{{ proc.name }}</span>
+                <span
+                  v-if="proc.own_process"
+                  class="px-1.5 py-0.2 rounded bg-sky-500/15 text-sky-300 text-[10px] shrink-0"
+                >
+                  {{ t('ops.ownTag') }}
+                </span>
+              </div>
+              <div v-if="proc.cmdline" class="text-[11px] text-zinc-500 font-mono truncate mt-0.5">
+                {{ proc.cmdline }}
+              </div>
+            </div>
+          </template>
+          <template #cell-username="{ row: proc }">
+            <span class="text-zinc-300 font-mono whitespace-nowrap">{{ proc.username || '-' }}</span>
+          </template>
+          <template #cell-cpu_percent="{ row: proc }">
+            <span class="font-mono whitespace-nowrap" :class="proc.cpu_percent >= 50 ? 'text-amber-300 font-semibold' : 'text-zinc-200'">{{ proc.cpu_percent.toFixed(1) }}%</span>
+          </template>
+          <template #cell-mem_rss="{ row: proc }">
+            <div class="font-mono text-zinc-200 whitespace-nowrap">
+              <span>{{ formatBytes(proc.mem_rss) }}</span>
+              <span class="text-zinc-500 ml-1 hidden sm:inline">({{ proc.mem_percent.toFixed(1) }}%)</span>
+            </div>
+          </template>
+          <template #cell-status="{ row: proc }">
+            <span class="text-zinc-400 whitespace-nowrap">{{ proc.status || '-' }}</span>
+          </template>
+          <template #cell-actions="{ row: proc }">
+            <div class="whitespace-nowrap">
+              <div class="inline-flex items-center gap-1.5">
+                <MyButton
+                  variant="secondary" size="xs"
+                  :disabled="!canSignalProcess(proc as ProcessInfo) || signalingPid === proc.pid"
+                  :title="canSignalProcess(proc as ProcessInfo) ? 'SIGTERM' : t('ops.needServiceFeature')"
+                  @click="sendProcessSignal(proc as ProcessInfo, 'TERM')"
+                >
+                  {{ t('ops.signalTerm') }}
+                </MyButton>
+                <MyButton
+                  variant="danger" size="xs"
+                  :disabled="!canSignalProcess(proc as ProcessInfo) || signalingPid === proc.pid"
+                  :title="canSignalProcess(proc as ProcessInfo) ? 'SIGKILL' : t('ops.needServiceFeature')"
+                  @click="sendProcessSignal(proc as ProcessInfo, 'KILL')"
+                >
+                  {{ t('ops.signalKill') }}
+                </MyButton>
+              </div>
+            </div>
+          </template>
+        </MyDataTable>
       </section>
     </template>
 
@@ -536,47 +529,42 @@
 
         <MyEmptyState v-if="filteredPorts.length === 0" title="" :description="t('ops.emptyPorts')" />
 
-        <div v-else class="overflow-x-auto">
-          <table class="my-table text-left text-xs">
-            <thead>
-              <tr class="border-b border-[var(--my-canvas-border)] text-zinc-400">
-                <th class="py-2 pr-3 font-medium">{{ t('ops.colProto') }}</th>
-                <th class="py-2 px-3 font-medium">{{ t('ops.colBindAddr') }}</th>
-                <th class="py-2 px-3 font-medium">{{ t('ops.colPort') }}</th>
-                <th class="py-2 px-3 font-medium hidden sm:table-cell">{{ t('ops.colState') }}</th>
-                <th class="py-2 pl-3 font-medium">{{ t('ops.colProcPid') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--my-canvas-border)]">
-              <tr
-                v-for="(pt, idx) in filteredPorts"
-                :key="`${pt.protocol}-${pt.local_addr}-${pt.port}-${pt.pid}-${idx}`"
-                class="hover:bg-[var(--my-canvas-row-hover)]"
-              >
-                <td class="py-2 pr-3">
-                  <span
-                    class="px-2 py-0.5 rounded font-mono text-[11px] uppercase"
-                    :class="
-                      pt.protocol.startsWith('tcp')
-                        ? 'bg-sky-500/15 text-sky-300'
-                        : 'bg-violet-500/15 text-violet-300'
-                    "
-                  >
-                    {{ pt.protocol }}
-                  </span>
-                </td>
-                <td class="py-2 px-3 font-mono text-zinc-300">{{ pt.local_addr || '*' }}</td>
-                <td class="py-2 px-3 font-mono font-semibold text-white">{{ pt.port }}</td>
-                <td class="py-2 px-3 font-mono text-zinc-400 hidden sm:table-cell">{{ pt.state }}</td>
-                <td class="py-2 pl-3 font-mono text-zinc-200">
-                  <span v-if="pt.process_name">{{ pt.process_name }}</span>
-                  <span v-if="pt.pid > 0" class="text-zinc-500 ml-1.5">(PID {{ pt.pid }})</span>
-                  <span v-if="!pt.process_name && pt.pid <= 0" class="text-zinc-500">-</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <MyDataTable
+          v-else
+          :columns="portColumns"
+          :rows="portRows"
+          row-key="portKey"
+          class="text-xs max-sm:[&_tr>:nth-child(4)]:hidden"
+        >
+          <template #cell-protocol="{ row: pt }">
+            <span
+              class="px-2 py-0.5 rounded font-mono text-[11px] uppercase"
+              :class="
+                pt.protocol.startsWith('tcp')
+                  ? 'bg-sky-500/15 text-sky-300'
+                  : 'bg-violet-500/15 text-violet-300'
+              "
+            >
+              {{ pt.protocol }}
+            </span>
+          </template>
+          <template #cell-local_addr="{ row: pt }">
+            <span class="font-mono text-zinc-300">{{ pt.local_addr || '*' }}</span>
+          </template>
+          <template #cell-port="{ row: pt }">
+            <span class="font-mono font-semibold text-white">{{ pt.port }}</span>
+          </template>
+          <template #cell-state="{ row: pt }">
+            <span class="font-mono text-zinc-400">{{ pt.state }}</span>
+          </template>
+          <template #cell-process_name="{ row: pt }">
+            <div class="font-mono text-zinc-200">
+              <span v-if="pt.process_name">{{ pt.process_name }}</span>
+              <span v-if="pt.pid > 0" class="text-zinc-500 ml-1.5">(PID {{ pt.pid }})</span>
+              <span v-if="!pt.process_name && pt.pid <= 0" class="text-zinc-500">-</span>
+            </div>
+          </template>
+        </MyDataTable>
       </section>
     </template>
 
@@ -644,7 +632,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyChip, MyEmptyState, MySegmented, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyChip, MyDataTable, MyEmptyState, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   AlertTriangle,
@@ -683,6 +671,30 @@ import { formatBytes } from '@/utils/format'
 type OpsTab = 'processes' | 'services' | 'network'
 
 const { t } = useI18n()
+
+const processColumns = computed<MyTableColumn[]>(() => [
+  { key: 'pid', label: t('ops.colPid') },
+  { key: 'name', label: t('ops.colProcess') },
+  { key: 'username', label: t('ops.colUser') },
+  { key: 'cpu_percent', label: t('ops.colCpu'), align: 'right' },
+  { key: 'mem_rss', label: t('ops.colMem'), align: 'right' },
+  { key: 'status', label: t('ops.colStatus') },
+  { key: 'actions', label: t('ops.colActions'), align: 'right' },
+])
+
+const portColumns = computed<MyTableColumn[]>(() => [
+  { key: 'protocol', label: t('ops.colProto') },
+  { key: 'local_addr', label: t('ops.colBindAddr') },
+  { key: 'port', label: t('ops.colPort') },
+  { key: 'state', label: t('ops.colState') },
+  { key: 'process_name', label: t('ops.colProcPid') },
+])
+
+const portRows = computed(() => filteredPorts.value.map((port, index) => ({
+  ...port,
+  portKey: [port.protocol, port.local_addr, port.port, port.pid, index].join('/'),
+})))
+
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

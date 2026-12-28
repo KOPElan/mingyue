@@ -3,7 +3,7 @@ import DisksPage from './DisksPage.vue'
 import { setup } from './pageTestHarness'
 
 it('names usage by device and hides the meter for unmounted partitions', async () => {
-  const { w, s } = await setup(DisksPage, { MyProgress: false })
+  const { w, s } = await setup(DisksPage, { MyDataTable: false, MyProgress: false })
   s.devices = [{
     path: '/dev/vda',
     size_bytes: 8192,

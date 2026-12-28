@@ -528,114 +528,83 @@
           </div>
 
         <!-- 列表视图 -->
-        <table v-else class="my-table text-left text-xs">
-          <thead class="sticky top-0 z-10 text-[11px] font-medium text-zinc-400 bg-[var(--my-canvas-sticky-bg)] border-b border-[var(--my-canvas-border)]">
-            <tr>
-              <th class="py-3 pl-4 pr-2 w-10">
-                <input
-                  type="checkbox"
-                  :checked="allVisibleSelected"
-                  :indeterminate="someVisibleSelected && !allVisibleSelected"
-                  aria-label="全选当前目录"
-                  class="my-checkbox align-middle transition-opacity duration-150"
-                  :class="selectedCount > 0 ? 'opacity-100' : 'opacity-45 hover:opacity-100'"
-                  @change="toggleSelectAll"
-                />
-              </th>
-              <th class="py-3 px-2 font-medium">{{ t('files.colName') }}</th>
-              <th class="py-3 px-3 font-medium w-28">{{ t('files.colSize') }}</th>
-              <th class="py-3 px-3 font-medium w-28 hidden md:table-cell">{{ t('files.colPerms') }}</th>
-              <th class="py-3 px-3 font-medium w-44 hidden sm:table-cell">{{ t('files.colModTime') }}</th>
-              <th class="py-3 pl-3 pr-4 font-medium text-right w-40">{{ t('files.colActions') }}</th>
-            </tr>
-          </thead>
-          <tbody class="my-table-divider">
-            <tr
-              v-for="(item, idx) in filteredEntries"
-              :key="item.path"
-              class="group transition-colors cursor-pointer"
-              :class="
-                selectedPaths.has(item.path)
-                  ? 'bg-sky-400/12 hover:bg-sky-400/18'
-                  : 'hover:bg-[var(--my-canvas-row-hover)]'
-              "
-              @click="openEntry(item)"
-            >
-                <td class="py-2.5 pl-4 pr-2" @click.stop>
-                  <input
-                    type="checkbox"
-                    :checked="selectedPaths.has(item.path)"
-                    :aria-label="`选择 ${item.name}`"
-                    class="my-checkbox align-middle transition-opacity duration-150"
-                    :class="selectedPaths.has(item.path) || selectedCount > 0 ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'"
-                    @click="toggleRowSelection(item, idx, $event)"
-                  />
-                </td>
-                <td class="py-2.5 px-2">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <Folder v-if="item.is_dir" class="w-[18px] h-[18px] text-amber-400 fill-amber-400/25 shrink-0" />
-                    <ImageIcon v-else-if="item.category === 'image'" class="w-[17px] h-[17px] text-pink-400 fill-pink-400/15 shrink-0" />
-                    <Film v-else-if="item.category === 'video'" class="w-[17px] h-[17px] text-violet-400 fill-violet-400/15 shrink-0" />
-                    <Music v-else-if="item.category === 'audio'" class="w-[17px] h-[17px] text-emerald-400 fill-emerald-400/15 shrink-0" />
-                    <FileCode v-else-if="item.category === 'text'" class="w-[17px] h-[17px] text-sky-400 fill-sky-400/15 shrink-0" />
-                    <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
-                    <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
+        <MyDataTable
+          v-else
+          :columns="fileColumns"
+          :rows="filteredEntries"
+          row-key="path"
+          selectable
+          :selected-keys="Array.from(selectedPaths)"
+          @click.capture="rememberTableClick"
+          @update:selected-keys="updateTableSelection"
+          @row-click="(_, index) => openEntry(filteredEntries[index]!)"
+          class="text-xs overflow-visible border-0 rounded-none bg-transparent [&_tbody_tr]:cursor-pointer max-md:[&_tr>:nth-child(4)]:hidden max-sm:[&_tr>:nth-child(5)]:hidden"
+        >
+          <template #cell-name="{ row: item }">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <Folder v-if="item.is_dir" class="w-[18px] h-[18px] text-amber-400 fill-amber-400/25 shrink-0" />
+              <ImageIcon v-else-if="item.category === 'image'" class="w-[17px] h-[17px] text-pink-400 fill-pink-400/15 shrink-0" />
+              <Film v-else-if="item.category === 'video'" class="w-[17px] h-[17px] text-violet-400 fill-violet-400/15 shrink-0" />
+              <Music v-else-if="item.category === 'audio'" class="w-[17px] h-[17px] text-emerald-400 fill-emerald-400/15 shrink-0" />
+              <FileCode v-else-if="item.category === 'text'" class="w-[17px] h-[17px] text-sky-400 fill-sky-400/15 shrink-0" />
+              <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
+              <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
 
-                    <span class="text-[13px] text-zinc-100 truncate font-medium">{{ item.name }}</span>
-                    <span
-                      v-if="item.is_symlink"
-                      class="text-[10px] px-1.5 py-0.2 rounded bg-white/8 text-zinc-400"
-                    >
-                      软链
-                    </span>
-                  </div>
-                </td>
-                <td class="py-2.5 px-3 text-zinc-400 whitespace-nowrap">
-                  {{ item.is_dir ? '—' : formatBytes(item.size) }}
-                </td>
-                <td class="py-2.5 px-3 font-mono text-zinc-500 hidden md:table-cell">
-                  {{ item.mode_octal }}
-                </td>
-                <td class="py-2.5 px-3 text-zinc-400 whitespace-nowrap hidden sm:table-cell">
-                  {{ formatTime(item.mod_time) }}
-                </td>
-                <td class="py-2.5 pl-3 pr-4 text-right whitespace-nowrap" @click.stop>
-                  <div class="inline-flex items-center gap-0.5 opacity-80 sm:opacity-25 sm:group-hover:opacity-100 transition-opacity duration-150">
-                    <MyButton
-                      v-if="!item.is_dir && isExtractableArchive(item.name)"
-                      :title="t('files.extract')"
-                      variant="ghost" size="icon-xs" class="hover:!text-amber-300"
-                      @click="extractArchiveFile(item)"
-                    >
-                      <ArchiveRestore class="w-3.5 h-3.5" />
-                    </MyButton>
-                    <a
-                      v-if="!item.is_dir"
-                      :href="rawUrl(item.path, true)"
-                      title="下载原文件"
-                      class="my-btn-ghost my-btn-icon-xs hover:!text-sky-300"
-                    >
-                      <Download class="w-3.5 h-3.5" />
-                    </a>
-                    <MyButton
-                      title="重命名 / 移动"
-                      variant="ghost" size="icon-xs"
-                      @click="promptRename(item)"
-                    >
-                      <Pencil class="w-3.5 h-3.5" />
-                    </MyButton>
-                    <MyButton
-                      title="删除"
-                      variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
-                      @click="removeEntry(item)"
-                    >
-                      <Trash2 class="w-3.5 h-3.5" />
-                    </MyButton>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+              <span class="text-[13px] text-zinc-100 truncate font-medium">{{ item.name }}</span>
+              <span
+                v-if="item.is_symlink"
+                class="text-[10px] px-1.5 py-0.2 rounded bg-white/8 text-zinc-400"
+              >
+                软链
+              </span>
+            </div>
+          </template>
+          <template #cell-size="{ row: item }">
+            <span class="text-zinc-400 whitespace-nowrap">{{ item.is_dir ? '—' : formatBytes(item.size) }}</span>
+          </template>
+          <template #cell-mode_octal="{ row: item }">
+            <span class="font-mono text-zinc-500">{{ item.mode_octal }}</span>
+          </template>
+          <template #cell-mod_time="{ row: item }">
+            <span class="text-zinc-400 whitespace-nowrap">{{ formatTime(item.mod_time) }}</span>
+          </template>
+          <template #cell-actions="{ row: item }">
+            <div class="whitespace-nowrap" @click.stop>
+              <div class="inline-flex items-center gap-0.5">
+                <MyButton
+                  v-if="!item.is_dir && isExtractableArchive(item.name)"
+                  :title="t('files.extract')"
+                  variant="ghost" size="icon-xs" class="hover:!text-amber-300"
+                  @click="extractArchiveFile(item as FileEntry)"
+                >
+                  <ArchiveRestore class="w-3.5 h-3.5" />
+                </MyButton>
+                <a
+                  v-if="!item.is_dir"
+                  :href="rawUrl(item.path, true)"
+                  title="下载原文件"
+                  class="my-btn-ghost my-btn-icon-xs hover:!text-sky-300"
+                >
+                  <Download class="w-3.5 h-3.5" />
+                </a>
+                <MyButton
+                  title="重命名 / 移动"
+                  variant="ghost" size="icon-xs"
+                  @click="promptRename(item as FileEntry)"
+                >
+                  <Pencil class="w-3.5 h-3.5" />
+                </MyButton>
+                <MyButton
+                  title="删除"
+                  variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
+                  @click="removeEntry(item as FileEntry)"
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </MyButton>
+              </div>
+            </div>
+          </template>
+        </MyDataTable>
         </div>
 
         <footer
@@ -940,7 +909,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyEmptyState, MyInput, MyProgress, MySegmented, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -999,6 +968,15 @@ import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
+
+const fileColumns = computed<MyTableColumn[]>(() => [
+  { key: 'name', label: t('files.colName') },
+  { key: 'size', label: t('files.colSize'), width: '7rem' },
+  { key: 'mode_octal', label: t('files.colPerms'), width: '7rem' },
+  { key: 'mod_time', label: t('files.colModTime'), width: '11rem' },
+  { key: 'actions', label: t('files.colActions'), align: 'right', width: '10rem' },
+])
+
 const route = useRoute()
 const router = useRouter()
 const portal = usePortalStore()
@@ -1159,15 +1137,6 @@ const selectedFileBytes = computed(() => {
   return total
 })
 
-const allVisibleSelected = computed(() => {
-  if (filteredEntries.value.length === 0) return false
-  return filteredEntries.value.every((e) => selectedPaths.value.has(e.path))
-})
-
-const someVisibleSelected = computed(() => {
-  return filteredEntries.value.some((e) => selectedPaths.value.has(e.path))
-})
-
 const destSuggestions = computed(() => {
   const seen = new Set<string>()
   const list: { label: string; path: string }[] = []
@@ -1217,12 +1186,27 @@ function clearSelection() {
   lastSelectedIndex.value = null
 }
 
-function toggleSelectAll() {
+// MyDataTable 0.2.1 仅回传选中键。保留原始点击的 Shift 信息，让列表和网格共用范围选择。
+let rangeClick: MouseEvent | null = null
+function rememberTableClick(event: MouseEvent) {
+  rangeClick = event.target instanceof HTMLInputElement && event.target.closest('tbody') ? event : null
+}
+
+function updateTableSelection(keys: (string | number)[]) {
+  const click = rangeClick
+  rangeClick = null
+  const selected = new Set(keys)
+  if (click) {
+    const index = filteredEntries.value.findIndex(({ path }) => selected.has(path) !== selectedPaths.value.has(path))
+    const item = filteredEntries.value[index]
+    if (item) toggleRowSelection(item, index, click)
+    return
+  }
+  // 全选和取消全选只影响筛选结果。
   const next = new Set(selectedPaths.value)
-  if (allVisibleSelected.value) {
-    for (const e of filteredEntries.value) next.delete(e.path)
-  } else {
-    for (const e of filteredEntries.value) next.add(e.path)
+  for (const { path } of filteredEntries.value) {
+    if (selected.has(path)) next.add(path)
+    else next.delete(path)
   }
   selectedPaths.value = next
 }

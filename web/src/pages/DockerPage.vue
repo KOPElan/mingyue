@@ -433,37 +433,37 @@
       <!-- 镜像列表 -->
       <section v-else class="my-panel rounded-2xl overflow-hidden">
         <MyEmptyState v-if="images.length === 0" title="" :description="t('docker.emptyImages')" />
-        <div v-else class="overflow-x-auto">
-          <table class="my-table text-left text-xs">
-            <thead class="text-zinc-400 bg-[var(--my-canvas-sub)] border-b border-[var(--my-canvas-border)]">
-              <tr>
-                <th class="py-3 pl-4 pr-3 font-medium">{{ t('docker.colRepo') }}</th>
-                <th class="py-3 px-3 font-medium">{{ t('docker.colTag') }}</th>
-                <th class="py-3 px-3 font-medium">{{ t('docker.colId') }}</th>
-                <th class="py-3 px-3 font-medium">{{ t('docker.colSize') }}</th>
-                <th class="py-3 px-3 font-medium">{{ t('docker.colCreated') }}</th>
-                <th class="py-3 pl-3 pr-4 font-medium text-right">{{ t('files.colActions') }}</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-[var(--my-canvas-border)]">
-              <tr v-for="img in images" :key="img.id + img.tag" class="hover:bg-[var(--my-canvas-row-hover)]">
-                <td class="py-2.5 pl-4 pr-3 font-medium text-white">{{ img.repository }}</td>
-                <td class="py-2.5 px-3 font-mono text-cyan-300">{{ img.tag }}</td>
-                <td class="py-2.5 px-3 font-mono text-zinc-400">{{ img.id }}</td>
-                <td class="py-2.5 px-3 text-zinc-300">{{ img.size }}</td>
-                <td class="py-2.5 px-3 text-zinc-400">{{ img.created }}</td>
-                <td class="py-2.5 pl-3 pr-4 text-right">
-                  <MyButton
-                    variant="danger" size="sm"
-                    @click="removeImage(img)"
-                  >
-                    {{ t('common.delete') }}
-                  </MyButton>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <MyDataTable
+          v-else
+          :columns="imageColumns"
+          :rows="imageRows"
+          row-key="imageKey"
+          class="text-xs"
+        >
+          <template #cell-repository="{ row: img }">
+            <span class="font-medium text-white">{{ img.repository }}</span>
+          </template>
+          <template #cell-tag="{ row: img }">
+            <span class="font-mono text-cyan-300">{{ img.tag }}</span>
+          </template>
+          <template #cell-id="{ row: img }">
+            <span class="font-mono text-zinc-400">{{ img.id }}</span>
+          </template>
+          <template #cell-size="{ row: img }">
+            <span class="text-zinc-300">{{ img.size }}</span>
+          </template>
+          <template #cell-created="{ row: img }">
+            <span class="text-zinc-400">{{ img.created }}</span>
+          </template>
+          <template #cell-actions="{ row: img }">
+            <MyButton
+              variant="danger" size="sm"
+              @click="removeImage(img as DockerImage)"
+            >
+              {{ t('common.delete') }}
+            </MyButton>
+          </template>
+        </MyDataTable>
       </section>
     </template>
 
@@ -571,7 +571,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyEmptyState, MyInput, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,
@@ -609,6 +609,21 @@ import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
 
 const { t } = useI18n()
+
+const imageColumns = computed<MyTableColumn[]>(() => [
+  { key: 'repository', label: t('docker.colRepo') },
+  { key: 'tag', label: t('docker.colTag') },
+  { key: 'id', label: t('docker.colId') },
+  { key: 'size', label: t('docker.colSize') },
+  { key: 'created', label: t('docker.colCreated') },
+  { key: 'actions', label: t('files.colActions'), align: 'right' },
+])
+
+const imageRows = computed(() => images.value.map((image) => ({
+  ...image,
+  imageKey: [image.repository, image.tag, image.id].join('/'),
+})))
+
 const telemetry = useTelemetryStore()
 const portal = usePortalStore()
 const toast = useToastStore()

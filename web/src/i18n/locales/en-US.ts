@@ -541,6 +541,7 @@ const enUS: Record<MessageKey, string> = {
   'disks.topologyTitle': 'Physical Disks & Partitions',
   'disks.topologySub': 'Read-only block topology needs no privileges; SMART, spindown & mounts run via the controlled disk module',
   'disks.topDevices': '{count} devices',
+  'disks.emptyMounts': 'No active mounts',
   'disks.emptyDevices': 'No block devices detected',
   'disks.removable': 'Removable',
   'disks.smartBtn': 'SMART',

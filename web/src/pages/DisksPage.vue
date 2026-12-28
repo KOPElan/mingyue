@@ -118,61 +118,58 @@
           </div>
 
           <!-- 子分区表格 -->
-          <div v-if="(dev.children ?? []).length > 0" class="overflow-x-auto pt-1">
-            <table class="my-table text-left text-xs">
-              <thead class="text-zinc-500 border-b border-[var(--my-canvas-border)]">
-                <tr>
-                  <th class="py-2 pr-3 font-medium">{{ t('disks.colPartition') }}</th>
-                  <th class="py-2 px-3 font-medium">{{ t('disks.colFs') }}</th>
-                  <th class="py-2 px-3 font-medium">{{ t('disks.colUsage') }}</th>
-                  <th class="py-2 px-3 font-medium">{{ t('disks.colMountPoint') }}</th>
-                  <th class="py-2 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-[var(--my-canvas-border)] text-zinc-200">
-                <tr v-for="part in dev.children ?? []" :key="part.path" class="hover:bg-[var(--my-canvas-row-hover)]">
-                  <td class="py-2.5 pr-3 font-mono text-zinc-100">
-                    {{ part.path }}
-                    <span v-if="part.label" class="text-[10px] text-zinc-400 ml-1">({{ part.label }})</span>
-                  </td>
-                  <td class="py-2.5 px-3 font-mono text-zinc-400">{{ part.fs_type || '-' }}</td>
-                  <td class="py-2.5 px-3">
-                    <div class="flex items-center gap-2">
-                      <span>{{ formatBytes(part.size_bytes) }}</span>
-                      <template v-if="part.mount_point">
-                        <MyProgress
-                          :value="part.used_percent"
-                          :aria-label="`${part.path} ${t('disks.colUsage')}`"
-                          class="w-16"
-                          height="0.375rem"
-                          fill="var(--color-emerald-400)"
-                        />
-                        <span class="text-zinc-400">{{ part.used_percent }}%</span>
-                      </template>
-                    </div>
-                  </td>
-                  <td class="py-2.5 px-3 font-mono text-sky-300">{{ part.mount_point || t('disks.unmounted') }}</td>
-                  <td class="py-2.5 pl-3 text-right">
-                    <MyButton
-                      v-if="diskFeatureEnabled && !part.mount_point && part.fs_type"
-                      variant="soft" size="sm"
-                      @click="openMountModal(part.path, part.fs_type)"
-                    >
-                      {{ t('disks.mount') }}
-                    </MyButton>
-                    <MyButton
-                      v-else-if="diskFeatureEnabled && part.mount_point && isRemovableMount(part.mount_point)"
-                      variant="danger" size="sm"
-                      @click="handleUmount(part.mount_point, true)"
-                    >
-                      {{ t('disks.unmount') }}
-                    </MyButton>
-                    <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.sysPart') }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <MyDataTable
+            v-if="(dev.children ?? []).length > 0"
+            :columns="partitionColumns"
+            :rows="dev.children ?? []"
+            row-key="path"
+            class="text-xs"
+          >
+            <template #cell-path="{ row: part }">
+              <div class="font-mono text-zinc-100">
+                {{ part.path }}
+                <span v-if="part.label" class="text-[10px] text-zinc-400 ml-1">({{ part.label }})</span>
+              </div>
+            </template>
+            <template #cell-fs_type="{ row: part }">
+              <span class="font-mono text-zinc-400">{{ part.fs_type || '-' }}</span>
+            </template>
+            <template #cell-usage="{ row: part }">
+              <div class="flex items-center gap-2">
+                <span>{{ formatBytes(part.size_bytes) }}</span>
+                <template v-if="part.mount_point">
+                  <MyProgress
+                    :value="part.used_percent"
+                    :aria-label="`${part.path} ${t('disks.colUsage')}`"
+                    class="w-16"
+                    height="0.375rem"
+                    fill="var(--color-emerald-400)"
+                  />
+                  <span class="text-zinc-400">{{ part.used_percent }}%</span>
+                </template>
+              </div>
+            </template>
+            <template #cell-mount_point="{ row: part }">
+              <span class="font-mono text-sky-300">{{ part.mount_point || t('disks.unmounted') }}</span>
+            </template>
+            <template #cell-actions="{ row: part }">
+              <MyButton
+                v-if="diskFeatureEnabled && !part.mount_point && part.fs_type"
+                variant="soft" size="sm"
+                @click="openMountModal(part.path, part.fs_type)"
+              >
+                {{ t('disks.mount') }}
+              </MyButton>
+              <MyButton
+                v-else-if="diskFeatureEnabled && part.mount_point && isRemovableMount(part.mount_point)"
+                variant="danger" size="sm"
+                @click="handleUmount(part.mount_point, true)"
+              >
+                {{ t('disks.unmount') }}
+              </MyButton>
+              <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.sysPart') }}</span>
+            </template>
+          </MyDataTable>
         </div>
       </div>
     </section>
@@ -184,56 +181,50 @@
         <span class="text-xs text-zinc-400">{{ t('disks.mountsBadge', { count: mounts.length }) }}</span>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="my-table text-left text-xs">
-          <thead class="text-zinc-400 border-b border-[var(--my-canvas-border)]">
-            <tr>
-              <th class="py-2.5 pr-3 font-medium">{{ t('disks.colType') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('disks.colSource') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('disks.colMountPoint') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('disks.colSpace') }}</th>
-              <th class="py-2.5 px-3 font-medium">{{ t('disks.colPersist') }}</th>
-              <th class="py-2.5 pl-3 font-medium text-right">{{ t('files.colActions') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-[var(--my-canvas-border)] text-zinc-200">
-            <tr v-for="m in mounts" :key="m.mount_point" class="hover:bg-[var(--my-canvas-row-hover)]">
-              <td class="py-2.5 pr-3">
-                <span
-                  class="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase"
-                  :class="{
-                    'bg-emerald-500/15 text-emerald-300': m.kind === 'local',
-                    'bg-sky-500/15 text-sky-300': m.kind === 'cifs',
-                    'bg-violet-500/15 text-violet-300': m.kind === 'nfs',
-                  }"
-                >
-                  {{ m.kind }} ({{ m.fs_type }})
-                </span>
-              </td>
-              <td class="py-2.5 px-3 font-mono text-zinc-300 max-w-xs truncate">{{ m.source }}</td>
-              <td class="py-2.5 px-3 font-mono text-sky-300">{{ m.mount_point }}</td>
-              <td class="py-2.5 px-3 text-zinc-300 whitespace-nowrap">
-                {{ formatBytes(m.used_bytes) }} / {{ formatBytes(m.total_bytes) }} ({{ m.used_percent }}%)
-              </td>
-              <td class="py-2.5 px-3">
-                <span :class="m.persistent ? 'text-emerald-400' : 'text-zinc-500'">
-                  {{ m.persistent ? t('disks.persisted') : t('disks.tempMount') }}
-                </span>
-              </td>
-              <td class="py-2.5 pl-3 text-right">
-                <MyButton
-                  v-if="diskFeatureEnabled && isRemovableMount(m.mount_point)"
-                  variant="danger" size="sm"
-                  @click="handleUmount(m.mount_point, m.persistent)"
-                >
-                  {{ t('disks.unmount') }}
-                </MyButton>
-                <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.protected') }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <MyDataTable
+        :columns="mountColumns"
+        :rows="mounts"
+        row-key="mount_point"
+        :empty-title="t('disks.emptyMounts')"
+        class="text-xs"
+      >
+        <template #cell-kind="{ row: m }">
+          <span
+            class="px-2 py-0.5 rounded-full text-[10px] font-medium uppercase"
+            :class="{
+              'bg-emerald-500/15 text-emerald-300': m.kind === 'local',
+              'bg-sky-500/15 text-sky-300': m.kind === 'cifs',
+              'bg-violet-500/15 text-violet-300': m.kind === 'nfs',
+            }"
+          >
+            {{ m.kind }} ({{ m.fs_type }})
+          </span>
+        </template>
+        <template #cell-source="{ row: m }">
+          <span class="font-mono text-zinc-300 max-w-xs truncate">{{ m.source }}</span>
+        </template>
+        <template #cell-mount_point="{ row: m }">
+          <span class="font-mono text-sky-300">{{ m.mount_point }}</span>
+        </template>
+        <template #cell-space="{ row: m }">
+          <span class="text-zinc-300 whitespace-nowrap">{{ formatBytes(m.used_bytes) }} / {{ formatBytes(m.total_bytes) }} ({{ m.used_percent }}%)</span>
+        </template>
+        <template #cell-persistent="{ row: m }">
+          <span :class="m.persistent ? 'text-emerald-400' : 'text-zinc-500'">
+            {{ m.persistent ? t('disks.persisted') : t('disks.tempMount') }}
+          </span>
+        </template>
+        <template #cell-actions="{ row: m }">
+          <MyButton
+            v-if="diskFeatureEnabled && isRemovableMount(m.mount_point)"
+            variant="danger" size="sm"
+            @click="handleUmount(m.mount_point, m.persistent)"
+          >
+            {{ t('disks.unmount') }}
+          </MyButton>
+          <span v-else class="text-zinc-500 text-[11px]">{{ t('disks.protected') }}</span>
+        </template>
+      </MyDataTable>
     </section>
     </template>
 
@@ -443,7 +434,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyProgress, MySegmented } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus, X } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
@@ -463,6 +454,24 @@ import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 
 const { t } = useI18n()
+
+const partitionColumns = computed<MyTableColumn[]>(() => [
+  { key: 'path', label: t('disks.colPartition') },
+  { key: 'fs_type', label: t('disks.colFs') },
+  { key: 'usage', label: t('disks.colUsage') },
+  { key: 'mount_point', label: t('disks.colMountPoint') },
+  { key: 'actions', label: t('files.colActions'), align: 'right' },
+])
+
+const mountColumns = computed<MyTableColumn[]>(() => [
+  { key: 'kind', label: t('disks.colType') },
+  { key: 'source', label: t('disks.colSource') },
+  { key: 'mount_point', label: t('disks.colMountPoint') },
+  { key: 'space', label: t('disks.colSpace') },
+  { key: 'persistent', label: t('disks.colPersist') },
+  { key: 'actions', label: t('files.colActions'), align: 'right' },
+])
+
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

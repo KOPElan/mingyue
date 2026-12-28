@@ -539,6 +539,7 @@ const zhCN = {
   'disks.topologyTitle': '物理磁盘与分区拓扑',
   'disks.topologySub': '块设备结构只读查看免特权；SMART 健康检测、休眠待机与挂载变更由 disk 特权模块受控执行',
   'disks.topDevices': '{count} 个顶层设备',
+  'disks.emptyMounts': '暂无活跃挂载点',
   'disks.emptyDevices': '未检测到物理块设备',
   'disks.removable': '可移动设备',
   'disks.smartBtn': 'SMART 健康',

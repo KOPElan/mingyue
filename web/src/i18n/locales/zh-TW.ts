@@ -541,6 +541,7 @@ const zhTW: Record<MessageKey, string> = {
   'disks.topologyTitle': '實體磁碟與分割區拓撲',
   'disks.topologySub': '區塊裝置結構唯讀檢視免特權；SMART 健康檢測、休眠待機與掛載變更由 disk 特權模組受控執行',
   'disks.topDevices': '{count} 個頂層裝置',
+  'disks.emptyMounts': '暫無使用中的掛載點',
   'disks.emptyDevices': '未偵測到實體區塊裝置',
   'disks.removable': '可移除裝置',
   'disks.smartBtn': 'SMART 健康',

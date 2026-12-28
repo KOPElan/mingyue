@@ -48,3 +48,33 @@ it('shows upload progress only while uploading', async () => {
   await w.vm.$nextTick()
   expect(w.find('[role="progressbar"]').exists()).toBe(false)
 })
+
+it('keeps hidden selections during range selection and filtered select-all', async () => {
+  const { w, s } = await setup(Files, { MyDataTable: false })
+  document.body.appendChild(w.element)
+  s.viewMode = 'list'
+  s.errorMsg = ''
+  s.entries = ['hidden', 'doc-1', 'doc-2', 'doc-3'].map((name) => ({
+    name, path: '/' + name, size: 10, mod_time: new Date().toISOString(),
+  }))
+  await w.vm.$nextTick()
+  const checkboxes = () => w.findAll('tbody input[type=checkbox]')
+  const click = async (input, shiftKey = false) => {
+    input.element.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }))
+    await w.vm.$nextTick()
+  }
+  await click(checkboxes()[0])
+  s.searchQuery = 'doc'
+  await w.vm.$nextTick()
+  await click(checkboxes()[0])
+  const header = w.get('thead input[type=checkbox]')
+  expect(header.element.indeterminate).toBe(true)
+  await click(checkboxes()[2], true)
+  expect(header.element.checked).toBe(true)
+  expect(s.selectedPaths.size).toBe(4)
+  await click(header)
+  expect([...s.selectedPaths]).toEqual(['/hidden'])
+  await click(header)
+  expect(s.selectedPaths.size).toBe(4)
+  expect(s.previewEntry).toBeNull()
+})

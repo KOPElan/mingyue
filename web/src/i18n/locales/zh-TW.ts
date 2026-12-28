@@ -1060,6 +1060,7 @@ const zhTW: Record<MessageKey, string> = {
   'store.categoryLabel': '分類',
   'store.moreCategories': '更多 ({count})',
   'store.installBtn': '安裝',
+  'store.recheck': '安裝參數已變更，請重新預檢。',
   'store.deployBtn': '一鍵部署',
   'store.deploying': '部署中...',
   'store.deployed': '「{name}」已成功部署至 Compose 堆疊！',

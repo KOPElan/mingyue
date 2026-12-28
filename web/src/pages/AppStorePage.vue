@@ -295,7 +295,7 @@
       :close-label="t('common.close')"
       :width="detailStep === 'info' ? '56rem' : '42rem'"
       :z-index="50"
-      :close-disabled="deploying || preflighting"
+      :close-disabled="installLocked"
     >
       <template #header>
         <div class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
@@ -413,98 +413,100 @@
         </div>
       </div>
       <div v-else class="space-y-5">
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
-            <MyInput v-model="installForm.app_id" size="sm" class="font-mono" />
-          </div>
-          <div>
-            <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailHostPort') }}</label>
-            <MyInput v-model="installForm.host_port" size="sm" class="font-mono" placeholder="auto" />
-          </div>
-          <div>
-            <label class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
-              <span>{{ t('store.detailDataRoot') }}</span>
-              <button
-                type="button"
-                class="text-[11px] text-sky-300 hover:underline cursor-pointer"
-                @click="goToAppSettings"
-              >
-                去设置修改
-              </button>
-            </label>
-            <MyInput
-              :model-value="installForm.data_root"
-              readonly
-              disabled
-              size="sm" class="font-mono opacity-75 cursor-not-allowed"
-            />
-          </div>
-        </div>
-
-        <div
-          v-if="targetStackExists"
-          class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2 leading-relaxed"
-        >
-          <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-          <span>
-            栈「<code class="font-mono text-amber-100">{{ installForm.app_id.trim() }}</code>」已存在：继续部署将覆盖其 <code class="font-mono text-amber-100">compose.yml</code> 并原地重建容器（原数据目录内容保留）。如需多开，请修改上方的栈名称和端口。
-          </span>
-        </div>
-
-        <!-- 应用自定义配置项（来自 app.json fields） -->
-        <div
-          v-if="(selectedDetail.fields ?? []).length > 0"
-          class="rounded-xl bg-white/5 border border-white/8 p-4 space-y-3"
-        >
-          <div class="text-xs font-medium text-white">应用配置项</div>
-          <div class="grid grid-cols-1 gap-3">
-            <div v-for="field in selectedDetail.fields" :key="field.key">
-              <label class="block text-[11px] text-zinc-300 mb-1">
-                <span>{{ pickLocalizedText(field.label, field.key) }}</span>
-                <span v-if="field.required" class="text-rose-400 ml-0.5">*</span>
-                <span class="ml-1.5 font-mono text-[10px] text-zinc-500">{{ field.key }}</span>
+        <fieldset :disabled="installLocked" class="min-w-0 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailStackName') }}</label>
+              <MyInput v-model="installForm.app_id" size="sm" class="font-mono" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">{{ t('store.detailHostPort') }}</label>
+              <MyInput v-model="installForm.host_port" size="sm" class="font-mono" placeholder="auto" />
+            </div>
+            <div>
+              <label class="flex items-center justify-between text-[11px] text-zinc-400 mb-1">
+                <span>{{ t('store.detailDataRoot') }}</span>
+                <button
+                  type="button"
+                  class="text-[11px] text-sky-300 hover:underline cursor-pointer"
+                  @click="goToAppSettings"
+                >
+                  去设置修改
+                </button>
               </label>
               <MyInput
-                :model-value="fieldValues[field.key] ?? ''"
-                @update:model-value="fieldValues[field.key] = String($event)"
-                :type="field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'"
-                :placeholder="field.placeholder || field.default || ''"
-                :required="field.required"
-                size="sm"
-                :class="field.type === 'path' ? 'font-mono' : ''"
+                :model-value="installForm.data_root"
+                readonly
+                disabled
+                size="sm" class="font-mono opacity-75 cursor-not-allowed"
               />
-              <p
-                v-if="field.description && pickLocalizedText(field.description, '')"
-                class="text-[11px] text-zinc-400 mt-1"
-              >
-                {{ pickLocalizedText(field.description, '') }}
-              </p>
             </div>
           </div>
-        </div>
 
-        <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
-          <MyCheckbox v-model="installForm.add_to_home">{{ t('store.detailAddHome') }}</MyCheckbox>
-          <MyCheckbox v-model="installForm.add_to_dock">{{ t('store.detailAddDock') }}</MyCheckbox>
-        </div>
-
-        <!-- 可折叠 Compose YAML 微调 -->
-        <div>
-          <button
-            type="button"
-            class="text-xs text-sky-300 hover:underline cursor-pointer"
-            @click="showComposeEditor = !showComposeEditor"
+          <div
+            v-if="targetStackExists"
+            class="rounded-xl bg-amber-500/12 border border-amber-400/25 px-3.5 py-2.5 text-xs text-amber-200 flex items-start gap-2 leading-relaxed"
           >
-            {{ t('store.detailComposePreview') }}
-          </button>
-          <MyTextarea
-            v-if="showComposeEditor"
-            v-model="installForm.compose_yaml"
-            :rows="12"
-            class="keep-light-text mt-2 w-full rounded-xl app-code-surface border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
-          />
-        </div>
+            <AlertTriangle class="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <span>
+              栈「<code class="font-mono text-amber-100">{{ installForm.app_id.trim() }}</code>」已存在：继续部署将覆盖其 <code class="font-mono text-amber-100">compose.yml</code> 并原地重建容器（原数据目录内容保留）。如需多开，请修改上方的栈名称和端口。
+            </span>
+          </div>
+
+          <!-- 应用自定义配置项（来自 app.json fields） -->
+          <div
+            v-if="(selectedDetail.fields ?? []).length > 0"
+            class="rounded-xl bg-white/5 border border-white/8 p-4 space-y-3"
+          >
+            <div class="text-xs font-medium text-white">应用配置项</div>
+            <div class="grid grid-cols-1 gap-3">
+              <div v-for="field in selectedDetail.fields" :key="field.key">
+                <label class="block text-[11px] text-zinc-300 mb-1">
+                  <span>{{ pickLocalizedText(field.label, field.key) }}</span>
+                  <span v-if="field.required" class="text-rose-400 ml-0.5">*</span>
+                  <span class="ml-1.5 font-mono text-[10px] text-zinc-500">{{ field.key }}</span>
+                </label>
+                <MyInput
+                  :model-value="fieldValues[field.key] ?? ''"
+                  @update:model-value="fieldValues[field.key] = String($event)"
+                  :type="field.type === 'password' ? 'password' : field.type === 'number' ? 'number' : 'text'"
+                  :placeholder="field.placeholder || field.default || ''"
+                  :required="field.required"
+                  size="sm"
+                  :class="field.type === 'path' ? 'font-mono' : ''"
+                />
+                <p
+                  v-if="field.description && pickLocalizedText(field.description, '')"
+                  class="text-[11px] text-zinc-400 mt-1"
+                >
+                  {{ pickLocalizedText(field.description, '') }}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
+            <MyCheckbox v-model="installForm.add_to_home">{{ t('store.detailAddHome') }}</MyCheckbox>
+            <MyCheckbox v-model="installForm.add_to_dock">{{ t('store.detailAddDock') }}</MyCheckbox>
+          </div>
+
+          <!-- 可折叠 Compose YAML 微调 -->
+          <div>
+            <button
+              type="button"
+              class="text-xs text-sky-300 hover:underline cursor-pointer"
+              @click="showComposeEditor = !showComposeEditor"
+            >
+              {{ t('store.detailComposePreview') }}
+            </button>
+            <MyTextarea
+              v-if="showComposeEditor"
+              v-model="installForm.compose_yaml"
+              :rows="12"
+              class="keep-light-text mt-2 w-full rounded-xl app-code-surface border border-white/10 p-3 font-mono text-[11px] text-sky-200 focus:outline-none focus:border-sky-400/50"
+            />
+          </div>
+        </fieldset>
 
         <div
           v-if="!dockerEnabled"
@@ -569,7 +571,7 @@
 
       <template v-if="detailStep === 'install'" #footer>
         <MyButton
-          :disabled="deploying || preflighting"
+          :disabled="installLocked"
           variant="secondary" size="sm" class="mr-auto disabled:opacity-40 disabled:cursor-not-allowed"
           @click="deployError = ''; detailStep = 'info'"
         >
@@ -578,14 +580,14 @@
         </MyButton>
         <div class="flex items-center gap-2.5">
           <MyButton
-            :disabled="deploying || preflighting"
+            :disabled="installLocked"
             variant="ghost" size="sm" class="disabled:opacity-40 disabled:cursor-not-allowed"
             @click="detailOpen = false"
           >
             {{ t('common.cancel') }}
           </MyButton>
           <MyButton
-            :disabled="deploying || preflighting || !dockerEnabled || missingRequiredFields"
+            :disabled="installLocked || !dockerEnabled || missingRequiredFields"
             variant="primary" size="sm" class="px-5 inline-flex items-center gap-1.5"
             @click="deploySelectedApp"
           >
@@ -707,7 +709,7 @@
 
 <script setup lang="ts">
 import { MyHeaderPortal, useAppHeader, MyButton, MyCard, MyCheckbox, MyChip, MyChipGroup, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError, type PortalApp } from '@/api/client'
@@ -831,7 +833,6 @@ const showComposeEditor = ref(false)
 const preflighting = ref(false)
 const preflightModalOpen = ref(false)
 const preflightMissingDirs = ref<string[]>([])
-const preflightStackDirExists = ref(false)
 const preflightChoice = ref<'auto' | 'ignore'>('auto')
 const deploying = ref(false)
 const deployStageText = ref('')
@@ -841,7 +842,7 @@ const detailDialog = ref<InstanceType<typeof MyModal> | null>(null)
 const installForm = reactive({
   app_id: '',
   host_port: '',
-  data_root: '/srv/mingyue/apps',
+  data_root: '',
   compose_yaml: '',
   add_to_home: true,
   add_to_dock: false,
@@ -1283,6 +1284,7 @@ async function openDetail(item: StoreApp, step: 'info' | 'install' = 'info') {
     toast.error(extractApiError(error, 'Failed to load app detail'))
     return
   }
+  if (disposed || installLocked.value) return
   selectedDetail.value = data as StoreAppDetail
   installForm.app_id = data.app_id || data.slug.toLowerCase()
   installForm.host_port = data.port_map || ''
@@ -1354,135 +1356,95 @@ function startDeployProgress(stageText: string) {
   void scrollInstallBodyToBottom()
 }
 
+const installLocked = computed(() => deploying.value || preflighting.value || preflightModalOpen.value)
+// Vue caches the snapshot until one of its inputs changes. Keep this exact
+// object through confirmation and directory preparation, including field values.
+const installPlan = computed(() => {
+  const detail = selectedDetail.value
+  if (!detail || !detailOpen.value) return null
+  return {
+    params: {
+      id: detail.id,
+      app_id: installForm.app_id.trim().toLowerCase(),
+      host_port: installForm.host_port.trim() || undefined,
+      data_root: installForm.data_root.trim() || undefined,
+      compose_yaml: showComposeEditor.value ? installForm.compose_yaml : detail.compose_yaml,
+      vars: detail.fields?.length ? { ...fieldValues } : undefined,
+    },
+    add_to_home: installForm.add_to_home,
+    add_to_dock: installForm.add_to_dock,
+    portal_host: window.location.hostname || '127.0.0.1',
+  }
+})
+type InstallPlan = NonNullable<typeof installPlan.value>
+const pendingPlan = shallowRef<InstallPlan>()
+let disposed = false
+
+function planStillCurrent(plan: InstallPlan) {
+  if (disposed) return false
+  if (plan === installPlan.value) return true
+  deployError.value = t('store.recheck')
+  toast.info(deployError.value)
+  return false
+}
+
 async function deploySelectedApp() {
-  if (!selectedDetail.value) return
+  const plan = installPlan.value
+  if (!plan || installLocked.value) return
   deployError.value = ''
   preflighting.value = true
-  let preflightData: { stack_dir_exists: boolean; missing_bind_dirs: string[] | null } | undefined
   try {
-    const { data, error } = await apiClient.POST('/api/v1/appstore/preflight', {
-      body: {
-        id: selectedDetail.value.id,
-        app_id: installForm.app_id.trim(),
-        host_port: installForm.host_port.trim() || undefined,
-        data_root: undefined,
-        compose_yaml: showComposeEditor.value ? installForm.compose_yaml : undefined,
-        vars: (selectedDetail.value.fields ?? []).length > 0 ? { ...fieldValues } : undefined,
-      },
-    })
-    if (error || !data) {
-      const msg = extractApiError(error, '预检失败')
-      deployError.value = msg
-      toast.error(msg)
-      await scrollInstallBodyToBottom()
+    const { data, error } = await apiClient.POST('/api/v1/appstore/preflight', { body: plan.params })
+    if (error || !data) throw new Error(extractApiError(error, '预检失败'))
+    if (!planStillCurrent(plan)) return
+    if (data.stack_name !== plan.params.app_id) throw new Error(t('store.recheck'))
+    if (data.missing_bind_dirs?.length) {
+      pendingPlan.value = plan
+      preflightMissingDirs.value = [...data.missing_bind_dirs]
+      preflightChoice.value = 'auto'
+      preflightModalOpen.value = true
       return
     }
-    preflightData = data
   } catch (err) {
-    const msg = err instanceof Error ? err.message : '预检失败'
-    deployError.value = msg
-    toast.error(msg)
+    deployError.value = err instanceof Error ? err.message : '预检失败'
+    toast.error(deployError.value)
     await scrollInstallBodyToBottom()
     return
   } finally {
     preflighting.value = false
   }
-  if (!preflightData) return
-
-  const missing = preflightData.missing_bind_dirs ?? []
-  preflightStackDirExists.value = Boolean(preflightData.stack_dir_exists)
-  if (missing.length > 0) {
-    preflightMissingDirs.value = missing
-    preflightChoice.value = 'auto'
-    preflightModalOpen.value = true
-    return
-  }
-
-  await executeDeploy({ rollbackOnFailure: !preflightStackDirExists.value })
+  await executeDeploy(plan)
 }
 
 async function confirmPreflightAndDeploy() {
-  if (!selectedDetail.value) return
-  const choice = preflightChoice.value
-  const missingDirs = [...preflightMissingDirs.value]
+  const plan = pendingPlan.value
+  if (!preflightModalOpen.value || !plan || deploying.value) return
   preflightModalOpen.value = false
-
-  if (choice === 'auto') {
-    startDeployProgress('正在创建缺失的挂载目录...')
-    try {
-      const { data, error } = await apiClient.POST('/api/v1/appstore/prepare-dirs', {
-        body: {
-          app_id: installForm.app_id.trim(),
-          data_root: undefined,
-          paths: missingDirs,
-        },
-      })
-      if (error || !data) {
-        const msg = extractApiError(error, '创建挂载目录失败')
-        deployError.value = msg
-        toast.error(msg)
-        await scrollInstallBodyToBottom()
-        stopDeployTimer()
-        deploying.value = false
-        deployStageText.value = ''
-        return
-      }
-      await executeDeploy(
-        {
-          rollbackOnFailure: !preflightStackDirExists.value || Boolean(data.stack_dir_created),
-          createdDirs: data.created_dirs ?? [],
-        },
-        true,
-      )
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '创建挂载目录失败'
-      deployError.value = msg
-      toast.error(msg)
-      await scrollInstallBodyToBottom()
-      stopDeployTimer()
-      deploying.value = false
-      deployStageText.value = ''
-    }
-    return
-  }
-
-  await executeDeploy({ rollbackOnFailure: !preflightStackDirExists.value })
+  pendingPlan.value = undefined
+  await executeDeploy(plan, preflightChoice.value === 'auto' ? [...preflightMissingDirs.value] : [])
 }
 
-async function executeDeploy(
-  opts: { rollbackOnFailure?: boolean; createdDirs?: string[] },
-  alreadyDeploying = false,
-) {
-  if (!selectedDetail.value) return
-  if (alreadyDeploying) {
-    deployStageText.value = t('store.deploying')
-  } else {
-    startDeployProgress(t('store.deploying'))
-  }
+async function executeDeploy(plan: InstallPlan, paths: string[] = []) {
+  if (!planStillCurrent(plan) || !selectedDetail.value) return
+  const title = displayTitle(selectedDetail.value)
+  const { params, ...portalOptions } = plan
+  startDeployProgress(paths.length ? '正在创建缺失的挂载目录...' : t('store.deploying'))
   try {
-    const { error } = await apiClient.POST('/api/v1/appstore/install', {
-      body: {
-        id: selectedDetail.value.id,
-        app_id: installForm.app_id.trim(),
-        host_port: installForm.host_port.trim() || undefined,
-        data_root: undefined,
-        compose_yaml: showComposeEditor.value ? installForm.compose_yaml : undefined,
-        add_to_home: installForm.add_to_home,
-        add_to_dock: installForm.add_to_dock,
-        portal_host: window.location.hostname || '127.0.0.1',
-        vars: (selectedDetail.value.fields ?? []).length > 0 ? { ...fieldValues } : undefined,
-        rollback_on_failure: opts.rollbackOnFailure || undefined,
-        created_dirs: opts.createdDirs && opts.createdDirs.length > 0 ? opts.createdDirs : undefined,
-      },
-    })
-    if (error) {
-      const msg = extractApiError(error, 'Deploy failed')
-      deployError.value = msg
-      toast.error(msg)
-      await scrollInstallBodyToBottom()
-      return
+    let preparationId: string | undefined
+    if (paths.length) {
+      const { data, error } = await apiClient.POST('/api/v1/appstore/prepare-dirs', {
+        body: { app_id: params.app_id, data_root: params.data_root, paths },
+      })
+      if (error || !data) throw new Error(extractApiError(error, '创建挂载目录失败'))
+      if (!planStillCurrent(plan)) return
+      preparationId = data.preparation_id
+      deployStageText.value = t('store.deploying')
     }
-    toast.success(t('store.deployed', { name: displayTitle(selectedDetail.value) }))
+    const { error } = await apiClient.POST('/api/v1/appstore/install', {
+      body: { ...params, ...portalOptions, preparation_id: preparationId },
+    })
+    if (error) throw new Error(extractApiError(error, 'Deploy failed'))
+    toast.success(t('store.deployed', { name: title }))
     detailOpen.value = false
     await Promise.all([loadInstalledStacks(), portal.fetchHome()])
   } catch (err) {
@@ -1555,6 +1517,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  disposed = true
   window.removeEventListener('keydown', handleGlobalKeydown)
   categoryResizeObserver?.disconnect()
   stopPolling()

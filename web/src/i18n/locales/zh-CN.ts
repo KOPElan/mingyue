@@ -1058,6 +1058,7 @@ const zhCN = {
   'store.categoryLabel': '分类',
   'store.moreCategories': '更多 ({count})',
   'store.installBtn': '安装',
+  'store.recheck': '安装参数已变化，请重新预检。',
   'store.deployBtn': '一键部署',
   'store.deploying': '部署中...',
   'store.deployed': '「{name}」已成功部署到 Compose 栈！',

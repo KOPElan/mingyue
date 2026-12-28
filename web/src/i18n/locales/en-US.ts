@@ -1060,6 +1060,7 @@ const enUS: Record<MessageKey, string> = {
   'store.categoryLabel': 'Category',
   'store.moreCategories': 'More ({count})',
   'store.installBtn': 'Install',
+  'store.recheck': 'Installation settings changed. Run the preflight check again.',
   'store.deployBtn': 'Deploy',
   'store.deploying': 'Deploying...',
   'store.deployed': '"{name}" deployed to Docker Compose stack!',

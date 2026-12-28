@@ -1,11 +1,6 @@
 <template>
   <div
-    class="relative flex flex-col min-h-0 flex-1 overflow-hidden"
-    :class="
-      inAppModal
-        ? 'h-full'
-        : 'h-[calc(100dvh-96px-var(--app-header-extra,0px))] md:h-full'
-    "
+    class="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden"
     @dragover.prevent="dragActive = true"
     @dragleave.self="dragActive = false"
     @drop.prevent="handleDrop"
@@ -1141,7 +1136,7 @@
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyChip, MyInput, MyProgress, MyTextarea } from '@mingyue-ui/vue'
-import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
   Archive,
@@ -1199,7 +1194,6 @@ import { generateQRCodeSvgPath } from '@/utils/qrcode'
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
-const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 

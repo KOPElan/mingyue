@@ -84,7 +84,7 @@
             size="sm"
             :aria-label="t('docker.imageLabel')"
             :placeholder="t('docker.pullPlaceholder')"
-            class="font-mono"
+            class="self-stretch font-mono"
           />
           <MyButton
             type="submit"

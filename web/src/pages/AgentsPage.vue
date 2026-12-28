@@ -1,12 +1,5 @@
 <template>
-  <div
-    class="relative flex flex-col min-h-0 flex-1 overflow-hidden"
-    :class="
-      inAppModal
-        ? 'h-full'
-        : 'h-[calc(100dvh-96px-var(--app-header-extra,0px))] md:h-full'
-    "
-  >
+  <div class="relative flex h-full min-h-0 flex-1 flex-col overflow-hidden">
     <!-- 顶部标题栏居中搜索框 + 右侧 AI Agent 设置按钮 -->
     <AppHeaderPortal position="center">
       <SearchInput

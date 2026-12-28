@@ -1,5 +1,5 @@
 <template>
-  <div class="app-page my-app-shell min-h-screen my-canvas-page relative">
+  <div class="app-page my-app-shell min-h-dvh my-canvas-page relative">
     <!-- 全屏页面底层毛玻璃背景（与弹窗同款，同级 sibling 避免嵌套 backdrop-filter） -->
     <div
       class="my-window-glass-bg fixed inset-0 z-0 pointer-events-none"
@@ -47,13 +47,18 @@
     <!-- 独立全宽纯净实心应用内容区 -->
     <div
       class="app-page-content relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-[76px] sm:pt-[84px]"
-      :class="
-        isViewportFlexApp
-          ? 'pb-4 md:h-dvh md:overflow-hidden md:flex md:flex-col md:pb-5'
-          : 'pb-6 sm:pb-8'
-      "
+      :class="{
+        'h-dvh overflow-hidden flex flex-col pb-10 md:pb-5': isChatApp,
+        'pb-4 md:h-dvh md:overflow-hidden md:flex md:flex-col md:pb-5': isFilesApp,
+        'pb-6 sm:pb-8': !isChatApp && !isFilesApp,
+      }"
     >
-      <main :class="isViewportFlexApp ? 'md:flex-1 md:min-h-0 md:flex md:flex-col' : ''">
+      <main
+        :class="{
+          'flex-1 min-h-0 flex flex-col': isChatApp,
+          'md:flex-1 md:min-h-0 md:flex md:flex-col': isFilesApp,
+        }"
+      >
         <RouterView />
       </main>
     </div>
@@ -77,13 +82,9 @@ const route = useRoute()
 const router = useRouter()
 const centerTargetId = getAppHeaderCenterTargetId('page')
 
-// 内部自行管理独立分栏滚动区的应用，在桌面端锁定视口高度避免出现整页双滚动条
-const isViewportFlexApp = computed(
-  () =>
-    route.path === '/apps/agents' ||
-    route.path === '/apps/anydrop' ||
-    route.path === '/apps/files',
-)
+// 聊天页由容器扣除实际顶栏和移动端 Dock 的空间。文件页仅桌面端锁定视口。
+const isChatApp = computed(() => route.path === '/apps/agents' || route.path === '/apps/anydrop')
+const isFilesApp = computed(() => route.path === '/apps/files')
 
 const appMeta = computed<{ titleKey: MessageKey; subtitleKey: MessageKey; icon: string; accent: string }>(() => {
   const found = CORE_APPS[route.path]

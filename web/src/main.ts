@@ -11,7 +11,7 @@ initCachedTheme()
 ensureLiquidDefsRoot()
 
 const app = createApp(App)
-app.use(createMingYueLocale({ locale: currentLocale.value === 'en-US' ? 'en' : currentLocale.value }))
+app.use(createMingYueLocale({ locale: () => currentLocale.value === 'en-US' ? 'en' : currentLocale.value }))
 app.directive('my-glass', vMyGlass)
 app.use(createPinia())
 app.use(router)

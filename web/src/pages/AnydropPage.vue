@@ -285,15 +285,12 @@
               </MyChip>
             </MyChipGroup>
 
-            <!-- 日期控件按自身宽度做容器查询，提供独立的 flex 基准宽度。 -->
-            <div class="w-52 max-w-full">
-              <MyDatePicker
-                v-model="drawerDate" clearable
-                :aria-label="t('anydrop.dateSearch')" :picker-label="t('anydrop.dateSearch')"
-                :clear-label="t('common.clear')"
-                @update:model-value="onExactDatePicked"
-              />
-            </div>
+            <MyDatePicker
+              v-model="drawerDate" clearable width="13rem"
+              :aria-label="t('anydrop.dateSearch')" :picker-label="t('anydrop.dateSearch')"
+              :clear-label="t('common.clear')"
+              @update:model-value="onExactDatePicked"
+            />
 
             <button
               v-if="drawerDatePreset !== 'all' || drawerDate"
@@ -801,7 +798,7 @@
       :z-index="50"
       :close-disabled="savingTopic"
     >
-      <MyForm :novalidate="false" :id="topicFormId" class="gap-4" @submit="saveTopic">
+      <MyForm native-validation :id="topicFormId" class="gap-4" @submit="saveTopic">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('anydrop.topicName') }}</label>
           <MyInput

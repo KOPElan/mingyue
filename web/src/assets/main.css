@@ -281,26 +281,6 @@ html.light .text-sky-300 {
   border: 1px solid rgba(255, 255, 255, 0.08);
   color: #bae6fd;
 }
-.agent-md table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.82rem;
-}
-.agent-md th,
-.agent-md td {
-  padding: 0.45rem 0.65rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  text-align: left;
-}
-.agent-md th {
-  background: rgba(255, 255, 255, 0.05);
-  font-weight: 600;
-  color: #f4f4f5;
-}
-.agent-md tr:last-child td {
-  border-bottom: none;
-}
-
 html.light .agent-md h1,
 html.light .agent-md h2,
 html.light .agent-md h3,
@@ -322,18 +302,6 @@ html.light .agent-md .agent-inline-code {
   border-color: rgba(15, 23, 42, 0.1);
   color: #0369a1;
 }
-html.light .agent-md .agent-table-wrap {
-  border-color: rgba(15, 23, 42, 0.12);
-}
-html.light .agent-md th {
-  background: rgba(15, 23, 42, 0.05);
-  color: #0f172a;
-}
-html.light .agent-md th,
-html.light .agent-md td {
-  border-bottom-color: rgba(15, 23, 42, 0.08);
-}
-
 html.light .text-emerald-200,
 html.light .text-emerald-300 {
   color: #059669;

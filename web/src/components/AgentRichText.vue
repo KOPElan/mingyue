@@ -166,7 +166,7 @@ const renderedHtml = computed(() => {
               .join('')}</tr>`,
         )
         .join('')
-      return `<div class="agent-table-wrap my-2.5 overflow-x-auto rounded-xl border border-white/10"><table><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>`
+      return `<div class="my-table-wrap my-2.5"><table class="my-table"><thead><tr>${headerCells}</tr></thead><tbody>${bodyRows}</tbody></table></div>`
     },
   }
 

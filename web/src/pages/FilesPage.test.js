@@ -58,7 +58,8 @@ it('keeps hidden selections during range selection and filtered select-all', asy
     name, path: '/' + name, size: 10, mod_time: new Date().toISOString(),
   }))
   await w.vm.$nextTick()
-  expect(w.find('.my-table-responsive tbody .my-table-caption').exists()).toBe(true)
+  expect(w.find('.my-table-list tbody [data-part="title"]').text()).toContain('hidden')
+  expect(w.find('.my-table-list tbody [data-part="actions"]').exists()).toBe(true)
   const checkboxes = () => w.findAll('tbody input[type=checkbox]')
   const click = async (input, shiftKey = false) => {
     input.element.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }))

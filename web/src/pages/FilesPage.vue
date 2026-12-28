@@ -181,6 +181,9 @@
           </span>
         </div>
 
+        <template #icon="{ item }">
+          <component :is="batchIcons.get(item.id)" class="size-3.5" aria-hidden="true" />
+        </template>
         <template #end>
           <MyButton
             :disabled="batchBusy"
@@ -445,7 +448,7 @@
 
         <!-- 列表视图 -->
         <MyDataTable
-          responsive
+          responsive="list" action-column="actions"
           :label="t('files.listView')"
           v-else
           :columns="fileColumns"
@@ -460,7 +463,7 @@
           :row-select-label="row => t('files.selectFile', { name: row.name })"
           @update:selected-keys="keys => selectedPaths = new Set(keys.map(String))"
           @row-click="(_, index) => openEntry(filteredEntries[index]!)"
-          class="text-xs overflow-visible border-0 rounded-none bg-transparent [&_tbody_tr]:cursor-pointer"
+          class="text-xs overflow-visible border-0 rounded-none bg-transparent [&_table]:table-fixed [&_tbody_tr]:cursor-pointer"
         >
           <template #cell-name="{ row: item }">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -472,7 +475,7 @@
               <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
               <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
 
-              <span class="text-[13px] text-zinc-100 truncate font-medium">{{ item.name }}</span>
+              <span class="text-[13px] text-zinc-100 truncate font-medium" :title="item.name">{{ item.name }}</span>
               <span
                 v-if="item.is_symlink"
                 class="text-[10px] px-1.5 py-0.2 rounded bg-white/8 text-zinc-400"
@@ -485,7 +488,7 @@
             <span class="text-zinc-400 whitespace-nowrap">{{ item.is_dir ? '—' : formatBytes(item.size) }}</span>
           </template>
           <template #cell-mode_octal="{ row: item }">
-            <span class="font-mono text-zinc-500">{{ item.mode_octal }}</span>
+            <span class="font-mono text-zinc-400">{{ item.mode_octal }}</span>
           </template>
           <template #cell-mod_time="{ row: item }">
             <span class="text-zinc-400 whitespace-nowrap">{{ formatTime(item.mod_time) }}</span>
@@ -566,7 +569,7 @@
         </h3>
       </template>
 
-      <MyForm :novalidate="false" :id="batchModalModeFormId" class="gap-4" @submit="confirmBatchTransfer">
+      <MyForm native-validation :id="batchModalModeFormId" class="gap-4" @submit="confirmBatchTransfer">
         <div>
           <label class="block text-xs text-zinc-400 mb-1.5">{{ t('files.targetDir') }}</label>
           <PathInput
@@ -707,7 +710,7 @@
         </h3>
       </template>
 
-      <MyForm :novalidate="false" :id="webdavFormId" class="gap-4" @submit="saveWebDAV">
+      <MyForm native-validation :id="webdavFormId" class="gap-4" @submit="saveWebDAV">
         <p class="text-xs text-zinc-400 leading-relaxed">
           {{ t('files.webdavDesc') }}
         </p>
@@ -763,7 +766,7 @@
       :z-index="50"
       :close-disabled="archiving"
     >
-      <MyForm :novalidate="false" :id="archiveFormId" class="gap-4" @submit="confirmCreateArchive">
+      <MyForm native-validation :id="archiveFormId" class="gap-4" @submit="confirmCreateArchive">
         <div>
           <label class="block text-xs text-zinc-400 mb-1">{{ t('files.archiveName') }}</label>
           <MyInput
@@ -809,6 +812,8 @@ import {
   ArrowLeft,
   ArrowUp,
   Cloud,
+  Copy,
+  FolderInput,
   Disc,
   Download,
   FileArchive,
@@ -866,9 +871,9 @@ const archiveFormId = useId()
 const mobileSidebarOpen = ref(false)
 const fileColumns = computed<MyTableColumn[]>(() => [
   { key: 'name', label: t('files.colName') },
-  { key: 'size', label: t('files.colSize'), width: '7rem' },
-  { key: 'mode_octal', label: t('files.colPerms'), width: '7rem' },
-  { key: 'mod_time', label: t('files.colModTime'), width: '11rem' },
+  { key: 'size', label: t('files.colSize'), width: '6rem' },
+  { key: 'mode_octal', label: t('files.colPerms'), width: '5rem' },
+  { key: 'mod_time', label: t('files.colModTime'), width: '10rem' },
   { key: 'actions', label: t('files.colActions'), align: 'right', width: '10rem' },
 ])
 
@@ -1003,13 +1008,15 @@ const selectedPaths = ref<Set<string>>(new Set())
 const selectionAnchor = ref<string | number | null>(null)
 const batchBusy = ref(false)
 const batchCommands = [
-  { id: 'files.batchArchive', run: openArchiveModal },
-  { id: 'files.batchMove', run: () => openBatchDestModal('move') },
-  { id: 'files.batchCopy', run: () => openBatchDestModal('copy') },
-  { id: 'files.batchDelete', run: runBatchDelete },
+  { id: 'files.batchArchive', icon: FileArchive, run: openArchiveModal },
+  { id: 'files.batchMove', icon: FolderInput, run: () => openBatchDestModal('move') },
+  { id: 'files.batchCopy', icon: Copy, run: () => openBatchDestModal('copy') },
+  { id: 'files.batchDelete', icon: Trash2, run: runBatchDelete },
 ] as const
+const batchIcons = new Map<string, typeof FileArchive>(batchCommands.map(({ id, icon }) => [id, icon]))
 const batchActions = computed<MyToolbarAction[]>(() => batchCommands.map(({ id }) => ({
   id, label: t(id), disabled: batchBusy.value,
+  priority: id === 'files.batchMove' ? 2 : id === 'files.batchCopy' ? 1 : 0,
   tone: id === 'files.batchDelete' ? 'danger' : 'default',
 })))
 function runBatchAction(action: MyToolbarAction) {

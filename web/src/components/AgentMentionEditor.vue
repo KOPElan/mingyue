@@ -20,6 +20,9 @@
         :contenteditable="!disabled"
         role="textbox"
         aria-multiline="true"
+        aria-autocomplete="list"
+        :aria-controls="showSuggestions ? menuId : undefined"
+        :aria-activedescendant="showSuggestions ? `${menuId}-${activeIndex}` : undefined"
         spellcheck="false"
         class="w-full px-3 py-2.5 text-sm text-zinc-100 outline-none whitespace-pre-wrap break-words leading-relaxed"
         :class="[minHeightClass, disabled ? 'opacity-60 cursor-not-allowed' : '']"
@@ -37,12 +40,15 @@
     <!-- 浮层：输入 @ 时弹出的 Agent 选择菜单（Teleport 至 body 避免嵌套 backdrop-filter 导致毛玻璃失效） -->
     <Teleport to="body">
       <div
-        v-if="menuOpen && filteredProfiles.length > 0"
+        v-if="showSuggestions"
+        :id="menuId"
+        role="listbox"
+        :aria-labelledby="`${menuId}-label`"
         ref="menuRef"
         :style="menuStyle"
-        class="fluent-popover my-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-60 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
+        class="fluent-popover my-popover my-menu fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-60 overflow-y-auto z-[70]"
       >
-        <div class="px-2.5 py-1 text-[10px] uppercase tracking-wider text-zinc-400 border-b border-white/8">
+        <div :id="`${menuId}-label`" class="my-menu-label">
           选择要触发的 Agent（↑↓ 选择，Enter 确认）
         </div>
         <button
@@ -50,8 +56,12 @@
           :key="prof.slug"
           :data-mention-idx="idx"
           type="button"
-          class="w-full px-2.5 py-2 text-left flex items-start justify-between gap-2 transition-colors cursor-pointer"
-          :class="idx === activeIndex ? 'bg-violet-500/25 text-white' : 'text-zinc-300 hover:bg-white/10'"
+          class="my-menu-item"
+          role="option"
+          tabindex="-1"
+          :id="`${menuId}-${idx}`"
+          :aria-selected="idx === activeIndex"
+          :class="{ 'my-accent-active': idx === activeIndex }"
           @mouseenter="activeIndex = idx"
           @mousedown.prevent="selectProfile(prof)"
         >
@@ -141,7 +151,7 @@
 
 <script setup lang="ts">
 import { MyButton } from '@mingyue-ui/vue'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, useId, watch } from 'vue'
 import { AtSign, Bot, Loader2, Paperclip, X } from 'lucide-vue-next'
 import type { components } from '@/api/generated/schema'
 
@@ -173,6 +183,7 @@ const emit = defineEmits<{
   (e: 'remove-attachment', id: number): void
 }>()
 
+const menuId = useId()
 const wrapperRef = ref<HTMLElement | null>(null)
 const editorRef = ref<HTMLElement | null>(null)
 const menuRef = ref<HTMLElement | null>(null)
@@ -438,8 +449,11 @@ function triggerAtInsert() {
   updateMentionQuery()
 }
 
+const showSuggestions = computed(() => menuOpen.value && filteredProfiles.value.length > 0)
+
 function onKeydown(e: KeyboardEvent) {
-  if (menuOpen.value && filteredProfiles.value.length > 0) {
+  if (e.isComposing || isComposing.value) return
+  if (showSuggestions.value) {
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       activeIndex.value = (activeIndex.value + 1) % filteredProfiles.value.length
@@ -461,6 +475,7 @@ function onKeydown(e: KeyboardEvent) {
     }
     if (e.key === 'Escape') {
       e.preventDefault()
+      e.stopPropagation()
       menuOpen.value = false
       return
     }

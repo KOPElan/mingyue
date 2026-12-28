@@ -60,7 +60,7 @@ async function setup(path = '/apps/docker', mobile = false) {
     await nextTick()
   }
   const leave = () => root.dispatchEvent(new MouseEvent('mouseleave'))
-  const more = () => nav.get('div.relative > button')
+  const more = () => nav.get('button[aria-haspopup="menu"]')
   const menu = () => document.querySelector('.my-popover button')
   return { portal, router, wrapper, nav, root, visible, hover, leave, more, menu }
 }

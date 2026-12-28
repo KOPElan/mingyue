@@ -458,6 +458,7 @@ const zhTW: Record<MessageKey, string> = {
   'anydrop.select': '多選',
   'anydrop.doneSelect': '完成 ({count})',
   'anydrop.searchMedia': '檢索與媒體',
+  'anydrop.topicActions': '主題操作',
   'anydrop.renameTopic': '重新命名 / 編輯主題',
   'anydrop.archiveTopic': '封存此主題',
   'anydrop.unarchiveTopic': '取消封存',

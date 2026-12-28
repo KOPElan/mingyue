@@ -458,6 +458,7 @@ const enUS: Record<MessageKey, string> = {
   'anydrop.select': 'Select',
   'anydrop.doneSelect': 'Done ({count})',
   'anydrop.searchMedia': 'Search & Media',
+  'anydrop.topicActions': 'Topic actions',
   'anydrop.renameTopic': 'Rename / Edit Topic',
   'anydrop.archiveTopic': 'Archive Topic',
   'anydrop.unarchiveTopic': 'Unarchive Topic',

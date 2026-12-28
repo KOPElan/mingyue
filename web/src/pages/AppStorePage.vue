@@ -92,11 +92,17 @@
           </MyChip>
 
           <!-- 超出宽度的分类折叠下拉 -->
-          <MyPopover v-if="overflowCategories.length" v-model:open="moreMenuOpen" placement="bottom-end">
+          <AppActionMenu
+            v-if="overflowCategories.length"
+            v-model:open="moreMenuOpen"
+            :label="t('store.moreCategories', { count: overflowCategories.length })"
+            panel-class="min-w-[200px] max-w-[min(280px,calc(100vw-2rem))] max-h-[min(18rem,65dvh)]"
+          >
             <template #trigger>
               <MyChip
                 class="!py-1 !px-2.5 !text-xs whitespace-nowrap gap-1"
                 :class="moreMenuOpen ? 'bg-white/15 border-white/25 text-white' : ''"
+                aria-haspopup="menu"
                 :aria-expanded="moreMenuOpen"
               >
                 <span>{{ t('store.moreCategories', { count: overflowCategories.length }) }}</span>
@@ -106,22 +112,19 @@
                 />
               </MyChip>
             </template>
-            <div class="min-w-[200px] max-w-[min(280px,calc(100vw-2rem))] max-h-72 overflow-y-auto rounded-xl p-1.5 space-y-0.5">
-              <button
-                v-for="cat in overflowCategories"
-                :key="cat"
-                type="button"
-                class="w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-xs text-left transition-colors cursor-pointer"
-                :class="activeCategory === cat
-                  ? 'bg-sky-500/20 text-sky-200 font-medium'
-                  : 'text-zinc-200 hover:bg-white/10 hover:text-white'"
-                @click="selectOverflowCategory(cat)"
-              >
-                <span class="truncate">{{ categoryLabel(cat) }}</span>
-                <span class="text-[10px] font-mono tabular-nums opacity-70 shrink-0">{{ categoryCounts[cat] ?? 0 }}</span>
-              </button>
-            </div>
-          </MyPopover>
+            <button
+              v-for="cat in overflowCategories"
+              :key="cat"
+              type="button"
+              role="menuitem"
+              class="my-menu-item"
+              :class="{ 'my-accent-active font-medium': activeCategory === cat }"
+              @click="selectOverflowCategory(cat)"
+            >
+              <span class="truncate">{{ categoryLabel(cat) }}</span>
+              <span class="text-[10px] font-mono tabular-nums opacity-70 shrink-0">{{ categoryCounts[cat] ?? 0 }}</span>
+            </button>
+          </AppActionMenu>
 
           <!-- 隐藏测量行：用于精确计算每个分类胶囊宽度 -->
           <div
@@ -706,11 +709,12 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyInput, MyModal, MyPagination, MyPopover, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyButton, MyCheckbox, MyChip, MyEmptyState, MyInput, MyModal, MyPagination, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError, type PortalApp } from '@/api/client'
+import AppActionMenu from '@/components/AppActionMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'

@@ -456,6 +456,7 @@ const zhCN = {
   'anydrop.select': '多选',
   'anydrop.doneSelect': '完成 ({count})',
   'anydrop.searchMedia': '检索与媒体',
+  'anydrop.topicActions': '主题操作',
   'anydrop.renameTopic': '重命名 / 编辑主题',
   'anydrop.archiveTopic': '归档此主题',
   'anydrop.unarchiveTopic': '取消归档',

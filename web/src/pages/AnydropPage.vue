@@ -528,16 +528,46 @@
 
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
-            <button
-              ref="topicMenuBtnRef"
-              type="button"
-              class="my-btn-ghost my-btn-icon-sm shrink-0"
-              :title="t('anydrop.renameTopic')"
-              :aria-label="t('anydrop.renameTopic')"
-              @click="toggleTopicMenu"
+            <AppActionMenu
+              v-if="activeTopic"
+              v-model:open="topicMenuOpen"
+              :label="t('anydrop.topicActions')"
+              panel-class="w-48 max-h-[70dvh]"
             >
-              <MoreVertical class="w-4 h-4" />
-            </button>
+              <template #trigger>
+                <MyButton
+                  variant="ghost" size="icon-sm"
+                  aria-haspopup="menu"
+                  :aria-expanded="topicMenuOpen"
+                  :title="t('anydrop.topicActions')"
+                  :aria-label="t('anydrop.topicActions')"
+                >
+                  <MoreVertical class="w-4 h-4" />
+                </MyButton>
+              </template>
+              <button type="button" role="menuitem" class="my-menu-item justify-start" @click="openEditTopicModal">
+                <Pencil class="w-3.5 h-3.5 text-sky-400" />
+                {{ t('anydrop.renameTopic') }}
+              </button>
+              <button
+                v-if="!activeTopic.is_default"
+                type="button" role="menuitem" class="my-menu-item justify-start"
+                @click="toggleArchiveTopic"
+              >
+                <Archive class="w-3.5 h-3.5 text-amber-400" />
+                {{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}
+              </button>
+              <div class="my-menu-divider" role="separator" />
+              <button
+                type="button" role="menuitem" data-tone="danger"
+                :disabled="activeTopic.is_default"
+                class="my-menu-item justify-start"
+                @click="openDeleteTopicConfirm"
+              >
+                <Trash2 class="w-3.5 h-3.5" />
+                {{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}
+              </button>
+            </AppActionMenu>
           </div>
         </div>
 
@@ -871,53 +901,6 @@
     </div>
     </div>
 
-    <!-- 主题操作下拉菜单（Teleport 至 body，避免被裁剪与嵌套 backdrop-filter） -->
-    <Teleport to="body">
-      <div
-        v-if="topicMenuOpen"
-        class="fixed inset-0 z-40"
-        @click="topicMenuOpen = false"
-      />
-      <div
-        v-if="topicMenuOpen && activeTopic"
-        class="fluent-popover my-popover fixed z-50 w-48 rounded-2xl p-1.5 text-xs space-y-0.5"
-        :style="{ top: `${topicMenuPos.top}px`, right: `${topicMenuPos.right}px` }"
-      >
-        <button
-          type="button"
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--my-canvas-row-hover)] text-left transition-colors cursor-pointer"
-          @click="openEditTopicModal"
-        >
-          <Pencil class="w-3.5 h-3.5 text-sky-400" />
-          <span>{{ t('anydrop.renameTopic') }}</span>
-        </button>
-        <button
-          v-if="!activeTopic.is_default"
-          type="button"
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-zinc-200 hover:bg-[var(--my-canvas-row-hover)] text-left transition-colors cursor-pointer"
-          @click="toggleArchiveTopic"
-        >
-          <Archive class="w-3.5 h-3.5 text-amber-400" />
-          <span>{{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}</span>
-        </button>
-        <div class="my-1 border-t border-[var(--my-canvas-border)]" />
-        <button
-          type="button"
-          :disabled="activeTopic.is_default"
-          class="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-colors"
-          :class="
-            activeTopic.is_default
-              ? 'text-zinc-500 cursor-not-allowed'
-              : 'text-rose-400 hover:bg-rose-500/15 cursor-pointer'
-          "
-          @click="openDeleteTopicConfirm"
-        >
-          <Trash2 class="w-3.5 h-3.5" />
-          <span>{{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}</span>
-        </button>
-      </div>
-    </Teleport>
-
     <!-- 新建 / 编辑主题弹窗 -->
     <MyModal
       v-model:open="topicModalOpen"
@@ -1144,6 +1127,7 @@ import {
   type AnydropTopic,
 } from '@/api/client'
 import { useRoute, useRouter } from 'vue-router'
+import AppActionMenu from '@/components/AppActionMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import SearchInput from '@/components/SearchInput.vue'
@@ -1178,21 +1162,6 @@ const {
 } = useCollapsibleSidebar('mingyue.sidebar.collapsed.anydrop', { minDesktopWidth: 768 })
 const isSidebarCompact = computed(() => sidebarCollapsed.value && !mobileSidebarOpen.value)
 const topicMenuOpen = ref(false)
-const topicMenuBtnRef = ref<HTMLElement | null>(null)
-const topicMenuPos = reactive({ top: 0, right: 16 })
-
-function toggleTopicMenu() {
-  if (topicMenuOpen.value) {
-    topicMenuOpen.value = false
-    return
-  }
-  const rect = topicMenuBtnRef.value?.getBoundingClientRect()
-  if (rect) {
-    topicMenuPos.top = rect.bottom + 8
-    topicMenuPos.right = Math.max(12, window.innerWidth - rect.right)
-  }
-  topicMenuOpen.value = true
-}
 
 const messages = ref<AnydropMessage[]>([])
 const historyEnd = ref<number>()

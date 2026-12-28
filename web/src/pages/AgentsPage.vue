@@ -475,39 +475,137 @@
             />
             <span class="truncate">{{ enabledProfiles.length }} {{ t('agents.activeAgents') }}</span>
           </span>
-          <MyButton
-            variant="ghost" size="icon-xs" class="relative shrink-0"
-            :class="agentStatusPopoverOpen ? 'bg-white/12 text-white' : ''"
-            :title="t('agents.engineStatusTitle')"
-            @mouseenter="
-              !agentStatusPopoverOpen &&
-                showSidebarHover($event, {
-                  label: t('agents.engineStatusTitle'),
-                  subtitle: `${enabledProfiles.length} ${t('agents.activeAgents')}`,
-                  icon: Info,
-                  iconClass: 'text-zinc-300',
-                })
-            "
-            @focus="
-              !agentStatusPopoverOpen &&
-                showSidebarHover($event, {
-                  label: t('agents.engineStatusTitle'),
-                  subtitle: `${enabledProfiles.length} ${t('agents.activeAgents')}`,
-                  icon: Info,
-                  iconClass: 'text-zinc-300',
-                })
-            "
-            @mouseleave="hideSidebarHover"
-            @blur="hideSidebarHover"
-            @click.stop="hideSidebarHover(); toggleAgentStatusPopover($event)"
+          <AppActionMenu
+            v-model:open="agentStatusPopoverOpen"
+            info
+            :label="t('agents.engineStatusTitle')"
+            placement="top-start"
+            panel-class="w-80 max-h-[75dvh] p-3.5 space-y-3"
           >
-            <Info class="w-3.5 h-3.5" />
-            <span
-              v-if="isSidebarCompact"
-              class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full"
-              :class="enabledProfiles.length > 0 ? 'bg-emerald-400' : 'bg-zinc-500'"
-            />
-          </MyButton>
+            <template #trigger>
+              <MyButton
+                variant="ghost" size="icon-xs" class="relative shrink-0"
+                :class="agentStatusPopoverOpen ? 'bg-white/12 text-white' : ''"
+                :title="t('agents.engineStatusTitle')"
+                @mouseenter="
+                  !agentStatusPopoverOpen &&
+                    showSidebarHover($event, {
+                      label: t('agents.engineStatusTitle'),
+                      subtitle: `${enabledProfiles.length} ${t('agents.activeAgents')}`,
+                      icon: Info,
+                      iconClass: 'text-zinc-300',
+                    })
+                "
+                @focus="
+                  !agentStatusPopoverOpen &&
+                    showSidebarHover($event, {
+                      label: t('agents.engineStatusTitle'),
+                      subtitle: `${enabledProfiles.length} ${t('agents.activeAgents')}`,
+                      icon: Info,
+                      iconClass: 'text-zinc-300',
+                    })
+                "
+                @mouseleave="hideSidebarHover"
+                @blur="hideSidebarHover"
+                :aria-expanded="agentStatusPopoverOpen"
+                @click="hideSidebarHover"
+              >
+                <Info class="w-3.5 h-3.5" />
+                <span
+                  v-if="isSidebarCompact"
+                  class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full"
+                  :class="enabledProfiles.length > 0 ? 'bg-emerald-400' : 'bg-zinc-500'"
+                />
+              </MyButton>
+            </template>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-zinc-300">
+                  {{ t('agents.engineStatusTitle') }}
+                </span>
+                <MyButton
+                  variant="ghost" size="xs" class="shrink-0 text-zinc-400 hover:text-white"
+                  @click="agentStatusPopoverOpen = false; router.push('/system/agents')"
+                >
+                  <Settings2 class="w-3.5 h-3.5" />
+                  <span>{{ t('layout.navAgents') }}</span>
+                </MyButton>
+              </div>
+
+              <div class="space-y-1.5">
+                <div
+                  v-for="eng in engines"
+                  :key="eng.id"
+                  class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 border transition-colors"
+                  :class="
+                    isEngineAvailable(eng)
+                      ? 'border-emerald-400/20 bg-emerald-500/8'
+                      : 'border-[var(--my-canvas-border)] bg-zinc-500/8'
+                  "
+                  :title="
+                    isEngineAvailable(eng)
+                      ? eng.version || eng.binary_path || t('agents.available')
+                      : eng.error || t('agents.unavailable')
+                  "
+                >
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span
+                      class="w-1.5 h-1.5 rounded-full shrink-0"
+                      :class="isEngineAvailable(eng) ? 'bg-emerald-400' : 'bg-zinc-500'"
+                    />
+                    <div class="min-w-0">
+                      <div class="text-xs font-medium text-white truncate">{{ eng.name }}</div>
+                      <div
+                        v-if="isEngineAvailable(eng) && eng.version"
+                        class="text-[10px] font-mono text-zinc-400 truncate"
+                      >
+                        {{ eng.version }}
+                      </div>
+                    </div>
+                  </div>
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0"
+                    :class="
+                      isEngineAvailable(eng)
+                        ? 'text-emerald-400 bg-emerald-500/12'
+                        : 'text-zinc-500 bg-zinc-500/10'
+                    "
+                  >
+                    {{ isEngineAvailable(eng) ? t('agents.available') : t('agents.unavailable') }}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="border-t border-[var(--my-canvas-border)] pt-2.5 space-y-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-zinc-300">
+                  {{ t('agents.activeAgents') }}
+                </span>
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-zinc-500/12 text-zinc-400">
+                  {{ enabledProfiles.length }}
+                </span>
+              </div>
+
+              <div v-if="enabledProfiles.length > 0" class="flex flex-wrap gap-1.5">
+                <div
+                  v-for="prof in enabledProfiles"
+                  :key="prof.slug"
+                  class="rounded-full px-2.5 py-1 border border-[var(--my-canvas-border)] bg-zinc-500/8 inline-flex items-center gap-1.5 text-[11px] max-w-full"
+                >
+                  <Bot class="w-3 h-3 text-violet-400 shrink-0" />
+                  <span class="font-medium text-white truncate">{{ prof.name }}</span>
+                  <span class="font-mono text-[10px] text-zinc-400 shrink-0">@{{ prof.slug }}</span>
+                  <span class="text-[10px] font-mono text-zinc-500 truncate">
+                    {{ prof.cli_type }}{{ prof.model ? ` · ${prof.model}` : '' }}
+                  </span>
+                </div>
+              </div>
+              <p v-else class="text-xs text-zinc-500 leading-relaxed">
+                {{ t('agents.noAvailableAgents') }}
+              </p>
+            </div>
+          </AppActionMenu>
         </div>
       </aside>
 
@@ -696,16 +794,14 @@
                         <span class="text-zinc-400">{{ formatTime(activeTaskDetail.task.created_at) }}</span>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
-                        <MyButton
+                        <AgentAssignMenu
                           v-if="canAssignFloor1"
-                          variant="soft" size="xs"
-                          :disabled="dispatchingLatest"
-                          @click.stop="toggleAssignMenu($event)"
-                        >
-                          <Bot class="w-3 h-3" />
-                          <span>{{ t('agents.assignAgent') }}</span>
-                          <ChevronDown class="w-3 h-3 opacity-80" />
-                        </MyButton>
+                          :open="assignTarget === 'body'"
+                          :profiles="enabledProfiles"
+                          :busy="dispatchingLatest"
+                          @update:open="assignTarget = $event ? 'body' : null"
+                          @assign="dispatchLatestToAgent"
+                        />
                         <MyButton
                           v-if="!editingTaskBody"
                           variant="ghost" size="xs"
@@ -862,16 +958,14 @@
                       </div>
 
                       <div class="flex items-center gap-2 text-zinc-400 shrink-0">
-                        <MyButton
+                        <AgentAssignMenu
                           v-if="canAssignEntry(entry, idx)"
-                          variant="soft" size="xs"
-                          :disabled="dispatchingLatest"
-                          @click.stop="toggleAssignMenu($event)"
-                        >
-                          <Bot class="w-3 h-3" />
-                          <span>{{ t('agents.assignAgent') }}</span>
-                          <ChevronDown class="w-3 h-3 opacity-80" />
-                        </MyButton>
+                          :open="assignTarget === 'reply'"
+                          :profiles="enabledProfiles"
+                          :busy="dispatchingLatest"
+                          @update:open="assignTarget = $event ? 'reply' : null"
+                          @assign="dispatchLatestToAgent"
+                        />
                         <MyButton
                           v-if="entry.kind === 'agent_reply' && entry.content && !isEntryRunning(entry)"
                           variant="ghost" size="icon-xs"
@@ -1123,14 +1217,15 @@
                 <div class="py-3.5 space-y-2">
                   <div class="flex items-center justify-between gap-2">
                     <span class="text-[11px] font-semibold text-zinc-400">Agent</span>
-                    <button
+                    <AgentAssignMenu
                       v-if="canAssignFloor1 || (activeTaskDetail.entries.length > 0 && canAssignEntry(activeTaskDetail.entries[activeTaskDetail.entries.length - 1]!, activeTaskDetail.entries.length - 1))"
-                      type="button"
-                      class="text-[11px] my-accent-text hover:opacity-80 cursor-pointer"
-                      @click.stop="toggleAssignMenu($event)"
-                    >
-                      {{ t('agents.assignAgent') }}
-                    </button>
+                      compact
+                      :open="assignTarget === 'sidebar'"
+                      :profiles="enabledProfiles"
+                      :busy="dispatchingLatest"
+                      @update:open="assignTarget = $event ? 'sidebar' : null"
+                      @assign="dispatchLatestToAgent"
+                    />
                   </div>
                   <div v-if="activeTaskDetail.task.active_agent" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-violet-500/12 text-violet-400 font-mono text-[11px]">
                     <Bot class="w-3.5 h-3.5" />
@@ -1910,137 +2005,6 @@
       </div>
     </MyModal>
 
-    <!-- ================= 浮层：CLI 引擎状态与可用 Agent（Teleport 至 body 确保真实毛玻璃 blur） ================= -->
-    <Teleport to="body">
-      <div
-        v-if="agentStatusPopoverOpen"
-        ref="agentStatusPopoverRef"
-        :style="agentStatusPopoverStyle"
-        class="fluent-popover my-popover fixed w-80 max-w-[calc(100vw-1.5rem)] max-h-[75dvh] overflow-y-auto rounded-2xl border border-white/15 shadow-2xl p-3.5 space-y-3 z-[70]"
-      >
-        <div class="space-y-2">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-zinc-300">
-              {{ t('agents.engineStatusTitle') }}
-            </span>
-            <MyButton
-              variant="ghost" size="xs" class="shrink-0 text-zinc-400 hover:text-white"
-              @click="closeAgentStatusPopover(); router.push('/system/agents')"
-            >
-              <Settings2 class="w-3.5 h-3.5" />
-              <span>{{ t('layout.navAgents') }}</span>
-            </MyButton>
-          </div>
-
-          <div class="space-y-1.5">
-            <div
-              v-for="eng in engines"
-              :key="eng.id"
-              class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 border transition-colors"
-              :class="
-                isEngineAvailable(eng)
-                  ? 'border-emerald-400/20 bg-emerald-500/8'
-                  : 'border-[var(--my-canvas-border)] bg-zinc-500/8'
-              "
-              :title="
-                isEngineAvailable(eng)
-                  ? eng.version || eng.binary_path || t('agents.available')
-                  : eng.error || t('agents.unavailable')
-              "
-            >
-              <div class="flex items-center gap-2 min-w-0">
-                <span
-                  class="w-1.5 h-1.5 rounded-full shrink-0"
-                  :class="isEngineAvailable(eng) ? 'bg-emerald-400' : 'bg-zinc-500'"
-                />
-                <div class="min-w-0">
-                  <div class="text-xs font-medium text-white truncate">{{ eng.name }}</div>
-                  <div
-                    v-if="isEngineAvailable(eng) && eng.version"
-                    class="text-[10px] font-mono text-zinc-400 truncate"
-                  >
-                    {{ eng.version }}
-                  </div>
-                </div>
-              </div>
-              <span
-                class="px-2 py-0.5 rounded-full text-[10px] font-medium shrink-0"
-                :class="
-                  isEngineAvailable(eng)
-                    ? 'text-emerald-400 bg-emerald-500/12'
-                    : 'text-zinc-500 bg-zinc-500/10'
-                "
-              >
-                {{ isEngineAvailable(eng) ? t('agents.available') : t('agents.unavailable') }}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div class="border-t border-[var(--my-canvas-border)] pt-2.5 space-y-2">
-          <div class="flex items-center gap-2">
-            <span class="text-xs font-semibold text-zinc-300">
-              {{ t('agents.activeAgents') }}
-            </span>
-            <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-zinc-500/12 text-zinc-400">
-              {{ enabledProfiles.length }}
-            </span>
-          </div>
-
-          <div v-if="enabledProfiles.length > 0" class="flex flex-wrap gap-1.5">
-            <div
-              v-for="prof in enabledProfiles"
-              :key="prof.slug"
-              class="rounded-full px-2.5 py-1 border border-[var(--my-canvas-border)] bg-zinc-500/8 inline-flex items-center gap-1.5 text-[11px] max-w-full"
-            >
-              <Bot class="w-3 h-3 text-violet-400 shrink-0" />
-              <span class="font-medium text-white truncate">{{ prof.name }}</span>
-              <span class="font-mono text-[10px] text-zinc-400 shrink-0">@{{ prof.slug }}</span>
-              <span class="text-[10px] font-mono text-zinc-500 truncate">
-                {{ prof.cli_type }}{{ prof.model ? ` · ${prof.model}` : '' }}
-              </span>
-            </div>
-          </div>
-          <p v-else class="text-xs text-zinc-500 leading-relaxed">
-            {{ t('agents.noAvailableAgents') }}
-          </p>
-        </div>
-      </div>
-    </Teleport>
-
-    <!-- ================= 浮层：为最新未指派回复选择 Agent（Teleport 至 body 确保真实毛玻璃 blur） ================= -->
-    <Teleport to="body">
-      <div
-        v-if="assignMenuOpen && enabledProfiles.length > 0"
-        ref="assignMenuRef"
-        :style="assignMenuStyle"
-        class="fluent-popover my-popover fixed w-72 max-w-[calc(100vw-1.5rem)] max-h-64 overflow-y-auto rounded-xl border border-white/15 shadow-2xl py-1 z-[70]"
-      >
-        <div class="px-2.5 py-1.5 text-[10px] uppercase tracking-wider text-zinc-400 border-b border-white/8">
-          {{ t('agents.assignAgentTitle') }}
-        </div>
-        <button
-          v-for="prof in enabledProfiles"
-          :key="prof.slug"
-          type="button"
-          class="w-full px-2.5 py-2 text-left flex items-start justify-between gap-2 text-zinc-200 hover:bg-violet-500/20 hover:text-white transition-colors cursor-pointer"
-          :disabled="dispatchingLatest"
-          @click="dispatchLatestToAgent(prof.slug)"
-        >
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5">
-              <Bot class="w-3.5 h-3.5 text-violet-300 shrink-0" />
-              <span class="text-xs font-semibold truncate">{{ prof.name }}</span>
-              <span class="text-[10px] font-mono text-zinc-400">@{{ prof.slug }}</span>
-            </div>
-            <div class="text-[10px] text-zinc-400 truncate pl-5 mt-0.5">
-              {{ prof.cli_type }} · {{ prof.model || '默认模型' }} · {{ prof.reasoning_effort || '默认强度' }}
-            </div>
-          </div>
-        </button>
-      </div>
-    </Teleport>
-
     <!-- ================= 弹窗：工作区文件在线预览（点击 AI 回复中的本地文档链接） ================= -->
     <MyModal
       v-model:open="filePreviewModal.open"
@@ -2177,6 +2141,8 @@ import { apiClient } from '@/api/client'
 import type { components } from '@/api/generated/schema'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
+import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
+import AppActionMenu from '@/components/AppActionMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppHeaderPortal from '@/components/AppHeaderPortal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
@@ -2350,15 +2316,8 @@ let detailTarget = 0
 let tasksRequest = 0
 const submittingApprovalId = ref('')
 const dispatchingLatest = ref(false)
-const assignMenuOpen = ref(false)
-const assignMenuRef = ref<HTMLElement | null>(null)
-const assignMenuStyle = ref<Record<string, string>>({})
-let assignAnchorEl: HTMLElement | null = null
-
+const assignTarget = ref<'body' | 'reply' | 'sidebar' | null>(null)
 const agentStatusPopoverOpen = ref(false)
-const agentStatusPopoverRef = ref<HTMLElement | null>(null)
-const agentStatusPopoverStyle = ref<Record<string, string>>({})
-let agentStatusAnchorEl: HTMLElement | null = null
 
 const engines = ref<components['schemas']['AgentInfo'][]>([])
 function isEngineAvailable(engine: components['schemas']['AgentInfo']) {
@@ -2396,104 +2355,6 @@ function canAssignEntry(entry: AgentTaskEntry, idx: number): boolean {
     !isTaskBusy(detail.task.status) &&
     enabledProfiles.value.length > 0
   )
-}
-
-function closeAssignMenu() {
-  assignMenuOpen.value = false
-  assignAnchorEl = null
-}
-
-function toggleAssignMenu(ev: MouseEvent) {
-  if (assignMenuOpen.value) {
-    closeAssignMenu()
-    return
-  }
-  const btn = ev.currentTarget as HTMLElement | null
-  assignAnchorEl = btn
-  if (btn) {
-    const rect = btn.getBoundingClientRect()
-    const menuWidth = Math.min(288, Math.max(220, window.innerWidth - 24))
-    const left = Math.max(12, Math.min(rect.right - menuWidth, window.innerWidth - menuWidth - 12))
-    const spaceBelow = window.innerHeight - rect.bottom
-    if (spaceBelow >= 200 || spaceBelow >= rect.top) {
-      assignMenuStyle.value = {
-        left: `${Math.round(left)}px`,
-        top: `${Math.round(rect.bottom + 6)}px`,
-      }
-    } else {
-      assignMenuStyle.value = {
-        left: `${Math.round(left)}px`,
-        bottom: `${Math.round(window.innerHeight - rect.top + 6)}px`,
-      }
-    }
-  }
-  assignMenuOpen.value = true
-}
-
-function closeAgentStatusPopover() {
-  agentStatusPopoverOpen.value = false
-  agentStatusAnchorEl = null
-}
-
-function toggleAgentStatusPopover(ev: MouseEvent) {
-  if (agentStatusPopoverOpen.value) {
-    closeAgentStatusPopover()
-    return
-  }
-  closeAssignMenu()
-  const btn = ev.currentTarget as HTMLElement | null
-  agentStatusAnchorEl = btn
-  if (btn) {
-    const rect = btn.getBoundingClientRect()
-    const popoverWidth = Math.min(320, Math.max(240, window.innerWidth - 24))
-    const left = Math.max(12, Math.min(rect.left, window.innerWidth - popoverWidth - 12))
-    const spaceAbove = rect.top
-    if (spaceAbove >= 220 || spaceAbove >= window.innerHeight - rect.bottom) {
-      agentStatusPopoverStyle.value = {
-        left: `${Math.round(left)}px`,
-        bottom: `${Math.round(window.innerHeight - rect.top + 8)}px`,
-      }
-    } else {
-      agentStatusPopoverStyle.value = {
-        left: `${Math.round(left)}px`,
-        top: `${Math.round(rect.bottom + 8)}px`,
-      }
-    }
-  }
-  agentStatusPopoverOpen.value = true
-}
-
-function handleDocumentPointerDown(ev: MouseEvent) {
-  const target = ev.target as Node | null
-  if (assignMenuOpen.value) {
-    const insideAssign =
-      target &&
-      ((assignMenuRef.value && assignMenuRef.value.contains(target)) ||
-        (assignAnchorEl && assignAnchorEl.contains(target)))
-    if (!insideAssign) {
-      closeAssignMenu()
-    }
-  }
-  if (agentStatusPopoverOpen.value) {
-    const insideStatus =
-      target &&
-      ((agentStatusPopoverRef.value && agentStatusPopoverRef.value.contains(target)) ||
-        (agentStatusAnchorEl && agentStatusAnchorEl.contains(target)))
-    if (!insideStatus) {
-      closeAgentStatusPopover()
-    }
-  }
-}
-
-function handleDocumentKeydown(ev: KeyboardEvent) {
-  if (ev.key === 'Escape') {
-    if (assignMenuOpen.value) {
-      closeAssignMenu()
-    }
-    if (agentStatusPopoverOpen.value) {
-      closeAgentStatusPopover()
-    }
-  }
 }
 
 const commentDetectedMention = computed(() => {
@@ -2966,7 +2827,7 @@ async function openTaskDetail(
         ? (taskPaneRef.value?.scrollTop ?? 0)
         : 0
 
-  closeAssignMenu()
+  assignTarget.value = null
   if (!keepStream) {
     saveActiveCommentDraft()
     disconnectTaskStream()
@@ -3045,7 +2906,7 @@ async function openTaskDetail(
 function closeTaskDetail() {
   ++detailRequest
   detailTarget = 0
-  closeAssignMenu()
+  assignTarget.value = null
   saveActiveCommentDraft()
   disconnectTaskStream()
   resetLiveState()
@@ -3358,7 +3219,7 @@ async function submitComment() {
 
 async function dispatchLatestToAgent(agentSlug: string) {
   if (!activeTaskDetail.value || dispatchingLatest.value || !canDispatch(agentSlug)) return
-  closeAssignMenu()
+  assignTarget.value = null
   const taskId = activeTaskDetail.value.task.id
   dispatchingLatest.value = true
   try {
@@ -3715,8 +3576,6 @@ watch(searchQuery, (val) => {
 
 onMounted(() => {
   void loadAll(true)
-  document.addEventListener('mousedown', handleDocumentPointerDown)
-  document.addEventListener('keydown', handleDocumentKeydown)
 })
 
 onUnmounted(() => {
@@ -3725,7 +3584,5 @@ onUnmounted(() => {
   detailTarget = 0
   persistCurrentWorkspaceState()
   disconnectTaskStream()
-  document.removeEventListener('mousedown', handleDocumentPointerDown)
-  document.removeEventListener('keydown', handleDocumentKeydown)
 })
 </script>

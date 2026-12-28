@@ -6,7 +6,11 @@
       aria-hidden="true"
     />
 
-    <MySplitLayout class="overflow-visible [&>.my-split-main]:overflow-visible relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex-col lg:flex-row gap-4 sm:gap-6">
+    <MySplitLayout
+      overflow="visible"
+      main-overflow="visible"
+      class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex-col lg:flex-row gap-4 sm:gap-6"
+    >
       <template #left>
         <MyPanel as="aside" class="w-full lg:w-64 lg:self-start shrink-0 rounded-2xl p-2.5 sm:p-3.5 space-y-2.5 lg:space-y-4 lg:sticky lg:top-6">
           <div class="flex items-center justify-between px-1.5 sm:px-2 pt-0.5">

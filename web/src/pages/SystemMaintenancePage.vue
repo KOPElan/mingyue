@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 1. 版本信息与更新检测 -->
-    <MyCard class="rounded-2xl p-5 sm:p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 sm:p-6 gap-4">
       <template #header>
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="space-y-1">
@@ -75,7 +75,7 @@
     </MyCard>
 
     <!-- 2. 数据备份与恢复 -->
-    <MyCard class="rounded-2xl p-5 sm:p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 sm:p-6 gap-4">
       <template #header>
         <div class="space-y-1">
           <h3 class="text-base font-semibold text-white">{{ t('maint.backupTitle') }}</h3>

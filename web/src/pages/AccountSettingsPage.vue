@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6 max-w-3xl">
     <!-- 当前管理员账户概览 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-3">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-3">
       <template #header>
         <div>
           <h2 class="text-lg font-semibold text-white">{{ t('account.title') }}</h2>
@@ -66,7 +66,7 @@
     </MyPanel>
 
     <!-- 个人访问令牌 (PAT) -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div>
           <h3 class="text-base font-semibold text-white">{{ t('pat.title') }}</h3>
@@ -151,7 +151,7 @@
     </MyCard>
 
     <!-- CLI 应急重置提示 -->
-    <MyCard class="rounded-2xl p-5 app-section gap-2.5">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-2.5">
       <template #header>
         <div class="text-sm font-medium text-white">{{ t('account.resetTitle') }}</div>
       </template>

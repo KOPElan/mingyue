@@ -1,7 +1,8 @@
 <template>
   <MyAppShell
-    class="app-page"
-    :class="{ 'app-page-chat': isChatApp }"
+    :refresh-label="t('common.refresh')"
+    :mobile-flex="isChatApp"
+    mobile-bottom="2.5rem"
     :title="t(appMeta.titleKey)"
     :back-label="t('layout.portalHome')"
     :flex-content="isChatApp || isFilesApp"
@@ -65,28 +66,3 @@ const appMeta = computed<{ titleKey: MessageKey; subtitleKey: MessageKey; icon: 
   }
 })
 </script>
-
-<style scoped>
-/* 覆盖 0.2.2 行内的 100vh，避免手机地址栏展开时出现外层滚动。 */
-.app-page {
-  min-height: 100dvh !important;
-}
-
-/* MyAppShell 的 flexContent 在平板及以上锁定视口，聊天页在手机上也需要独立滚动。 */
-@media (width < 48rem) {
-  .app-page-chat :deep(.my-app-shell-main) {
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding-bottom: 2.5rem;
-  }
-}
-
-@media (width < 40rem) {
-  .app-page :deep(.my-app-shell-main) {
-    padding-inline: 0.75rem;
-    padding-top: calc(76px + var(--my-header-extra, 0px));
-  }
-}
-</style>

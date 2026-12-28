@@ -43,7 +43,7 @@
     </section>
 
     <!-- 物理磁盘与分区树 -->
-    <MyCard class="rounded-2xl p-5 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
       <template #header>
         <div class="flex items-center justify-between">
           <div>
@@ -177,7 +177,7 @@
     </MyCard>
 
     <!-- 当前活跃挂载点（含本地/CIFS/NFS） -->
-    <MyCard class="rounded-2xl p-5 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
       <template #header>
         <div class="flex items-center justify-between">
           <h3 class="text-base font-semibold text-white">{{ t('disks.activeMountsTitle') }}</h3>

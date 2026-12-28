@@ -30,7 +30,7 @@
     </div>
 
     <!-- 任务列表卡片 -->
-    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
       <div v-if="!initialized" class="py-12 flex flex-col items-center justify-center gap-2.5">
         <Loader2 class="w-5 h-5 my-accent-text animate-spin" />
         <span class="text-xs sm:text-sm text-zinc-400">{{ t('common.loading') }}</span>

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 1. dashboard-icons 图标库同步卡片 -->
-    <MyCard class="rounded-2xl p-5 sm:p-6 app-section gap-5">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 sm:p-6 gap-5">
       <template #header>
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="space-y-1">
@@ -71,7 +71,7 @@
     </MyCard>
 
     <!-- 2. 系统核心应用图标配置 -->
-    <MyCard class="rounded-2xl p-5 sm:p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 sm:p-6 gap-4">
       <template #header>
         <div class="space-y-0.5">
           <h3 class="text-sm font-semibold text-white">{{ t('icons.systemAppsTitle') }}</h3>

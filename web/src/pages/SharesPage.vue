@@ -30,7 +30,7 @@
       <template v-else>
         <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 sm:gap-5">
           <!-- Samba 共享列表 -->
-          <MyCard class="rounded-2xl p-5 app-section gap-4">
+          <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
             <template #header>
               <div class="flex flex-wrap items-center justify-between gap-2.5">
                 <div>
@@ -210,7 +210,7 @@
         <FeatureGateCard :feature="nfsFeature" @probed="loadNFS" />
       </section>
 
-      <MyCard v-else class="rounded-2xl p-5 app-section gap-4">
+      <MyCard v-else body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div>

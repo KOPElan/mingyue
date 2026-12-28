@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-5">
     <!-- 顶部商店管理栏 -->
-    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-3">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-3">
       <template #header>
         <div class="flex flex-wrap items-start justify-between gap-3">
           <div class="min-w-0 space-y-1">
@@ -73,7 +73,7 @@
     </MyCard>
 
     <!-- 应用列表 -->
-    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-3">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-3">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <h2 class="text-sm font-semibold text-white shrink-0">

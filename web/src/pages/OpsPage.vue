@@ -53,7 +53,7 @@
     <!-- 顶部实时资源趋势折线图 -->
     <MyCard
       v-if="telemetry.history.length > 1"
-      class="rounded-2xl p-4 app-section gap-3"
+      body-class="gap-[inherit]" class="rounded-2xl p-4 gap-3"
     >
       <template #header>
         <div class="flex items-center justify-between text-xs">
@@ -121,7 +121,7 @@
     <!-- TAB 1: 进程管理 -->
     <!-- ====================================================================== -->
     <template v-if="activeTab === 'processes'">
-      <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+      <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -240,13 +240,13 @@
     <!-- TAB 2: Systemd 服务与日志 -->
     <!-- ====================================================================== -->
     <template v-else-if="activeTab === 'services'">
-      <MyCard v-if="!servicesSupported && !loading" class="rounded-2xl p-8 text-center app-section gap-2">
+      <MyCard v-if="!servicesSupported && !loading" body-class="gap-[inherit]" class="rounded-2xl p-8 text-center gap-2">
         <Server class="w-9 h-9 text-zinc-400 mx-auto" />
         <h3 class="text-base font-semibold text-white">{{ t('ops.servicesUnsupportedTitle') }}</h3>
         <p class="text-xs text-zinc-400 max-w-md mx-auto">{{ t('ops.servicesUnsupportedDesc') }}</p>
       </MyCard>
 
-      <MyCard v-else class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+      <MyCard v-else body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex flex-wrap items-center gap-2">
@@ -392,7 +392,7 @@
     <!-- ====================================================================== -->
     <template v-else-if="activeTab === 'network'">
       <!-- 网卡区块 -->
-      <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+      <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
         <template #header>
           <div class="flex flex-wrap items-center justify-between gap-2.5">
             <h3 class="text-sm sm:text-base font-semibold text-white">
@@ -517,7 +517,7 @@
       </MyCard>
 
       <!-- 监听端口区块 -->
-      <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+      <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
         <template #header>
           <h3 class="text-sm sm:text-base font-semibold text-white">
             {{ t('ops.portsTitle', { count: filteredPorts.length }) }}

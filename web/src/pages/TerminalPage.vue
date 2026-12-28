@@ -28,7 +28,7 @@
         <FeatureGateCard v-if="terminalFeature" :feature="terminalFeature" @probed="loadStatus" />
 
         <!-- 两种权限模式显式指引卡片 -->
-        <MyCard class="rounded-2xl p-5 app-section gap-4">
+        <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
           <template #header>
             <div class="space-y-1">
               <h3 class="text-base font-semibold text-white flex items-center gap-2">

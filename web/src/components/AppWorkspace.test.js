@@ -31,7 +31,7 @@ it('keeps the compact desktop rail, hides the closed drawer and resets mobile st
   const width = () => wrapper.get('aside').element.style.getPropertyValue('--my-sidebar-w')
   expect(width()).toBe('60px')
   await resize(true)
-  expect(wrapper.find('aside').exists()).toBe(false)
+  expect(wrapper.get('aside').attributes('inert')).toBeDefined()
   await wrapper.setProps({ mobileOpen: true })
   expect(width()).not.toBe('60px')
   expect(wrapper.find('.my-sidebar-backdrop').exists()).toBe(true)
@@ -65,7 +65,7 @@ it.each(['Escape', 'backdrop'])('restores focus and main controls on %s dismissa
     await wrapper.get('.my-sidebar-backdrop').trigger('click')
   }
   await flushPromises()
-  expect(wrapper.find('aside').exists()).toBe(false)
+  expect(wrapper.get('aside').attributes('inert')).toBeDefined()
   expect(trigger.closest('[inert]')).toBeNull()
   expect(document.activeElement).toBe(trigger)
 })

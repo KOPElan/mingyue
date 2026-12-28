@@ -1,4 +1,3 @@
-import { MySplitLayout } from '@mingyue-ui/vue'
 import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -40,13 +39,12 @@ export async function setup(component, stubs = {}) {
     shallow: true,
     global: {
       plugins: [router],
-      components: { MySplitLayout },
       directives: { 'my-glass': {} },
       stubs: {
         teleport: true,
         AgentMentionEditor: false,
         MySuggestionList: false,
-        AppWorkspace: { template: '<div><slot name="sidebar" /><slot /></div>' },
+        AppWorkspace: false,
         MySidebar: false,
         MySplitLayout: false,
         MyGlass: false,

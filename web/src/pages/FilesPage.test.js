@@ -99,3 +99,23 @@ it('shares the range anchor by path across grid and list even after filtering', 
   await w.get('input[aria-label*="doc-2"]').trigger('click', { shiftKey: true })
   expect([...s.selectedPaths]).toEqual(['/doc-1'])
 })
+
+it('switches file views by keyboard and persists the mode', async () => {
+  const { w, s } = await setup(Files, { MySegmented: false })
+  const tabs = w.findAll('[data-icon-only] [role=tab]')
+  expect(tabs).toHaveLength(2)
+  const original = localStorage.getItem('mingyue.files.viewMode')
+  try {
+    expect(tabs[0].attributes('aria-label')).toBeTruthy()
+    await tabs[0].trigger('keydown', { key: 'End' })
+    expect(s.viewMode).toBe('grid')
+    expect(tabs[1].attributes('aria-selected')).toBe('true')
+    expect(localStorage.getItem('mingyue.files.viewMode')).toBe('grid')
+    await tabs[1].trigger('keydown', { key: 'Home' })
+    expect(s.viewMode).toBe('list')
+    expect(tabs[0].attributes('aria-selected')).toBe('true')
+  } finally {
+    if (original === null) localStorage.removeItem('mingyue.files.viewMode')
+    else localStorage.setItem('mingyue.files.viewMode', original)
+  }
+})

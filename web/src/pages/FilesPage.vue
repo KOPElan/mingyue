@@ -96,30 +96,22 @@
 
         <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
         <div class="flex flex-wrap items-center gap-2 max-w-full">
-          <MyCapsule class="h-[40px] p-1 gap-0.5 shrink-0" role="group">
-            <button
-              type="button"
-              :title="t('files.listView')"
-              :aria-label="t('files.listView')"
-              class="my-pill-tab !h-[32px] !px-2.5"
-              :aria-pressed="viewMode === 'list'"
-              :data-active="viewMode === 'list'"
-              @click="setViewMode('list')"
-            >
-              <List class="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              :title="t('files.gridView')"
-              :aria-label="t('files.gridView')"
-              class="my-pill-tab !h-[32px] !px-2.5"
-              :aria-pressed="viewMode === 'grid'"
-              :data-active="viewMode === 'grid'"
-              @click="setViewMode('grid')"
-            >
-              <LayoutGrid class="w-3.5 h-3.5" />
-            </button>
-          </MyCapsule>
+          <MySegmented
+            icon-only
+            class="h-[40px] p-1 shrink-0"
+            :aria-label="t('files.view')"
+            :model-value="viewMode"
+            :options="[
+              { value: 'list', label: t('files.listView') },
+              { value: 'grid', label: t('files.gridView') },
+            ]"
+            @update:model-value="setViewMode"
+          >
+            <template #item-icon="{ option }">
+              <List v-if="option.value === 'list'" class="w-3.5 h-3.5" />
+              <LayoutGrid v-else class="w-3.5 h-3.5" />
+            </template>
+          </MySegmented>
 
           <MyCapsule class="h-[40px] px-1.5 gap-0.5 shrink-0">
             <MyButton
@@ -171,9 +163,9 @@
             <X class="w-4 h-4" />
           </MyButton>
           <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
-          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold my-chip is-active h-auto shrink-0">
+          <MyBadge tone="accent" class="px-2.5 py-0.5 text-xs font-semibold shrink-0">
             {{ t('files.selectedCount', { count: selectedCount }) }}
-          </span>
+          </MyBadge>
           <span v-if="selectedFileBytes > 0" class="hidden sm:inline text-xs font-mono text-zinc-300 shrink-0">
             {{ formatBytes(selectedFileBytes) }}
           </span>
@@ -254,7 +246,12 @@
     <!-- 一体化两栏工作台：左侧快捷入口/收藏夹轨道 + 右侧文件画布 -->
     <MySplitLayout class="file-workspace my-panel rounded-2xl flex-col lg:flex-row flex-1 min-h-[420px] md:min-h-0">
       <template #left>
-        <MySidebar :width="sidebarCollapsed ? '60px' : '14rem'">
+        <MySidebar
+          :collapsed="sidebarCollapsed"
+          width="14rem"
+          collapsed-width="60px"
+          class="max-lg:w-full max-lg:border-r-0 max-lg:border-b max-lg:border-[var(--my-canvas-border)]"
+        >
           <div
             class="p-3 space-y-3 lg:space-y-4 lg:overflow-y-auto lg:min-h-0"
             :class="{ 'lg:px-2': sidebarCollapsed }"
@@ -669,17 +666,17 @@
         <div class="space-y-2">
           <div class="text-[11px] text-zinc-400">{{ t('files.quickTargets') }}</div>
           <div class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
-            <button
+            <MyButton
               v-for="cand in destSuggestions"
               :key="cand.path"
-              type="button"
-              class="my-btn-sm"
-              :class="batchDestDir === cand.path ? 'my-btn-soft' : 'my-btn-secondary'"
+              size="sm"
+              :aria-pressed="batchDestDir === cand.path"
+              :variant="batchDestDir === cand.path ? 'soft' : 'secondary'"
               @click="batchDestDir = cand.path"
             >
               <Folder class="w-3 h-3 text-amber-400" />
               <span>{{ cand.label }}</span>
-            </button>
+            </MyButton>
           </div>
         </div>
       </form>
@@ -892,7 +889,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MySegmented, MySidebar, MySplitLayout, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MySegmented, MySidebar, MySplitLayout, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -1077,7 +1074,8 @@ const VIEW_MODE_KEY = 'mingyue.files.viewMode'
 const viewMode = ref<'list' | 'grid'>(
   localStorage.getItem(VIEW_MODE_KEY) === 'grid' ? 'grid' : 'list',
 )
-function setViewMode(mode: 'list' | 'grid') {
+function setViewMode(mode: string) {
+  if (mode !== 'list' && mode !== 'grid') return
   viewMode.value = mode
   localStorage.setItem(VIEW_MODE_KEY, mode)
 }
@@ -1613,13 +1611,6 @@ onMounted(() => {
 
 <style scoped>
 /* 窄屏文件导航保留横向快捷目录，列表随页面滚动。 */
-@media (width < 64rem) {
-  .file-workspace :deep(.my-sidebar) {
-    width: 100%;
-    border-right: 0;
-    border-bottom: 1px solid var(--my-canvas-border);
-  }
-}
 @media (width < 48rem) {
   .file-workspace :deep(.my-split-main) {
     flex: auto;

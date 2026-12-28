@@ -21,7 +21,7 @@
     </MyPanel>
 
     <!-- 1. Agent 实例管理（昵称 / @标识 / CLI / 模型 / 思考强度） -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -94,7 +94,7 @@
     </MyCard>
 
     <!-- 2. 宿主机 CLI 运行环境与路径配置 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">

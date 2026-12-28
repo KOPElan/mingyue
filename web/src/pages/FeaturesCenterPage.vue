@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-6">
     <!-- 架构与宿主机环境横幅 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="space-y-1">
@@ -76,7 +76,7 @@
     </section>
 
     <!-- 特权与安全审计日志面板 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex items-center justify-between">
           <div>

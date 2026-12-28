@@ -18,7 +18,7 @@
     </MyPanel>
 
     <!-- 1. 应用商店与 Docker 默认数据目录 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex items-center gap-3">
           <AppIcon icon="box" accent="blue" size="sm" />
@@ -70,7 +70,7 @@
     </MyCard>
 
     <!-- 2. 文件管理设置 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex items-center gap-3">
           <AppIcon icon="folder-open" accent="amber" size="sm" />
@@ -100,7 +100,7 @@
     </MyCard>
 
     <!-- 2. Anydrop 快传存储目录与迁移 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex items-center gap-3">
           <AppIcon icon="send" accent="violet" size="sm" />
@@ -167,7 +167,7 @@
     </MyCard>
 
     <!-- 3. 终端管理 sudo 状态与切换指引 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
@@ -254,7 +254,7 @@
     </MyCard>
 
     <!-- 4. 共享管理外部配置策略 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex items-center gap-3">
           <AppIcon icon="share-2" accent="indigo" size="sm" />
@@ -313,7 +313,7 @@
     </MyCard>
 
     <!-- 5. 站内通知与外部 Webhook 告警策略 -->
-    <MyCard class="rounded-2xl p-6 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
       <template #header>
         <div class="flex items-center gap-3">
           <AppIcon icon="activity" accent="rose" size="sm" />

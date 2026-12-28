@@ -29,7 +29,7 @@
     <!-- 已启用但 Docker 服务异常提示 -->
     <MyCard
       v-else-if="enabled && (!helperReachable || !running || errorMessage)"
-      class="rounded-2xl p-6 app-section gap-2 border border-amber-400/30"
+      body-class="gap-[inherit]" class="rounded-2xl p-6 gap-2 border border-amber-400/30"
     >
       <template #header>
         <div class="text-sm font-semibold text-amber-200">{{ t('docker.unavailableTitle') }}</div>

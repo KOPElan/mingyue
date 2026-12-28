@@ -19,7 +19,7 @@
     </MyPanel>
 
     <!-- 商店源 -->
-    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -89,7 +89,7 @@
     </MyCard>
 
     <!-- 本地私有商店 -->
-    <MyCard class="rounded-2xl p-4 sm:p-5 app-section gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div>

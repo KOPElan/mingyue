@@ -1,7 +1,7 @@
 <template>
   <MyCard
     as="article"
-    class="rounded-2xl p-5 app-section gap-3 border transition-colors"
+    body-class="gap-[inherit]" class="rounded-2xl p-5 gap-3 border transition-colors"
     :class="
       feature.enabled
         ? 'border-emerald-400/30 shadow-[0_0_28px_rgba(16,185,129,0.07)]'

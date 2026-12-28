@@ -152,6 +152,19 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 
 回归时在门户设置修改标题和启动方式，用方向键切换主题并更改语言，确认草稿仍在，保存后刷新核对。分别在 320px 竖屏和 667px 横屏下切换应用标签，并在浅色主题检查命令和复制按钮的对比度。
 
+### 第十一阶段 · 触屏、软键盘和安全区
+
+- 应用标题栏、系统导航、弹窗和 Dock 沿用 Core 的安全区变量。普通滚动页面给 Dock 入口留出底部空间，快传等固定高度页面单独计算输入区高度。
+- `useKeyboardViewport` 在输入控件聚焦时监听可见视口变化。软键盘遮挡页面时收起 Dock，约束弹窗和聊天区域。失焦、缩放或卸载后清理临时样式。
+- 用键盘打开桌面应用和 Dock，检查关闭后的焦点。横屏检查快传输入框，竖屏检查新建应用的保存按钮。Chromium 模拟视口、安全区和触摸事件，实际输入法动画仍需在真机上复核。
+
+### 第十二阶段 · 长目录、渲染与无障碍
+
+- 文件列表和网格共用 `MyPagination`，超过 60 项才分页。接口仍返回整个目录。表头全选只操作本页，页脚全选作用于全部筛选结果。跨页 Shift 连选按路径定位，清除筛选后保留已选项。
+- 用 1,000 个模拟压缩包在 390px 宽的 Chromium 中对照，首屏表格从 1,000 行降至 60 行。检查翻页后首项焦点、跨页选择、筛选回到首页和末页清空后回退。
+- 桌面图标按需合成。浏览器支持相应媒体查询时，减少动态效果会禁用图标弹跳，降低透明度会关闭玻璃模糊并使用主题底色。Agent 提及编辑器提供读屏名称和禁用状态。
+- 这两阶段沿用 0.3.2 的组件和主题变量，视口管理、Dock 避让和文件选择范围由明月负责。
+
 ## 回归检查
 
 在 `web` 目录执行以下命令。
@@ -159,7 +172,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test PortalSettingsPage.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
+npm run test -- useKeyboardViewport.test SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test PortalSettingsPage.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。

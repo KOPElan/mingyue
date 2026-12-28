@@ -161,3 +161,28 @@ it('leaves text paste alone and forwards pasted attachments with accessible prog
   await flushPromises()
   expect(w.find('[role="progressbar"]').exists()).toBe(false)
 })
+
+it('updates the selection badge through a named checkbox and clears it on cancel', async () => {
+  const { w, s } = await setup(Any, { MyCheckbox: false, MyBadge: false })
+  s.messages = [{ id: 9, topic_id: 1, kind: 'text', content: 'hello', created_at: new Date().toISOString() }]
+  s.toggleSelectMode()
+  await w.vm.$nextTick()
+  const checkbox = w.get('input.my-checkbox')
+  expect(checkbox.attributes('aria-label')).toContain('9')
+  await checkbox.setValue(true)
+  expect(s.selectedIds.has(9)).toBe(true)
+  expect(w.get('[role=status]').text()).toContain('1')
+  await checkbox.setValue(false)
+  expect(s.selectedIds.size).toBe(0)
+  s.toggleSelectAllMessages()
+  s.toggleSelectMode()
+  expect(s.selectedIds.size).toBe(0)
+})
+
+it('preserves default topic protections in the shared menu', async () => {
+  const { s } = await setup(Any)
+  expect(s.topicMenuItems.map((item) => item.id)).toEqual(['edit', 'archive', 'divider', 'delete'])
+  s.activeTopic.is_default = true
+  expect(s.topicMenuItems.some((item) => item.id === 'archive')).toBe(false)
+  expect(s.topicMenuItems.at(-1)).toMatchObject({ id: 'delete', disabled: true, tone: 'danger' })
+})

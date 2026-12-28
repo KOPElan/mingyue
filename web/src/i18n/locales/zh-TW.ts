@@ -489,6 +489,8 @@ const zhTW: Record<MessageKey, string> = {
   'anydrop.drawerTitle': '主題檢索與歸類',
   'anydrop.drawerSub': '在「{topic}」中搜尋，點擊結果直達聊天位置',
   'anydrop.searchPlaceholder': '輸入關鍵字搜尋訊息或檔名...',
+  'anydrop.messageType': '訊息類型',
+  'anydrop.selectMessage': '選取訊息 {id}',
   'anydrop.filterAll': '全部',
   'anydrop.filterText': '文字',
   'anydrop.filterLink': '連結',

@@ -487,6 +487,8 @@ const zhCN = {
   'anydrop.drawerTitle': '主题检索与归类',
   'anydrop.drawerSub': '在「{topic}」中搜索，点击结果直达聊天位置',
   'anydrop.searchPlaceholder': '输入关键字搜索消息或文件名...',
+  'anydrop.messageType': '消息类型',
+  'anydrop.selectMessage': '选择消息 {id}',
   'anydrop.filterAll': '全部',
   'anydrop.filterText': '文字',
   'anydrop.filterLink': '链接',

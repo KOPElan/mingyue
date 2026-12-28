@@ -489,6 +489,8 @@ const enUS: Record<MessageKey, string> = {
   'anydrop.drawerTitle': 'Search & Media',
   'anydrop.drawerSub': 'Search inside "{topic}" and jump directly to the message',
   'anydrop.searchPlaceholder': 'Search text or filename...',
+  'anydrop.messageType': 'Message type',
+  'anydrop.selectMessage': 'Select message {id}',
   'anydrop.filterAll': 'All',
   'anydrop.filterText': 'Text',
   'anydrop.filterLink': 'Links',

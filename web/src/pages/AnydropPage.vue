@@ -357,7 +357,7 @@
               <span>{{ t('anydrop.dateSearch') }}</span>
             </span>
 
-            <div class="flex flex-wrap items-center gap-1.5">
+            <MyChipGroup :label="t('anydrop.dateSearch')" class="-mx-1 gap-1.5">
               <MyChip
                 v-for="preset in datePresets"
                 :key="preset.value"
@@ -367,7 +367,7 @@
               >
                 {{ preset.label }}
               </MyChip>
-            </div>
+            </MyChipGroup>
 
             <MyInput
               v-model="drawerDate"
@@ -387,7 +387,7 @@
           </div>
 
           <!-- 第二行：消息类别筛选 -->
-          <div class="flex flex-wrap items-center gap-1.5">
+          <MyChipGroup :label="t('anydrop.messageType')" class="-mx-1 gap-1.5">
             <MyChip
               v-for="tab in filterTabs"
               :key="tab.value"
@@ -397,7 +397,7 @@
             >
               {{ tab.label }}
             </MyChip>
-          </div>
+          </MyChipGroup>
         </div>
 
         <!-- 检索结果区 -->
@@ -519,6 +519,8 @@
               placement="bottom-end"
               v-if="activeTopic"
               v-model:open="topicMenuOpen"
+              :items="topicMenuItems"
+              @select="selectTopicAction"
               :label="t('anydrop.topicActions')"
               panel-class="w-48 max-h-[70dvh]"
             >
@@ -533,28 +535,11 @@
                   <MoreVertical class="w-4 h-4" />
                 </MyButton>
               </template>
-              <button type="button" role="menuitem" class="my-menu-item justify-start" @click="openEditTopicModal">
-                <Pencil class="w-3.5 h-3.5 text-sky-400" />
-                {{ t('anydrop.renameTopic') }}
-              </button>
-              <button
-                v-if="!activeTopic.is_default"
-                type="button" role="menuitem" class="my-menu-item justify-start"
-                @click="toggleArchiveTopic"
-              >
-                <Archive class="w-3.5 h-3.5 text-amber-400" />
-                {{ activeTopic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') }}
-              </button>
-              <div class="my-menu-divider" role="separator" />
-              <button
-                type="button" role="menuitem" data-tone="danger"
-                :disabled="activeTopic.is_default"
-                class="my-menu-item justify-start"
-                @click="openDeleteTopicConfirm"
-              >
-                <Trash2 class="w-3.5 h-3.5" />
-                {{ activeTopic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic') }}
-              </button>
+              <template #icon="{ item }">
+                <Pencil v-if="item.id === 'edit'" class="w-3.5 h-3.5 text-sky-400" />
+                <Archive v-else-if="item.id === 'archive'" class="w-3.5 h-3.5 text-amber-400" />
+                <Trash2 v-else class="w-3.5 h-3.5" />
+              </template>
             </MyMenu>
           </MyCapsule>
         </div>
@@ -577,9 +562,9 @@
                 <X class="w-4 h-4" />
               </MyButton>
               <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold my-chip is-active h-auto shrink-0">
+              <MyBadge tone="accent" class="shrink-0" role="status">
                 {{ t('anydrop.selectedMsgs', { count: selectedIds.size }) }}
-              </span>
+              </MyBadge>
             </div>
 
             <div class="flex items-center gap-0.5 shrink-0">
@@ -588,7 +573,7 @@
                 @click="toggleSelectAllMessages"
               >
                 <CheckSquare class="w-3.5 h-3.5 text-sky-400" />
-                <span>{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
+                <span class="max-sm:sr-only">{{ allMessagesSelected ? t('anydrop.unselectAll') : t('anydrop.selectAll') }}</span>
               </MyButton>
 
               <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
@@ -599,7 +584,7 @@
                 @click="batchDeleteSelected"
               >
                 <Trash2 class="w-3.5 h-3.5" />
-                <span>{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
+                <span class="max-sm:sr-only">{{ t('anydrop.batchDelete', { count: selectedIds.size }) }}</span>
               </MyButton>
             </div>
           </MyCapsule>
@@ -648,12 +633,12 @@
           class="group flex items-start gap-3 transition-all duration-300"
         >
           <!-- 多选复选框 -->
-          <input
+          <MyCheckbox
             v-if="selectMode"
-            type="checkbox"
-            :checked="selectedIds.has(msg.id)"
-            class="my-checkbox mt-3"
-            @change="toggleMessageSelect(msg.id)"
+            :model-value="selectedIds.has(msg.id)"
+            :aria-label="t('anydrop.selectMessage', { id: msg.id })"
+            class="mt-3 shrink-0"
+            @update:model-value="setMessageSelected(msg.id, $event)"
           />
 
           <div class="max-w-xl w-full space-y-1.5">
@@ -1070,7 +1055,10 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyChip, MyGlass, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea } from '@mingyue-ui/vue'
+import {
+  MyBadge, MyButton, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
+  MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea, type MyMenuItem,
+} from '@mingyue-ui/vue'
 import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
@@ -1241,6 +1229,30 @@ function topicIconComponent(icon: string): Component {
 const activeTopics = computed(() => topics.value.filter((t) => !t.archived))
 const archivedTopics = computed(() => topics.value.filter((t) => t.archived))
 const activeTopic = computed(() => topics.value.find((t) => t.id === activeTopicId.value) ?? topics.value[0] ?? null)
+const topicMenuItems = computed<MyMenuItem[]>(() => {
+  const topic = activeTopic.value
+  if (!topic) return []
+  const items: MyMenuItem[] = [{ id: 'edit', label: t('anydrop.renameTopic') }]
+  if (!topic.is_default) {
+    items.push({ id: 'archive', label: topic.archived ? t('anydrop.unarchiveTopic') : t('anydrop.archiveTopic') })
+  }
+  return [
+    ...items,
+    { id: 'divider', divider: true },
+    {
+      id: 'delete',
+      label: topic.is_default ? t('anydrop.deleteTopicLocked') : t('anydrop.deleteTopic'),
+      tone: 'danger',
+      disabled: topic.is_default,
+    },
+  ]
+})
+
+function selectTopicAction(item: MyMenuItem) {
+  if (item.id === 'edit') openEditTopicModal()
+  if (item.id === 'archive') void toggleArchiveTopic()
+  if (item.id === 'delete') openDeleteTopicConfirm()
+}
 
 function computeDateBounds(): { from?: string; to?: string } {
   if (drawerDate.value) {
@@ -1455,10 +1467,10 @@ function toggleSelectMode() {
   if (!selectMode.value) selectedIds.value = new Set()
 }
 
-function toggleMessageSelect(id: number) {
+function setMessageSelected(id: number, selected: boolean) {
   const next = new Set(selectedIds.value)
-  if (next.has(id)) next.delete(id)
-  else next.add(id)
+  if (selected) next.add(id)
+  else next.delete(id)
   selectedIds.value = next
 }
 

@@ -4,8 +4,8 @@
 
     <template v-else>
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <MyCapsule class="h-[38px] px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
+    <MyToolbar :label="t('disks.topologyTitle')">
+      <MyCapsule class="min-h-[38px] py-1 px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
         <span class="inline-flex items-center gap-1.5 text-emerald-400 font-medium">
           <HardDrive class="w-3.5 h-3.5" />
           <span>{{ t('disks.devicesCount', { count: devices.length }) }}</span>
@@ -27,15 +27,16 @@
         </span>
       </MyCapsule>
 
-      <MyButton
-        v-if="diskFeatureEnabled"
-        variant="primary" class="h-[38px] px-4 shrink-0"
-        @click="openMountModal()"
-      >
-        <Plus class="w-3.5 h-3.5" />
-        <span>{{ t('disks.newMount') }}</span>
-      </MyButton>
-    </div>
+      <template v-if="diskFeatureEnabled" #end>
+        <MyButton
+          variant="primary" class="h-[38px] px-4 shrink-0"
+          @click="openMountModal()"
+        >
+          <Plus class="w-3.5 h-3.5" />
+          <span>{{ t('disks.newMount') }}</span>
+        </MyButton>
+      </template>
+    </MyToolbar>
 
     <!-- 若 disk 特权未解锁，保留只读查看的同时提示如何解锁挂载/SMART/休眠 -->
     <section v-if="!diskFeatureEnabled && diskFeature" class="max-w-3xl">
@@ -121,6 +122,8 @@
 
           <!-- 子分区表格 -->
           <MyDataTable
+            responsive
+            :label="t('disks.topologyTitle')"
             v-if="(dev.children ?? []).length > 0"
             :columns="partitionColumns"
             :rows="dev.children ?? []"
@@ -186,6 +189,8 @@
       </template>
 
       <MyDataTable
+        responsive
+        :label="t('disks.activeMountsTitle')"
         :columns="mountColumns"
         :rows="mounts"
         row-key="mount_point"
@@ -358,6 +363,8 @@
           </div>
 
           <MyDataTable
+            responsive
+            :label="t('disks.smartTitle')"
             v-if="smartData.attributes?.length"
             :rows="smartData.attributes"
             :columns="[
@@ -407,7 +414,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyButton, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyToolbar, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'

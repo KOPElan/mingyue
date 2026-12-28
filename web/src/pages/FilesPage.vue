@@ -40,7 +40,7 @@
 
       <div
         v-if="selectedCount === 0"
-        class="flex flex-wrap md:flex-nowrap items-center justify-between gap-2.5"
+        class="flex flex-wrap items-center justify-between gap-2.5"
       >
         <!-- 左侧：返回 / 上级 / 面包屑路径 / 收藏 统一胶囊 -->
         <MyCapsule class="h-[40px] px-1.5 flex items-center gap-1 flex-1 min-w-[220px]">
@@ -153,10 +153,11 @@
         </div>
       </div>
 
-      <!-- 多选批量操作等高单条胶囊栏（原地替换顶部工具栏，零位移） -->
-      <MyCapsule
-        v-else
-        class="h-[40px] pl-1.5 pr-1 flex items-center justify-between gap-2 w-full"
+      <!-- 工具栏按实际宽度收纳次要操作，主下载入口始终可见。 -->
+      <MyToolbar
+        v-else class="my-panel rounded-2xl p-1"
+        :label="t('files.batchActions')" :more-label="t('files.batchActions')"
+        :actions="batchActions" @select="runBatchAction"
       >
         <div class="flex items-center gap-2 min-w-0">
           <MyButton
@@ -174,53 +175,12 @@
           <span v-if="selectedFileBytes > 0" class="hidden sm:inline text-xs font-mono text-zinc-300 shrink-0">
             {{ formatBytes(selectedFileBytes) }}
           </span>
-          <span class="hidden xl:inline text-[11px] text-zinc-500 truncate">
+          <span class="hidden 2xl:inline text-[11px] text-zinc-500 truncate">
             {{ t('files.shiftHint') }}
           </span>
         </div>
 
-        <div class="flex items-center gap-0.5 shrink-0">
-          <div class="hidden md:flex items-center gap-0.5">
-            <MyButton
-              v-for="action in batchActions"
-              :key="action.label"
-              :disabled="batchBusy"
-              variant="ghost" size="sm"
-              :class="{ 'hover:!bg-rose-500/18 hover:!text-rose-400': action.label === 'files.batchDelete' }"
-              @click="action.run()"
-            >
-              <component :is="action.icon" class="w-3.5 h-3.5" :class="action.color" />
-              <span>{{ t(action.label) }}</span>
-            </MyButton>
-          </div>
-          <div class="md:hidden">
-            <MyMenu placement="bottom-end" :label="t('files.batchActions')" panel-class="max-h-[65dvh]">
-              <template #trigger="{ open }">
-                <MyButton
-                  variant="ghost" size="icon-sm"
-                  :aria-label="t('files.batchActions')"
-                  aria-haspopup="menu"
-                  :aria-expanded="open"
-                  :disabled="batchBusy"
-                >
-                  <MoreHorizontal class="w-4 h-4" />
-                </MyButton>
-              </template>
-              <button
-                v-for="action in batchActions"
-                :key="action.label"
-                type="button" role="menuitem"
-                class="my-menu-item justify-start"
-                :data-tone="action.label === 'files.batchDelete' ? 'danger' : undefined"
-                :disabled="batchBusy"
-                @click="action.run()"
-              >
-                <component :is="action.icon" class="w-4 h-4" :class="action.color" />
-                {{ t(action.label) }}
-              </button>
-            </MyMenu>
-          </div>
-          <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-1 shrink-0" />
+        <template #end>
           <MyButton
             :disabled="batchBusy"
             :aria-label="t('files.batchZip')"
@@ -228,10 +188,10 @@
             @click="triggerBatchZipDownload"
           >
             <FileArchive class="w-3.5 h-3.5" />
-            <span class="hidden min-[380px]:inline">{{ t('files.batchZip') }}</span>
+            <span class="hidden sm:inline">{{ t('files.batchZip') }}</span>
           </MyButton>
-        </div>
-      </MyCapsule>
+        </template>
+      </MyToolbar>
 
       <!-- 上传实时进度条 -->
       <MyPanel v-if="uploading" class="rounded-2xl px-4 py-2.5 space-y-1.5">
@@ -484,6 +444,8 @@
 
         <!-- 列表视图 -->
         <MyDataTable
+          responsive
+          :label="t('files.listView')"
           v-else
           :columns="fileColumns"
           :rows="filteredEntries"
@@ -838,7 +800,7 @@
 
 <script setup lang="ts">
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { MyBadge, MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyMenu, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCapsule, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -846,7 +808,6 @@ import {
   ArrowLeft,
   ArrowUp,
   Cloud,
-  Copy,
   Disc,
   Download,
   FileArchive,
@@ -854,7 +815,6 @@ import {
   FileText,
   Film,
   Folder,
-  FolderInput,
   FolderOpen,
   FolderPlus,
   FolderRoot,
@@ -863,9 +823,7 @@ import {
   Image as ImageIcon,
   LayoutGrid,
   List,
-  MoreHorizontal,
   Music,
-  PackagePlus,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
@@ -907,9 +865,9 @@ const archiveFormId = useId()
 const mobileSidebarOpen = ref(false)
 const fileColumns = computed<MyTableColumn[]>(() => [
   { key: 'name', label: t('files.colName') },
-  { key: 'size', label: t('files.colSize'), class: 'max-[380px]:hidden', width: '7rem' },
-  { key: 'mode_octal', label: t('files.colPerms'), class: 'max-md:hidden', width: '7rem' },
-  { key: 'mod_time', label: t('files.colModTime'), class: 'max-sm:hidden', width: '11rem' },
+  { key: 'size', label: t('files.colSize'), width: '7rem' },
+  { key: 'mode_octal', label: t('files.colPerms'), width: '7rem' },
+  { key: 'mod_time', label: t('files.colModTime'), width: '11rem' },
   { key: 'actions', label: t('files.colActions'), align: 'right', width: '10rem' },
 ])
 
@@ -1043,12 +1001,19 @@ function setViewMode(mode: string) {
 const selectedPaths = ref<Set<string>>(new Set())
 const selectionAnchor = ref<string | number | null>(null)
 const batchBusy = ref(false)
-const batchActions = [
-  { label: 'files.batchArchive', icon: PackagePlus, color: 'text-amber-400', run: openArchiveModal },
-  { label: 'files.batchMove', icon: FolderInput, color: 'text-sky-400', run: () => openBatchDestModal('move') },
-  { label: 'files.batchCopy', icon: Copy, color: 'text-emerald-400', run: () => openBatchDestModal('copy') },
-  { label: 'files.batchDelete', icon: Trash2, color: 'text-rose-400', run: runBatchDelete },
+const batchCommands = [
+  { id: 'files.batchArchive', run: openArchiveModal },
+  { id: 'files.batchMove', run: () => openBatchDestModal('move') },
+  { id: 'files.batchCopy', run: () => openBatchDestModal('copy') },
+  { id: 'files.batchDelete', run: runBatchDelete },
 ] as const
+const batchActions = computed<MyToolbarAction[]>(() => batchCommands.map(({ id }) => ({
+  id, label: t(id), disabled: batchBusy.value,
+  tone: id === 'files.batchDelete' ? 'danger' : 'default',
+})))
+function runBatchAction(action: MyToolbarAction) {
+  if (!batchBusy.value) batchCommands.find(command => command.id === action.id)?.run()
+}
 const batchModalMode = ref<'move' | 'copy' | null>(null)
 const batchDestDir = ref('')
 const zipFormRef = ref<HTMLFormElement | null>(null)

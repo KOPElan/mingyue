@@ -90,6 +90,8 @@
       </template>
 
       <MyDataTable
+        responsive
+        :label="t('features.auditTitle')"
         :columns="auditColumns"
         :rows="auditEntries"
         :loading="loading && !auditEntries.length"

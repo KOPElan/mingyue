@@ -170,6 +170,8 @@
         <MyEmptyState v-if="filteredProcesses.length === 0" title="" :description="t('ops.emptyProcesses')" />
 
         <MyDataTable
+          responsive
+          :label="t('ops.tabProcesses')"
           v-else
           :columns="processColumns"
           :rows="filteredProcesses"
@@ -527,6 +529,8 @@
         <MyEmptyState v-if="filteredPorts.length === 0" title="" :description="t('ops.emptyPorts')" />
 
         <MyDataTable
+          responsive
+          :label="t('ops.portsTitle', { count: filteredPorts.length })"
           v-else
           :columns="portColumns"
           :rows="filteredPorts"
@@ -668,10 +672,10 @@ const { t } = useI18n()
 const processColumns = computed<MyTableColumn[]>(() => [
   { key: 'pid', label: t('ops.colPid') },
   { key: 'name', label: t('ops.colProcess') },
-  { key: 'username', label: t('ops.colUser'), class: 'max-sm:hidden' },
+  { key: 'username', label: t('ops.colUser') },
   { key: 'cpu_percent', label: t('ops.colCpu'), align: 'right' },
   { key: 'mem_rss', label: t('ops.colMem'), align: 'right' },
-  { key: 'status', label: t('ops.colStatus'), class: 'max-md:hidden' },
+  { key: 'status', label: t('ops.colStatus') },
   { key: 'actions', label: t('ops.colActions'), align: 'right' },
 ])
 
@@ -679,7 +683,7 @@ const portColumns = computed<MyTableColumn[]>(() => [
   { key: 'protocol', label: t('ops.colProto') },
   { key: 'local_addr', label: t('ops.colBindAddr') },
   { key: 'port', label: t('ops.colPort') },
-  { key: 'state', label: t('ops.colState'), class: 'max-sm:hidden' },
+  { key: 'state', label: t('ops.colState') },
   { key: 'process_name', label: t('ops.colProcPid') },
 ])
 

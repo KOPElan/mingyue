@@ -418,6 +418,8 @@
       <MyPanel as="section" v-else class="rounded-2xl overflow-hidden">
         <MyEmptyState v-if="images.length === 0" title="" :description="t('docker.emptyImages')" />
         <MyDataTable
+          responsive
+          :label="t('docker.tabImages', { count: images.length })"
           v-else
           :columns="imageColumns"
           :rows="images"

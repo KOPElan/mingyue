@@ -58,6 +58,7 @@ it('keeps hidden selections during range selection and filtered select-all', asy
     name, path: '/' + name, size: 10, mod_time: new Date().toISOString(),
   }))
   await w.vm.$nextTick()
+  expect(w.find('.my-table-responsive tbody .my-table-caption').exists()).toBe(true)
   const checkboxes = () => w.findAll('tbody input[type=checkbox]')
   const click = async (input, shiftKey = false) => {
     input.element.dispatchEvent(new MouseEvent('click', { bubbles: true, shiftKey }))
@@ -118,4 +119,19 @@ it('switches file views by keyboard and persists the mode', async () => {
     if (original === null) localStorage.removeItem('mingyue.files.viewMode')
     else localStorage.setItem('mingyue.files.viewMode', original)
   }
+})
+
+it('keeps file commands bound to stable action IDs and ignores input while transferring', async () => {
+  const { w, s } = await setup(Files)
+  s.selectedPaths = new Set(['/photos'])
+  await w.vm.$nextTick()
+  const toolbar = w.getComponent({ name: 'MyToolbar' })
+  const move = toolbar.props('actions').find(item => item.id === 'files.batchMove')
+  toolbar.vm.$emit('select', move)
+  expect(s.batchModalMode).toBe('move')
+  s.batchBusy = true
+  await w.vm.$nextTick()
+  expect(toolbar.props('actions').every(item => item.disabled)).toBe(true)
+  toolbar.vm.$emit('select', { id: 'files.batchCopy' })
+  expect(s.batchModalMode).toBe('move')
 })

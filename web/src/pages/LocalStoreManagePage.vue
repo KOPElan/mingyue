@@ -47,7 +47,7 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
             <MyButton :disabled="reindexing" variant="secondary" size="sm" @click="reindexStore">
               <RefreshCw class="w-3.5 h-3.5" :class="reindexing ? 'animate-spin' : ''" />
               <span>{{ t('storeSettings.reindexBtn') }}</span>
@@ -79,8 +79,8 @@
           <h2 class="text-sm font-semibold text-white shrink-0">
             {{ t('storeSettings.localAppsList', { count: filteredApps.length }) }}
           </h2>
-          <div class="flex items-center gap-2 w-full sm:w-auto">
-            <div class="flex-1 sm:w-64">
+          <div class="flex items-center gap-2 w-full min-w-0 sm:w-auto">
+            <div class="flex-1 min-w-0 sm:w-64">
               <SearchInput
                 v-model="appSearchQuery"
                 size="sm"

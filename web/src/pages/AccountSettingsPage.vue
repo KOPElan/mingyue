@@ -119,29 +119,21 @@
 
       <MyEmptyState v-if="tokens.length === 0" title="" :description="t('pat.empty')" />
 
-      <div v-else class="space-y-2 pt-1">
-        <MyPanel sub
-          v-for="tok in tokens"
-          :key="tok.id"
-          class="rounded-xl px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
-        >
-          <div class="min-w-0 space-y-0.5">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-semibold text-white">{{ tok.name }}</span>
-              <code class="px-2 py-0.5 rounded bg-white/8 text-sky-300 font-mono text-[11px]">{{ tok.token_prefix }}…</code>
-              <span class="px-2 py-0.5 rounded-full bg-white/8 text-zinc-300 text-[10px] uppercase">{{ tok.scope }}</span>
-            </div>
-            <div class="text-[11px] text-zinc-400 flex flex-wrap gap-x-3">
-              <span>{{ tok.last_used_at ? t('pat.lastUsed', { time: formatTime(tok.last_used_at) }) : t('pat.neverUsed') }}</span>
-              <span>{{ tok.expires_at ? t('pat.expires', { time: formatTime(tok.expires_at) }) : t('pat.neverExpires') }}</span>
-            </div>
-          </div>
-
-          <MyButton variant="danger" size="xs" @click="revokeToken(tok)">
-            {{ t('pat.revoke') }}
-          </MyButton>
-        </MyPanel>
-      </div>
+      <MyList v-else :label="t('pat.title')" class="my-subpanel rounded-xl p-1">
+        <MyListItem v-for="tok in tokens" :key="tok.id" :title="tok.name">
+          <span class="flex flex-wrap items-center gap-2">
+            <code class="text-xs font-mono my-accent-text">{{ tok.token_prefix }}…</code>
+            <span class="my-badge uppercase">{{ tok.scope }}</span>
+          </span>
+          <span class="flex flex-wrap gap-x-3 text-xs">
+            <span>{{ tok.last_used_at ? t('pat.lastUsed', { time: formatTime(tok.last_used_at) }) : t('pat.neverUsed') }}</span>
+            <span>{{ tok.expires_at ? t('pat.expires', { time: formatTime(tok.expires_at) }) : t('pat.neverExpires') }}</span>
+          </span>
+          <template #actions>
+            <MyButton variant="danger" size="sm" @click="revokeToken(tok)">{{ t('pat.revoke') }}</MyButton>
+          </template>
+        </MyListItem>
+      </MyList>
     </MyCard>
 
     <!-- CLI 应急重置提示 -->
@@ -168,7 +160,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyForm, MyPasswordInput, MyCard, MyEmptyState, MyFormField, MyInput, MyPanel, MySelect } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyList, MyListItem, MyPasswordInput, MyCard, MyEmptyState, MyFormField, MyInput, MyPanel, MySelect } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
 import { apiClient, extractApiError, type APIToken } from '@/api/client'

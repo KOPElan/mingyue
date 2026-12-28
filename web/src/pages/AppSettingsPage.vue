@@ -81,22 +81,14 @@
         </div>
       </template>
 
-      <MyPanel sub class="rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div class="space-y-1 max-w-xl">
-          <div class="text-sm font-medium text-white">{{ t('appSet.filesAllowSys') }}</div>
-          <p class="text-xs text-zinc-400 leading-relaxed">
-            {{ t('appSet.filesAllowSysDesc') }}
-          </p>
-        </div>
-
-        <MySwitch
-          v-model="appCfg.files_allow_system_dirs"
-          :aria-label="t('appSet.filesAllowSys')"
-          :disabled="savingCfg"
-          @update:model-value="saveAppSettings('文件管理目录访问策略已更新')"
-          class="shrink-0"
-        />
-      </MyPanel>
+      <MyList class="my-subpanel rounded-xl p-1" :label="t('appSet.filesAllowSys')">
+        <MyListItem :title="t('appSet.filesAllowSys')" :description="t('appSet.filesAllowSysDesc')">
+          <template #actions>
+            <MySwitch v-model="appCfg.files_allow_system_dirs" :disabled="savingCfg"
+              :aria-label="t('appSet.filesAllowSys')" @update:model-value="saveAppSettings('文件管理目录访问策略已更新')" />
+          </template>
+        </MyListItem>
+      </MyList>
     </MyCard>
 
     <!-- 2. Anydrop 快传存储目录与迁移 -->
@@ -267,49 +259,23 @@
         </div>
       </template>
 
-      <div class="space-y-3">
-        <MyPanel sub class="rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-          <div class="space-y-1 max-w-xl">
-            <div class="text-sm font-medium text-white">{{ t('appSet.sharesInclude') }}</div>
-            <p class="text-xs text-zinc-400 leading-relaxed">
-              {{ t('appSet.sharesIncludeDesc') }}
-            </p>
-          </div>
-          <MySwitch
-            v-model="appCfg.shares_include_external"
-            :aria-label="t('appSet.sharesInclude')"
-            :disabled="savingCfg"
-            @update:model-value="onIncludeExternalChanged"
-            class="shrink-0"
-          />
-        </MyPanel>
-
-        <MyPanel sub
-          class="rounded-xl p-4 flex flex-wrap items-center justify-between gap-4 transition-opacity"
-          :class="
-            appCfg.shares_include_external
-              ? '!border-amber-400/30 opacity-100'
-              : 'opacity-50'
-          "
-        >
-          <div class="space-y-1 max-w-xl">
-            <div class="flex items-center gap-2">
-              <span class="text-sm font-medium text-white">{{ t('appSet.sharesManage') }}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{{ t('appSet.caution') }}</span>
-            </div>
-            <p class="text-xs text-zinc-400 leading-relaxed">
-              {{ t('appSet.sharesManageDesc') }}
-            </p>
-          </div>
-          <MySwitch
-            v-model="appCfg.shares_manage_external"
-            :aria-label="t('appSet.sharesManage')"
-            :disabled="savingCfg || !appCfg.shares_include_external"
-            @update:model-value="saveAppSettings('外部共享纳管策略已更新')"
-            class="shrink-0"
-          />
-        </MyPanel>
-      </div>
+      <MyList class="my-subpanel rounded-xl p-1" :label="t('appSet.sharesTitle')">
+        <MyListItem :title="t('appSet.sharesInclude')" :description="t('appSet.sharesIncludeDesc')">
+          <template #actions>
+            <MySwitch v-model="appCfg.shares_include_external" :aria-label="t('appSet.sharesInclude')"
+              :disabled="savingCfg" @update:model-value="onIncludeExternalChanged" />
+          </template>
+        </MyListItem>
+        <MyListItem :title="t('appSet.sharesManage')" :class="{ 'opacity-60': !appCfg.shares_include_external }">
+          <strong class="text-[var(--my-warning-text)]">{{ t('appSet.caution') }}</strong>
+          {{ t('appSet.sharesManageDesc') }}
+          <template #actions>
+            <MySwitch v-model="appCfg.shares_manage_external" :aria-label="t('appSet.sharesManage')"
+              :disabled="savingCfg || !appCfg.shares_include_external"
+              @update:model-value="saveAppSettings('外部共享纳管策略已更新')" />
+          </template>
+        </MyListItem>
+      </MyList>
     </MyCard>
 
     <!-- 5. 站内通知与外部 Webhook 告警策略 -->
@@ -324,42 +290,29 @@
         </div>
       </template>
 
-      <MyPanel sub class="rounded-xl p-4 flex items-center justify-between gap-4">
-        <span class="text-sm font-medium text-white">{{ t('alerts.enabled') }}</span>
-        <MySwitch
-          v-model="alertCfg.enabled"
-          :aria-label="t('alerts.enabled')"
-          class="shrink-0"
-        />
-      </MyPanel>
+      <MyList class="my-subpanel rounded-xl p-1" :label="t('alerts.title')">
+        <MyListItem :title="t('alerts.enabled')">
+          <template #actions>
+            <MySwitch v-model="alertCfg.enabled" :aria-label="t('alerts.enabled')" />
+          </template>
+        </MyListItem>
+        <MyListItem :title="t('alerts.notifyCronFailure')">
+          <template #actions>
+            <MySwitch v-model="alertCfg.notify_cron_failure" :aria-label="t('alerts.notifyCronFailure')" />
+          </template>
+        </MyListItem>
+      </MyList>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cpuThreshold') }}</label>
-          <MyInput v-model.number="alertCfg.cpu_threshold" type="number" min="0" max="100" size="sm" class="font-mono" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.memThreshold') }}</label>
-          <MyInput v-model.number="alertCfg.mem_threshold" type="number" min="0" max="100" size="sm" class="font-mono" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.diskThreshold') }}</label>
-          <MyInput v-model.number="alertCfg.disk_threshold" type="number" min="0" max="100" size="sm" class="font-mono" />
-        </div>
-        <div>
-          <label class="block text-xs text-zinc-400 mb-1">{{ t('alerts.cooldown') }}</label>
-          <MyInput v-model.number="alertCfg.cooldown_min" type="number" min="1" max="1440" size="sm" class="font-mono" />
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div v-for="field in alertFields" :key="field.key" class="my-field">
+          <label :for="field.key" class="my-field-label">{{ t(field.label) }}</label>
+          <MyInputGroup>
+            <MyInput :id="field.key" v-model.number="alertCfg[field.key]" type="number"
+              :min="field.min" :max="field.max" class="font-mono" />
+            <template #suffix>{{ field.unit }}</template>
+          </MyInputGroup>
         </div>
       </div>
-
-      <MyPanel sub class="rounded-xl p-4 flex items-center justify-between gap-4">
-        <span class="text-xs sm:text-sm text-zinc-200">{{ t('alerts.notifyCronFailure') }}</span>
-        <MySwitch
-          v-model="alertCfg.notify_cron_failure"
-          :aria-label="t('alerts.notifyCronFailure')"
-          class="shrink-0"
-        />
-      </MyPanel>
 
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div>
@@ -397,7 +350,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyForm, MyCard, MyCheckbox, MyInput, MyPanel, MySelect, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyList, MyListItem, MyInputGroup, MyCard, MyCheckbox, MyInput, MyPanel, MySelect, MySwitch } from '@mingyue-ui/vue'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'
@@ -586,6 +539,12 @@ watch(
 
 const savingAlerts = ref(false)
 const testingAlert = ref(false)
+const alertFields = [
+  { key: 'cpu_threshold', label: 'alerts.cpuThreshold', min: 0, max: 100, unit: '%' },
+  { key: 'mem_threshold', label: 'alerts.memThreshold', min: 0, max: 100, unit: '%' },
+  { key: 'disk_threshold', label: 'alerts.diskThreshold', min: 0, max: 100, unit: '%' },
+  { key: 'cooldown_min', label: 'alerts.cooldown', min: 1, max: 1440, unit: 'min' },
+] as const
 const alertCfg = reactive({
   enabled: true,
   cpu_threshold: 90,

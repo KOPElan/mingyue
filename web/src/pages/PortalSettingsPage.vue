@@ -29,26 +29,20 @@
         <IconPicker v-model="portalForm.logo_icon" accent="sky" compact />
       </div>
 
-      <MyCheckbox v-model="portalForm.clock_24h" class="gap-2.5 text-sm text-zinc-300 pt-1">{{ t('portalSet.clock24h') }}</MyCheckbox>
-
-
-      <!-- 天气显示与地区配置（Open-Meteo 免费免 Key） -->
-      <MyPanel sub class="rounded-xl p-4 space-y-3">
-        <div class="flex items-center justify-between gap-4">
-          <div class="space-y-0.5 min-w-0">
-            <div class="text-xs font-medium text-zinc-200">{{ t('weather.settingsTitle') }}</div>
-            <p class="text-[11px] text-zinc-400 leading-relaxed">
-              {{ t('weather.settingsDesc') }}
-            </p>
-          </div>
-          <MySwitch
-            v-model="portalForm.weather_enabled"
-            :aria-label="t('weather.settingsTitle')"
-            class="shrink-0"
-          />
-        </div>
-
-        <div class="space-y-2 pt-1">
+      <MyPanel sub class="rounded-xl p-1">
+        <MyList :label="t('portalSet.title')">
+          <MyListItem :title="t('portalSet.clock24h')">
+            <template #actions>
+              <MySwitch v-model="portalForm.clock_24h" :aria-label="t('portalSet.clock24h')" />
+            </template>
+          </MyListItem>
+          <MyListItem :title="t('weather.settingsTitle')" :description="t('weather.settingsDesc')">
+            <template #actions>
+              <MySwitch v-model="portalForm.weather_enabled" :aria-label="t('weather.settingsTitle')" />
+            </template>
+          </MyListItem>
+        </MyList>
+        <div class="space-y-2 px-3 pb-3 pt-1">
           <div class="flex items-center gap-2">
             <SearchInput
               v-model="weatherQuery"
@@ -156,20 +150,14 @@
         </div>
 
         <!-- 底部 Dock 栏自动隐藏开关 -->
-        <MyPanel sub class="rounded-xl p-4 flex items-center justify-between gap-4">
-          <div class="space-y-0.5 min-w-0">
-            <div class="text-xs font-medium text-zinc-200">{{ t('portalSet.dockAutoHide') }}</div>
-            <p class="text-[11px] text-zinc-400 leading-relaxed">
-              {{ t('portalSet.dockAutoHideDesc') }}
-            </p>
-          </div>
-          <MySwitch
-            v-model="portalForm.dock_auto_hide"
-            :aria-label="t('portalSet.dockAutoHide')"
-            @update:model-value="syncLiveWallpaperPreview"
-            class="shrink-0"
-          />
-        </MyPanel>
+        <MyList class="my-subpanel rounded-xl p-1" :label="t('portalSet.launchTitle')">
+          <MyListItem :title="t('portalSet.dockAutoHide')" :description="t('portalSet.dockAutoHideDesc')">
+            <template #actions>
+              <MySwitch v-model="portalForm.dock_auto_hide" :aria-label="t('portalSet.dockAutoHide')"
+                @update:model-value="syncLiveWallpaperPreview" />
+            </template>
+          </MyListItem>
+        </MyList>
       </div>
 
       <!-- 2. 外观主题模式与主题色 -->
@@ -377,7 +365,7 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyForm, MyFormField, MyCheckbox, MyInput, MyPanel, MyRange, MySwitch } from '@mingyue-ui/vue'
+import { MyButton, MyForm, MyFormField, MyList, MyListItem, MyInput, MyPanel, MyRange, MySwitch } from '@mingyue-ui/vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { Check, Monitor, Moon, Sun, Trash2, Upload } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'

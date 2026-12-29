@@ -23,38 +23,11 @@
     <AppLoadingState v-if="!statusLoaded" fill />
 
     <!-- 未解锁门禁提示 -->
-    <MyPanel as="section"
+    <AppFeatureGate
       v-else-if="!featureEnabled"
-      class="rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto my-auto text-center space-y-4 border border-violet-400/25"
-    >
-      <div class="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30 mx-auto flex items-center justify-center">
-        <Bot class="w-7 h-7" />
-      </div>
-      <div class="space-y-1.5">
-        <h2 class="text-lg font-semibold text-white">{{ t('agents.lockedTitle') }}</h2>
-        <p class="text-sm text-zinc-300 leading-relaxed">{{ t('agents.lockedDesc') }}</p>
-      </div>
-      <div class="keep-light-text flex items-center justify-between gap-2 rounded-xl app-code-surface border border-white/10 px-4 py-2.5 text-left">
-        <code class="text-xs sm:text-sm font-mono text-sky-300 truncate">{{ enableCommand }}</code>
-        <MyButton
-          variant="secondary" size="xs" class="shrink-0"
-          @click="copyText(enableCommand)"
-        >
-          <Copy class="w-3.5 h-3.5" />
-          <span>{{ t('common.copy') }}</span>
-        </MyButton>
-      </div>
-      <div class="pt-1 flex justify-center gap-2">
-        <MyButton variant="secondary" size="sm" @click="loadAll()">
-          <RefreshCw class="w-3.5 h-3.5" />
-          <span>{{ t('common.refresh') }}</span>
-        </MyButton>
-        <MyButton variant="secondary" size="sm" @click="router.push('/system/agents')">
-          <Settings2 class="w-3.5 h-3.5" />
-          <span>{{ t('layout.navAgents') }}</span>
-        </MyButton>
-      </div>
-    </MyPanel>
+      :icon="Bot" :title="t('agents.lockedTitle')" :description="t('agents.lockedDesc')"
+      :command="enableCommand" :refresh="loadAll" agent-settings
+    />
 
     <!-- 已解锁一体化工作台：左侧导航轨道 + 右侧独立滚动主内容区 -->
     <AppWorkspace
@@ -1858,7 +1831,6 @@ import {
   Paperclip,
   Pencil,
   Plus,
-  RefreshCw,
   RotateCcw,
   Send,
   Settings2,
@@ -1876,6 +1848,7 @@ import AgentRichText from '@/components/AgentRichText.vue'
 import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'

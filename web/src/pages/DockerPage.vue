@@ -22,9 +22,7 @@
     <AppLoadingState v-if="!initialized" />
 
     <!-- 特权未启用引导卡 (CLI 解锁后通过 SSE 自动切换为管理视图！) -->
-    <section v-else-if="!enabled && dockerFeature" class="max-w-2xl">
-      <FeatureGateCard :feature="dockerFeature" @probed="loadSummary" />
-    </section>
+    <AppFeatureGate v-else-if="!enabled && dockerFeature" :icon="Box" :feature="dockerFeature" :refresh="loadSummary" />
 
     <!-- 已启用但 Docker 服务异常提示 -->
     <MyCard
@@ -558,6 +556,7 @@ import { confirmAction } from '@/composables/useAppDialog'
 import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyFormField, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import {
+  Box,
   ChevronDown,
   ChevronRight,
   Download,
@@ -583,7 +582,7 @@ import {
 } from '@/api/client'
 import AppFormModal from '@/components/AppFormModal.vue'
 import AppLoadingState from '@/components/AppLoadingState.vue'
-import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'

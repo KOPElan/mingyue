@@ -39,9 +39,7 @@
     </MyToolbar>
 
     <!-- 若 disk 特权未解锁，保留只读查看的同时提示如何解锁挂载/SMART/休眠 -->
-    <section v-if="!diskFeatureEnabled && diskFeature" class="max-w-3xl">
-      <FeatureGateCard :feature="diskFeature" @probed="loadDisks" />
-    </section>
+    <AppFeatureGate v-if="!diskFeatureEnabled && diskFeature" :icon="HardDrive" :feature="diskFeature" :refresh="loadDisks" inline :description="t('gate.diskInstructions')" />
 
     <!-- 物理磁盘与分区树 -->
     <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
@@ -427,7 +425,7 @@ import {
   type SmartInfo,
 } from '@/api/client'
 import AppLoadingState from '@/components/AppLoadingState.vue'
-import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'

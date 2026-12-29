@@ -159,9 +159,7 @@
           </div>
         </template>
 
-        <div v-if="!opsFeatureEnabled && showOpsGate && opsFeature" class="max-w-3xl">
-          <FeatureGateCard :feature="opsFeature" @probed="loadProcesses" />
-        </div>
+        <AppFeatureGate v-if="!opsFeatureEnabled && showOpsGate && opsFeature" :icon="Cpu" :feature="opsFeature" :refresh="loadProcesses" inline />
 
         <MyEmptyState v-if="filteredProcesses.length === 0" title="" :description="t('ops.emptyProcesses')" />
 
@@ -297,9 +295,7 @@
           </div>
         </template>
 
-        <div v-if="!opsFeatureEnabled && showOpsGate && opsFeature" class="max-w-3xl">
-          <FeatureGateCard :feature="opsFeature" @probed="loadServices" />
-        </div>
+        <AppFeatureGate v-if="!opsFeatureEnabled && showOpsGate && opsFeature" :icon="Cpu" :feature="opsFeature" :refresh="loadServices" inline />
 
         <MyEmptyState v-if="filteredServices.length === 0" title="" :description="t('ops.emptyServices')" />
 
@@ -419,9 +415,7 @@
           </div>
         </template>
 
-        <div v-if="!networkFeatureEnabled && showNetworkGate && networkFeature" class="max-w-3xl">
-          <FeatureGateCard :feature="networkFeature" @probed="loadNetwork" />
-        </div>
+        <AppFeatureGate v-if="!networkFeatureEnabled && showNetworkGate && networkFeature" :icon="Network" :feature="networkFeature" :refresh="loadNetwork" inline />
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
           <MyPanel sub
@@ -651,7 +645,7 @@ import {
   type ProcessInfo,
   type SystemdServiceInfo,
 } from '@/api/client'
-import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import SparklineChart from '@/components/SparklineChart.vue'
 import { useI18n } from '@/i18n'

@@ -23,9 +23,7 @@
 
     <!-- ═══════════ TAB 1: Samba 共享 ═══════════ -->
     <template v-else-if="activeTab === 'samba'">
-      <section v-if="!sambaEnabled && sambaFeature" class="max-w-3xl">
-        <FeatureGateCard :feature="sambaFeature" @probed="loadSamba" />
-      </section>
+      <AppFeatureGate v-if="!sambaEnabled && sambaFeature" :icon="Share2" :feature="sambaFeature" :refresh="loadSamba" />
 
       <template v-else>
         <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 sm:gap-5">
@@ -207,9 +205,7 @@
 
     <!-- ═══════════ TAB 2: NFS 导出 ═══════════ -->
     <template v-else>
-      <section v-if="!nfsEnabled && nfsFeature" class="max-w-3xl">
-        <FeatureGateCard :feature="nfsFeature" @probed="loadNFS" />
-      </section>
+      <AppFeatureGate v-if="!nfsEnabled && nfsFeature" :icon="Network" :feature="nfsFeature" :refresh="loadNFS" />
 
       <MyCard v-else body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
         <template #header>
@@ -432,7 +428,7 @@ import {
   type SambaShare,
   type SambaUser,
 } from '@/api/client'
-import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'

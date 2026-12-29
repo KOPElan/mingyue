@@ -29,133 +29,26 @@
       {{ localizeFeatureField(feature.id, 'summary', feature.summary) }}
     </p>
 
-    <!-- 依赖二进制检查状态 -->
-    <MyPanel sub class="rounded-xl p-3 text-xs space-y-1.5">
-      <div class="flex flex-wrap items-center justify-between gap-1">
-        <span class="text-zinc-400">{{ t('gate.depsLabel') }}</span>
-        <span v-if="feature.deps_satisfied" class="text-emerald-400 font-medium">
-          {{ t('gate.depsReady') }}
-        </span>
-        <span v-else class="text-amber-300 font-medium">
-          {{ t('gate.depsMissing', { bins: (feature.missing_bins ?? []).join(', ') }) }}
-        </span>
-      </div>
-      <div
-        v-if="!feature.deps_satisfied && (feature.install_pkgs ?? []).length > 0"
-        class="text-zinc-400"
-      >
-        {{ t('gate.autoInstall') }}
-        <code class="text-sky-300">{{ (feature.install_pkgs ?? []).join(' ') }}</code>
-      </div>
-      <p class="text-zinc-400 leading-snug pt-0.5">
-        {{ localizeFeatureField(feature.id, 'notes', feature.config_notes) }}
-      </p>
-    </MyPanel>
-
-    <template #footer>
-      <!-- CLI 显式赋权命令与 Helper 实测 -->
-      <div class="min-w-0 w-full space-y-2.5 pt-1">
-        <div
-          class="flex items-center justify-between gap-2 rounded-xl keep-light-text app-code-surface border border-white/10 px-3 py-2"
-        >
-          <code class="text-xs font-mono text-sky-300 truncate">
-            {{ feature.enabled ? feature.disable_command : feature.enable_command }}
-          </code>
-          <MyButton
-            variant="secondary" size="xs" class="shrink-0 keep-light-text"
-            @click="copyCommand"
-          >
-            <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />
-            <Copy v-else class="w-3.5 h-3.5" />
-            <span>{{ copied ? t('common.copied') : t('gate.copyCmd') }}</span>
-          </MyButton>
-        </div>
-
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] text-zinc-500">
-            {{ feature.updated_at ? t('gate.lastUpdated', { time: feature.updated_at }) : t('gate.neverUpdated') }}
-          </span>
-          <MyButton
-            :disabled="probing"
-            variant="secondary" size="sm"
-            @click="runProbe"
-          >
-            {{ probing ? t('gate.probing') : t('gate.probe') }}
-          </MyButton>
-        </div>
-
-        <div
-          v-if="probeMessage"
-          class="rounded-xl px-3 py-2 text-xs"
-          :class="
-            probeOk
-              ? 'bg-emerald-500/15 text-emerald-200 border border-emerald-400/25'
-              : 'bg-amber-500/15 text-amber-200 border border-amber-400/25'
-          "
-        >
-          {{ probeMessage }}
-        </div>
-      </div>
-    </template>
+    <FeatureDiagnostics :feature="feature" @probed="emit('probed')">
+      <FeatureCommand :command="feature.enabled ? feature.disable_command : feature.enable_command" compact />
+    </FeatureDiagnostics>
   </MyCard>
 </template>
 
 <script setup lang="ts">
-import { MyBadge, MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
-import { ref } from 'vue'
-import { Check, Copy } from 'lucide-vue-next'
-import { apiClient, type FeatureStatus } from '@/api/client'
+import { MyBadge, MyCard } from '@mingyue-ui/vue'
+import FeatureCommand from './FeatureCommand.vue'
+import FeatureDiagnostics from './FeatureDiagnostics.vue'
+import type { FeatureStatus } from '@/api/client'
 import { localizeFeatureField, useI18n } from '@/i18n'
-import { useToastStore } from '@/stores/toast'
-import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
 
-const props = defineProps<{
+defineProps<{
   feature: FeatureStatus
 }>()
 
 const emit = defineEmits<{
   probed: []
 }>()
-
-const toast = useToastStore()
-const copied = ref(false)
-const probing = ref(false)
-const probeMessage = ref('')
-const probeOk = ref(false)
-
-async function copyCommand() {
-  const cmd = props.feature.enabled ? props.feature.disable_command : props.feature.enable_command
-  const ok = await copyToClipboard(cmd)
-  if (ok) {
-    copied.value = true
-    window.setTimeout(() => {
-      copied.value = false
-    }, 1800)
-    toast.success(t('common.copiedText', { text: cmd }))
-  } else {
-    toast.info(t('common.copyFailedManual', { text: cmd }))
-  }
-}
-
-async function runProbe() {
-  probing.value = true
-  probeMessage.value = ''
-  try {
-    const { data, error } = await apiClient.POST('/api/v1/system/features/{id}/probe', {
-      params: { path: { id: props.feature.id } },
-    })
-    if (error || !data) {
-      probeOk.value = false
-      probeMessage.value = t('gate.probeFailed')
-      return
-    }
-    probeOk.value = data.ok
-    probeMessage.value = data.message
-    emit('probed')
-  } finally {
-    probing.value = false
-  }
-}
 </script>

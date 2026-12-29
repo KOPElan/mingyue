@@ -62,3 +62,33 @@ it('keeps desktop search visible and resets the disclosure on breakpoint changes
   }
   expect(wrapper.get(input).element.value).toBe('report')
 })
+
+it('reserves symmetric space for the title and buttons, and resets when search wraps', async () => {
+  let resize
+  const disconnect = vi.fn()
+  vi.stubGlobal('ResizeObserver', class {
+    constructor(fn) { resize = fn }
+    observe() {}
+    disconnect = disconnect
+  })
+  const { wrapper } = await render(false)
+  const center = wrapper.get('#my-app-header-center-page').element
+  const field = center.firstElementChild
+  const left = center.previousElementSibling
+  const right = center.nextElementSibling
+  Object.defineProperty(left, 'offsetWidth', { value: 90, configurable: true })
+  Object.defineProperty(right, 'offsetWidth', { value: 184 })
+  left.getBoundingClientRect = () => ({ bottom: 44 })
+  right.getBoundingClientRect = () => ({ bottom: 44 })
+  resize()
+  expect(field.style.marginLeft).toBe('94px')
+  Object.defineProperty(left, 'offsetWidth', { value: 220 })
+  resize()
+  expect(field.style.marginRight).toBe('36px')
+  expect(field.style.marginLeft).toBe('0px')
+  center.getBoundingClientRect = () => ({ top: 52 })
+  resize()
+  expect(field.style.marginRight).toBe('0px')
+  wrapper.unmount()
+  expect(disconnect).toHaveBeenCalled()
+})

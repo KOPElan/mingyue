@@ -105,3 +105,16 @@ it('waits for a closing app window before loading the same notebook in full scre
   expect(put).toHaveBeenCalledOnce()
   expect(sessionStorage.length).toBe(0)
 })
+
+it.each([[401, 'sessionExpired'], [403, 'denied'], [503, 'serverError']])('keeps the save notice stable through a retry after HTTP %s', async (status, issue) => {
+  put.mockResolvedValueOnce({ response: { status } })
+  notes.edit({ title: 'A' })
+  await notes.flush()
+  expect(notes.issue.value).toBe(issue)
+  notes.edit({ title: 'B' })
+  const retry = notes.flush()
+  expect(notes.issue.value).toBe(issue)
+  expect(await retry).toBe(true)
+  expect(notes.issue.value).toBeNull()
+  expect(notes.current.value.title).toBe('B')
+})

@@ -1,7 +1,8 @@
 <template>
+  <AppHeaderSearch v-model="query" :placeholder="t('notes.search')" @focus="onSearchFocus" />
   <MyPanel class="notes flex flex-1 min-h-0 min-w-0 overflow-hidden rounded-2xl">
     <aside v-if="!narrow || !current" class="library flex flex-col min-h-0 min-w-0" :aria-label="t('app.notes.title')">
-      <div class="p-3.5 pb-2 space-y-3">
+      <div class="p-3.5 pb-2">
         <div class="flex items-center justify-between gap-2">
           <MySegmented size="sm" :model-value="archived ? 'archive' : 'all'"
             :options="[{ value: 'all', label: t('notes.all') }, { value: 'archive', label: t('notes.archived') }]"
@@ -15,7 +16,6 @@
             <SquarePen class="size-[17px]" />
           </MyButton>
         </div>
-        <SearchInput v-model="query" class="w-full" :placeholder="t('notes.search')" />
       </div>
       <div class="overflow-y-auto flex-1 min-h-0 px-2.5 pb-3" :aria-busy="loading">
         <div v-if="loadFailed" class="text-center text-sm text-muted p-6 space-y-3">
@@ -46,7 +46,7 @@
       </div>
     </aside>
 
-    <section v-if="current" class="flex flex-col min-w-0 min-h-0 flex-1"
+    <section v-if="current" class="relative flex flex-col min-w-0 min-h-0 flex-1"
       @dragover.prevent @drop.prevent="editor?.drop($event)">
       <div class="note-tools flex gap-1 items-center shrink-0">
         <MyButton v-if="narrow" variant="ghost" size="icon" :aria-label="t('common.back')" :title="t('common.back')"
@@ -79,12 +79,7 @@
         <MyButton variant="ghost" size="icon" :title="t('notes.remove')" :aria-label="t('notes.remove')"
           :disabled="toolsDisabled" @click="remove"><Trash2 class="size-4" /></MyButton>
       </div>
-      <div v-if="issue" role="alert" class="flex items-center justify-between gap-3 text-sm text-warning px-4 py-2">
-        <span>{{ t(`notes.${issue}`) }}</span>
-        <MyButton v-if="issue === 'conflict'" size="sm" @click="reload">{{ t('notes.reload') }}</MyButton>
-        <MyButton v-else size="sm" @click="flush">{{ t('notes.retry') }}</MyButton>
-      </div>
-      <div :key="editorKey" class="flex flex-col min-h-0 flex-1 overflow-y-auto" :inert="busy || undefined"
+      <div :key="editorKey" class="note-scroll flex flex-col min-h-0 flex-1 overflow-y-auto" :inert="busy || undefined"
         @keydown.esc.stop @keydown.ctrl.s.prevent="flush" @keydown.meta.s.prevent="flush">
         <div class="sheet flex flex-1 flex-col w-full min-w-0 mx-auto">
           <input ref="titleField" class="note-title" :value="current.title" :placeholder="t('notes.title')"
@@ -104,6 +99,11 @@
           <NoteEditor ref="editor" :blocks="current.blocks" :files="current.files" @uploading="uploading = $event"
             @edit="(blocks, files) => edit({ blocks, files })" />
         </div>
+      </div>
+      <div v-if="issue" role="alert" class="note-alert flex items-center justify-between gap-3 text-sm text-warning px-4 py-2">
+        <span>{{ t(`notes.${issue}`) }}</span>
+        <MyButton v-if="issue === 'conflict'" size="sm" @click="reload">{{ t('notes.reload') }}</MyButton>
+        <MyButton v-else size="sm" :disabled="saving" @click="flush">{{ t('notes.retry') }}</MyButton>
       </div>
     </section>
     <section v-else-if="!narrow" class="welcome flex-1 min-w-0 overflow-y-auto">
@@ -125,7 +125,7 @@ import {
 } from 'lucide-vue-next'
 import { MyButton, MyPanel, MySegmented, useAppHeader, useBreakpoint } from '@mingyue-ui/vue'
 import type { Schemas } from '@/api/client'
-import SearchInput from '@/components/SearchInput.vue'
+import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import NoteEditor from '@/components/notes/NoteEditor.vue'
 import WelcomeNote from '@/components/notes/WelcomeNote.vue'
 import { useNotes, noteName } from '@/composables/useNotes'
@@ -147,6 +147,10 @@ const statusText = computed(() => t(uploading.value ? 'notes.uploading' : saving
   ? 'common.saving' : current.value?.revision ? 'notes.saved' : 'notes.auto'))
 
 useAppHeader({ refresh: { handler: refresh, loading } })
+
+function onSearchFocus() {
+  if (narrow.value && current.value) void open()
+}
 
 async function newNote() {
   await create()
@@ -193,6 +197,17 @@ function date(timestamp: number, full = false) {
   background: color-mix(in srgb, var(--my-accent-top) 13%, transparent);
   border-color: color-mix(in srgb, var(--my-accent-top) 24%, transparent);
 }
+/* Keep the editor viewport and scroll position stable throughout retries. */
+.note-scroll { scroll-padding-bottom: 6rem; }
+.note-alert {
+  position: absolute;
+  inset: auto 0 0;
+  max-height: 40%;
+  overflow-y: auto;
+  border-top: 1px solid var(--my-canvas-border);
+  background: color-mix(in srgb, var(--my-warning-text) 6%, var(--my-bg));
+}
+.note-alert .my-btn { flex-shrink: 0; }
 .note-tools { padding: .875rem 1rem; border-bottom: 1px solid var(--my-canvas-border); }
 .tools-divider { height: 1.125rem; border-left: 1px solid var(--my-canvas-border); margin: 0 .25rem; }
 .welcome { display: grid; place-items: center; padding: 2rem 1rem; }

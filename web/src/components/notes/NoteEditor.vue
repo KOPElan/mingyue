@@ -93,6 +93,8 @@ onMounted(() => {
   view = new EditorView(host.value!, {
     state: createEditorState(props.blocks),
     attributes: attributes(),
+    scrollThreshold: { top: 0, bottom: 88, left: 0, right: 0 },
+    scrollMargin: { top: 0, bottom: 96, left: 0, right: 0 },
     nodeViews: { paragraph, file },
     dispatchTransaction(tr) {
       if (uploadPos !== null) uploadPos = tr.mapping.map(uploadPos)

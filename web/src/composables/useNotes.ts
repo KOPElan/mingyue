@@ -12,6 +12,16 @@ type Draft = Omit<Note, 'blocks' | 'files'> & {
 }
 type Summary = Schemas['NoteSummary']
 
+export function saveIssue(status: number) {
+  switch (status) {
+    case 409: return 'conflict'
+    case 413: case 422: return 'limit'
+    case 401: return 'sessionExpired'
+    case 403: return 'denied'
+    default: return status >= 500 ? 'serverError' : 'saveFailed'
+  }
+}
+
 // A modal may close and reopen as a full page before its last HTTP request completes.
 const closingSaves = new Map<string, Promise<boolean>>()
 
@@ -40,7 +50,7 @@ export function useNotes(narrow: Ref<boolean>) {
   const uploading = ref(false)
   const dirty = ref(false)
   const saving = ref(false)
-  const issue = ref<'conflict' | 'limit' | 'saveFailed' | null>(null)
+  const issue = ref<ReturnType<typeof saveIssue> | null>(null)
   const editorKey = ref(0)
   let saveTimer: ReturnType<typeof setTimeout>
   let searchTimer: ReturnType<typeof setTimeout>
@@ -106,8 +116,11 @@ export function useNotes(narrow: Ref<boolean>) {
       || draft.blocks.some(b => b.text?.trim()))
     clearTimeout(saveTimer)
     if (issue.value === 'conflict') return
-    issue.value = null
     if (dirty.value) saveTimer = setTimeout(flush, 450)
+    else {
+      issue.value = null
+      remember()
+    }
   }
 
   // Serialize writes. A reply updates the revision, never the text typed while the request was in flight.
@@ -119,10 +132,10 @@ export function useNotes(narrow: Ref<boolean>) {
         params: { path: { id } }, body: { revision, title, blocks, pinned, archived },
       })
       if (!data) {
-        issue.value = response.status === 409 ? 'conflict' :
-          [413, 422].includes(response.status) ? 'limit' : 'saveFailed'
+        issue.value = saveIssue(response.status)
         return false
       }
+      issue.value = null
       dirty.value = current.value !== snapshot
       current.value = { ...current.value, revision: data.revision, updated_at: data.updated_at }
       updateList(data)
@@ -136,7 +149,6 @@ export function useNotes(narrow: Ref<boolean>) {
     if (issue.value === 'conflict') return Promise.resolve(false)
     if (!dirty.value) return Promise.resolve(true)
     saving.value = true
-    issue.value = null
     pending = drain().catch(() => {
       issue.value = 'saveFailed'
       return false

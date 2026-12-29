@@ -39,6 +39,23 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 [全部应用](docs/screenshots/all-apps.png) · [Anydrop 快传](docs/screenshots/anydrop.png)
 
+## v1.2.6 · Agent Hub 快速安装与模型选择
+
+- **快速安装**支持 Codex、GitHub Copilot 和 Antigravity。缺少 CLI 时，确认官方命令即可安装。页面显示进度，自动检查版本，并提示如何在终端登录。
+- **选择模型**时可按名称或 ID 搜索，也可以沿用 CLI 默认值或手动输入。思考强度随模型变化，页面会标明候选项来自本机 CLI、缓存还是参考列表。
+- **任务记录**区分请求的模型和 CLI 返回的模型。CLI 拒绝指定模型或思考强度时，任务中会显示提示。
+
+[下载 v1.2.6](https://github.com/KOPElan/mingyue/releases/tag/v1.2.6) · [查看自 v1.2.5 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.2.5...v1.2.6)
+
+<details>
+<summary>查看 v1.2.0 至 v1.2.5 更新记录</summary>
+
+## v1.2.5 · Agent Hub 串行队列与维护改进
+
+同一工作目录中的任务按顺序执行。等待审批时队列暂停，服务重启后可逐个确认排队任务。此版还改进了文件删除、Compose 应用移除、升级和设置备份的安全检查。
+
+[查看 v1.2.5 发布说明](https://github.com/KOPElan/mingyue/releases/tag/v1.2.5)
+
 ## v1.2.4 · 门户卡片、设置表单与 Agent 消息
 
 - **门户桌面**升级至 [MingYue UI 0.3.4](https://github.com/KOPElan/mingyue-ui/tree/v0.3.4)。CPU、内存、磁盘和网络卡片统一了图标尺寸，数值、单位和说明文字的对比度随明暗主题调整。
@@ -46,9 +63,6 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 - **Agent Hub** 统一了任务对话和 Markdown 文件预览的排版。列表保留项目符号和编号，代码块只显示一层边框，长代码行可在框内横向滚动。
 
 [下载 v1.2.4](https://github.com/KOPElan/mingyue/releases/tag/v1.2.4) · [查看自 v1.2.3 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.2.3...v1.2.4)
-
-<details>
-<summary>查看 v1.2.0 至 v1.2.3 更新记录</summary>
 
 ## v1.2.3 · 网页终端
 
@@ -159,9 +173,12 @@ sudo mingyue feature disable <模块名>
 
 #### Agent Hub 设置
 
-1. 用运行明月 Web 服务的普通账号安装并登录至少一种受支持的 CLI。明月会复用该账号的登录状态。
-2. 执行 `sudo mingyue feature enable agents`，然后在 **系统设置 → Agent Hub**（`/system/agents`）里检查 CLI 路径和可用状态。
-3. 为 Agent 选择引擎，在 **Agent Hub**（`/apps/agents`）中绑定项目目录。首次使用建议选择审批模式，在任务中输入 `@` 选择已配置的 Agent。
+1. 在服务器执行 `sudo mingyue feature enable agents` 启用模块，打开 **系统设置 → Agent Hub**（`/system/agents`）。
+2. 缺少 CLI 时，Linux amd64 和 arm64 用户可点击 **快速安装**。核对官方来源和命令后确认。明月用 Web 服务的普通账号在其主目录执行安装，不使用 sudo，完成后自动检查版本。已有 CLI 时请核对检测结果，或填写自定义路径并保存。
+3. 用同一账号在终端执行页面给出的登录命令。快速安装后，分别使用 `~/.local/bin/codex login`、`~/.local/bin/copilot` 或 `~/.local/bin/agy`。新建或编辑 Agent，选择 CLI，刷新模型列表。初次使用时，模型和思考强度都可以交给 CLI 决定。
+4. 在 **Agent Hub**（`/apps/agents`）中绑定项目目录。首次使用建议选择审批模式，在任务中输入 `@` 选择 Agent。
+
+成功读取的模型列表会复用 10 分钟。完成登录或切换账号后，可手动刷新。如果 CLI 暂时无法提供模型，明月优先使用相同配置下的上次成功结果，再尝试[公共参考列表](https://github.com/KOPElan/mingyue-store/tree/main/agents)和内置离线副本。查询公共列表不传递账号或项目数据。模型权限以实际账号为准，也可以手动输入模型 ID。
 
 Codex 通过 `codex app-server` 接入。GitHub Copilot 和 Antigravity 通过 ACP 接入，分别使用 `copilot --acp --stdio` 和 `agy acp`。模型、推理强度和审批选项取决于所选 CLI 及其版本。
 

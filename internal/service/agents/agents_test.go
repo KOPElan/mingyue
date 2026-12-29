@@ -408,7 +408,7 @@ func TestDraftTaskDoesNotDispatchAndCustomProfileWithImageWorks(t *testing.T) {
 	}
 
 	// 1. Draft task with dispatchAgent="" must NOT dispatch (even though project default_agent is "codex")
-	att, err := mgr.SaveAttachment(ctx, "ui.png", "image/png", strings.NewReader("fake-png-bytes"))
+	att, err := mgr.SaveAttachment(ctx, 1, "ui.png", strings.NewReader("\x89PNG\r\n\x1a\nfake-png-bytes"))
 	if err != nil {
 		t.Fatalf("save attachment: %v", err)
 	}
@@ -416,7 +416,7 @@ func TestDraftTaskDoesNotDispatchAndCustomProfileWithImageWorks(t *testing.T) {
 		ProjectID: proj.ID,
 		Title:     "Half-baked idea",
 		Body:      "Need to contact elan@192.168.100.200 later",
-	}, "", []int64{att.ID})
+	}, "", &store.AttachmentSelection{OwnerID: 1, Uploads: []int64{att.ID}})
 	if err != nil {
 		t.Fatalf("draft task should not error: %v", err)
 	}

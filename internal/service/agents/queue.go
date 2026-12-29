@@ -153,7 +153,16 @@ func (m *Manager) advanceLocked(dir string, resumeID int64) (*store.AgentTaskEnt
 		return pause("storage")
 	}
 	task.WorkDir = dir
-	req, lastSyncedID := m.buildPromptForAgent(ctx, task, profile, entry.ID, d.TriggerEntryID)
+	attachments, err := m.store.ListAgentAttachmentsByTask(ctx, task.ID)
+	if err != nil {
+		return pause("storage")
+	}
+	inputs := attachments[:0]
+	for _, a := range attachments {
+		if a.EntryID < entry.ID {
+			inputs = append(inputs, a)
+		}
+	}
 	logPath := filepath.Join(m.runsDir, fmt.Sprintf("entry-%d.jsonl", entry.ID))
 	if err := m.store.StartQueuedAgentRun(ctx, d, logPath); err != nil {
 		return pause("storage")
@@ -166,7 +175,7 @@ func (m *Manager) advanceLocked(dir string, resumeID int64) (*store.AgentTaskEnt
 	m.mu.Lock()
 	m.activeByID[task.ID] = run
 	m.mu.Unlock()
-	go m.executeRun(runCtx, run, m.adapters[profile.CLIType], profile, task, entry, req, lastSyncedID, task.ApprovalMode, settings, logPath)
+	go m.executeRun(runCtx, run, m.adapters[profile.CLIType], profile, task, entry, inputs, d.TriggerEntryID, task.ApprovalMode, settings, logPath)
 	m.broadcastTaskSummary(ctx, task.ID)
 	return entry, nil
 }

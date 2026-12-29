@@ -2839,6 +2839,7 @@ export interface components {
             readonly $schema?: string;
             approval_mode?: string;
             attachment_ids?: number[] | null;
+            attachment_refs?: components["schemas"]["AttachmentRef"][] | null;
             body: string;
             dispatch_agent?: string;
             /** Format: int64 */
@@ -3281,6 +3282,12 @@ export interface components {
             path: string;
             /** Format: int64 */
             size_bytes: number;
+        };
+        AttachmentRef: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            source: "note";
         };
         AuditListOutputBody: {
             /**

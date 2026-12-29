@@ -1027,6 +1027,16 @@
               "null"
             ]
           },
+          "attachment_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentRef"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "body": {
             "type": "string"
           },
@@ -2402,6 +2412,27 @@
           "path",
           "entry_count",
           "size_bytes"
+        ],
+        "type": "object"
+      },
+      "AttachmentRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "note"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "id"
         ],
         "type": "object"
       },

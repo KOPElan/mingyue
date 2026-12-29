@@ -6,7 +6,14 @@ type AgentAttachment = Schemas['AgentAttachment']
 
 export const structuredMentionRe = /@\{agent:([a-z0-9][a-z0-9_-]{0,31})\}/
 
+export type TaskSourceFile = Schemas['AttachmentRef'] & {
+  name: string
+  media_type: string
+  size: number
+}
+
 export interface AgentTaskPrefill {
+  files?: TaskSourceFile[]
   title: string
   content: string
   source?: string

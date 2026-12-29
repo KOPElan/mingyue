@@ -61,7 +61,7 @@ CREATE VIEW IF NOT EXISTS attachment_refs AS
   UNION ALL
   SELECT attachment_id, 'agent', id FROM agent_attachments WHERE attachment_id IS NOT NULL;
 CREATE TRIGGER IF NOT EXISTS attachment_task_deleted AFTER DELETE ON agent_tasks BEGIN
-  DELETE FROM agent_attachments WHERE task_id=OLD.id AND attachment_id IS NOT NULL;
+  DELETE FROM agent_attachments WHERE task_id=OLD.id;
 END;
 CREATE TRIGGER IF NOT EXISTS attachment_comment_deleted AFTER DELETE ON agent_task_entries BEGIN
   DELETE FROM agent_attachments WHERE task_id=OLD.task_id AND entry_id=OLD.id AND attachment_id IS NOT NULL;
@@ -140,6 +140,13 @@ func (s *Store) unlinkObject(key string) error {
 		return err
 	}
 	defer root.Close()
+	info, err := root.Lstat(rel)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return ErrAttachmentUnavailable
+	}
 	return root.Remove(rel)
 }
 

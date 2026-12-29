@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { noteTaskText, type Draft } from './notes'
+import { noteTaskText, noteTaskSnapshot, type Draft } from './notes'
 
 it('prepares editable Markdown from live lines, excluding attachments', () => {
   const blocks: Draft['blocks'] = [
@@ -21,4 +21,14 @@ it('keeps a long first line intact and limits only the suggested title to 160 co
   expect(noteTaskText({ title: '', blocks: [{ kind: 'text', text }] })).toEqual({
     title: '🌙'.repeat(160), content: text,
   })
+})
+
+it('delegates file-only notes in block order and leaves removed files out', () => {
+  const files = [1, 2, 3].map(id => ({ id, name: 'shot-' + id, size: 30, media_type: 'image/png' }))
+  const task = noteTaskSnapshot({ title: '', blocks: [{ kind: 'file', file_id: 2 }, { kind: 'file', file_id: 1 }], files })
+  expect(task.title).toBe('shot-2')
+  expect(task.files?.map(f => [f.source, f.id])).toEqual([['note', 2], ['note', 1]])
+  expect(task.content).toBe('')
+  files[1]!.name = 'later'
+  expect(task.files?.[0]?.name).toBe('shot-2')
 })

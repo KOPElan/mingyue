@@ -3,7 +3,7 @@ import { shallowRef, watch } from 'vue'
 import type { AgentTaskPrefill } from '@/utils/agentTasks'
 import { useSessionStore } from './session'
 
-// Apps may supply editable text only. Never persist the snapshot or put it in a URL.
+// Keep the editable snapshot in memory. Never accept a path, recipient or project from the source app.
 export const useAgentTask = defineStore('agentTask', () => {
   const session = useSessionStore()
   const prefill = shallowRef<AgentTaskPrefill>()
@@ -15,10 +15,13 @@ export const useAgentTask = defineStore('agentTask', () => {
   }
   watch(() => session.user?.id, close, { flush: 'sync' })
 
-  function openAgentTask({ title, content, source }: AgentTaskPrefill) {
+  function openAgentTask({ title, content, source, files }: AgentTaskPrefill) {
     if (prefill.value) return
     notice.value = undefined
-    prefill.value = { title, content, source }
+    prefill.value = {
+      title, content, source,
+      ...(files?.length && { files: files.map(({ source, id, name, media_type, size }) => ({ source, id, name, media_type, size })) }),
+    }
   }
 
   return { prefill, notice, openAgentTask, close }

@@ -2,7 +2,10 @@
   <MyModal :open="true" :title="t('agents.newTask')" :close-label="t('common.close')"
     width="42rem" :z-index="60" :close-disabled="busy" @update:open="close">
     <MyForm native-validation :id="formId" class="gap-3.5" @submit="submit">
-      <p v-if="prefill?.source" class="text-xs text-muted">{{ t('agents.taskSource', { source: prefill.source }) }}</p>
+      <p v-if="prefill?.source" class="text-xs text-muted" role="status">
+        {{ t('agents.taskSource', { source: prefill.source }) }}
+        <span v-if="sourceFiles.length"> · {{ t('agents.includedFiles', { count: sourceFiles.length }) }}</span>
+      </p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label class="space-y-1">
           <span class="block text-xs text-muted">{{ t('agents.projects') }}</span>
@@ -36,6 +39,26 @@
           :uploading="uploading" min-height-class="min-h-[120px]" :placeholder="t('agents.bodyPlaceholder')"
           @submit="submit" @upload-files="upload" @remove-attachment="removeAttachmentFrom(attachments, $event)" />
       </div>
+      <div v-if="sourceFiles.length" class="min-w-0 space-y-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 overflow-y-auto max-h-40">
+          <div v-for="(file, index) in sourceFiles" :key="file.source + file.id"
+            class="my-panel flex min-w-0 items-center rounded-xl px-2 py-1.5 gap-2">
+            <button v-if="imageURL(file)" type="button" class="shrink-0 cursor-zoom-in" @click="preview = file">
+              <img :src="imageURL(file)" :alt="file.name" loading="lazy" class="size-8 rounded-lg object-cover" />
+            </button>
+            <Paperclip v-else class="size-4 my-accent-text shrink-0" />
+            <a class="min-w-0 flex-1" :href="fileURL(file)" :download="file.name" :title="file.name">
+              <span class="block truncate text-xs hover:underline">{{ file.name }}</span>
+              <span class="block text-muted text-[11px]">{{ formatBytes(file.size) }}</span>
+            </a>
+            <MyButton type="button" variant="ghost" size="icon-sm" :disabled="busy"
+              :aria-label="t('agents.excludeFile', { name: file.name })" @click="sourceFiles.splice(index, 1)">
+              <X class="size-3.5" />
+            </MyButton>
+          </div>
+        </div>
+        <p class="text-xs text-muted">{{ t('agents.sharedFilesHint') }}</p>
+      </div>
       <label class="space-y-1">
         <span class="block text-xs text-muted">{{ t('agents.defaultApprovalMode') }}</span>
         <MySelect v-model="approval" class="w-full" :disabled="creating">
@@ -53,18 +76,21 @@
       </MyButton>
     </template>
   </MyModal>
+  <AppImagePreview v-if="preview" :src="imageURL(preview)" :title="preview.name" @close="preview = undefined" />
 </template>
 
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { MyButton, MyForm, MyInput, MyModal, MySelect } from '@mingyue-ui/vue'
-import { Send } from 'lucide-vue-next'
+import { Send, Paperclip, X } from 'lucide-vue-next'
+import AppImagePreview from './AppImagePreview.vue'
+import { formatBytes } from '@/utils/format'
 import { apiClient, actionError, type Schemas } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 import {
   plainMentions, removeAttachmentFrom, structuredMentionRe, uploadFilesTo,
-  type AgentTaskPrefill,
+  type AgentTaskPrefill, type TaskSourceFile,
 } from '@/utils/agentTasks'
 import AgentMentionEditor from './AgentMentionEditor.vue'
 
@@ -86,7 +112,12 @@ const choices = computed(() => {
   const active = props.projects.filter(p => !p.archived)
   return props.prefill ? active : [...active, ...props.projects.filter(p => p.archived)]
 })
-// A caller supplies a snapshot, never a project, dispatch instruction or attachment ID.
+// Keep source references separate from new Agent uploads, even for identical numeric IDs.
+const sourceFiles = ref<TaskSourceFile[]>([...(props.prefill?.files ?? [])])
+const preview = ref<TaskSourceFile>()
+const fileURL = (file: TaskSourceFile) => '/api/v1/notes/files/' + file.id
+const imageURL = (file: TaskSourceFile) => /^image\/(png|gif|webp|jpeg)$/.test(file.media_type) ? fileURL(file) + '?preview=1' : ''
+
 const projectId = ref<number | ''>(props.prefill ? '' : props.initialProject || choices.value[0]?.id || '')
 const title = ref(props.prefill?.title ?? '')
 const body = ref(plainMentions(props.prefill?.content ?? ''))
@@ -130,6 +161,7 @@ async function submit() {
         approval_mode: approval.value || undefined,
         dispatch_agent: dispatch.value,
         attachment_ids: attachments.value.map(a => a.id),
+        ...(sourceFiles.value.length && { attachment_refs: sourceFiles.value.map(({ source, id }) => ({ source, id })) }),
       },
     })
     if (error || !data) {

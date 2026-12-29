@@ -138,3 +138,116 @@ func TestAttachmentCleanupRetry(t *testing.T) {
 		t.Fatal(r, err)
 	}
 }
+
+func TestAttachmentNoteHandoff(t *testing.T) {
+	s, u := attachmentFixture(t)
+	ctx := context.Background()
+	nf, err := s.StageNoteFile(ctx, u, "plan.md", "text/plain", []byte("abc"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.SaveNote(ctx, u, "n", NoteInput{Blocks: []NoteBlock{{Kind: "file", FileID: nf.ID}}}); err != nil {
+		t.Fatal(err)
+	}
+	p, err := s.CreateAgentProject(ctx, AgentProjectInput{Name: "notes", WorkDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	makeTask := func(user int64, id int64) (*AgentTask, error) {
+		return s.CreateAgentTask(ctx, AgentTaskInput{ProjectID: p.ID, Title: "task", Files: &AttachmentSelection{OwnerID: user, Refs: []AttachmentRef{{"note", id}}}})
+	}
+	if _, err = makeTask(u+1, nf.ID); err == nil || countRows(t, s, "agent_tasks") != 0 {
+		t.Fatal("unowned note attached")
+	}
+	a, err := makeTask(u, nf.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := makeTask(u, nf.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if countRows(t, s, "attachment_objects") != 1 || countRows(t, s, "attachment_refs") != 3 {
+		t.Fatal("expected 1 object with 3 references")
+	}
+	if err = s.DeleteNote(ctx, u, "n", 1); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.DeleteAgentTask(ctx, b.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.CleanAttachments(ctx, time.Now().Add(48*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	files, err := s.ListAgentAttachmentsByTask(ctx, a.ID)
+	if err != nil || len(files) != 1 {
+		t.Fatal(files, err)
+	}
+	_, f, err := s.OpenAgentDownload(ctx, files[0].ID, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	if countRows(t, s, "attachment_refs") != 1 {
+		t.Fatal("wrong reference count after deletion")
+	}
+	uploaded, err := s.StageAgentFile(ctx, u, "other.txt", "text/plain", []byte("abc"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err = s.OpenAgentDownload(ctx, uploaded.ID, u+1); err == nil {
+		t.Fatal("private staged upload accessible to another user")
+	}
+	comment := AgentTaskEntryInput{TaskID: a.ID, Kind: AgentEntryKindUserComment, Author: "user", Files: &AttachmentSelection{OwnerID: u + 1, Uploads: []int64{uploaded.ID}}}
+	if _, err = s.CreateAgentTaskEntry(ctx, comment); err == nil || countRows(t, s, "agent_task_entries") != 0 {
+		t.Fatal("unowned upload bound or partial comment created")
+	}
+	comment.Files.OwnerID = u
+	if _, err = s.CreateAgentTaskEntry(ctx, comment); err != nil {
+		t.Fatal(err)
+	}
+	if err = s.DeleteAgentProject(ctx, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	if countRows(t, s, "attachment_refs") != 0 {
+		t.Fatal("project deletion left dangling refs")
+	}
+	if r, err := s.CleanAttachments(ctx, time.Now().Add(25*time.Hour)); err != nil || r.Removed != 1 {
+		t.Fatal(r, err)
+	}
+}
+
+func TestAttachmentLegacyRollback(t *testing.T) {
+	s, u := attachmentFixture(t)
+	ctx := context.Background()
+	result, err := s.db.Exec(`INSERT INTO note_files(user_id,name,media_type,data,expires_at) VALUES(?,'prior.txt','text/plain',?,?)`, u, []byte("old data"), time.Now().Add(time.Hour).Unix())
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, _ := result.LastInsertId()
+	p, err := s.CreateAgentProject(ctx, AgentProjectInput{Name: "legacy", WorkDir: t.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := AgentTaskInput{ProjectID: p.ID, Title: "prior", Files: &AttachmentSelection{OwnerID: u, Refs: []AttachmentRef{{"note", id}, {"note", 99999}}}}
+	if _, err = s.CreateAgentTask(ctx, input); err == nil {
+		t.Fatal("expected rejection")
+	}
+	if countRows(t, s, "attachment_objects") != 0 || countRows(t, s, "agent_tasks") != 0 {
+		t.Fatal("partial commit")
+	}
+	if files, _ := filepath.Glob(filepath.Join(s.objectDir, "*", "*")); len(files) != 0 {
+		t.Fatal(files)
+	}
+	input.Files.Refs = input.Files.Refs[:1]
+	if _, err = s.CreateAgentTask(ctx, input); err != nil {
+		t.Fatal(err)
+	}
+	if _, b, err := s.ReadNoteFile(ctx, u, id); err != nil || string(b) != "old data" {
+		t.Fatal(err, string(b))
+	}
+	var old string
+	if err = s.db.QueryRow("SELECT data FROM note_files WHERE id=?", id).Scan(&old); err != nil || old != "old data" {
+		t.Fatal(err, old)
+	}
+}

@@ -81,11 +81,12 @@ type AgentTask struct {
 
 // AgentTaskInput carries creation fields for an AgentTask.
 type AgentTaskInput struct {
-	ProjectID    int64  `json:"project_id"`
-	Title        string `json:"title"`
-	Body         string `json:"body"`
-	ApprovalMode string `json:"approval_mode,omitempty"`
-	ActiveAgent  string `json:"active_agent,omitempty"`
+	Files        *AttachmentSelection `json:"-"`
+	ProjectID    int64                `json:"project_id"`
+	Title        string               `json:"title"`
+	Body         string               `json:"body"`
+	ApprovalMode string               `json:"approval_mode,omitempty"`
+	ActiveAgent  string               `json:"active_agent,omitempty"`
 }
 
 // AgentTaskFilter filters tasks across projects or within one project.
@@ -112,6 +113,7 @@ type AgentTaskEntry struct {
 
 // AgentTaskEntryInput creates a new timeline entry.
 type AgentTaskEntryInput struct {
+	Files          *AttachmentSelection
 	TaskID         int64
 	Kind           string
 	Author         string
@@ -183,6 +185,7 @@ type AgentProfileInput struct {
 
 // AgentAttachment stores metadata for an image or file attached to a task or timeline comment.
 type AgentAttachment struct {
+	objectKey   string
 	ID          int64  `json:"id"`
 	TaskID      int64  `json:"task_id"`
 	EntryID     int64  `json:"entry_id"` // 0 means attached to task floor #1
@@ -561,9 +564,15 @@ func (s *Store) CreateAgentTask(ctx context.Context, in AgentTaskInput) (*AgentT
 	if err != nil {
 		return nil, err
 	}
-	if err := tx.Commit(); err != nil {
+	writes := attachmentWrites{store: s}
+	defer writes.rollback()
+	if err = writes.bind(ctx, tx, in.Files, taskID, 0); err != nil {
 		return nil, err
 	}
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	writes.created = nil
 	return s.GetAgentTask(ctx, taskID)
 }
 
@@ -665,6 +674,10 @@ func (s *Store) ListAgentTasks(ctx context.Context, filter AgentTaskFilter) ([]A
 
 // UpdateAgentTask modifies a task's title, body, and optional approval_mode (used for editing drafts/requirements).
 func (s *Store) UpdateAgentTask(ctx context.Context, id int64, title, body, approvalMode string) (*AgentTask, error) {
+	return s.UpdateAgentTaskWithFiles(ctx, id, title, body, approvalMode, nil)
+}
+
+func (s *Store) UpdateAgentTaskWithFiles(ctx context.Context, id int64, title, body, approvalMode string, files *AttachmentSelection) (*AgentTask, error) {
 	existing, err := s.GetAgentTask(ctx, id)
 	if err != nil {
 		return nil, err
@@ -686,7 +699,12 @@ func (s *Store) UpdateAgentTask(ctx context.Context, id int64, title, body, appr
 		nextMode = m
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	res, err := s.db.ExecContext(ctx,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx,
 		`UPDATE agent_tasks SET title = ?, body = ?, approval_mode = ?, updated_at = ? WHERE id = ? AND status != 'queued'`,
 		title, body, nextMode, now, id,
 	)
@@ -696,6 +714,15 @@ func (s *Store) UpdateAgentTask(ctx context.Context, id int64, title, body, appr
 	if n, _ := res.RowsAffected(); n != 1 {
 		return nil, errors.New("请先取消排队再编辑任务")
 	}
+	writes := attachmentWrites{store: s}
+	defer writes.rollback()
+	if err = writes.bind(ctx, tx, files, id, 0); err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	writes.created = nil
 	return s.GetAgentTask(ctx, id)
 }
 
@@ -803,7 +830,12 @@ func (s *Store) CreateAgentTaskEntry(ctx context.Context, in AgentTaskEntryInput
 		in.SummaryJSON = "{}"
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	res, err := s.db.ExecContext(ctx,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	res, err := tx.ExecContext(ctx,
 		`INSERT INTO agent_task_entries (task_id, kind, author, mentioned_agent, content, run_status, summary_json, log_path, created_at, updated_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.TaskID, in.Kind, in.Author, in.MentionedAgent, in.Content, in.RunStatus, in.SummaryJSON, in.LogPath, now, now,
@@ -811,12 +843,23 @@ func (s *Store) CreateAgentTaskEntry(ctx context.Context, in AgentTaskEntryInput
 	if err != nil {
 		return nil, err
 	}
-	_, _ = s.db.ExecContext(ctx, `UPDATE agent_tasks SET updated_at = ? WHERE id = ?`, now, in.TaskID)
+	if _, err = tx.ExecContext(ctx, `UPDATE agent_tasks SET updated_at = ? WHERE id = ?`, now, in.TaskID); err != nil {
+		return nil, err
+	}
 
 	id, err := res.LastInsertId()
 	if err != nil {
 		return nil, err
 	}
+	writes := attachmentWrites{store: s}
+	defer writes.rollback()
+	if err = writes.bind(ctx, tx, in.Files, in.TaskID, id); err != nil {
+		return nil, err
+	}
+	if err = tx.Commit(); err != nil {
+		return nil, err
+	}
+	writes.created = nil
 	return s.GetAgentTaskEntry(ctx, id)
 }
 
@@ -1244,106 +1287,6 @@ func (s *Store) DeleteAgentProfile(ctx context.Context, id int64) error {
 	}
 	_, err = s.db.ExecContext(ctx, `DELETE FROM agent_profiles WHERE id = ?`, id)
 	return err
-}
-
-// CreateAgentAttachment inserts a newly uploaded attachment record.
-func (s *Store) CreateAgentAttachment(ctx context.Context, att AgentAttachment) (*AgentAttachment, error) {
-	now := time.Now().UTC().Format(time.RFC3339)
-	isImg := 0
-	if att.IsImage {
-		isImg = 1
-	}
-	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO agent_attachments (task_id, entry_id, filename, mime_type, size_bytes, storage_path, is_image, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-		att.TaskID, att.EntryID, att.Filename, att.MimeType, att.SizeBytes, att.StoragePath, isImg, now,
-	)
-	if err != nil {
-		return nil, err
-	}
-	id, err := res.LastInsertId()
-	if err != nil {
-		return nil, err
-	}
-	return s.GetAgentAttachment(ctx, id)
-}
-
-// GetAgentAttachment loads a single attachment by ID.
-func (s *Store) GetAgentAttachment(ctx context.Context, id int64) (*AgentAttachment, error) {
-	var a AgentAttachment
-	var isImg int
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, task_id, entry_id, filename, mime_type, size_bytes, storage_path, is_image, created_at
-		 FROM agent_attachments WHERE id = ?`,
-		id,
-	).Scan(&a.ID, &a.TaskID, &a.EntryID, &a.Filename, &a.MimeType, &a.SizeBytes, &a.StoragePath, &isImg, &a.CreatedAt)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, ErrNotFound
-	}
-	if err != nil {
-		return nil, err
-	}
-	a.IsImage = isImg != 0
-	a.URL = "/api/v1/agents/attachments/" + formatInt64(a.ID) + "/raw"
-	return &a, nil
-}
-
-// ListAgentAttachmentsByTask returns all attachments belonging to a task (across floor #1 and comments).
-func (s *Store) ListAgentAttachmentsByTask(ctx context.Context, taskID int64) ([]AgentAttachment, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, task_id, entry_id, filename, mime_type, size_bytes, storage_path, is_image, created_at
-		 FROM agent_attachments WHERE task_id = ? ORDER BY id ASC`,
-		taskID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	out := make([]AgentAttachment, 0)
-	for rows.Next() {
-		var a AgentAttachment
-		var isImg int
-		if err := rows.Scan(&a.ID, &a.TaskID, &a.EntryID, &a.Filename, &a.MimeType, &a.SizeBytes, &a.StoragePath, &isImg, &a.CreatedAt); err != nil {
-			return nil, err
-		}
-		a.IsImage = isImg != 0
-		a.URL = "/api/v1/agents/attachments/" + formatInt64(a.ID) + "/raw"
-		out = append(out, a)
-	}
-	return out, rows.Err()
-}
-
-// BindAgentAttachments associates uploaded attachment IDs with a task (and optional comment entryID).
-func (s *Store) BindAgentAttachments(ctx context.Context, ids []int64, taskID int64, entryID int64) error {
-	for _, id := range ids {
-		if id <= 0 {
-			continue
-		}
-		if _, err := s.db.ExecContext(ctx,
-			`UPDATE agent_attachments SET task_id = ?, entry_id = ? WHERE id = ? AND (task_id = 0 OR task_id = ?)`,
-			taskID, entryID, id, taskID,
-		); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// DeleteAgentAttachmentsByTask deletes attachment DB rows for a deleted task and returns their storage paths for disk cleanup.
-func (s *Store) DeleteAgentAttachmentsByTask(ctx context.Context, taskID int64) ([]string, error) {
-	atts, err := s.ListAgentAttachmentsByTask(ctx, taskID)
-	if err != nil {
-		return nil, err
-	}
-	paths := make([]string, 0, len(atts))
-	for _, a := range atts {
-		if a.StoragePath != "" {
-			paths = append(paths, a.StoragePath)
-		}
-	}
-	_, err = s.db.ExecContext(ctx, `DELETE FROM agent_attachments WHERE task_id = ?`, taskID)
-	return paths, err
 }
 
 func formatInt64(v int64) string {

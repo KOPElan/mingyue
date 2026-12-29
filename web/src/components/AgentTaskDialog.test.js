@@ -89,3 +89,26 @@ it('allows editing before dispatch, preserves user edits after errors and leaves
   expect(prefill.title).toBe('Release')
   expect(prefill.content).toContain('@{agent:coder}')
 })
+
+it('previews imported files and binds only those kept, without re-uploading', async () => {
+  const files = [
+    { source: 'note', id: 1, media_type: 'image/png', size: 1024, name: 'screen.png' },
+    { source: 'note', id: 2, media_type: 'text/plain', size: 36, name: 'trace.txt' },
+  ]
+  const w = open({ prefill: { ...prefill, files } })
+  expect(w.get('img[alt="screen.png"]').attributes('src')).toBe('/api/v1/notes/files/1?preview=1')
+  expect(w.get('a[download="trace.txt"]').attributes('href')).toBe('/api/v1/notes/files/2')
+  expect(post).not.toHaveBeenCalled()
+  await w.get('button[aria-label*="trace.txt"]').trigger('click')
+  expect(w.find('a[download="trace.txt"]').exists()).toBe(false)
+  expect(files.length).toBe(2)
+  const [project, recipient] = w.findAll('select')
+  await project.setValue('2')
+  await recipient.setValue(':draft')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(post).toHaveBeenCalledTimes(1)
+  expect(post.mock.calls[0][1].body).toMatchObject({
+    attachment_refs: [{ source: 'note', id: 1 }], attachment_ids: [], dispatch_agent: undefined,
+  })
+})

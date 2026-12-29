@@ -61,7 +61,7 @@
           <Paperclip class="size-4" /><span v-if="!narrow">{{ t('notes.attach') }}</span>
         </MyButton>
         <MyButton variant="ghost" :size="narrow ? 'icon' : 'sm'" :title="t('agents.delegate')"
-          :aria-label="t('agents.delegate')" aria-haspopup="dialog" :disabled="busy || uploading || !hasTaskText"
+          :aria-label="t('agents.delegate')" aria-haspopup="dialog" :disabled="busy || uploading || !hasTaskContent"
           @click="delegate">
           <Bot class="size-[18px]" /><span class="agent-label">Agent</span>
         </MyButton>
@@ -139,7 +139,7 @@ import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import NoteEditor from '@/components/notes/NoteEditor.vue'
 import WelcomeNote from '@/components/notes/WelcomeNote.vue'
 import { useNotes } from '@/composables/useNotes'
-import { noteName, noteTaskText } from '@/utils/notes'
+import { noteName, noteTaskSnapshot } from '@/utils/notes'
 import { useAgentTask } from '@/stores/agentTask'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
 import { useI18n } from '@/i18n'
@@ -160,16 +160,16 @@ const pinLabel = computed(() => t(current.value?.pinned ? 'notes.unpin' : 'notes
 const archiveLabel = computed(() => t(current.value?.archived ? 'notes.restore' : 'notes.archive'))
 const toolsDisabled = computed(() => busy.value || uploading.value || !!issue.value || !(current.value?.revision || dirty.value))
 const checks = computed(() => current.value?.blocks.filter(b => b.kind === 'check') ?? [])
-const hasTaskText = computed(() => !!current.value?.title.trim() ||
-  current.value?.blocks.some(b => b.kind !== 'file' && b.text?.trim()))
+const hasTaskContent = computed(() => !!current.value?.title.trim() ||
+  current.value?.blocks.some(b => b.kind === 'file' ? !!b.file_id : !!b.text?.trim()))
 const statusText = computed(() => t(uploading.value ? 'notes.uploading' : saving.value || dirty.value
   ? 'common.saving' : current.value?.revision ? 'notes.saved' : 'notes.auto'))
 
 useAppHeader({ refresh: { handler: refresh, loading } })
 
 function delegate() {
-  if (!current.value || !hasTaskText.value) return
-  openAgentTask({ ...noteTaskText(current.value), source: t('app.notes.title') })
+  if (!current.value || !hasTaskContent.value) return
+  openAgentTask(noteTaskSnapshot(current.value))
 }
 
 function onSearchFocus() {

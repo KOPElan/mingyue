@@ -217,6 +217,32 @@ func TestAgentsAPILifecycle(t *testing.T) {
 		t.Fatalf("expected 200 updating draft task, got %d: %s", rec.Code, rec.Body.String())
 	}
 
+	// Handoff a private note file to a draft without uploading it again.
+	file, err := st.StageNoteFile(t.Context(), u.ID, "plan.txt", "text/plain", []byte("release plan"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	create := func(id int64) *httptest.ResponseRecorder {
+		return doJSON(http.MethodPost, "/api/v1/agents/tasks", map[string]any{
+			"project_id": proj.ID, "title": "Handoff", "body": "",
+			"attachment_refs": []store.AttachmentRef{{Source: "note", ID: id}},
+		})
+	}
+	if rec = create(file.ID + 999); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid reference: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec = create(file.ID); rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &draftRes) != nil {
+		t.Fatalf("handoff: %d %s", rec.Code, rec.Body.String())
+	}
+	links, err := st.ListAgentAttachmentsByTask(t.Context(), draftRes.Task.ID)
+	if err != nil || len(links) != 1 {
+		t.Fatalf("handoff links: %+v %v", links, err)
+	}
+	rec = doJSON(http.MethodGet, links[0].URL, nil)
+	if rec.Code != http.StatusOK || rec.Body.String() != "release plan" || rec.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatalf("handoff download: %d %s", rec.Code, rec.Body.String())
+	}
+
 	// 6. Archive & unarchive project + close task
 	rec = doJSON(http.MethodPost, "/api/v1/agents/projects/1/archive", map[string]any{"archived": true})
 	if rec.Code != http.StatusOK {

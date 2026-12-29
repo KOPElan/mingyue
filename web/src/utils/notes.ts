@@ -1,3 +1,4 @@
+import type { AgentTaskPrefill, TaskSourceFile } from './agentTasks'
 import type { Schemas } from '@/api/client'
 import { t } from '@/i18n'
 
@@ -28,7 +29,7 @@ export function asDraft(note: Note): Draft {
   return { ...note, blocks: note.blocks ?? [], files: note.files ?? [] }
 }
 
-// Snapshot the current editor, including unsaved lines, without disclosing attachment names or IDs.
+// Keep the editable text separate from structured file references.
 export function noteTaskText(note: Pick<Draft, 'title' | 'blocks'>) {
   const lines = note.blocks.filter(block => block.kind !== 'file')
   const first = lines.find(block => block.text?.trim())?.text?.trim() ?? ''
@@ -38,4 +39,20 @@ export function noteTaskText(note: Pick<Draft, 'title' | 'blocks'>) {
     return block.kind === 'check' ? (block.checked ? '- [x] ' : '- [ ] ') + text : text
   }).join('\n')
   return { title, content }
+}
+
+// Follow the live block order, excluding removed files held for editor undo.
+export function noteTaskSnapshot(note: Pick<Draft, 'title' | 'blocks' | 'files'>): AgentTaskPrefill {
+  const files: TaskSourceFile[] = []
+  for (const block of note.blocks) {
+    if (block.kind !== 'file' || !block.file_id) continue
+    const file = note.files.find(f => f.id === block.file_id)
+    files.push({ source: 'note', id: block.file_id, name: file?.name ?? t('notes.attach'),
+      media_type: file?.media_type ?? '', size: file?.size ?? 0 })
+  }
+  const { title, content } = noteTaskText(note)
+  return {
+    title: title || Array.from(files[0]?.name ?? '').slice(0, 160).join(''),
+    content, files, source: t('app.notes.title'),
+  }
 }

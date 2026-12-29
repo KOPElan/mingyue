@@ -108,6 +108,15 @@ chmod +x "$HOME/.local/bin/agy"
 	if _, err := os.Stat(filepath.Join(home, ".local/bin/agy")); err != nil {
 		t.Fatal(err)
 	}
+	var login string
+	for _, info := range m.DetectAgents(ctx) {
+		if info.ID == "antigravity" {
+			login = info.LoginCommand
+		}
+	}
+	if login != "~/.local/bin/agy" {
+		t.Errorf("login command with unmodified PATH: %q", login)
+	}
 	if result, _ := m.StartCLIInstall(ctx, "antigravity"); result.Reason != "exists" {
 		t.Errorf("overwrite: %+v", result)
 	}

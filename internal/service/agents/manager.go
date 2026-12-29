@@ -141,9 +141,14 @@ func (m *Manager) DetectAgents(ctx context.Context) []AgentInfo {
 	for _, id := range canonicalOrder {
 		if ad, ok := m.adapters[id]; ok {
 			info := ad.Detect(ctx, cfg)
-			if spec, ok := cliSpecs[id]; ok && !info.Installed && info.BinaryPath == "" {
-				info.InstallCommand = spec.command()
-				info.InstallBlocked = installBlock(spec, cfg)
+			if spec, ok := cliSpecs[id]; ok {
+				if !info.Installed && info.BinaryPath == "" {
+					info.InstallCommand = spec.command()
+					info.InstallBlocked = installBlock(spec, cfg)
+				} else if home, err := os.UserHomeDir(); err == nil && info.BinaryPath == filepath.Join(home, ".local", "bin", spec.binary) {
+					// The terminal may not inherit the enriched PATH used by Detect.
+					info.LoginCommand = "~/.local/bin/" + info.LoginCommand
+				}
 			}
 			out = append(out, info)
 			seen[id] = true

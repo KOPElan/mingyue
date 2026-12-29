@@ -115,10 +115,10 @@
                   'bg-rose-400': tab.state === 'closed' || tab.state === 'error',
                 }"
               />
-              <span>{{ tab.title }}</span>
+              <span>{{ t('term.tabTitle', { number: tab.id }) }}</span>
               <button
                 type="button"
-                title="关闭终端标签"
+                :title="t('term.closeTab')" :aria-label="t('term.closeTab')"
                 class="p-0.5 rounded-full hover:bg-white/15 text-zinc-400 hover:text-white transition-colors"
                 @click.stop="closeTab(tab.id)"
               >
@@ -129,7 +129,7 @@
             <MyButton
               :disabled="tabs.length >= status.max_sessions || !status.supported"
               variant="secondary" size="sm" class="shrink-0"
-              :title="tabs.length >= status.max_sessions ? `最多同时打开 ${status.max_sessions} 个终端` : '新建终端标签'"
+              :title="tabs.length >= status.max_sessions ? t('term.limit', { max: status.max_sessions }) : t('term.openNew')"
               @click="createTab"
             >
               <Plus class="w-3.5 h-3.5" />
@@ -150,8 +150,8 @@
               "
               :title="
                 status.allow_sudo
-                  ? '当前进程允许手输密码执行 sudo；点击复制切换回受限模式的 CLI 命令'
-                  : '当前处于 NoNewPrivileges 安全受限模式（禁止 sudo）；点击复制放开应急 sudo 的 CLI 命令'
+                  ? t('term.restrictHint')
+                  : t('term.allowHint')
               "
               @click="copyCmd(status.allow_sudo ? status.enable_command : status.enable_sudo_command)"
             >
@@ -166,7 +166,7 @@
             <div class="inline-flex items-center gap-0.5 rounded-full bg-[var(--my-ctrl-bg)] border border-[var(--my-ctrl-border)] p-0.5">
               <MyButton
                 variant="ghost" size="icon-xs" class="text-[11px]"
-                title="缩小字号"
+                :title="t('term.smaller')"
                 @click="adjustFontSize(-1)"
               >
                 A-
@@ -174,7 +174,7 @@
               <span class="px-1 text-[11px] font-mono text-zinc-400 tabular-nums">{{ fontSize }}</span>
               <MyButton
                 variant="ghost" size="icon-xs" class="text-[11px]"
-                title="放大字号"
+                :title="t('term.larger')"
                 @click="adjustFontSize(1)"
               >
                 A+
@@ -200,7 +200,7 @@
             <MyButton
               v-if="!inAppModal"
               variant="secondary" size="icon-sm"
-              :title="expanded ? '恢复标准高度' : '最大化终端高度'"
+              :title="expanded ? t('term.restore') : t('term.maximize')"
               @click="toggleExpanded"
             >
               <Minimize2 v-if="expanded" class="w-3.5 h-3.5" />
@@ -303,7 +303,6 @@ const { t } = useI18n()
 
 interface TerminalTab {
   id: number
-  title: string
   state: 'connecting' | 'connected' | 'closed' | 'error'
   closeReason: string
 }
@@ -311,6 +310,7 @@ interface TerminalTab {
 interface TabRuntime {
   term: Terminal | null
   fitAddon: FitAddon | null
+  attempt: number
   ws: WebSocket | null
   pingTimer: ReturnType<typeof setInterval> | null
 }
@@ -363,7 +363,7 @@ const encoder = new TextEncoder()
 function getRuntime(tabId: number): TabRuntime {
   let rt = runtimeMap.get(tabId)
   if (!rt) {
-    rt = { term: null, fitAddon: null, ws: null, pingTimer: null }
+    rt = { attempt: 0, term: null, fitAddon: null, ws: null, pingTimer: null }
     runtimeMap.set(tabId, rt)
   }
   return rt
@@ -380,44 +380,46 @@ function setContainerRef(tabId: number, el: HTMLElement | null) {
 async function copyCmd(cmd: string) {
   const ok = await copyToClipboard(cmd)
   if (ok) {
-    toast.success(`已复制命令: ${cmd}`)
+    toast.success(t('term.copiedCommand', { cmd }))
   } else {
-    toast.info(`复制受限，请手动复制: ${cmd}`)
+    toast.info(t('term.manualCopy', { cmd }))
   }
 }
 
+let statusRequest = 0
 async function loadStatus() {
+  const request = ++statusRequest
   try {
     await telemetry.fetchFeatures()
     const { data, error } = await apiClient.GET('/api/v1/terminal/status')
+    if (request !== statusRequest) return
     if (error || !data) {
-      toast.error(extractApiError(error, '读取终端状态失败'))
+      toast.error(extractApiError(error, t('term.statusError')))
       return
     }
     Object.assign(status, data)
-
-    if (status.enabled && status.supported && tabs.value.length === 0) {
-      await createTab()
-    }
-    if (!status.enabled && tabs.value.length > 0) {
-      disposeAllTabs()
-    }
   } finally {
-    initialized.value = true
+    // Leave the loading branch before createTab waits for its DOM ref.
+    if (request === statusRequest) initialized.value = true
+  }
+
+  if (!status.enabled || !status.supported) {
+    disposeAllTabs()
+  } else if (!tabs.value.length) {
+    await createTab()
   }
 }
 
 async function createTab() {
   if (!status.enabled || !status.supported) return
   if (tabs.value.length >= status.max_sessions) {
-    toast.info(`最多同时保持 ${status.max_sessions} 个终端会话`)
+    toast.info(t('term.limit', { max: status.max_sessions }))
     return
   }
 
   const seq = nextTabSeq++
   const tab: TerminalTab = {
     id: seq,
-    title: `终端 ${seq}`,
     state: 'connecting',
     closeReason: '',
   }
@@ -484,7 +486,7 @@ function mountTerminalForTab(tab: TerminalTab) {
       const sel = term.getSelection()
       if (sel) {
         void copyToClipboard(sel).then((ok) => {
-          if (ok) toast.success('已复制终端选中文本')
+          if (ok) toast.success(t('term.copied'))
         })
       }
       return false
@@ -535,22 +537,25 @@ function mountTerminalForTab(tab: TerminalTab) {
 }
 
 async function connectTab(tab: TerminalTab) {
-  const rt = getRuntime(tab.id)
+  const rt = runtimeMap.get(tab.id)
+  if (!rt?.term) return
+  const attempt = ++rt.attempt
   cleanupSocket(tab.id)
   tab.state = 'connecting'
   tab.closeReason = ''
 
   const { data, error } = await apiClient.POST('/api/v1/terminal/tickets')
+  // The tab may have closed or started a newer reconnect while awaiting the ticket.
+  if (runtimeMap.get(tab.id) !== rt || attempt !== rt.attempt) return
   if (error || !data?.ticket) {
-    const msg = extractApiError(error, '获取终端连接凭证失败')
+    const msg = extractApiError(error, t('term.ticketError'))
     tab.state = 'error'
     tab.closeReason = msg
     rt.term?.writeln(`\r\n\x1b[31m[MingYue] ${msg}\x1b[0m`)
     return
   }
 
-  const cols = rt.term?.cols || 100
-  const rows = rt.term?.rows || 30
+  const { cols, rows } = rt.term
   const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
   const wsUrl = `${wsProto}//${window.location.host}/api/v1/terminal/ws?ticket=${encodeURIComponent(data.ticket)}&cols=${cols}&rows=${rows}`
 
@@ -561,7 +566,7 @@ async function connectTab(tab: TerminalTab) {
   ws.onopen = () => {
     tab.state = 'connected'
     rt.fitAddon?.fit()
-    if (rt.term) {
+    if (rt.term && activeTabId.value === tab.id) {
       sendResize(tab.id, rt.term.cols, rt.term.rows)
       rt.term.focus()
     }
@@ -581,7 +586,7 @@ async function connectTab(tab: TerminalTab) {
       try {
         const msg = JSON.parse(ev.data) as { type?: string; reason?: string }
         if (msg.type === 'exit') {
-          tab.closeReason = msg.reason || '会话已结束'
+          tab.closeReason = msg.reason || t('term.ended')
           rt.term?.writeln(`\r\n\x1b[33m[MingYue] ${tab.closeReason}\x1b[0m`)
         }
       } catch {
@@ -593,7 +598,7 @@ async function connectTab(tab: TerminalTab) {
   ws.onerror = () => {
     if (tab.state !== 'closed') {
       tab.state = 'error'
-      tab.closeReason = 'WebSocket 连接异常'
+      tab.closeReason = t('term.socketError')
     }
   }
 
@@ -603,7 +608,7 @@ async function connectTab(tab: TerminalTab) {
       tab.state = 'closed'
     }
     if (!tab.closeReason) {
-      tab.closeReason = '连接已关闭，点击右上角「重连」可重新建立会话'
+      tab.closeReason = t('term.closed')
     }
   }
 }
@@ -628,6 +633,7 @@ function cleanupSocket(tabId: number) {
   const rt = runtimeMap.get(tabId)
   if (rt?.ws) {
     try {
+      rt.ws.onopen = null
       rt.ws.onclose = null
       rt.ws.onerror = null
       rt.ws.onmessage = null
@@ -701,7 +707,7 @@ async function reconnectActiveTab() {
     return
   }
   const rt = runtimeMap.get(activeTab.value.id)
-  rt?.term?.writeln('\r\n\x1b[36m[MingYue] 正在重新连接...\x1b[0m')
+  rt?.term?.writeln(`\r\n\x1b[36m[MingYue] ${t('term.reconnecting')}\x1b[0m`)
   await connectTab(activeTab.value)
 }
 
@@ -756,6 +762,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  statusRequest++
   window.removeEventListener('resize', handleResize)
   resizeObserver?.disconnect()
   disposeAllTabs()

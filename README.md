@@ -39,12 +39,20 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 [全部应用](docs/screenshots/all-apps.png) · [Anydrop 快传](docs/screenshots/anydrop.png)
 
+## v1.2.4 · 门户卡片、设置表单与 Agent 消息
+
+- **门户桌面**升级至 [MingYue UI 0.3.4](https://github.com/KOPElan/mingyue-ui/tree/v0.3.4)。CPU、内存、磁盘和网络卡片统一了图标尺寸，数值、单位和说明文字的对比度随明暗主题调整。
+- **Agent 和商店设置**支持点击字段标签聚焦输入框。项目目录的提示与路径框关联，商店源名称和地址有独立标签。窄屏下操作按钮和长错误信息可换行。
+- **Agent Hub** 统一了任务对话和 Markdown 文件预览的排版。列表保留项目符号和编号，代码块只显示一层边框，长代码行可在框内横向滚动。
+
+[下载 v1.2.4](https://github.com/KOPElan/mingyue/releases/tag/v1.2.4) · [查看自 v1.2.3 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.2.3...v1.2.4)
+
+<details>
+<summary>查看 v1.2.0 至 v1.2.3 更新记录</summary>
+
 ## v1.2.3 · 网页终端
 
 修复首次打开终端时显示已连接却没有内容的问题。关闭标签或重新连接后，旧的连接请求会被忽略。终端标签和工具栏提示跟随界面语言切换。
-
-<details>
-<summary>查看 v1.2.0 至 v1.2.2 更新记录</summary>
 
 ## v1.2.2 · CLI 与安装脚本多语言
 

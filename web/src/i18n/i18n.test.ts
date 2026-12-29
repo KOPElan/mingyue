@@ -1,8 +1,12 @@
+import zhCN, { type MessageKey } from './locales/zh-CN'
+import zhTW from './locales/zh-TW'
+import enUS from './locales/en-US'
 import { describe, expect, it } from 'vitest'
 import {
   applyLocaleToDOM,
   localizeAppTitle,
   localizeCategory,
+  localizeFeatureField,
   normalizeLocale,
   t,
 } from './index'
@@ -59,4 +63,20 @@ describe('i18n engine', () => {
 
     applyLocaleToDOM('zh-CN')
   })
+})
+
+it('keeps action, warning and recovery placeholders aligned in all three locales', () => {
+  const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort()
+  for (const key of Object.keys(zhCN) as MessageKey[]) {
+    if (!/^(maint|docker|files|agents|feat\.agents)\./.test(key)) continue
+    for (const dict of [zhTW, enUS]) {
+      expect(dict[key], key).toBeTruthy()
+      expect(placeholders(dict[key]), key).toEqual(placeholders(zhCN[key]))
+    }
+  }
+  for (const locale of ['en-US', 'zh-TW', 'zh-CN'] as const) {
+    applyLocaleToDOM(locale)
+    expect(localizeFeatureField('agents', 'notes', 'fallback')).toBe(t('feat.agents.notes'))
+    expect(localizeFeatureField('agents', 'title', 'fallback')).toBe(t('feat.agents.title'))
+  }
 })

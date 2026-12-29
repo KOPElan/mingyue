@@ -277,7 +277,7 @@ export function localizeTopicDesc(desc?: string | null): string {
   return desc
 }
 
-const KNOWN_FEATURE_IDS = new Set(['docker', 'disk', 'samba', 'nfs', 'network', 'ops', 'terminal'])
+const KNOWN_FEATURE_IDS = new Set(['docker', 'disk', 'samba', 'nfs', 'network', 'ops', 'terminal', 'agents'])
 
 export function localizeFeatureField(
   id: string,

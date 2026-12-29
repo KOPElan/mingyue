@@ -58,22 +58,12 @@
 
   /* Crisp widget typography & hero clock contrast over varied wallpapers */
   .home-widget-card {
+    /* Slightly stronger secondary text on the wallpaper than on solid panels. */
+    --my-fg-muted: color-mix(in srgb, var(--my-fg) 76%, transparent);
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-  }
-  .home-widget-card .text-zinc-400 {
-    color: rgba(244, 244, 245, 0.76);
-  }
-  .home-widget-card .text-zinc-300 {
-    color: rgba(255, 255, 255, 0.9);
   }
   html.light .home-widget-card {
     text-shadow: none;
-  }
-  html.light .home-widget-card .text-zinc-400 {
-    color: #475569;
-  }
-  html.light .home-widget-card .text-zinc-300 {
-    color: #334155;
   }
   .home-hero-clock {
     filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.28));
@@ -82,12 +72,8 @@
     filter: none;
   }
   .home-hero-meta {
-    color: rgba(255, 255, 255, 0.85);
+    color: var(--my-ctrl-text);
     text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-  }
-  html.light .home-hero-meta {
-    color: #475569;
-    text-shadow: none;
   }
 }
 
@@ -132,18 +118,15 @@ html.light .system-mica-page {
 @layer components {
   /* Home top-left greeting & host meta (readable in both dark & light themes) */
   .home-header-sub {
-    color: rgba(244, 244, 245, 0.84);
+    color: var(--my-ctrl-text);
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
   .home-header-meta {
-    color: rgba(228, 228, 231, 0.72);
+    color: var(--my-fg-muted);
   }
-  html.light .home-header-sub {
-    color: #334155;
+  html.light .home-header-sub,
+  html.light .home-hero-meta {
     text-shadow: none;
-  }
-  html.light .home-header-meta {
-    color: #64748b;
   }
 
   .my-dock-item.is-dragging .my-dock-tile {

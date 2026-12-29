@@ -42,6 +42,9 @@ const zhTW: Record<MessageKey, string> = {
   'common.copyFailedManual': '複製受限，請手動複製: {text}',
   'common.copiedText': '已複製: {text}',
 
+  'widget.pin': '永遠置頂',
+  'widget.unpin': '取消永遠置頂',
+
   // Notes
   'notes.all': '全部',
   'notes.archived': '已封存',
@@ -81,6 +84,16 @@ const zhTW: Record<MessageKey, string> = {
   'notes.sessionExpired': '登入已過期，請重新登入後重試',
   'notes.denied': '儲存要求遭拒，請檢查存取位址和權限',
   'notes.serverError': '伺服器無法儲存，請稍後重試',
+  'notes.sticky': '浮動便條',
+  'notes.float': '設為浮動便條',
+  'notes.unfloat': '關閉浮動便條',
+  'notes.move': '拖曳便條，或用方向鍵移動',
+  'notes.fold': '收合便條',
+  'notes.expand': '展開便條',
+  'notes.open': '開啟原備忘錄',
+  'notes.changed': '原文已更新，請核對後重新勾選',
+  'notes.dismiss': '關閉便條',
+  'notes.onDesktop': '便條已放在入口桌面，點選圖釘可永遠置頂',
   'notes.retry': '重試',
   'notes.conflict': '其他頁面已變更或刪除這則備忘錄。請先複製要保留的內容。',
   'notes.reload': '重新載入',

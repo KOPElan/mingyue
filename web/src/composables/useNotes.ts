@@ -4,39 +4,23 @@ import { t } from '@/i18n'
 import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 import { confirmAction } from './useAppDialog'
+import { useFloatingNoteStore } from '@/stores/floatingNote'
+import { asDraft, noteName, saveIssue, type Draft } from '@/utils/notes'
 
 type Note = Schemas['Note']
-type Draft = Omit<Note, 'blocks' | 'files'> & {
-  blocks: Schemas['NoteBlock'][]
-  files: Schemas['NoteFile'][]
-}
 type Summary = Schemas['NoteSummary']
-
-export function saveIssue(status: number) {
-  switch (status) {
-    case 409: return 'conflict'
-    case 413: case 422: return 'limit'
-    case 401: return 'sessionExpired'
-    case 403: return 'denied'
-    default: return status >= 500 ? 'serverError' : 'saveFailed'
-  }
-}
 
 // A modal may close and reopen as a full page before its last HTTP request completes.
 const closingSaves = new Map<string, Promise<boolean>>()
-
-export function noteName(note: Summary | Draft) {
-  const line = 'preview' in note ? note.preview.split('\n')[0] :
-    note.blocks.map(b => b.text?.trim() || note.files.find(f => f.id === b.file_id)?.name).find(Boolean)
-  return note.title.trim() || line || t('notes.untitled')
-}
 
 function blankNote(): Draft {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('')
   return { id, revision: 0, title: '', blocks: [{ kind: 'text' }], files: [], pinned: false, archived: false, updated_at: 0 }
 }
 
-export function useNotes(narrow: Ref<boolean>) {
+export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) => void) {
+  const floating = useFloatingNoteStore()
+  let disconnect: (() => void) | undefined
   const toast = useToastStore()
   const user = useSessionStore().user
   const recoveryKey = 'mingyue.notes.pending.' + user?.id + '.' + user?.created_at
@@ -103,7 +87,7 @@ export function useNotes(narrow: Ref<boolean>) {
   }
 
   function setCurrent(note: Note | null) {
-    current.value = note && { ...note, blocks: note.blocks ?? [], files: note.files ?? [] }
+    current.value = note && asDraft(note)
     editorKey.value++
     dirty.value = false
     issue.value = null
@@ -138,6 +122,7 @@ export function useNotes(narrow: Ref<boolean>) {
       issue.value = null
       dirty.value = current.value !== snapshot
       current.value = { ...current.value, revision: data.revision, updated_at: data.updated_at }
+      floating.receive({ ...snapshot, revision: data.revision, updated_at: data.updated_at })
       updateList(data)
     }
     return true
@@ -174,10 +159,14 @@ export function useNotes(narrow: Ref<boolean>) {
 
   async function load(id?: string) {
     if (!id) return setCurrent(null)
+    await floating.waitForWrite(id)
     const { data, response } = await apiClient.GET('/api/v1/notes/{id}', { params: { path: { id } } })
-    if (data) setCurrent(data)
-    else {
+    if (data) {
+      setCurrent(data)
+      floating.receive(asDraft(data))
+    } else {
       if (response.status === 404) {
+        if (id === floating.id) floating.close()
         setCurrent(null)
         await fetchList()
       }
@@ -192,6 +181,25 @@ export function useNotes(narrow: Ref<boolean>) {
   function open(id?: string) {
     if (id && current.value?.id === id) return
     return navigate(() => load(id))
+  }
+
+  function showFloating() {
+    if (floating.id === current.value?.id) return floating.close()
+    return navigate(() => {
+      if (!current.value?.revision || current.value.archived) return
+      floating.show(current.value)
+      if (!floating.above) toast.info(t('notes.onDesktop'))
+    })
+  }
+
+  function openFloating(id: string) {
+    if (current.value?.id === id) return
+    return navigate(async () => {
+      query.value = ''
+      archived.value = false
+      await fetchList()
+      await load(id)
+    })
   }
 
   function create() {
@@ -248,6 +256,7 @@ export function useNotes(narrow: Ref<boolean>) {
         })
         if (response.status === 409) issue.value = 'conflict'
         if (!response.ok) return void toast.error(t('notes.deleteFailed'))
+        if (floating.id === note.id) floating.close()
       }
       setCurrent(null)
       await fetchList()
@@ -289,6 +298,17 @@ export function useNotes(narrow: Ref<boolean>) {
       busy.value = false
       if (disposed) return
     }
+    disconnect = floating.connect({
+      current: () => current.value,
+      locked: () => busy.value || !!issue.value || uploading.value,
+      toggle(index) {
+        checkInEditor?.(index)
+        void flush()
+      },
+      open: openFloating,
+      updateList,
+    })
+    const requested = floating.takeRequest()
     try {
       const saved = sessionStorage.getItem(recoveryKey)
       if (saved) {
@@ -302,7 +322,8 @@ export function useNotes(narrow: Ref<boolean>) {
         return
       }
     } catch { /* No usable draft. */ }
-    void refresh()
+    if (requested) void openFloating(requested)
+    else void refresh()
   })
   onBeforeUnmount(() => {
     disposed = true
@@ -311,17 +332,20 @@ export function useNotes(narrow: Ref<boolean>) {
     window.removeEventListener('beforeunload', leaving)
     clearTimeout(saveTimer)
     if (dirty.value) {
+      // Keep the widget on the current draft and lock its toggles until the last write returns.
+      busy.value = true
       remember()
       const lastSave = flush()
       closingSaves.set(recoveryKey, lastSave)
       void lastSave.finally(() => {
+        disconnect?.()
         if (closingSaves.get(recoveryKey) === lastSave) closingSaves.delete(recoveryKey)
       })
-    }
+    } else disconnect?.()
   })
 
   return {
     query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
-    issue, flush, open, create, edit, changeTab, refresh, toggleFlag, remove, reload,
+    issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload,
   }
 }

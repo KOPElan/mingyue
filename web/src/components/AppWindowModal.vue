@@ -4,7 +4,7 @@
     open
     v-model:maximized="portal.modalMaximized"
     :title="t(currentApp.titleKey)"
-    :z-index="30"
+    :z-index="portalLayers.app"
     :labels="{
       refresh: t('common.refresh'),
       fullscreen: t('window.fullscreenTitle'),
@@ -39,6 +39,7 @@ import { MyWindowModal } from '@mingyue-ui/vue'
 import AppIcon from '@/components/AppIcon.vue'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
+import { portalLayers } from '@/utils/portalLayers'
 import { getCoreApp } from '@/utils/coreApps'
 
 provide('inAppModal', true)

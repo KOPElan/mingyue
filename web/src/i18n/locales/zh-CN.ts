@@ -40,6 +40,9 @@ const zhCN = {
   'common.copyFailedManual': '复制受限，请手动复制: {text}',
   'common.copiedText': '已复制: {text}',
 
+  'widget.pin': '始终置顶',
+  'widget.unpin': '取消始终置顶',
+
   // Notes
   'notes.all': '全部',
   'notes.archived': '已归档',
@@ -79,6 +82,16 @@ const zhCN = {
   'notes.sessionExpired': '登录已过期，请重新登录后重试',
   'notes.denied': '保存请求被拒绝，请检查访问地址和权限',
   'notes.serverError': '服务器未能保存，请稍后重试',
+  'notes.sticky': '浮动便签',
+  'notes.float': '贴为浮动便签',
+  'notes.unfloat': '关闭浮动便签',
+  'notes.move': '拖动便签，或用方向键移动',
+  'notes.fold': '收起便签',
+  'notes.expand': '展开便签',
+  'notes.open': '打开原备忘录',
+  'notes.changed': '原文已更新，请核对后重新勾选',
+  'notes.dismiss': '关闭便签',
+  'notes.onDesktop': '便签已放在门户桌面，点击图钉可始终置顶',
   'notes.retry': '重试',
   'notes.conflict': '其他页面已更改或删除这条备忘录。请先复制需要保留的内容。',
   'notes.reload': '重新载入',

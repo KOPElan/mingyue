@@ -171,6 +171,16 @@ function choose() {
   el.value = ''
 }
 
+function checkLine(index: number) {
+  const { doc, tr } = view.state
+  doc.forEach((line, pos, i) => {
+    if (i === index && line.attrs.check != null) {
+      tr.setNodeMarkup(pos, undefined, { check: !line.attrs.check })
+    }
+  })
+  if (tr.docChanged) view.dispatch(tr)
+}
+
 function toggle() {
   toggleChecklist(view.state, view.dispatch)
   view.focus()
@@ -195,7 +205,7 @@ function pasteFromTitle(event: ClipboardEvent) {
   }
 }
 
-defineExpose({ checklist, toggle, drop, pasteFromTitle, focus: () => view.focus(), attach: () => picker.value?.click() })
+defineExpose({ checklist, toggle, checkLine, drop, pasteFromTitle, focus: () => view.focus(), attach: () => picker.value?.click() })
 </script>
 
 <style scoped>

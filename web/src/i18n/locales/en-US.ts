@@ -42,6 +42,9 @@ const enUS: Record<MessageKey, string> = {
   'common.copyFailedManual': 'Clipboard blocked. Please copy manually: {text}',
   'common.copiedText': 'Copied: {text}',
 
+  'widget.pin': 'Always on top',
+  'widget.unpin': 'Move behind apps',
+
   // Notes
   'notes.all': 'Notes',
   'notes.archived': 'Archived',
@@ -81,6 +84,16 @@ const enUS: Record<MessageKey, string> = {
   'notes.sessionExpired': 'Your session expired. Sign in and retry.',
   'notes.denied': 'Save request denied. Check the site address and permissions.',
   'notes.serverError': 'The server could not save this note. Try again later.',
+  'notes.sticky': 'Sticky note',
+  'notes.float': 'Show as sticky note',
+  'notes.unfloat': 'Close sticky note',
+  'notes.move': 'Drag or use arrow keys to move the note',
+  'notes.fold': 'Collapse sticky note',
+  'notes.expand': 'Expand sticky note',
+  'notes.open': 'Open original note',
+  'notes.changed': 'Note updated elsewhere. Review the list and check the item again.',
+  'notes.dismiss': 'Dismiss sticky note',
+  'notes.onDesktop': 'Sticky note placed on your desktop. Use the pin to keep it above apps.',
   'notes.retry': 'Retry',
   'notes.conflict': 'This note changed or was deleted elsewhere. Copy anything you want to keep.',
   'notes.reload': 'Reload',

@@ -68,6 +68,11 @@
           <span class="hidden lg:inline">{{ statusText }}</span>
         </span>
         <span class="tools-divider" />
+        <MyButton v-if="!current.archived" :variant="isFloating ? 'soft' : 'ghost'" :size="narrow ? 'icon' : 'sm'"
+          :title="floatLabel" :aria-label="floatLabel" :aria-pressed="isFloating"
+          :disabled="!isFloating && toolsDisabled" @click="showFloating">
+          <StickyNote class="size-4" /><span class="hidden lg:inline">{{ t('notes.sticky') }}</span>
+        </MyButton>
         <MyButton :variant="current.pinned ? 'soft' : 'ghost'" size="icon"
           :title="pinLabel" :aria-label="pinLabel" :aria-pressed="current.pinned" :disabled="toolsDisabled" @click="toggleFlag('pinned')">
           <Pin class="size-4" :class="{ 'fill-current': current.pinned }" />
@@ -121,23 +126,28 @@
 import { computed, nextTick, ref } from 'vue'
 import {
   Archive, ArchiveRestore, Check, ChevronLeft, ListChecks, LoaderCircle,
-  Notebook, NotebookPen, Paperclip, Pin, SquarePen, Trash2,
+  Notebook, NotebookPen, Paperclip, Pin, SquarePen, StickyNote, Trash2,
 } from 'lucide-vue-next'
 import { MyButton, MyPanel, MySegmented, useAppHeader, useBreakpoint } from '@mingyue-ui/vue'
 import type { Schemas } from '@/api/client'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import NoteEditor from '@/components/notes/NoteEditor.vue'
 import WelcomeNote from '@/components/notes/WelcomeNote.vue'
-import { useNotes, noteName } from '@/composables/useNotes'
+import { useNotes } from '@/composables/useNotes'
+import { noteName } from '@/utils/notes'
+import { useFloatingNoteStore } from '@/stores/floatingNote'
 import { useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const narrow = useBreakpoint('md')
+const floating = useFloatingNoteStore()
+const editor = ref<InstanceType<typeof NoteEditor>>()
 const {
   query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
-  issue, flush, open, create, edit, changeTab, refresh, toggleFlag, remove, reload,
-} = useNotes(narrow)
-const editor = ref<InstanceType<typeof NoteEditor>>()
+  issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload,
+} = useNotes(narrow, index => editor.value?.checkLine(index))
+const isFloating = computed(() => current.value?.id === floating.id)
+const floatLabel = computed(() => t(isFloating.value ? 'notes.unfloat' : 'notes.float'))
 const titleField = ref<HTMLInputElement>()
 const pinLabel = computed(() => t(current.value?.pinned ? 'notes.unpin' : 'notes.pin'))
 const archiveLabel = computed(() => t(current.value?.archived ? 'notes.restore' : 'notes.archive'))
@@ -228,5 +238,9 @@ function date(timestamp: number, full = false) {
   .sheet { padding: 1.5rem 1.125rem; }
   .note-tools { padding: .625rem; }
   .tools-divider { display: none; }
+}
+@media (max-width: 380px) {
+  .note-tools { padding-inline: .375rem; gap: 0; }
+  .note-tools [role=status] { margin-right: .125rem; }
 }
 </style>

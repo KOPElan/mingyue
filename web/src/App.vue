@@ -1,9 +1,10 @@
 <template>
   <div class="relative min-h-screen">
     <AmbientBackground />
-    <div class="portal-routes relative z-10 min-h-screen">
+    <div class="portal-routes relative min-h-screen" :style="{ zIndex: $route.name === 'portal-home' ? portalLayers.desktop : portalLayers.app }">
       <RouterView />
     </div>
+    <FloatingNote v-if="session.authenticated" />
     <AppWindowModal v-if="session.authenticated" />
     <StoreAppStatusModal v-if="session.authenticated" />
     <PortalDock v-if="session.authenticated" />
@@ -14,7 +15,8 @@
 </template>
 
 <script setup lang="ts">
-import { watch } from 'vue'
+import { defineAsyncComponent, watch } from 'vue'
+import { portalLayers } from '@/utils/portalLayers'
 import { useKeyboardViewport } from '@/composables/useKeyboardViewport'
 import AmbientBackground from '@/components/AmbientBackground.vue'
 import AppDialog from '@/components/AppDialog.vue'
@@ -29,6 +31,7 @@ import { useTelemetryStore } from '@/stores/telemetry'
 
 useKeyboardViewport()
 
+const FloatingNote = defineAsyncComponent(() => import('@/components/notes/FloatingNote.vue'))
 const session = useSessionStore()
 const portal = usePortalStore()
 const telemetry = useTelemetryStore()

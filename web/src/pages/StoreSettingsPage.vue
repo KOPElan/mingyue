@@ -216,14 +216,14 @@
             <MyInput v-bind="control" v-model="newLocalStore.id" placeholder="my-lab" size="sm" class="font-mono" />
           </MyFormField>
         </div>
-        <label class="my-field">
-          <span class="my-field-label">{{ t('storeSettings.localPathLabel') }}</span>
+        <MyFormField :for-id="`${createLocalFormId}-local_path`" name="local_path" :label="t('storeSettings.localPathLabel')" v-slot="{ control }">
           <PathInput
+            v-bind="control"
             v-model="newLocalStore.local_path"
             :placeholder="t('storeSettings.localPathPh')"
             size="sm"
           />
-        </label>
+        </MyFormField>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <MyFormField :for-id="`${createLocalFormId}-git_remote`" :label="t('storeSettings.gitRemoteLabel')" class="sm:col-span-2" v-slot="{ control }">
             <MyInput
@@ -294,18 +294,20 @@
             <MyInput v-bind="control" v-model="importForm.git_branch" placeholder="main" size="sm" class="font-mono" />
           </MyFormField>
         </div>
-        <label class="my-field">
-          <span class="my-field-label">
-            {{ importForm.mode === 'git' ? t('storeSettings.cloneDestLabel') : t('storeSettings.localPathLabel') }}
-            <span class="my-field-required" aria-hidden="true">*</span>
-          </span>
+        <MyFormField
+          :for-id="`${importFormId}-local_path`"
+          name="local_path"
+          :label="importForm.mode === 'git' ? t('storeSettings.cloneDestLabel') : t('storeSettings.localPathLabel')"
+          required
+          v-slot="{ control }"
+        >
           <PathInput
+            v-bind="control"
             v-model="importForm.local_path"
-            required
             placeholder="/home/user/my-mingyue-store"
             size="sm"
           />
-        </label>
+        </MyFormField>
         <MyFormField :for-id="`${importFormId}-name`" :label="t('storeSettings.localNamePh')" v-slot="{ control }">
           <MyInput v-bind="control" v-model="importForm.name" :placeholder="t('storeSettings.importNamePh')" size="sm" />
         </MyFormField>

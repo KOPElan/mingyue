@@ -12,7 +12,9 @@ function checkFields(form, count, required) {
   const inputs = form.findAll('input:not([type=checkbox]), select, textarea')
   expect(inputs).toHaveLength(count)
   for (const { element } of inputs) {
+    expect(element.id).toBeTruthy()
     expect(element.labels).toHaveLength(1)
+    expect(element.labels[0].htmlFor).toBe(element.id)
     expect(element.labels[0].control).toBe(element)
     expect(element.labels[0].textContent.trim()).toBeTruthy()
     expect(!!element.labels[0].querySelector('.my-field-required')).toBe(element.required)
@@ -22,7 +24,12 @@ function checkFields(form, count, required) {
 
 it('names the agent settings and profile fields and preserves native validation', async () => {
   const { w, s } = await setup(Agents, fields)
-  checkFields(w.get('form'), 6, 0)
+  const settings = w.get('form')
+  checkFields(settings, 6, 0)
+  const directory = settings.get('input[name="default_projects_dir"]')
+  const hint = settings.get('.my-field-hint')
+  expect(hint.text()).toBeTruthy()
+  expect(directory.attributes('aria-describedby')).toBe(hint.attributes('id'))
   s.openProfileModal()
   await w.vm.$nextTick()
   const form = w.get('[role="dialog"] form')
@@ -46,12 +53,17 @@ it.each([
   checkFields(form, count, required)
   expect(form.element.checkValidity()).toBe(false)
   if (open === 'openImportModal') {
-    await form.get('input[required]').setValue('/srv/store')
+    const directory = form.get('input[name="local_path"]')
+    const initialLabel = directory.element.labels[0].textContent
+    await directory.setValue('/srv/store')
     expect(form.element.checkValidity()).toBe(true)
     await w.findAll('[role="dialog"] .my-chip')[1].trigger('click')
     const gitForm = w.get('[role="dialog"] form')
     checkFields(gitForm, 4, 2)
     expect(gitForm.element.checkValidity()).toBe(false)
-    expect(gitForm.get('label.my-field').element.control.value).toBe('/srv/store')
+    const destination = gitForm.get('input[name="local_path"]')
+    expect(destination.element.labels[0].textContent).not.toBe(initialLabel)
+    expect(destination.element.required).toBe(true)
+    expect(new FormData(gitForm.element).get('local_path')).toBe('/srv/store')
   }
 })

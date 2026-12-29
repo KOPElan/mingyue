@@ -39,6 +39,16 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
+## Development preview · Share Notes attachments with Agent Hub
+
+Choose **Delegate to Agent** in Notes to review or remove files, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
+
+Under Scheduled Jobs, filter for system jobs to see the cleanup history. At minute 17 of each hour, MingYue checks for temporary uploads and unreferenced managed files past the 24-hour grace period. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
+
+[Try v1.3.0-dev.1](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.1) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
+
+**Test on an isolated instance.** Stop the service and back up the full data and configuration directories before upgrading. Restore the matching backup to roll back. The settings JSON does not include attachments.
+
 ## v1.2.8 · Automatic App Store refresh
 
 - **On your first visit**, the store loads each source independently. Official MingYue apps appear as soon as they are ready, even if CasaOS is still downloading or fails to load.
@@ -54,7 +64,7 @@ These screenshots use sample data. Select an image to view it at full size.
 
 - **Notes** saves as you type. Combine text, checklists and attachments in one note. Search the text or attachment names from the title bar, then archive the note when you’re done.
 - **Sticky notes** let you keep one note on the portal desktop. Drag the title bar to move it. App windows cover it by default. Use the pin to keep it on top. Checking an item updates the original note, which stays in Notes when you close the sticky note.
-- **Delegate to Agent** opens an editable task form from the Notes toolbar. It copies the title, text and Markdown checklist, leaving attachments behind. Choose a project and an Agent, or save a draft. The task is created only when you submit the form.
+- **Delegate to Agent** opens an editable task form from the Notes toolbar. In v1.2.7, it copied the title, text and Markdown checklist. Files had to be attached separately. Choose a project and an Agent, or save a draft. The task is created only when you submit the form.
 - **Task summaries** remember whether you left them expanded or collapsed, separately for each account and task in the same browser.
 - **Editing and search** improvements keep text in place when a save fails. Retry at the bottom of the editor. Search fields in several apps now align with the center of the entire title bar.
 - **App windows** share a centered unlock guide. A single loading animation covers navigation and the first data request when opening apps, visiting Settings or returning home. On wide screens, hiding the Dock automatically frees up to 64 extra pixels of window height.

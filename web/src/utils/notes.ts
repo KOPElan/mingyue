@@ -27,3 +27,15 @@ export function noteName(note: Summary | Draft) {
 export function asDraft(note: Note): Draft {
   return { ...note, blocks: note.blocks ?? [], files: note.files ?? [] }
 }
+
+// Snapshot the current editor, including unsaved lines, without disclosing attachment names or IDs.
+export function noteTaskText(note: Pick<Draft, 'title' | 'blocks'>) {
+  const lines = note.blocks.filter(block => block.kind !== 'file')
+  const first = lines.find(block => block.text?.trim())?.text?.trim() ?? ''
+  const title = note.title.trim() || Array.from(first).slice(0, 160).join('')
+  const content = lines.map(block => {
+    const text = block.text ?? ''
+    return block.kind === 'check' ? (block.checked ? '- [x] ' : '- [ ] ') + text : text
+  }).join('\n')
+  return { title, content }
+}

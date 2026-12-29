@@ -60,6 +60,11 @@
           :disabled="busy || uploading" @mousedown.prevent @click="editor?.attach()">
           <Paperclip class="size-4" /><span v-if="!narrow">{{ t('notes.attach') }}</span>
         </MyButton>
+        <MyButton variant="ghost" :size="narrow ? 'icon' : 'sm'" :title="t('agents.delegate')"
+          :aria-label="t('agents.delegate')" aria-haspopup="dialog" :disabled="busy || uploading || !hasTaskText"
+          @click="delegate">
+          <Bot class="size-[18px]" /><span class="agent-label">Agent</span>
+        </MyButton>
         <span class="flex-1" />
         <span v-if="!issue" role="status" :title="statusText" :aria-label="statusText"
           class="flex items-center text-xs text-muted gap-1 mr-2">
@@ -125,7 +130,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import {
-  Archive, ArchiveRestore, Check, ChevronLeft, ListChecks, LoaderCircle,
+  Archive, ArchiveRestore, Bot, Check, ChevronLeft, ListChecks, LoaderCircle,
   Notebook, NotebookPen, Paperclip, Pin, SquarePen, StickyNote, Trash2,
 } from 'lucide-vue-next'
 import { MyButton, MyPanel, MySegmented, useAppHeader, useBreakpoint } from '@mingyue-ui/vue'
@@ -134,13 +139,15 @@ import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import NoteEditor from '@/components/notes/NoteEditor.vue'
 import WelcomeNote from '@/components/notes/WelcomeNote.vue'
 import { useNotes } from '@/composables/useNotes'
-import { noteName } from '@/utils/notes'
+import { noteName, noteTaskText } from '@/utils/notes'
+import { useAgentTask } from '@/stores/agentTask'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
 import { useI18n } from '@/i18n'
 
 const { t, locale } = useI18n()
 const narrow = useBreakpoint('md')
 const floating = useFloatingNoteStore()
+const { openAgentTask } = useAgentTask()
 const editor = ref<InstanceType<typeof NoteEditor>>()
 const {
   query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
@@ -153,10 +160,17 @@ const pinLabel = computed(() => t(current.value?.pinned ? 'notes.unpin' : 'notes
 const archiveLabel = computed(() => t(current.value?.archived ? 'notes.restore' : 'notes.archive'))
 const toolsDisabled = computed(() => busy.value || uploading.value || !!issue.value || !(current.value?.revision || dirty.value))
 const checks = computed(() => current.value?.blocks.filter(b => b.kind === 'check') ?? [])
+const hasTaskText = computed(() => !!current.value?.title.trim() ||
+  current.value?.blocks.some(b => b.kind !== 'file' && b.text?.trim()))
 const statusText = computed(() => t(uploading.value ? 'notes.uploading' : saving.value || dirty.value
   ? 'common.saving' : current.value?.revision ? 'notes.saved' : 'notes.auto'))
 
 useAppHeader({ refresh: { handler: refresh, loading } })
+
+function delegate() {
+  if (!current.value || !hasTaskText.value) return
+  openAgentTask({ ...noteTaskText(current.value), source: t('app.notes.title') })
+}
 
 function onSearchFocus() {
   if (narrow.value && current.value) void open()
@@ -218,7 +232,15 @@ function date(timestamp: number, full = false) {
   background: color-mix(in srgb, var(--my-warning-text) 6%, var(--my-bg));
 }
 .note-alert .my-btn { flex-shrink: 0; }
-.note-tools { padding: .875rem 1rem; border-bottom: 1px solid var(--my-canvas-border); }
+.note-tools { container-type: inline-size; padding: .875rem 1rem; border-bottom: 1px solid var(--my-canvas-border); }
+.agent-label { display: none; }
+@container (min-width: 42rem) {
+  .agent-label { display: inline; }
+}
+@container (max-width: 22rem) {
+  .note-tools .my-btn { flex: 0 1 12.5%; min-width: 0; padding-inline: 0; }
+  .note-tools [role=status] { display: none; }
+}
 .tools-divider { height: 1.125rem; border-left: 1px solid var(--my-canvas-border); margin: 0 .25rem; }
 .welcome { display: grid; place-items: center; padding: 2rem 1rem; }
 .sheet { max-width: 50rem; padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1.5rem, 4vw, 3.25rem) 2rem; }

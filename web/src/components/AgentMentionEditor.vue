@@ -114,11 +114,11 @@
           <span>{{ t('agents.addAttachment') }}</span>
         </MyButton>
         <MyButton
-          variant="ghost" size="xs" class="!text-violet-300 hover:!bg-violet-500/15"
+          variant="ghost" size="xs"
           :disabled="disabled || enabledProfiles.length === 0"
           @mousedown.prevent="triggerAtInsert"
         >
-          <AtSign class="w-3.5 h-3.5 text-violet-400" />
+          <AtSign class="w-3.5 h-3.5 my-accent-text" />
           <span>{{ t('agents.insertMention') }}</span>
         </MyButton>
       </div>

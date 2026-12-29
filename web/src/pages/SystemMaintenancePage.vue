@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-5">
+  <div class="space-y-5 min-w-0">
     <!-- 1. 版本信息与更新检测 -->
     <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 sm:p-6 gap-4">
       <template #header>
@@ -8,7 +8,7 @@
             <div class="flex items-center gap-2.5">
               <h2 class="text-base font-semibold text-white">{{ t('maint.versionTitle') }}</h2>
               <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-400/25">
-                v{{ versionInfo.current_version.replace(/^v/i, '') }}
+                {{ versionLabel }}
               </span>
             </div>
             <p class="text-xs text-zinc-400">{{ t('maint.versionSub') }}</p>
@@ -28,9 +28,10 @@
       <!-- 检测结果 -->
       <div
         v-if="updateResult"
-        class="rounded-xl p-4 border space-y-2.5 text-xs"
+        role="status"
+        class="min-w-0 rounded-xl p-4 border space-y-2.5 text-xs"
         :class="
-          updateResult.check_error
+          updateResult.check_error || updateResult.check_status === 'unavailable'
             ? 'bg-amber-500/10 border-amber-400/25 text-amber-200'
             : updateResult.has_update
               ? 'bg-sky-500/12 border-sky-400/30 text-sky-100'
@@ -39,15 +40,7 @@
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="font-medium">
-            <template v-if="updateResult.check_error">
-              {{ updateResult.check_error }}
-            </template>
-            <template v-else-if="updateResult.has_update">
-              {{ t('maint.updateAvailable', { version: updateResult.latest_version ?? '' }) }}
-            </template>
-            <template v-else>
-              {{ t('maint.upToDate') }}
-            </template>
+            {{ updateMessage }}
           </div>
           <a
             v-if="updateResult.release_url"
@@ -64,7 +57,7 @@
         <div v-if="updateResult.has_update" class="space-y-1.5 pt-1">
           <div class="text-[11px] text-zinc-300">{{ t('maint.upgradeCmdLabel') }}</div>
           <div class="keep-light-text flex items-center gap-2 rounded-lg app-code-surface border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
-            <span class="truncate flex-1 select-all">{{ upgradeCommand }}</span>
+            <span class="min-w-0 flex-1 break-all select-all">{{ upgradeCommand }}</span>
             <MyButton variant="ghost" size="xs" class="shrink-0" @click="copyCmd">
               <Copy class="w-3 h-3" />
               <span>{{ t('common.copy') }}</span>
@@ -128,55 +121,78 @@
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { Copy, Download, ExternalLink, RefreshCw, Upload } from 'lucide-vue-next'
-import { apiClient } from '@/api/client'
+import { apiClient, type Schemas } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
 import { copyToClipboard } from '@/utils/clipboard'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const portal = usePortalStore()
 const toast = useToastStore()
 
 const versionInfo = reactive({
-  current_version: '3.0.0-dev',
-  repo_url: 'https://github.com/KOPElan/mingyue',
+  current_version: '',
   releases_url: 'https://github.com/KOPElan/mingyue/releases',
 })
 
 const checkingUpdate = ref(false)
-const updateResult = ref<{
-  current_version: string
-  latest_version?: string
-  has_update: boolean
-  release_url?: string
-  published_at?: string
-  notes?: string
-  check_error?: string
-} | null>(null)
-
-const upgradeCommand = 'curl -fsSL https://github.com/KOPElan/mingyue/releases/latest/download/mingyue-linux-amd64 -o /tmp/mingyue && chmod +x /tmp/mingyue && sudo /tmp/mingyue install'
+const versionLabel = computed(() => {
+  const current = versionInfo.current_version.trim()
+  return /^\d/.test(current) ? 'v' + current : current || '—'
+})
+const updateResult = ref<Schemas['UpdateCheckOutputBody'] | null>(null)
+const updateMessage = computed(() => {
+  const result = updateResult.value
+  if (!result) return ''
+  const version = result.latest_version ?? ''
+  switch (result.check_status) {
+    case 'development': return t('maint.development')
+    case 'unknown': return t('maint.unknown')
+    case 'no_release': return t('maint.noRelease')
+    case 'invalid_release': return t('maint.invalidRelease')
+    case 'available': return t('maint.updateAvailable', { version })
+    case 'current': return t('maint.upToDate')
+    case 'ahead': return t('maint.ahead', { version })
+    default: return t('maint.checkFailed')
+  }
+})
+const upgradeCommand = computed(() =>
+  'curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --lang ' + locale.value,
+)
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const restoring = ref(false)
 
 async function loadVersion() {
-  const { data } = await apiClient.GET('/api/v1/system/version')
-  if (data) {
-    versionInfo.current_version = data.current_version
-    versionInfo.repo_url = data.repo_url
-    versionInfo.releases_url = data.releases_url
+  try {
+    const { data } = await apiClient.GET('/api/v1/system/version')
+    if (data) {
+      versionInfo.current_version = data.current_version
+      versionInfo.releases_url = data.releases_url
+    }
+  } catch {
+    // The explicit check below can still recover the installed version.
   }
 }
 
 async function checkUpdate() {
+  if (checkingUpdate.value) return
   checkingUpdate.value = true
+  updateResult.value = null
   try {
-    const { data } = await apiClient.GET('/api/v1/system/update/check')
-    if (data) {
-      updateResult.value = data
+    const { data, error } = await apiClient.GET('/api/v1/system/update/check')
+    if (error || !data) throw new Error('update check failed')
+    versionInfo.current_version = data.current_version
+    updateResult.value = data
+  } catch {
+    updateResult.value = {
+      current_version: versionInfo.current_version,
+      has_update: false,
+      check_status: 'unavailable',
+      release_url: versionInfo.releases_url,
     }
   } finally {
     checkingUpdate.value = false
@@ -184,9 +200,9 @@ async function checkUpdate() {
 }
 
 async function copyCmd() {
-  const ok = await copyToClipboard(upgradeCommand)
+  const ok = await copyToClipboard(upgradeCommand.value)
   if (ok) toast.success(t('common.copied'))
-  else toast.error(t('common.copy'))
+  else toast.error(t('common.copyFailedManual', { text: upgradeCommand.value }))
 }
 
 function exportBackup() {

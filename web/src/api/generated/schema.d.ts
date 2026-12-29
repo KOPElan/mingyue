@@ -4963,6 +4963,8 @@ export interface components {
              */
             readonly $schema?: string;
             check_error?: string;
+            /** @enum {string} */
+            check_status: "development" | "unknown" | "unavailable" | "no_release" | "invalid_release" | "current" | "ahead" | "available";
             current_version: string;
             has_update: boolean;
             latest_version?: string;

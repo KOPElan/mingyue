@@ -7583,6 +7583,19 @@
           "check_error": {
             "type": "string"
           },
+          "check_status": {
+            "enum": [
+              "development",
+              "unknown",
+              "unavailable",
+              "no_release",
+              "invalid_release",
+              "current",
+              "ahead",
+              "available"
+            ],
+            "type": "string"
+          },
           "current_version": {
             "type": "string"
           },
@@ -7604,7 +7617,8 @@
         },
         "required": [
           "current_version",
-          "has_update"
+          "has_update",
+          "check_status"
         ],
         "type": "object"
       },

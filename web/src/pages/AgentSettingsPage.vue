@@ -145,42 +145,47 @@
 
       <!-- 路径与默认策略表单 -->
       <MyForm native-validation class="my-subpanel rounded-xl p-4 gap-3.5" @submit="saveSettings">
-        <label class="my-field">
-          <span class="my-field-label">{{ t('agents.defaultProjectsDir') }}</span>
+        <MyFormField
+          :for-id="`${settingsFormId}-default_projects_dir`"
+          name="default_projects_dir"
+          :label="t('agents.defaultProjectsDir')"
+          :hint="t('agents.defaultProjectsDirHint')"
+          v-slot="{ control }"
+        >
           <PathInput
+            v-bind="control"
             v-model="settingsForm.default_projects_dir"
             mode="dir"
             placeholder="/home/user/projects"
           />
-          <span class="my-field-hint">{{ t('agents.defaultProjectsDirHint') }}</span>
-        </label>
+        </MyFormField>
 
-        <label class="my-field">
-          <span class="my-field-label">{{ t('agents.codexBin') }}</span>
+        <MyFormField :for-id="`${settingsFormId}-codex_bin`" name="codex_bin" :label="t('agents.codexBin')" v-slot="{ control }">
           <PathInput
+            v-bind="control"
             v-model="settingsForm.codex_bin"
             mode="all"
             placeholder="/usr/local/bin/codex"
           />
-        </label>
+        </MyFormField>
 
-        <label class="my-field">
-          <span class="my-field-label">{{ t('agents.antigravityBin') }}</span>
+        <MyFormField :for-id="`${settingsFormId}-antigravity_bin`" name="antigravity_bin" :label="t('agents.antigravityBin')" v-slot="{ control }">
           <PathInput
+            v-bind="control"
             v-model="settingsForm.antigravity_bin"
             mode="all"
             placeholder="/usr/local/bin/agy"
           />
-        </label>
+        </MyFormField>
 
-        <label class="my-field">
-          <span class="my-field-label">{{ t('agents.copilotBin') }}</span>
+        <MyFormField :for-id="`${settingsFormId}-copilot_bin`" name="copilot_bin" :label="t('agents.copilotBin')" v-slot="{ control }">
           <PathInput
+            v-bind="control"
             v-model="settingsForm.copilot_bin"
             mode="all"
             placeholder="/usr/local/bin/copilot"
           />
-        </label>
+        </MyFormField>
 
         <MyFormField :for-id="`${settingsFormId}-extra_paths_text`" :label="t('agents.extraPaths')" v-slot="{ control }">
           <MyTextarea

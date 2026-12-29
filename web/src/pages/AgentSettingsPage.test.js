@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { apiClient } from '@/api/client'
+import PathInput from '@/components/PathInput.vue'
 import Settings from '@/pages/AgentSettingsPage.vue'
 import Agents from '@/pages/AgentsPage.vue'
 enableAutoUnmount(afterEach)
@@ -40,7 +41,14 @@ async function setup(C) {
   vi.spyOn(apiClient, 'GET').mockImplementation(async (p) => ({ data: p.endsWith('/status') ? data : {} }))
   const w = mount(C, {
     shallow: true,
-    global: { plugins: [router], directives: { 'my-glass': {} }, stubs: { teleport: true, MyForm: false, MyPanel: false, MyCard: false } },
+    global: {
+      plugins: [router],
+      directives: { 'my-glass': {} },
+      stubs: {
+        teleport: true, MyForm: false, MyFormField: false, MyPanel: false, MyCard: false,
+        PathInput: false, MyPathInput: false,
+      },
+    },
   })
   await flushPromises()
   return { w, s: w.vm.$.setupState }
@@ -48,11 +56,14 @@ async function setup(C) {
 it('CLI paths load and save independently', async () => {
   const { s, w } = await setup(Settings)
   const put = vi.spyOn(apiClient, 'PUT').mockResolvedValue({ data: { agents: [] } })
-  const inputs = w.findAll('path-input-stub').filter((el) => el.attributes('mode') === 'all')
-  expect(inputs.length).toBe(3)
-  expect(new Set(inputs.map((el) => el.element.parentElement)).size).toBe(3)
-  expect(s.settingsForm.antigravity_bin).toBe('/a')
-  s.settingsForm.copilot_bin = ' /b-new '
+  const inputs = w.findAllComponents(PathInput).filter((input) => input.props('mode') === 'all')
+  expect(inputs).toHaveLength(3)
+  expect(new Set(inputs.map((input) => input.element.closest('.my-field'))).size).toBe(3)
+  expect(w.get('input[name="antigravity_bin"]').element.value).toBe('/a')
+  expect(w.get('input[name="codex_bin"]').element.value).toBe('/c')
+  const copilot = w.get('input[name="copilot_bin"]')
+  expect(copilot.element.value).toBe('/b')
+  await copilot.setValue(' /b-new ')
   await s.saveSettings()
   expect(put.mock.calls[0][1].body).toMatchObject({
     antigravity_bin: '/a',

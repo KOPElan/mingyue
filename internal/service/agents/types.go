@@ -16,6 +16,7 @@ const (
 	EventTypeApprovalRequest  = "approval_request"
 	EventTypeApprovalResolved = "approval_resolved"
 	EventTypeLog              = "log"
+	EventTypeSelection        = "selection"
 	EventTypeError            = "error"
 )
 
@@ -40,8 +41,19 @@ type ApprovalRequest struct {
 	Options    []ApprovalOption `json:"options,omitempty"`
 }
 
+// RunSelection distinguishes an acknowledged override from the model actually
+// reported by a CLI. Some protocol versions only acknowledge the request.
+type RunSelection struct {
+	Requested      string `json:"requested,omitempty"`
+	Reported       string `json:"reported,omitempty"`
+	Status         string `json:"status,omitempty"` // confirmed, accepted, rejected
+	Effort         string `json:"effort,omitempty"`
+	EffortRejected bool   `json:"effort_rejected,omitempty"`
+}
+
 // Event is the unified NDJSON event model persisted per run and streamed to Web UI clients.
 type Event struct {
+	Selection *RunSelection    `json:"selection,omitempty"`
 	Seq       int64            `json:"seq"`
 	EntryID   int64            `json:"entry_id,omitempty"`
 	TaskID    int64            `json:"task_id,omitempty"`
@@ -69,6 +81,7 @@ type ToolStepSummary struct {
 
 // RunSummary is serialized into agent_task_entries.summary_json for quick rendering without reading raw logs.
 type RunSummary struct {
+	Selection       *RunSelection     `json:"selection,omitempty"`
 	DurationMs      int64             `json:"duration_ms"`
 	SessionID       string            `json:"session_id,omitempty"`
 	ProfileName     string            `json:"profile_name,omitempty"`

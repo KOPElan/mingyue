@@ -3790,6 +3790,7 @@ export interface components {
             entry_id?: number;
             item_id?: string;
             item_kind?: string;
+            selection?: components["schemas"]["RunSelection"];
             /** Format: int64 */
             seq: number;
             status?: string;
@@ -4754,6 +4755,13 @@ export interface components {
              */
             readonly $schema?: string;
             apps: components["schemas"]["PortalApp"][] | null;
+        };
+        RunSelection: {
+            effort?: string;
+            effort_rejected?: boolean;
+            reported?: string;
+            requested?: string;
+            status?: string;
         };
         SambaShare: {
             /**

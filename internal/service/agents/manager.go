@@ -31,6 +31,7 @@ type activeRun struct {
 	cancel    context.CancelFunc
 	mu        sync.Mutex
 	finished  bool
+	selection *RunSelection
 	pending   map[string]*pendingApproval
 	steps     []ToolStepSummary
 	stepIndex map[string]int
@@ -497,6 +498,12 @@ func (m *Manager) executeRun(
 			ev.Timestamp = time.Now().UTC().Format(time.RFC3339Nano)
 		}
 
+		if ev.Type == EventTypeSelection && ev.Selection != nil {
+			run.mu.Lock()
+			run.selection = ev.Selection
+			run.mu.Unlock()
+		}
+
 		// Track compact step summaries for entry metadata
 		if ev.Type == EventTypeItemStarted || ev.Type == EventTypeItemCompleted {
 			run.mu.Lock()
@@ -656,10 +663,12 @@ func (m *Manager) executeRun(
 	run.mu.Lock()
 	run.finished = true
 	clear(run.pending)
+	selection := run.selection
 	stepsCopy := append([]ToolStepSummary(nil), run.steps...)
 	run.mu.Unlock()
 
 	sumBytes, _ := json.Marshal(RunSummary{
+		Selection:       selection,
 		DurationMs:      durationMs,
 		SessionID:       sessionID,
 		ProfileName:     profile.Name,

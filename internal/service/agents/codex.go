@@ -468,6 +468,9 @@ func (a *CodexAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(E
 		return p
 	}
 
+	var threadConfig struct {
+		Model string `json:"model"`
+	}
 	threadCtx, cancelThread := context.WithTimeout(ctx, 20*time.Second)
 	if strings.TrimSpace(req.ExternalSessionID) != "" {
 		resumeParams := map[string]any{
@@ -495,6 +498,7 @@ func (a *CodexAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(E
 				return nil, fmt.Errorf("codex thread/start 失败: %w", err)
 			}
 		}
+		_ = json.Unmarshal(resRaw, &threadConfig)
 		threadID = extractThreadID(resRaw, req.ExternalSessionID)
 	} else {
 		resRaw, err := callRPC(threadCtx, "thread/start", buildThreadStartParams())
@@ -502,6 +506,7 @@ func (a *CodexAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(E
 		if err != nil {
 			return nil, fmt.Errorf("codex thread/start 失败: %w", err)
 		}
+		_ = json.Unmarshal(resRaw, &threadConfig)
 		threadID = extractThreadID(resRaw, "")
 	}
 	if threadID == "" {
@@ -541,6 +546,18 @@ func (a *CodexAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(E
 		return nil, fmt.Errorf("codex turn/start 失败: %w", err)
 	}
 	turnID = extractTurnID(turnResRaw)
+	sel := RunSelection{Requested: req.Model, Reported: threadConfig.Model, Effort: req.ReasoningEffort}
+	if sel.Requested != "" {
+		sel.Status = "accepted"
+		if sel.Reported == sel.Requested {
+			sel.Status = "confirmed"
+		} else if sel.Reported != "" {
+			sel.Status = "rejected"
+		}
+	}
+	if sel.Requested != "" || sel.Reported != "" || sel.Effort != "" {
+		emit(Event{Type: EventTypeSelection, Selection: &sel})
+	}
 
 	// 4. Wait for turn/completed, cancellation, or unexpected EOF
 	select {

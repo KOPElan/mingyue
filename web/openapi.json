@@ -3959,6 +3959,9 @@
           "item_kind": {
             "type": "string"
           },
+          "selection": {
+            "$ref": "#/components/schemas/RunSelection"
+          },
           "seq": {
             "format": "int64",
             "type": "integer"
@@ -6802,6 +6805,27 @@
         "required": [
           "apps"
         ],
+        "type": "object"
+      },
+      "RunSelection": {
+        "additionalProperties": false,
+        "properties": {
+          "effort": {
+            "type": "string"
+          },
+          "effort_rejected": {
+            "type": "boolean"
+          },
+          "reported": {
+            "type": "string"
+          },
+          "requested": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "SambaShare": {

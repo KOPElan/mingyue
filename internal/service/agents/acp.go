@@ -588,42 +588,70 @@ func (a *ACPAdapter) RunTurn(ctx context.Context, req TurnRequest, emit func(Eve
 		configOpts = extractACPConfigOptions(newRes)
 	}
 
-	// 3. Best-effort model and reasoning effort overrides (non-fatal if unsupported).
-	if model := strings.TrimSpace(req.Model); model != "" {
-		if cfgID := findACPConfigID(configOpts, "model"); cfgID != "" {
-			optCtx, optCancel := context.WithTimeout(ctx, 8*time.Second)
-			if _, oerr := callRPC(optCtx, "session/set_config_option", map[string]any{
-				"sessionId": sessionID,
-				"configId":  cfgID,
-				"value":     model,
-			}); oerr != nil {
-				emit(Event{Type: EventTypeLog, Text: fmt.Sprintf("设置模型选项 %s=%s 未生效: %v", cfgID, model, oerr)})
+	// 3. Keep compatible clients running, but tell the user if a requested
+	// model or effort was not acknowledged. A model change can replace the
+	// entire set of ACP options, including the effort control and its ID.
+	sel := RunSelection{Requested: strings.TrimSpace(req.Model), Effort: strings.TrimSpace(req.ReasoningEffort)}
+	set := func(key, value string) (string, bool) {
+		cfgID := findACPConfigID(configOpts, key)
+		method := "session/set_config_option"
+		params := map[string]any{"sessionId": sessionID}
+		if cfgID != "" {
+			params["configId"] = cfgID
+			if key == "thought_level" {
+				for _, opt := range configOpts {
+					if opt.ID != cfgID {
+						continue
+					}
+					for _, v := range opt.choices() {
+						if strings.EqualFold(v.Value, value) {
+							value = v.Value
+							break
+						}
+					}
+				}
 			}
-			optCancel()
+			params["value"] = value
+		} else if key == "model" {
+			method = "session/set_model"
+			params["modelId"] = value
 		} else {
-			optCtx, optCancel := context.WithTimeout(ctx, 8*time.Second)
-			if _, oerr := callRPC(optCtx, "session/set_model", map[string]any{
-				"sessionId": sessionID,
-				"modelId":   model,
-			}); oerr != nil {
-				emit(Event{Type: EventTypeLog, Text: fmt.Sprintf("设置模型 %s 未生效: %v", model, oerr)})
-			}
-			optCancel()
+			return "", false
 		}
+		optCtx, cancel := context.WithTimeout(ctx, 8*time.Second)
+		defer cancel()
+		reply, err := callRPC(optCtx, method, params)
+		if err != nil {
+			emit(Event{Type: EventTypeLog, Text: fmt.Sprintf("设置 %s=%s 未生效: %v", key, value, err)})
+			return "", false
+		}
+		if opts := extractACPConfigOptions(reply); len(opts) > 0 {
+			configOpts = opts
+			current := currentACPValue(opts, key)
+			return current, current == "" || strings.EqualFold(current, value)
+		}
+		return "", true
 	}
-
-	if effort := strings.TrimSpace(req.ReasoningEffort); effort != "" {
-		if cfgID := findACPConfigID(configOpts, "thought_level"); cfgID != "" {
-			optCtx, optCancel := context.WithTimeout(ctx, 8*time.Second)
-			if _, oerr := callRPC(optCtx, "session/set_config_option", map[string]any{
-				"sessionId": sessionID,
-				"configId":  cfgID,
-				"value":     effort,
-			}); oerr != nil {
-				emit(Event{Type: EventTypeLog, Text: fmt.Sprintf("设置思考强度 %s=%s 未生效: %v", cfgID, effort, oerr)})
-			}
-			optCancel()
+	if sel.Requested != "" {
+		reported, ok := set("model", sel.Requested)
+		sel.Reported = reported
+		switch {
+		case !ok:
+			sel.Status = "rejected"
+		case reported != "":
+			sel.Status = "confirmed"
+		default:
+			sel.Status = "accepted"
 		}
+	} else {
+		sel.Reported = currentACPValue(configOpts, "model")
+	}
+	if sel.Effort != "" {
+		_, ok := set("thought_level", sel.Effort)
+		sel.EffortRejected = !ok
+	}
+	if sel.Requested != "" || sel.Reported != "" || sel.Effort != "" {
+		emit(Event{Type: EventTypeSelection, Selection: &sel})
 	}
 
 	// 4. Build prompt content blocks (text + optional base64 images if supported).
@@ -748,6 +776,16 @@ func extractACPConfigOptions(raw json.RawMessage) []acpConfigOption {
 	var out []acpConfigOption
 	_ = json.Unmarshal(b, &out)
 	return out
+}
+
+func currentACPValue(opts []acpConfigOption, key string) string {
+	id := findACPConfigID(opts, key)
+	for _, v := range opts {
+		if id != "" && v.ID == id {
+			return v.current()
+		}
+	}
+	return ""
 }
 
 func findACPConfigID(opts []acpConfigOption, target string) string {

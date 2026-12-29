@@ -445,6 +445,10 @@ func TestDraftTaskDoesNotDispatchAndCustomProfileWithImageWorks(t *testing.T) {
 	for time.Now().Before(deadline) {
 		e, _ := st.GetAgentTaskEntry(ctx, agentEntry.ID)
 		if e != nil && e.RunStatus == store.AgentRunStatusCompleted {
+			var summary RunSummary
+			if err := json.Unmarshal([]byte(e.SummaryJSON), &summary); err != nil || summary.Selection == nil || summary.Selection.Status != "accepted" || summary.Selection.Requested != "gpt-5.4" {
+				t.Fatalf("missing CLI confirmation state: %s", e.SummaryJSON)
+			}
 			if !strings.Contains(e.Content, "model=gpt-5.4") || !strings.Contains(e.Content, "effort=high") || !strings.Contains(e.Content, "img=true") {
 				t.Fatalf("expected model, effort, and localImage passed to codex, got: %q", e.Content)
 			}

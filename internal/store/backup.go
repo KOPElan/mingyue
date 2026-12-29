@@ -3,17 +3,48 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 )
 
-// BackupSnapshot is a portable, user-safe JSON snapshot of MingYue configuration & metadata.
-// It intentionally excludes user password hashes, active sessions, and large Anydrop media blobs.
+// BackupSnapshot stores portable preferences and shortcuts, not application data.
+// URLs, locations and file paths can still be private.
 type BackupSnapshot struct {
 	FormatVersion int               `json:"format_version"`
 	ExportedAt    string            `json:"exported_at"`
 	Settings      map[string]string `json:"settings"`
 	PortalApps    []PortalApp       `json:"portal_apps"`
 	FileBookmarks []FileBookmark    `json:"file_bookmarks"`
+}
+
+// Keep export and restore symmetric, including when importing an older v1
+// snapshot that contains server identity, webhook credentials or agent env.
+// New settings are local until explicitly reviewed for portability.
+func portableSetting(key string) bool {
+	switch key {
+	case "portal.title", "portal.logo_icon", "portal.greeting", "portal.clock24h",
+		"portal.app_launch_mode", "portal.dock_auto_hide", "portal.theme_mode",
+		"portal.accent_color", "portal.locale", "portal.widgets",
+		"portal.wallpaper_url", "portal.wallpaper_blur", "portal.wallpaper_dim",
+		"portal.glass_blur", "portal.glass_opacity", "portal.glass_refraction", "portal.glass_chroma",
+		"portal.weather_enabled", "portal.weather_city", "portal.weather_lat", "portal.weather_lon",
+		"alerts.cpu_threshold", "alerts.mem_threshold", "alerts.disk_threshold", "alerts.cooldown_min":
+		return true
+	default:
+		return false
+	}
+}
+
+// PortableSettingCount excludes local settings ignored during a v1 restore.
+func (snap *BackupSnapshot) PortableSettingCount() int {
+	n := 0
+	for key := range snap.Settings {
+		if portableSetting(key) {
+			n++
+		}
+	}
+	return n
 }
 
 // ExportBackup reads settings, portal apps, and file bookmarks into a portable snapshot.
@@ -36,7 +67,9 @@ func (s *Store) ExportBackup(ctx context.Context) (*BackupSnapshot, error) {
 			rows.Close()
 			return nil, err
 		}
-		snap.Settings[k] = v
+		if portableSetting(k) {
+			snap.Settings[k] = v
+		}
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
@@ -50,9 +83,10 @@ func (s *Store) ExportBackup(ctx context.Context) (*BackupSnapshot, error) {
 	snap.PortalApps = apps
 
 	bookmarks, err := s.ListBookmarks(ctx)
-	if err == nil {
-		snap.FileBookmarks = bookmarks
+	if err != nil {
+		return nil, fmt.Errorf("读取文件收藏夹失败: %w", err)
 	}
+	snap.FileBookmarks = bookmarks
 	return snap, nil
 }
 
@@ -71,9 +105,9 @@ func (s *Store) RestoreBackup(ctx context.Context, snap *BackupSnapshot) error {
 
 	now := time.Now().UTC().Format(time.RFC3339)
 
-	// 1. Restore settings (preserve internal migration markers)
+	// 1. Restore only portable settings, leaving absent keys intact.
 	for k, v := range snap.Settings {
-		if k == "" {
+		if !portableSetting(k) {
 			continue
 		}
 		if _, err := tx.ExecContext(ctx,
@@ -120,11 +154,11 @@ func (s *Store) RestoreBackup(ctx context.Context, snap *BackupSnapshot) error {
 			return err
 		}
 		for _, b := range snap.FileBookmarks {
-			if b.Path == "" {
-				continue
+			if strings.TrimSpace(b.Path) == "" {
+				return errors.New("备份中的收藏夹路径不能为空")
 			}
 			if _, err := tx.ExecContext(ctx,
-				`INSERT OR IGNORE INTO file_bookmarks (name, path, created_at) VALUES (?, ?, ?)`,
+				`INSERT INTO file_bookmarks (name, path, created_at) VALUES (?, ?, ?)`,
 				b.Name, b.Path, now,
 			); err != nil {
 				return err

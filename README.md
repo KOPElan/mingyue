@@ -169,6 +169,10 @@ Codex 通过 `codex app-server` 接入。GitHub Copilot 和 Antigravity 通过 A
 
 升级前建议备份配置和应用数据。请用同一版本的二进制文件更新 Web 和 Helper 两个服务，升级后运行 `mingyue version` 和 `mingyue doctor` 核对版本与服务状态。
 
+在 **更新与备份**（/system/maintenance）里导出的 JSON 包含门户设置与卡片布局、资源告警阈值与冷却时间、应用快捷方式和文件收藏夹。文件可能带有私人链接、位置和路径，请妥善保管。应用数据、媒体、Agent 任务及 Cron 定义需另行备份。
+
+恢复时只覆盖快照中提供的可迁移设置，非空的快捷方式和收藏夹列表会分别替换本机对应列表。旧版 v1 备份仍可读取。服务器身份、账户与会话、Webhook、Agent 环境变量、主机目录和访问权限均保留本机设置。旧文件可能已包含凭据，请勿对外分享。
+
 如果自行调用商店 API，准备目录返回 `preparation_id` 时，请在 5 分钟内将它传给同一栈的安装请求。该标识只能使用一次。仅传入 `created_dirs` 或 `rollback_on_failure` 不再授权 Helper 删除目录。
 
 **平滑升级**（保留所有数据、门户配置、已解锁的特权状态、服务运行账号及监听地址）：

@@ -99,7 +99,7 @@ func (s *Server) registerMaintenanceRoutes() {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
 		out := &BackupRestoreOutput{}
-		out.Body.RestoredSettings = len(input.Body.Settings)
+		out.Body.RestoredSettings = input.Body.PortableSettingCount()
 		out.Body.RestoredApps = len(input.Body.PortalApps)
 		out.Body.RestoredBookmarks = len(input.Body.FileBookmarks)
 		return out, nil
@@ -111,6 +111,7 @@ func (s *Server) handleBackupExport(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
 		return
 	}
+	w.Header().Set("Cache-Control", "no-store")
 	snap, err := s.deps.Store.ExportBackup(r.Context())
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)

@@ -169,6 +169,10 @@ Codex uses `codex app-server`. GitHub Copilot and Antigravity use ACP via `copil
 
 Back up configuration and application data before upgrading. Update both Web and Helper services with the same binary, then run `mingyue version` and `mingyue doctor` to verify the version and service status.
 
+The JSON snapshot in **Updates & Backup** (/system/maintenance) includes portal preferences and widgets, alert thresholds and cooldown, app shortcuts and file bookmarks. Keep it private because it can contain personal links, locations and paths. Back up application data, media, Agent tasks and Cron definitions separately.
+
+Restore only overwrites portable settings present in the snapshot. Non-empty shortcut and bookmark lists replace their local counterparts. Older v1 snapshots still work. Server identity, accounts, sessions, webhooks, Agent environment variables, host directories and access settings stay local. Never share older backups because they may contain credentials.
+
 For custom Store API clients, if directory preparation returns a `preparation_id`, pass it to the install request for the same stack within five minutes. The ID is single-use. Sending `created_dirs` or `rollback_on_failure` alone no longer authorizes directory removal.
 
 **In-place Upgrade** (preserves all data, portal layout, unlocked features, service identity, and listen address):

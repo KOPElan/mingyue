@@ -73,6 +73,7 @@
         <div class="space-y-1">
           <h3 class="text-base font-semibold text-white">{{ t('maint.backupTitle') }}</h3>
           <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupSub') }}</p>
+          <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupLocal') }}</p>
         </div>
       </template>
 
@@ -83,9 +84,9 @@
             <div class="text-sm font-medium text-white">{{ t('maint.exportTitle') }}</div>
             <p class="text-xs text-zinc-400">{{ t('maint.exportDesc') }}</p>
           </div>
-          <MyButton variant="soft" size="sm" class="self-start" @click="exportBackup">
+          <MyButton variant="soft" size="sm" class="self-start" :disabled="exporting || restoring" @click="exportBackup">
             <Download class="w-3.5 h-3.5" />
-            <span>{{ t('maint.exportBtn') }}</span>
+            <span>{{ exporting ? t('maint.exporting') : t('maint.exportBtn') }}</span>
           </MyButton>
         </MyPanel>
 
@@ -104,7 +105,7 @@
               @change="handleRestoreFile"
             />
             <MyButton
-              :disabled="restoring"
+              :disabled="restoring || exporting"
               variant="secondary" size="sm"
               @click="triggerRestore"
             >
@@ -165,6 +166,7 @@ const upgradeCommand = computed(() =>
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const restoring = ref(false)
+const exporting = ref(false)
 
 async function loadVersion() {
   try {
@@ -205,8 +207,43 @@ async function copyCmd() {
   else toast.error(t('common.copyFailedManual', { text: upgradeCommand.value }))
 }
 
-function exportBackup() {
-  window.location.href = '/api/v1/system/backup/export'
+function parseSnapshot(text: string): Schemas['BackupSnapshot'] | null {
+  try {
+    const snapshot = JSON.parse(text)
+    if (snapshot?.format_version !== 1 || typeof snapshot.exported_at !== 'string'
+      || !snapshot.settings || typeof snapshot.settings !== 'object' || Array.isArray(snapshot.settings)
+      || !(snapshot.portal_apps === null || Array.isArray(snapshot.portal_apps))
+      || !(snapshot.file_bookmarks === null || Array.isArray(snapshot.file_bookmarks))) return null
+    return snapshot
+  } catch {
+    return null
+  }
+}
+
+async function exportBackup() {
+  if (exporting.value || restoring.value) return
+  exporting.value = true
+  try {
+    const response = await fetch('/api/v1/system/backup/export', { cache: 'no-store' })
+    if (!response.ok) throw new Error('export failed')
+    const text = await response.text()
+    if (!parseSnapshot(text)) throw new Error('invalid snapshot')
+    const file = new Blob([text], { type: 'application/json' })
+    const url = URL.createObjectURL(file)
+    try {
+      const link = document.createElement('a')
+      link.download = response.headers.get('Content-Disposition')?.match(/mingyue-backup-\d{8}-\d{6}\.json/)?.[0]
+        ?? 'mingyue-backup.json'
+      link.href = url
+      link.click()
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000)
+    }
+  } catch {
+    toast.error(t('maint.exportFailed'))
+  } finally {
+    exporting.value = false
+  }
 }
 
 function triggerRestore() {
@@ -217,14 +254,16 @@ async function handleRestoreFile(ev: Event) {
   const input = ev.target as HTMLInputElement
   const file = input.files?.[0]
   input.value = ''
-  if (!file) return
-
-  if (!(await confirmAction(t('maint.confirmRestore')))) return
+  if (!file || restoring.value || exporting.value) return
 
   restoring.value = true
   try {
-    const text = await file.text()
-    const parsed = JSON.parse(text)
+    const parsed = parseSnapshot(await file.text())
+    if (!parsed) {
+      toast.error(t('maint.invalidBackup'))
+      return
+    }
+    if (!(await confirmAction(t('maint.confirmRestore')))) return
     const { data, error } = await apiClient.POST('/api/v1/system/backup/restore', {
       body: parsed,
     })
@@ -232,15 +271,21 @@ async function handleRestoreFile(ev: Event) {
       toast.error(t('maint.restoreFailed'))
       return
     }
-    await portal.fetchHome()
+    try {
+      await portal.fetchHome()
+    } catch {
+      toast.info(t('maint.reloadAfterRestore'))
+      return
+    }
     toast.success(
       t('maint.restoreSuccess', {
         settings: data.restored_settings,
         apps: data.restored_apps,
+        bookmarks: data.restored_bookmarks,
       }),
     )
-  } catch (err) {
-    toast.error(err instanceof Error ? err.message : t('maint.restoreFailed'))
+  } catch {
+    toast.error(t('maint.restoreFailed'))
   } finally {
     restoring.value = false
   }

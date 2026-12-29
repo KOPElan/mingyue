@@ -1,7 +1,9 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -72,5 +74,65 @@ func TestCheckRelease(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestMaintenanceBackupAPI(t *testing.T) {
+	_, ts, st, _ := newMobileAuthTestServer(t)
+	cookie := setupAdminCookie(t, ts.URL)
+	ctx := context.Background()
+	const localURL = "https://example.invalid/alerts?key=local-credential"
+	if err := st.SetSetting(ctx, "alerts.webhook_url", localURL); err != nil {
+		t.Fatal(err)
+	}
+	req, err := http.NewRequest(http.MethodGet, ts.URL+"/api/v1/system/backup/export", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.AddCookie(cookie)
+	resp, err := ts.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil || resp.StatusCode != 200 || resp.Header.Get("Cache-Control") != "no-store" || bytes.Contains(raw, []byte("local-credential")) {
+		t.Fatalf("export: status=%d err=%v", resp.StatusCode, err)
+	}
+	var snapshot BackupRestoreInput
+	if err := json.Unmarshal(raw, &snapshot.Body); err != nil {
+		t.Fatal(err)
+	}
+	want := len(snapshot.Body.Settings)
+	if want == 0 {
+		t.Fatal("missing settings")
+	}
+	snapshot.Body.Settings["alerts.webhook_url"] = "https://example.invalid/obsolete"
+	snapshot.Body.Settings["agents.config"] = "{}"
+	data, err := json.Marshal(snapshot.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req, err = http.NewRequest(http.MethodPost, ts.URL+"/api/v1/system/backup/restore", bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.AddCookie(cookie)
+	resp, err = ts.Client().Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	raw, err = io.ReadAll(resp.Body)
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("restore: %d %s %v", resp.StatusCode, raw, err)
+	}
+	var result BackupRestoreOutput
+	if err := json.Unmarshal(raw, &result.Body); err != nil || result.Body.RestoredSettings != want || result.Body.RestoredApps != len(snapshot.Body.PortalApps) {
+		t.Fatalf("wrong restore counts: %s", raw)
+	}
+	if v, _, err := st.GetSetting(ctx, "alerts.webhook_url"); err != nil || v != localURL {
+		t.Fatalf("destination URL overwritten: %v", err)
 	}
 }

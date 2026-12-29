@@ -68,7 +68,7 @@ describe('i18n engine', () => {
 it('keeps action, warning and recovery placeholders aligned in all three locales', () => {
   const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort()
   for (const key of Object.keys(zhCN) as MessageKey[]) {
-    if (!/^(maint|docker|files|agents|feat\.agents)\./.test(key)) continue
+    if (!/^(maint|docker|files|agents|agentSet|feat\.agents)\./.test(key)) continue
     for (const dict of [zhTW, enUS]) {
       expect(dict[key], key).toBeTruthy()
       expect(placeholders(dict[key]), key).toEqual(placeholders(zhCN[key]))

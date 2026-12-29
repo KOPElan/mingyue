@@ -364,20 +364,20 @@
                 <a
                   v-if="!item.is_dir"
                   :href="rawUrl(item.path, true)"
-                  title="下载原文件"
+                  :title="t('files.downloadOriginal')"
                   class="my-btn hover:!text-sky-300" data-variant="ghost" data-size="icon-xs"
                 >
                   <Download class="w-3 h-3" />
                 </a>
                 <MyButton
-                  title="重命名 / 移动"
+                  :title="t('files.renameMove')"
                   variant="ghost" size="icon-xs"
                   @click="promptRename(item)"
                 >
                   <Pencil class="w-3 h-3" />
                 </MyButton>
                 <MyButton
-                  title="删除"
+                  :title="t('common.delete')"
                   variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                   @click="removeEntry(item)"
                 >
@@ -401,7 +401,7 @@
                     v-if="item.is_symlink"
                     class="absolute bottom-1 left-1 px-1 py-0.5 rounded bg-black/65 text-[9px] font-medium text-zinc-100 leading-none"
                   >
-                    软链
+                    {{ t('files.symlink') }}
                   </span>
                 </div>
 
@@ -425,7 +425,7 @@
                     v-if="item.is_symlink"
                     class="absolute -bottom-1 -left-1 px-1 py-0.5 rounded-md text-[9px] font-medium leading-none bg-[var(--my-canvas-sticky-bg)] border border-[var(--my-canvas-border)] text-zinc-300 shadow-sm"
                   >
-                    软链
+                    {{ t('files.symlink') }}
                   </span>
                 </div>
               </div>
@@ -436,7 +436,7 @@
                   {{ item.name }}
                 </button>
                 <div class="text-[10px] text-zinc-500 font-mono truncate">
-                  {{ item.is_dir ? '文件夹' : formatBytes(item.size) }}
+                  {{ item.is_dir ? t('files.folder') : formatBytes(item.size) }}
                 </div>
               </div>
             </div>
@@ -478,7 +478,7 @@
                 v-if="item.is_symlink"
                 class="text-[10px] px-1.5 py-0.2 rounded bg-white/8 text-zinc-400"
               >
-                软链
+                {{ t('files.symlink') }}
               </span>
             </div>
           </template>
@@ -505,20 +505,20 @@
                 <a
                   v-if="!item.is_dir"
                   :href="rawUrl(item.path, true)"
-                  title="下载原文件"
+                  :title="t('files.downloadOriginal')"
                   class="my-btn hover:!text-sky-300" data-variant="ghost" data-size="icon-xs"
                 >
                   <Download class="w-3.5 h-3.5" />
                 </a>
                 <MyButton
-                  title="重命名 / 移动"
+                  :title="t('files.renameMove')"
                   variant="ghost" size="icon-xs"
                   @click="promptRename(item as FileEntry)"
                 >
                   <Pencil class="w-3.5 h-3.5" />
                 </MyButton>
                 <MyButton
-                  title="删除"
+                  :title="t('common.delete')"
                   variant="ghost" size="icon-xs" class="hover:!bg-rose-500/18 hover:!text-rose-400"
                   @click="removeEntry(item as FileEntry)"
                 >
@@ -854,7 +854,7 @@ import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import {
   apiClient,
-  extractApiError,
+  actionError,
   uploadMultipartWithProgress,
   type FileBookmark,
   type FileEntry,
@@ -1118,9 +1118,9 @@ const destSuggestions = computed(() => {
     seen.add(p)
     list.push({ label, path: p })
   }
-  if (parentPath.value) push('上一级目录', parentPath.value)
+  if (parentPath.value) push(t('files.parentDir'), parentPath.value)
   if (currentPath.value && batchModalMode.value === 'copy') {
-    push('当前目录 (生成副本)', currentPath.value)
+    push(t('files.copyHere'), currentPath.value)
   }
   for (const r of quickRoots.value) push(r.name, r.path)
   for (const bm of bookmarks.value) push(`★ ${bm.name}`, bm.path)
@@ -1183,7 +1183,7 @@ async function triggerBatchZipDownload() {
   zipPathsJSON.value = JSON.stringify(paths)
   await nextTick()
   zipFormRef.value?.submit()
-  toast.info(`已开始流式打包下载 ${paths.length} 个选中项`)
+  toast.info(t('files.zipStarted', { count: paths.length }))
 }
 
 function openBatchDestModal(mode: 'move' | 'copy') {
@@ -1203,17 +1203,11 @@ async function confirmBatchTransfer() {
       body: { paths, dest_dir: batchDestDir.value.trim() },
     })
     if (error || !data) {
-      toast.error(extractApiError(error, '批量操作失败'))
+      toast.error(actionError(error, t('files.batchFailed')))
       return
     }
-    const actionLabel = mode === 'move' ? '移动' : '复制'
-    const failedCount = (data.failed ?? []).length
-    if (failedCount > 0) {
-      const firstErr = data.failed?.[0]?.error ?? ''
-      toast.error(`已${actionLabel} ${data.succeeded} 项，${failedCount} 项失败：${firstErr}`)
-    } else {
-      toast.success(`已成功${actionLabel} ${data.succeeded} 项`)
-    }
+    const summary = t(mode === 'move' ? 'files.movedCount' : 'files.copiedCount', { count: data.succeeded })
+    showBatchResult(summary, data.failed)
     batchModalMode.value = null
     clearSelection()
     await loadDir(currentPath.value)
@@ -1222,30 +1216,35 @@ async function confirmBatchTransfer() {
   }
 }
 
-async function runBatchDelete() {
-  const paths = Array.from(selectedPaths.value)
-  if (paths.length === 0) return
-  if (!(await confirmAction(`确认批量删除已选中的 ${paths.length} 个文件/文件夹吗？此操作不可撤销！`))) {
+function showBatchResult(summary: string, failed?: { error: string }[] | null) {
+  if (!failed?.length) {
+    toast.success(summary)
     return
   }
+  const totals = summary + ' · ' + t('files.failedCount', { count: failed.length })
+  toast.error(actionError(failed[0]?.error, totals))
+}
 
+async function runBatchDelete() {
+  const paths = Array.from(selectedPaths.value)
+  if (batchBusy.value || !paths.length) return
+  const directory = currentPath.value
+  const request = directoryRequest
+  if (!(await confirmAction(t('files.batchDeleteConfirm', { count: paths.length })))) return
+  if (batchBusy.value || directoryChanged(directory, request)) return
   batchBusy.value = true
   try {
     const { data, error } = await apiClient.POST('/api/v1/files/batch/delete', {
       body: { paths },
     })
     if (error || !data) {
-      toast.error(extractApiError(error, '批量删除失败'))
+      toast.error(actionError(error, t('files.deleteFailed')))
       return
     }
-    const failedCount = (data.failed ?? []).length
-    if (failedCount > 0) {
-      toast.error(`已删除 ${data.succeeded} 项，${failedCount} 项失败（${data.failed?.[0]?.error ?? ''}）`)
-    } else {
-      toast.success(`已批量删除 ${data.succeeded} 项`)
-    }
-    clearSelection()
-    await loadDir(currentPath.value)
+    showBatchResult(t('files.deletedCount', { count: data.succeeded }), data.failed)
+    if (request === directoryRequest) await loadDir(directory)
+  } catch {
+    toast.error(t('files.deleteFailed'))
   } finally {
     batchBusy.value = false
   }
@@ -1322,7 +1321,7 @@ async function loadDir(dirPath: string) {
     })
     if (id !== directoryRequest) return
     if (error || !data) {
-      errorMsg.value = extractApiError(error, '无法读取目录')
+      errorMsg.value = actionError(error, t('files.readFailed'))
       return
     }
     currentPath.value = data.path
@@ -1331,6 +1330,8 @@ async function loadDir(dirPath: string) {
     entries.value = data.entries ?? []
     searchQuery.value = ''
     return { id, entries: entries.value }
+  } catch {
+    if (id === directoryRequest) errorMsg.value = t('files.readFailed')
   } finally {
     if (id === directoryRequest) loading.value = false
   }
@@ -1348,7 +1349,7 @@ async function openEntry(item: FileEntry) {
     })
     if (id !== previewRequest) return
     if (error || !data) {
-      toast.error(extractApiError(error, '无法打开文本文件'))
+      toast.error(actionError(error, t('files.openFailed')))
       return
     }
     editorContent.value = data.content
@@ -1364,10 +1365,10 @@ async function saveEditorText() {
       body: { path: previewEntry.value.path, content: editorContent.value },
     })
     if (error) {
-      toast.error(extractApiError(error, '保存失败'))
+      toast.error(actionError(error, t('files.saveFailed')))
       return
     }
-    toast.success('文件内容已原子保存')
+    toast.success(t('files.saved'))
     await loadDir(currentPath.value)
   } finally {
     savingText.value = false
@@ -1383,10 +1384,10 @@ async function uploadFiles(files: FileList | File[]) {
     await uploadMultipartWithProgress(url, files, (pct) => {
       uploadPercent.value = pct
     })
-    toast.success(`已成功上传 ${files.length} 个文件`)
+    toast.success(t('files.uploaded', { count: files.length }))
     await loadDir(currentPath.value)
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '上传失败')
+    toast.error(actionError(err, t('files.uploadFailed')))
   } finally {
     uploading.value = false
     uploadPercent.value = 0
@@ -1428,10 +1429,10 @@ async function promptMkdir() {
     body: { path: target },
   })
   if (error) {
-    toast.error(extractApiError(error, '创建文件夹失败'))
+    toast.error(actionError(error, t('files.folderFailed')))
     return
   }
-  toast.success('文件夹已创建')
+  toast.success(t('files.folderCreated'))
   if (request === directoryRequest) await loadDir(directory)
 }
 
@@ -1442,28 +1443,32 @@ async function promptRename(item: FileEntry) {
     body: { src: item.path, dst: nextPath.trim() },
   })
   if (error) {
-    toast.error(extractApiError(error, '重命名/移动失败'))
+    toast.error(actionError(error, t('files.renameFailed')))
     return
   }
-  toast.success('已更新路径')
+  toast.success(t('files.pathUpdated'))
   await loadDir(currentPath.value)
 }
 
 async function removeEntry(item: FileEntry) {
-  const warn = item.is_dir
-    ? `确认递归删除整个文件夹「${item.name}」吗？此操作不可撤销！`
-    : `确认删除文件「${item.name}」吗？此操作不可撤销！`
-  if (!(await confirmAction(warn))) return
+  const directory = currentPath.value
+  const request = directoryRequest
+  const warn = t(item.is_dir ? 'files.deleteFolderConfirm' : 'files.deleteFileConfirm', { name: item.name })
+  if (!(await confirmAction(warn)) || directoryChanged(directory, request)) return
 
-  const { error } = await apiClient.DELETE('/api/v1/files', {
-    params: { query: { path: item.path } },
-  })
-  if (error) {
-    toast.error(extractApiError(error, '删除失败'))
-    return
+  try {
+    const { error } = await apiClient.DELETE('/api/v1/files', {
+      params: { query: { path: item.path } },
+    })
+    if (error) {
+      toast.error(actionError(error, t('files.deleteFailed')))
+      return
+    }
+    toast.success(t('files.deleted', { name: item.name }))
+    if (request === directoryRequest) await loadDir(directory)
+  } catch {
+    toast.error(t('files.deleteFailed'))
   }
-  toast.success(`已删除 ${item.name}`)
-  await loadDir(currentPath.value)
 }
 
 async function bookmarkCurrentDir() {
@@ -1472,10 +1477,10 @@ async function bookmarkCurrentDir() {
     body: { path: currentPath.value },
   })
   if (error) {
-    toast.error(extractApiError(error, '收藏失败'))
+    toast.error(actionError(error, t('files.bookmarkFailed')))
     return
   }
-  toast.success('已添加到左侧目录收藏夹')
+  toast.success(t('files.bookmarked'))
   await loadRoots()
 }
 
@@ -1493,11 +1498,11 @@ async function saveWebDAV() {
       body: { ...webdavForm },
     })
     if (error || !data) {
-      toast.error(extractApiError(error, '保存 WebDAV 设置失败'))
+      toast.error(actionError(error, t('files.webdavFailed')))
       return
     }
     webdav.value = data
-    toast.success(data.enabled ? '内置 WebDAV 已启用' : '内置 WebDAV 已关闭')
+    toast.success(t(data.enabled ? 'files.webdavEnabled' : 'files.webdavDisabled'))
     webdavModalOpen.value = false
   } finally {
     savingWebDAV.value = false
@@ -1507,9 +1512,9 @@ async function saveWebDAV() {
 async function copyWebDAVUrl() {
   const ok = await copyToClipboard(webdavEndpoint.value)
   if (ok) {
-    toast.success('已复制 WebDAV 挂载地址')
+    toast.success(t('files.webdavCopied'))
   } else {
-    toast.info(`复制受限，请手动复制: ${webdavEndpoint.value}`)
+    toast.info(t('common.copyFailedManual', { text: webdavEndpoint.value }))
   }
 }
 
@@ -1556,7 +1561,7 @@ async function confirmCreateArchive() {
       },
     })
     if (error || !data) {
-      toast.error(extractApiError(error))
+      toast.error(actionError(error, t('files.archiveFailed')))
       return
     }
     toast.success(t('files.archiveSuccess', { count: data.entry_count, name: data.path.split(/[/\\]/).pop() || baseName }))
@@ -1581,7 +1586,7 @@ async function extractArchiveFile(item: FileEntry) {
     },
   })
   if (error || !data) {
-    toast.error(extractApiError(error))
+    toast.error(actionError(error, t('files.extractFailed')))
     return
   }
   toast.success(t('files.extractSuccess', { count: data.entry_count }))

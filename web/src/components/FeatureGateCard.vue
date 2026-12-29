@@ -29,15 +29,21 @@
       {{ localizeFeatureField(feature.id, 'summary', feature.summary) }}
     </p>
 
-    <FeatureDiagnostics :feature="feature" @probed="emit('probed')">
-      <FeatureCommand :command="feature.enabled ? feature.disable_command : feature.enable_command" compact />
-    </FeatureDiagnostics>
+    <FeatureDependencies :feature="feature" />
+
+    <template #footer>
+      <div class="min-w-0 w-full space-y-2.5 pt-1">
+        <FeatureCommand :command="feature.enabled ? feature.disable_command : feature.enable_command" compact />
+        <FeatureDiagnostics :feature="feature" @probed="emit('probed')" />
+      </div>
+    </template>
   </MyCard>
 </template>
 
 <script setup lang="ts">
 import { MyBadge, MyCard } from '@mingyue-ui/vue'
 import FeatureCommand from './FeatureCommand.vue'
+import FeatureDependencies from './FeatureDependencies.vue'
 import FeatureDiagnostics from './FeatureDiagnostics.vue'
 import type { FeatureStatus } from '@/api/client'
 import { localizeFeatureField, useI18n } from '@/i18n'

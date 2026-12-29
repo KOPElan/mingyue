@@ -39,6 +39,17 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 [全部应用](docs/screenshots/all-apps.png) · [Anydrop 快传](docs/screenshots/anydrop.png)
 
+## v1.2.8 · 应用商店自动刷新
+
+- **首次打开**时，商店会自动加载应用。各个来源独立更新，明月官方应用准备好后就会出现在「全部商店源」里，即使 CasaOS 还在下载或下载失败。
+- **再次打开**时，商店先显示缓存。距上次成功刷新超过 24 小时的远程源会在后台更新。你也可以随时手动刷新。
+- **目录有变化**时，点「重新载入」即可查看新内容，当前筛选条件会保留。关闭商店后后台更新会继续，下次打开直接读取最新缓存。刷新失败时仍可浏览已有应用。
+
+[下载 v1.2.8](https://github.com/KOPElan/mingyue/releases/tag/v1.2.8) · [查看自 v1.2.7 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.2.7...v1.2.8)
+
+<details>
+<summary>查看 v1.2.0 至 v1.2.7 更新记录</summary>
+
 ## v1.2.7 · 备忘录、浮动便签与 Agent 委托
 
 - **备忘录**可以把正文、清单和附件放在同一条记录里，输入时自动保存。用标题栏搜索正文或附件名，完成后可手动归档。
@@ -49,9 +60,6 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 - **应用窗口**统一了解锁引导。打开应用、进入设置和返回门户时会立即显示加载动画，直到首批数据就绪。宽屏下自动隐藏 Dock 时，普通窗口可增加最多 64 像素的高度。
 
 [下载 v1.2.7](https://github.com/KOPElan/mingyue/releases/tag/v1.2.7) · [查看自 v1.2.6 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.2.6...v1.2.7)
-
-<details>
-<summary>查看 v1.2.0 至 v1.2.6 更新记录</summary>
 
 ## v1.2.6 · Agent Hub 快速安装与模型选择
 

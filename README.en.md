@@ -39,6 +39,17 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
+## v1.2.8 · Automatic App Store refresh
+
+- **On your first visit**, the store loads each source independently. Official MingYue apps appear as soon as they are ready, even if CasaOS is still downloading or fails to load.
+- **On later visits**, the store shows cached apps immediately. It refreshes each remote source in the background if its last successful refresh was more than 24 hours ago. You can also refresh manually at any time.
+- **When the catalog changes**, select **Reload** to see the new content with your filters intact. If you close the store, the refresh continues and the next visit shows the latest cache. A failed refresh leaves cached apps available.
+
+[Download v1.2.8](https://github.com/KOPElan/mingyue/releases/tag/v1.2.8) · [All changes since v1.2.7](https://github.com/KOPElan/mingyue/compare/v1.2.7...v1.2.8)
+
+<details>
+<summary>Changes in v1.2.0 through v1.2.7</summary>
+
 ## v1.2.7 · Notes, sticky notes and Agent delegation
 
 - **Notes** saves as you type. Combine text, checklists and attachments in one note. Search the text or attachment names from the title bar, then archive the note when you’re done.
@@ -49,9 +60,6 @@ These screenshots use sample data. Select an image to view it at full size.
 - **App windows** share a centered unlock guide. A single loading animation covers navigation and the first data request when opening apps, visiting Settings or returning home. On wide screens, hiding the Dock automatically frees up to 64 extra pixels of window height.
 
 [Download v1.2.7](https://github.com/KOPElan/mingyue/releases/tag/v1.2.7) · [All changes since v1.2.6](https://github.com/KOPElan/mingyue/compare/v1.2.6...v1.2.7)
-
-<details>
-<summary>Changes in v1.2.0 through v1.2.6</summary>
 
 ## v1.2.6 · CLI installation and model selection in Agent Hub
 

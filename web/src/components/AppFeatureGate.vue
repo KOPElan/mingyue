@@ -16,6 +16,7 @@
         <slot />
         <template v-if="feature">
           <p>{{ localizeFeatureField(feature.id, 'summary', feature.summary) }}</p>
+          <FeatureDependencies :feature="feature" />
           <FeatureDiagnostics :feature="feature" @probed="refreshStatus" />
         </template>
       </details>
@@ -42,6 +43,7 @@ import type { FeatureStatus } from '@/api/client'
 import { localizeFeatureField, useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 import FeatureCommand from './FeatureCommand.vue'
+import FeatureDependencies from './FeatureDependencies.vue'
 import FeatureDiagnostics from './FeatureDiagnostics.vue'
 
 const props = defineProps<{

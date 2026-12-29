@@ -49,7 +49,8 @@
             :active="sourceFilter === s.id"
             @click="selectSource(s.id)"
           >
-            <span
+            <Loader2 v-if="pendingIds.includes(s.id)" class="size-3 shrink-0 animate-spin" :aria-label="t('store.syncing')" />
+            <span v-else
               class="w-1.5 h-1.5 rounded-full shrink-0"
               :class="sourceFilter === s.id ? 'bg-white/90' : adapterDotClass(s.adapter)"
             />
@@ -148,20 +149,39 @@
       </div>
     </MyCard>
 
-    <!-- 应用网格 -->
-    <AppLoadingState v-if="appsLoading && apps.length === 0" />
+    <MyAlert v-if="catalogFailed || updateAvailable || syncError" :tone="catalogFailed || syncError ? 'warning' : 'info'">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="min-w-0 wrap-anywhere">
+          <p v-if="catalogFailed">{{ t('store.loadFailed') }}</p>
+          <p v-else-if="updateAvailable">{{ t('store.updated') }}</p>
+          <p v-if="syncError">{{ syncError }}</p>
+        </div>
+        <MyButton v-if="catalogFailed || updateAvailable" variant="soft" size="sm" :disabled="appsLoading" @click="loadApps()">
+          <RefreshCw class="size-3.5" :class="{ 'animate-spin': appsLoading }" />
+          {{ t('store.reload') }}
+        </MyButton>
+        <MyButton v-else variant="secondary" size="sm" :disabled="syncing" @click="syncAllSources">
+          {{ t('window.retry') }}
+        </MyButton>
+      </div>
+    </MyAlert>
 
-    <MyEmptyState v-else-if="apps.length === 0" title="" :description="hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint')" class="my-panel rounded-2xl">
+    <!-- 应用网格 -->
+    <AppLoadingState v-if="!apps.length && (appsLoading || (waitingForCatalog && !catalogFailed))"
+      :label="waitingForCatalog ? t('store.syncing') : undefined" />
+
+    <MyEmptyState v-else-if="!apps.length && !catalogFailed && !syncError" title=""
+      :description="hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint')" class="my-panel rounded-2xl">
       <template #icon><ShoppingBag class="w-6 h-6" /></template>
       <template #actions>
         <MyButton v-if="!hasAnyCachedApps" :disabled="syncing" variant="primary" size="sm" @click="syncAllSources">
-          <RefreshCw class="w-3.5 h-3.5" :class="syncing ? 'animate-spin' : ''" />
-          <span>{{ syncing ? t('store.syncing') : t('store.syncBtn') }}</span>
+          <RefreshCw class="w-3.5 h-3.5" />
+          <span>{{ t('store.syncBtn') }}</span>
         </MyButton>
       </template>
     </MyEmptyState>
 
-    <section v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+    <section v-else-if="apps.length" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
       <MyCard as="article"
         v-for="item in apps"
         :key="item.id"
@@ -708,8 +728,9 @@
 </template>
 
 <script setup lang="ts">
+import { useAppStoreSync } from '@/composables/useAppStoreSync'
 import { onAppLaunch } from '@/composables/useAppLaunch'
-import { MyHeaderPortal, useAppHeader, MyButton, MyCard, MyCheckbox, MyChip, MyChipGroup, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyAlert, MyHeaderPortal, useAppHeader, MyButton, MyCard, MyCheckbox, MyChip, MyChipGroup, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { computed, nextTick, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
@@ -729,20 +750,6 @@ const router = useRouter()
 const portal = usePortalStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
-
-interface StoreSource {
-  id: string
-  name: string
-  adapter?: string
-  repo_url?: string
-  branch?: string
-  enabled: boolean
-  built_in: boolean
-  app_count: number
-  last_synced_at?: string
-  syncing: boolean
-  last_error?: string
-}
 
 interface CategoryDef {
   id: string
@@ -792,7 +799,8 @@ interface StoreAppDetail extends StoreApp {
 
 const appsLoading = ref(false)
 const installedStacks = ref<Record<string, 'running' | 'stopped'>>({})
-const sources = ref<StoreSource[]>([])
+const catalogFailed = ref(false)
+let catalogRequest = 0
 const apps = ref<StoreApp[]>([])
 const categories = ref<string[]>([])
 const categoriesMeta = ref<CategoryDef[]>([])
@@ -810,7 +818,11 @@ const pageSizeOptions = [12, 24, 48] as const
 const pageSize = ref(24)
 const currentPage = ref(1)
 const paginationAnchorRef = ref<HTMLElement | null>(null)
-const syncing = ref(false)
+const sourceFilter = ref('')
+const {
+  enabledSources, hasAnyCachedApps, syncing, pendingIds, waitingForCatalog, updateAvailable, syncError,
+  acceptCatalog, pendingVersion, syncAllSources,
+} = useAppStoreSync(sourceFilter, () => loadApps())
 useAppHeader({
   refresh: {
     handler: () => syncAllSources(),
@@ -820,7 +832,6 @@ useAppHeader({
 })
 const searchQuery = ref('')
 const activeCategory = ref('ALL')
-const sourceFilter = ref('')
 const brokenIcons = ref<Set<string>>(new Set())
 const searchInputRef = ref<InstanceType<typeof AppHeaderSearch> | null>(null)
 
@@ -855,7 +866,6 @@ const missingRequiredFields = computed(() => {
 })
 
 let debounceTimer: ReturnType<typeof setTimeout> | null = null
-let pollTimer: ReturnType<typeof setInterval> | null = null
 let deployTimer: ReturnType<typeof setInterval> | null = null
 let categoryResizeObserver: ResizeObserver | null = null
 
@@ -943,8 +953,6 @@ const targetStackExists = computed(() => {
   return Boolean(name && installedStacks.value[name])
 })
 
-const enabledSources = computed(() => sources.value.filter((s) => s.enabled))
-const hasAnyCachedApps = computed(() => enabledSources.value.some((s) => s.app_count > 0))
 const allSourcesCount = computed(() =>
   enabledSources.value.reduce((sum, s) => sum + (s.app_count || 0), 0),
 )
@@ -992,27 +1000,6 @@ function markIconBroken(id: string) {
   const next = new Set(brokenIcons.value)
   next.add(id)
   brokenIcons.value = next
-}
-
-async function loadSources() {
-  const { data } = await apiClient.GET('/api/v1/appstore/sources')
-  if (disposed || !data) return
-  const wasSyncing = syncing.value
-  sources.value = (data.sources ?? []) as StoreSource[]
-  if (sourceFilter.value && !sources.value.some((s) => s.id === sourceFilter.value && s.enabled)) {
-    sourceFilter.value = ''
-    currentPage.value = 1
-  }
-  syncing.value = Boolean(data.syncing)
-  if (syncing.value) {
-    startPolling()
-  } else {
-    stopPolling()
-    if (wasSyncing) {
-      await loadApps()
-      toast.success(t('store.syncDone'))
-    }
-  }
 }
 
 function syncOrderedCategories(nextCats: string[], resetOrder = false) {
@@ -1077,8 +1064,11 @@ function recomputeCategoryOverflow() {
   visibleCatCount.value = Math.max(0, count)
 }
 
-async function loadApps(resetOrder = false) {
+async function loadApps(resetOrder = false): Promise<void> {
+  const request = ++catalogRequest
+  const requestedVersion = pendingVersion.value
   appsLoading.value = true
+  catalogFailed.value = false
   try {
     const offset = (currentPage.value - 1) * pageSize.value
     const { data } = await apiClient.GET('/api/v1/appstore/apps', {
@@ -1092,30 +1082,39 @@ async function loadApps(resetOrder = false) {
         },
       },
     })
-    if (data) {
-      apps.value = (data.items ?? []) as StoreApp[]
-      const nextCats = data.categories ?? []
-      categories.value = nextCats
-      categoriesMeta.value = (data.categories_meta ?? []) as CategoryDef[]
-      categoryCounts.value = (data.category_counts ?? {}) as Record<string, number>
-      allCategoryCount.value = data.all_count ?? data.total ?? 0
-      totalApps.value = data.total ?? 0
-      syncing.value = Boolean(data.syncing)
-      syncOrderedCategories(nextCats, resetOrder)
-      if (activeCategory.value !== 'ALL' && !nextCats.includes(activeCategory.value)) {
-        activeCategory.value = 'ALL'
-      }
-      const maxPage = Math.max(1, Math.ceil(totalApps.value / pageSize.value))
-      if (currentPage.value > maxPage) {
-        currentPage.value = maxPage
-        await loadApps(resetOrder)
-        return
-      }
-      await nextTick()
-      recomputeCategoryOverflow()
+    if (disposed || request !== catalogRequest) return
+    if (!data) {
+      catalogFailed.value = true
+      return
     }
+    const nextCats = data.categories ?? []
+    const missingSource = sourceFilter.value && !data.sources?.some(s => s.id === sourceFilter.value && s.enabled)
+    const missingCategory = activeCategory.value !== 'ALL' && !nextCats.includes(activeCategory.value)
+    if (missingSource || missingCategory) {
+      if (missingSource) sourceFilter.value = ''
+      activeCategory.value = 'ALL'
+      currentPage.value = 1
+      return loadApps(true)
+    }
+    const maxPage = Math.max(1, Math.ceil(data.total / pageSize.value))
+    if (currentPage.value > maxPage) {
+      currentPage.value = maxPage
+      return loadApps(resetOrder)
+    }
+    apps.value = (data.items ?? []) as StoreApp[]
+    categories.value = nextCats
+    categoriesMeta.value = (data.categories_meta ?? []) as CategoryDef[]
+    categoryCounts.value = data.category_counts ?? {}
+    allCategoryCount.value = data.all_count ?? data.total ?? 0
+    totalApps.value = data.total
+    syncOrderedCategories(nextCats, resetOrder)
+    acceptCatalog(data, requestedVersion)
+    await nextTick()
+    recomputeCategoryOverflow()
+  } catch {
+    if (!disposed && request === catalogRequest) catalogFailed.value = true
   } finally {
-    appsLoading.value = false
+    if (request === catalogRequest) appsLoading.value = false
   }
 }
 
@@ -1237,31 +1236,6 @@ function handleGlobalKeydown(e: KeyboardEvent) {
   } else if (e.key === 'Escape' && document.activeElement === searchInputRef.value?.inputEl && searchQuery.value) {
     clearSearch()
   }
-}
-
-function startPolling() {
-  if (pollTimer) return
-  pollTimer = setInterval(() => {
-    void loadSources()
-  }, 2000)
-}
-
-function stopPolling() {
-  if (pollTimer) {
-    clearInterval(pollTimer)
-    pollTimer = null
-  }
-}
-
-async function syncAllSources() {
-  const { error } = await apiClient.POST('/api/v1/appstore/sync', { body: {} })
-  if (error) {
-    toast.error(extractApiError(error, 'Sync failed'))
-    return
-  }
-  syncing.value = true
-  startPolling()
-  toast.info(t('store.syncStarted'))
 }
 
 function adapterBadgeClass(adapter?: string): string {
@@ -1482,13 +1456,12 @@ onAppLaunch(async () => {
   const [, { data: appSet }] = await Promise.all([
     telemetry.features.length ? undefined : telemetry.fetchFeatures(),
     apiClient.GET('/api/v1/settings/apps'),
-    loadSources(),
+    loadApps(),
     !portal.apps.length && !portal.loading ? portal.fetchHome() : undefined,
   ])
   if (disposed) return
   void loadInstalledStacks()
   if (appSet?.apps_data_root) installForm.data_root = appSet.apps_data_root
-  await loadApps()
   const reinstallId = typeof route.query.reinstall === 'string' ? route.query.reinstall.trim() : ''
   if (reinstallId) {
     const { data } = await apiClient.GET('/api/v1/appstore/apps/{id}', {
@@ -1513,7 +1486,6 @@ onUnmounted(() => {
   disposed = true
   window.removeEventListener('keydown', handleGlobalKeydown)
   categoryResizeObserver?.disconnect()
-  stopPolling()
   stopDeployTimer()
   if (debounceTimer) clearTimeout(debounceTimer)
 })

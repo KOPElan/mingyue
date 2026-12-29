@@ -50,6 +50,7 @@ type Manager struct {
 	attachmentsDir string
 
 	installer cliInstaller
+	discovery modelDiscovery
 	adapters  map[string]Adapter
 	planned   []AgentInfo
 

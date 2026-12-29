@@ -341,6 +341,34 @@
         ],
         "type": "object"
       },
+      "AgentModel": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "type": "boolean"
+          },
+          "efforts": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object"
+      },
       "AgentOKOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5296,6 +5324,44 @@
         ],
         "type": "object"
       },
+      "ModelCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ModelCatalog.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "fetched_at": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "issue": {
+            "type": "string"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/AgentModel"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "models",
+          "source"
+        ],
+        "type": "object"
+      },
       "MountInfo": {
         "additionalProperties": false,
         "properties": {
@@ -8224,6 +8290,68 @@
           }
         },
         "summary": "确认在 Web 服务账号下安装指定官方 CLI",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
+    "/api/v1/agents/models": {
+      "get": {
+        "operationId": "listAgentModels",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "cli_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "codex",
+                "copilot",
+                "antigravity"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "refresh",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelCatalog"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "查询指定 CLI 的模型与思考强度",
         "tags": [
           "Agents"
         ]

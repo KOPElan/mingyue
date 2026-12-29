@@ -115,8 +115,10 @@ func (a *ACPAdapter) Detect(ctx context.Context, cfg store.AgentSettings) AgentI
 type acpPermissionOption = ApprovalOption
 
 type acpConfigOption struct {
-	ID       string `json:"id"`
-	Category string `json:"category"`
+	CurrentValue json.RawMessage `json:"currentValue"`
+	Options      []acpChoice     `json:"options"`
+	ID           string          `json:"id"`
+	Category     string          `json:"category"`
 }
 
 // RunTurn spawns the ACP CLI subprocess, completes the `initialize` handshake, loads or creates a session,

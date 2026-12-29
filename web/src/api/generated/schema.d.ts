@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询指定 CLI 的模型与思考强度 */
+        get: operations["listAgentModels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/profiles": {
         parameters: {
             query?: never;
@@ -2547,6 +2564,12 @@ export interface components {
             supported: boolean;
             version?: string;
         };
+        AgentModel: {
+            default?: boolean;
+            efforts?: string[] | null;
+            id: string;
+            name: string;
+        };
         AgentOKOutputBody: {
             /**
              * Format: uri
@@ -4231,6 +4254,19 @@ export interface components {
             /** Format: int64 */
             updated_messages: number;
         };
+        ModelCatalog: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ModelCatalog.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            fetched_at?: number;
+            issue?: string;
+            models: components["schemas"]["AgentModel"][] | null;
+            source: string;
+        };
         MountInfo: {
             fs_type: string;
             kind: string;
@@ -5276,6 +5312,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CLIInstallStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listAgentModels: {
+        parameters: {
+            query: {
+                cli_type: "codex" | "copilot" | "antigravity";
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCatalog"];
                 };
             };
             /** @description Error */

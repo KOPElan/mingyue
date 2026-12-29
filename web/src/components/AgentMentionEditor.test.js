@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { afterEach, expect, it } from 'vitest'
 import AgentMentionEditor from './AgentMentionEditor.vue'
@@ -15,7 +16,7 @@ it('keeps the caret and ignores composition Enter while choosing a mention', asy
   })
   const editor = w.get('[role=textbox]')
   expect(editor.attributes('aria-label')).toBeTruthy()
-  await w.findAll('button').find(button => button.text().includes('提及')).trigger('mousedown')
+  await w.findAll('button').find(button => button.text().includes(t('agents.insertMention'))).trigger('mousedown')
   const list = document.getElementById(editor.attributes('aria-controls'))
   expect(list.getAttribute('role')).toBe('listbox')
   expect(list.querySelector('[aria-selected=true]').id).toBe(editor.attributes('aria-activedescendant'))
@@ -39,7 +40,7 @@ it('allows a pointer selection without moving focus and cancels suggestions on E
   })
   const editor = w.get('[role=textbox]')
   expect(editor.attributes('aria-label')).toBeTruthy()
-  const mention = w.findAll('button').find(button => button.text().includes('提及'))
+  const mention = w.findAll('button').find(button => button.text().includes(t('agents.insertMention')))
   await mention.trigger('mousedown')
   await editor.trigger('keydown', { key: 'ArrowDown' })
   expect(document.getElementById(editor.attributes('aria-activedescendant')).textContent).toContain('@review')

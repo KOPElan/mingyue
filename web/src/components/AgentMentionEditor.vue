@@ -81,6 +81,8 @@
         <button
           type="button"
           class="p-0.5 rounded hover:bg-rose-500/25 text-zinc-400 hover:text-rose-200 transition-colors cursor-pointer"
+          :aria-label="t('common.delete')"
+          :disabled="disabled"
           @click="emit('remove-attachment', att.id)"
         >
           <X class="w-3 h-3" />
@@ -89,7 +91,7 @@
 
       <div v-if="uploading" class="inline-flex items-center gap-1.5 text-xs text-sky-300 px-2 py-1">
         <Loader2 class="w-3.5 h-3.5 animate-spin" />
-        <span>正在上传附件...</span>
+        <span>{{ t('agents.uploadingAttachment') }}</span>
       </div>
     </div>
 
@@ -109,7 +111,7 @@
           @click="fileInputRef?.click()"
         >
           <Paperclip class="w-3.5 h-3.5 text-sky-400" />
-          <span>图片 / 附件</span>
+          <span>{{ t('agents.addAttachment') }}</span>
         </MyButton>
         <MyButton
           variant="ghost" size="xs" class="!text-violet-300 hover:!bg-violet-500/15"
@@ -117,11 +119,11 @@
           @mousedown.prevent="triggerAtInsert"
         >
           <AtSign class="w-3.5 h-3.5 text-violet-400" />
-          <span>提及 Agent</span>
+          <span>{{ t('agents.insertMention') }}</span>
         </MyButton>
       </div>
       <span class="text-[10px] text-zinc-500 hidden sm:inline">
-        输入 @ 选择 Agent · 支持粘贴截图或拖拽文件
+        {{ t('agents.editorHelp') }}
       </span>
     </div>
   </div>

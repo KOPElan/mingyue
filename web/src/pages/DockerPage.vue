@@ -18,11 +18,8 @@
       />
     </MyHeaderPortal>
 
-    <!-- 初始加载态 -->
-    <AppLoadingState v-if="!initialized" />
-
     <!-- 特权未启用引导卡 (CLI 解锁后通过 SSE 自动切换为管理视图！) -->
-    <AppFeatureGate v-else-if="!enabled && dockerFeature" :icon="Box" :feature="dockerFeature" :refresh="loadSummary" />
+    <AppFeatureGate v-if="!enabled && dockerFeature" :icon="Box" :feature="dockerFeature" :refresh="loadSummary" />
 
     <!-- 已启用但 Docker 服务异常提示 -->
     <MyCard
@@ -552,9 +549,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyFormField, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
-import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
+import { useId, computed, reactive, ref, watch } from 'vue'
 import {
   Box,
   ChevronDown,
@@ -608,7 +606,6 @@ const telemetry = useTelemetryStore()
 const portal = usePortalStore()
 const toast = useToastStore()
 
-const initialized = ref(false)
 const loading = ref(false)
 const loadingCompose = ref(false)
 useAppHeader({ refresh: { handler: () => loadSummary(), loading } })
@@ -672,13 +669,13 @@ const runningCount = computed(() => containers.value.filter((c) => c.state === '
 async function loadSummary() {
   loading.value = true
   try {
-    await telemetry.fetchFeatures()
-    const { data, error } = await apiClient.GET('/api/v1/docker/summary')
+    const [, { data, error }] = await Promise.all([telemetry.fetchFeatures(), apiClient.GET('/api/v1/docker/summary')])
     if (error || !data) {
       toast.error(extractApiError(error, t('docker.loadFailed')))
-      return
+      return false
     }
     enabled.value = data.enabled
+    if (!enabled.value && !dockerFeature.value) return false
     helperReachable.value = data.helper_reachable
     running.value = data.running
     serverVersion.value = data.server_version ?? ''
@@ -689,7 +686,6 @@ async function loadSummary() {
       await Promise.all([loadStats(), loadComposeStacks()])
     }
   } finally {
-    initialized.value = true
     loading.value = false
   }
 }
@@ -962,7 +958,5 @@ watch(
   },
 )
 
-onMounted(() => {
-  loadSummary()
-})
+onAppLaunch(loadSummary)
 </script>

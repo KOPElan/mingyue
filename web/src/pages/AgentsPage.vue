@@ -19,12 +19,9 @@
       </MyButton>
     </MyHeaderPortal>
 
-    <!-- 初始加载态 -->
-    <AppLoadingState v-if="!statusLoaded" fill />
-
     <!-- 未解锁门禁提示 -->
     <AppFeatureGate
-      v-else-if="!featureEnabled"
+      v-if="!featureEnabled"
       :icon="Bot" :title="t('agents.lockedTitle')" :description="t('agents.lockedDesc')"
       :command="enableCommand" :refresh="loadAll" agent-settings
     />
@@ -1798,9 +1795,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { type MyButtonVariant, MyHeaderPortal, useAppHeader, MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
-import { useId, computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { useId, computed, inject, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Archive,
@@ -1849,7 +1847,6 @@ import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppFeatureGate from '@/components/AppFeatureGate.vue'
-import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
@@ -1902,7 +1899,6 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 const inAppModal = inject<boolean>('inAppModal', false)
 
-const statusLoaded = ref(false)
 const featureEnabled = ref(false)
 const enableCommand = ref('sudo mingyue feature enable agents')
 const profiles = ref<AgentProfile[]>([])
@@ -2302,20 +2298,19 @@ function attachmentsForFloor(entryId: number) {
 
 async function loadStatus() {
   const { data } = await apiClient.GET('/api/v1/agents/status')
-  if (data) {
-    featureEnabled.value = Boolean(data.enabled)
-    enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
-    profiles.value = data.profiles ?? []
-    engines.value = data.agents ?? []
-    if (data.summary) summary.value = data.summary
-    if (data.settings?.default_projects_dir !== undefined) {
-      defaultProjectsDir.value = data.settings.default_projects_dir ?? ''
-    }
-    if (data.settings?.default_approval_mode) {
-      defaultApprovalMode.value = data.settings.default_approval_mode
-    }
+  if (!data) return false
+  featureEnabled.value = Boolean(data.enabled)
+  enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
+  profiles.value = data.profiles ?? []
+  engines.value = data.agents ?? []
+  if (data.summary) summary.value = data.summary
+  if (data.settings?.default_projects_dir !== undefined) {
+    defaultProjectsDir.value = data.settings.default_projects_dir ?? ''
   }
-  statusLoaded.value = true
+  if (data.settings?.default_approval_mode) {
+    defaultApprovalMode.value = data.settings.default_approval_mode
+  }
+  return true
 }
 
 async function loadProjects() {
@@ -2397,7 +2392,7 @@ function resolveRequestedTaskId(): number {
 
 async function loadAll(restoreWorkspace = false) {
   const request = detailRequest
-  await loadStatus()
+  if (!(await loadStatus())) return false
   if (featureEnabled.value) {
     await loadProjects()
     if (
@@ -3330,9 +3325,7 @@ watch(searchQuery, (val) => {
   workspace.searchQuery = val
 })
 
-onMounted(() => {
-  void loadAll(true)
-})
+onAppLaunch(() => loadAll(true))
 
 onUnmounted(() => {
   ++detailRequest

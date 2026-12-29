@@ -262,6 +262,8 @@ const zhCN = {
   'window.restore': '还原窗口尺寸',
   'window.close': '关闭窗口',
   'window.loading': '正在加载 {title}...',
+  'window.loadFailed': '加载失败，请检查网络后重试',
+  'window.retry': '重试',
 
   'palette.placeholder': '搜索应用快捷方式、系统设置或页面...',
   'palette.empty': '没有找到匹配的入口',

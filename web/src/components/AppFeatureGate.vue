@@ -50,7 +50,7 @@ const props = defineProps<{
   title?: string
   description?: string
   command?: string
-  refresh: () => Promise<void>
+  refresh: () => Promise<void | boolean>
   inline?: boolean
   agentSettings?: boolean
   detailsLabel?: string

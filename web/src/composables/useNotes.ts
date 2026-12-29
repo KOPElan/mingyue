@@ -1,4 +1,5 @@
-import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
+import { onAppLaunch } from '@/composables/useAppLaunch'
+import { onBeforeUnmount, ref, shallowRef, watch, type Ref } from 'vue'
 import { apiClient, type Schemas } from '@/api/client'
 import { t } from '@/i18n'
 import { useSessionStore } from '@/stores/session'
@@ -288,7 +289,7 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
       void flush()
     }
   }
-  onMounted(async () => {
+  onAppLaunch(async () => {
     document.addEventListener('visibilitychange', background)
     window.addEventListener('beforeunload', leaving)
     const previous = closingSaves.get(recoveryKey)
@@ -322,8 +323,8 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
         return
       }
     } catch { /* No usable draft. */ }
-    if (requested) void openFloating(requested)
-    else void refresh()
+    if (requested) await openFloating(requested)
+    else await refresh()
   })
   onBeforeUnmount(() => {
     disposed = true

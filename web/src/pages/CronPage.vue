@@ -27,12 +27,7 @@
 
     <!-- 任务列表卡片 -->
     <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-5 gap-4">
-      <div v-if="!initialized" class="py-12 flex flex-col items-center justify-center gap-2.5">
-        <Loader2 class="w-5 h-5 my-accent-text animate-spin" />
-        <span class="text-xs sm:text-sm text-zinc-400">{{ t('common.loading') }}</span>
-      </div>
-
-      <MyEmptyState v-else-if="filteredCronTasks.length === 0" title="" :description="t('ops.cronEmpty')">
+      <MyEmptyState v-if="filteredCronTasks.length === 0" title="" :description="t('ops.cronEmpty')">
         <template #icon><Clock class="w-6 h-6" /></template>
         <template #actions>
           <MyButton variant="primary" size="sm" @click="openCronModal()">
@@ -313,10 +308,11 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { useAppHeader, MyButton, MyForm, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
-import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
-import { Clock, History, Loader2, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { useId, computed, reactive, ref, watch } from 'vue'
+import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import { apiClient, extractApiError, type CronRun, type CronTask } from '@/api/client'
@@ -329,7 +325,6 @@ const cronFormId = useId()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
-const initialized = ref(false)
 const loading = ref(false)
 const searchQuery = ref('')
 const cronOSUser = ref('')
@@ -387,7 +382,6 @@ async function loadCronTasks() {
     cronOSUser.value = data.current_os_user
     cronTasks.value = data.tasks ?? []
   } finally {
-    initialized.value = true
     loading.value = false
   }
 }
@@ -571,7 +565,5 @@ watch(
 
 useAppHeader({ refresh: { handler: () => loadCronTasks(), loading } })
 
-onMounted(() => {
-  void loadCronTasks()
-})
+onAppLaunch(loadCronTasks)
 </script>

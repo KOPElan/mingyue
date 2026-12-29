@@ -23,14 +23,9 @@
     <template #icon>
       <AppIcon :icon="currentApp.icon" :accent="currentApp.accent" bare />
     </template>
-    <Suspense>
-      <component :is="currentApp.component" :key="currentApp.path" />
-      <template #fallback>
-        <div class="flex-1 h-full flex items-center justify-center text-sm text-zinc-400 py-16">
-          {{ t('window.loading', { title: t(currentApp.titleKey) }) }}
-        </div>
-      </template>
-    </Suspense>
+    <AppLaunch :key="currentApp.path" :path="currentApp.path" :suppressed="navigating">
+      <component :is="currentApp.component" />
+    </AppLaunch>
   </MyWindowModal>
 </template>
 
@@ -39,11 +34,13 @@ import { computed, onMounted, onUnmounted, provide, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MyWindowModal } from '@mingyue-ui/vue'
 import AppIcon from '@/components/AppIcon.vue'
+import AppLaunch from '@/components/AppLaunch.vue'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { portalLayers } from '@/utils/portalLayers'
 import { getCoreApp } from '@/utils/coreApps'
 
+defineProps<{ navigating?: boolean }>()
 provide('inAppModal', true)
 
 const { t } = useI18n()

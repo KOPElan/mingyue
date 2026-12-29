@@ -149,7 +149,7 @@
     </MyCard>
 
     <!-- 应用网格 -->
-    <AppLoadingState v-if="!initialized || (appsLoading && apps.length === 0)" />
+    <AppLoadingState v-if="appsLoading && apps.length === 0" />
 
     <MyEmptyState v-else-if="apps.length === 0" title="" :description="hasAnyCachedApps ? t('store.noMatch') : t('store.emptyHint')" class="my-panel rounded-2xl">
       <template #icon><ShoppingBag class="w-6 h-6" /></template>
@@ -708,8 +708,9 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { MyHeaderPortal, useAppHeader, MyButton, MyCard, MyCheckbox, MyChip, MyChipGroup, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
-import { computed, nextTick, onMounted, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, shallowRef, watch } from 'vue'
 import { AlertTriangle, ArrowLeft, Box, ChevronDown, ChevronLeft, ChevronRight, Copy, ExternalLink, Loader2, RefreshCw, Settings2, ShoppingBag, Wrench, X } from 'lucide-vue-next'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient, extractApiError, type PortalApp } from '@/api/client'
@@ -789,7 +790,6 @@ interface StoreAppDetail extends StoreApp {
   compose_yaml: string
 }
 
-const initialized = ref(false)
 const appsLoading = ref(false)
 const installedStacks = ref<Record<string, 'running' | 'stopped'>>({})
 const sources = ref<StoreSource[]>([])
@@ -996,7 +996,7 @@ function markIconBroken(id: string) {
 
 async function loadSources() {
   const { data } = await apiClient.GET('/api/v1/appstore/sources')
-  if (!data) return
+  if (disposed || !data) return
   const wasSyncing = syncing.value
   sources.value = (data.sources ?? []) as StoreSource[]
   if (sourceFilter.value && !sources.value.some((s) => s.id === sourceFilter.value && s.enabled)) {
@@ -1477,25 +1477,18 @@ watch(
   },
 )
 
-onMounted(async () => {
+onAppLaunch(async () => {
   window.addEventListener('keydown', handleGlobalKeydown)
-  if (telemetry.features.length === 0) {
-    await telemetry.fetchFeatures()
-  }
+  const [, { data: appSet }] = await Promise.all([
+    telemetry.features.length ? undefined : telemetry.fetchFeatures(),
+    apiClient.GET('/api/v1/settings/apps'),
+    loadSources(),
+    !portal.apps.length && !portal.loading ? portal.fetchHome() : undefined,
+  ])
+  if (disposed) return
   void loadInstalledStacks()
-  if (portal.apps.length === 0) {
-    void portal.fetchHome()
-  }
-  const { data: appSet } = await apiClient.GET('/api/v1/settings/apps')
-  if (appSet?.apps_data_root) {
-    installForm.data_root = appSet.apps_data_root
-  }
-  try {
-    await loadSources()
-    await loadApps()
-  } finally {
-    initialized.value = true
-  }
+  if (appSet?.apps_data_root) installForm.data_root = appSet.apps_data_root
+  await loadApps()
   const reinstallId = typeof route.query.reinstall === 'string' ? route.query.reinstall.trim() : ''
   if (reinstallId) {
     const { data } = await apiClient.GET('/api/v1/appstore/apps/{id}', {

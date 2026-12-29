@@ -19,12 +19,9 @@
       </MyButton>
     </div>
 
-    <!-- 初始加载态 -->
-    <AppLoadingState v-if="!initialized" :fill="inAppModal" />
-
     <!-- 未解锁门禁态 -->
     <AppFeatureGate
-      v-else-if="!status.enabled"
+      v-if="initialized && !status.enabled"
       :icon="TerminalIcon" :feature="terminalFeature"
       :title="t('gate.lockedTitle', { name: t('feat.terminal.title') })"
       :description="t('gate.terminalInstructions')" :details-label="t('term.boundaryTitle')"
@@ -49,7 +46,7 @@
     </AppFeatureGate>
 
     <!-- 已解锁：全宽多标签仿真终端工作台 -->
-    <template v-else>
+    <template v-else-if="initialized">
       <MyPanel as="section"
         class="rounded-2xl overflow-hidden flex flex-col"
         :class="inAppModal ? 'flex-1 min-h-0' : ''"
@@ -235,8 +232,9 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { MyButton, MyPanel } from '@mingyue-ui/vue'
-import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { computed, inject, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   Eraser,
   Maximize2,
@@ -253,7 +251,6 @@ import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
 
 import { apiClient, extractApiError } from '@/api/client'
-import AppLoadingState from '@/components/AppLoadingState.vue'
 import FeatureCommand from '@/components/FeatureCommand.vue'
 import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import { useI18n } from '@/i18n'
@@ -352,12 +349,11 @@ let statusRequest = 0
 async function loadStatus() {
   const request = ++statusRequest
   try {
-    await telemetry.fetchFeatures()
-    const { data, error } = await apiClient.GET('/api/v1/terminal/status')
+    const [, { data, error }] = await Promise.all([telemetry.fetchFeatures(), apiClient.GET('/api/v1/terminal/status')])
     if (request !== statusRequest) return
     if (error || !data) {
       toast.error(extractApiError(error, t('term.statusError')))
-      return
+      return false
     }
     Object.assign(status, data)
   } finally {
@@ -718,9 +714,9 @@ watch(viewportRef, (el) => {
   }
 })
 
-onMounted(() => {
+onAppLaunch(() => {
   window.addEventListener('resize', handleResize)
-  void loadStatus()
+  return loadStatus()
 })
 
 onUnmounted(() => {

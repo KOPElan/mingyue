@@ -122,9 +122,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyCard, MyPanel, MySelect } from '@mingyue-ui/vue'
-import { computed, onMounted, onUnmounted, reactive } from 'vue'
+import { computed, onUnmounted, reactive } from 'vue'
 import { RefreshCw, Trash2 } from 'lucide-vue-next'
 import { apiClient, type PortalApp } from '@/api/client'
 import IconPicker from '@/components/IconPicker.vue'
@@ -190,8 +191,9 @@ async function fetchStatus() {
   }
 }
 
+let disposed = false
 function startPolling() {
-  if (pollTimer) return
+  if (disposed || pollTimer) return
   pollTimer = setInterval(() => {
     void fetchStatus()
   }, 1500)
@@ -285,11 +287,10 @@ async function updateAppAccent(app: PortalApp, newAccent: string) {
   }
 }
 
-onMounted(() => {
-  void fetchStatus()
-})
+onAppLaunch(fetchStatus)
 
 onUnmounted(() => {
+  disposed = true
   stopPolling()
 })
 </script>

@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
+import { trackNavigation } from './navigation'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -161,7 +162,7 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(async (to) => {
+export const { pending: pendingRoute, failed: failedRoute } = trackNavigation(router, async (to) => {
   const session = useSessionStore()
   if (!session.loaded) {
     await session.refreshStatus()

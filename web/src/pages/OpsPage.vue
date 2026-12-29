@@ -619,9 +619,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { useAppHeader, MyButton, MyCard, MyChip, MyDataTable, MyEmptyState, MyModal, MyPanel, MySegmented, MySelect, type MyTableColumn } from '@mingyue-ui/vue'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import {
   AlertTriangle,
   Check,
@@ -1062,11 +1063,8 @@ watch(
   },
 )
 
-onMounted(async () => {
-  if (telemetry.features.length === 0) {
-    await telemetry.fetchFeatures()
-  }
-  await loadProcesses()
+onAppLaunch(async () => {
+  await Promise.all([telemetry.features.length ? undefined : telemetry.fetchFeatures(), loadProcesses()])
 })
 
 onBeforeUnmount(() => {

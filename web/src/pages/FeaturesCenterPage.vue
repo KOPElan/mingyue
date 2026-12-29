@@ -119,8 +119,9 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { MyBadge, MyButton, MyCard, MyDataTable, MyPanel } from '@mingyue-ui/vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RefreshCw, ShieldCheck } from 'lucide-vue-next'
 import { apiClient, type AuditEntry } from '@/api/client'
 import FeatureGateCard from '@/components/FeatureGateCard.vue'
@@ -178,7 +179,5 @@ function formatTime(iso: string): string {
   }
 }
 
-onMounted(() => {
-  refreshAll()
-})
+onAppLaunch(refreshAll)
 </script>

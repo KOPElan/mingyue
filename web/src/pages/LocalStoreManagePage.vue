@@ -611,8 +611,9 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { MySkeleton, MyButton, MyForm, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
-import { useId, computed, onMounted, reactive, ref } from 'vue'
+import { useId, computed, reactive, ref } from 'vue'
 import { ArrowLeft, Box, Download, GitPullRequestArrow, Pencil, Plus, RefreshCw, Trash2, Upload, UploadCloud, X } from 'lucide-vue-next'
 import SearchInput from '@/components/SearchInput.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -1197,7 +1198,7 @@ async function publishToGit() {
   }
 }
 
-onMounted(async () => {
+onAppLaunch(async () => {
   loading.value = true
   try {
     await Promise.all([loadInfo(), loadApps(), loadCategories()])

@@ -264,6 +264,8 @@ const enUS: Record<MessageKey, string> = {
   'window.restore': 'Restore Window Size',
   'window.close': 'Close Window',
   'window.loading': 'Loading {title}...',
+  'window.loadFailed': 'Could not load. Check your connection and try again.',
+  'window.retry': 'Retry',
 
   'palette.placeholder': 'Search shortcuts, settings, or pages...',
   'palette.empty': 'No matching entries found',

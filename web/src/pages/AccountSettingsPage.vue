@@ -159,9 +159,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyForm, MyList, MyListItem, MyPasswordInput, MyCard, MyEmptyState, MyFormField, MyInput, MyPanel, MySelect } from '@mingyue-ui/vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { Copy } from 'lucide-vue-next'
 import { apiClient, extractApiError, type APIToken } from '@/api/client'
 import { useI18n } from '@/i18n'
@@ -241,9 +242,7 @@ function formatTime(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
 }
 
-onMounted(() => {
-  void loadTokens()
-})
+onAppLaunch(loadTokens)
 
 const resetCmd = computed(
   () => `sudo mingyue user reset-password ${session.user?.username || 'admin'} '<new-password>'`,

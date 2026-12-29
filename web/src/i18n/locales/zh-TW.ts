@@ -264,6 +264,8 @@ const zhTW: Record<MessageKey, string> = {
   'window.restore': '還原視窗尺寸',
   'window.close': '關閉視窗',
   'window.loading': '正在載入 {title}...',
+  'window.loadFailed': '載入失敗，請檢查網路後重試',
+  'window.retry': '重試',
 
   'palette.placeholder': '搜尋應用捷徑、系統設定或頁面...',
   'palette.empty': '沒有找到符合的入口',

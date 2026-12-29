@@ -354,8 +354,9 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { MyBadge, MyButton, MyCard, MyChip, MyEmptyState, MyForm, MyFormField, MyInput, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
-import { useId, computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { useId, computed, onUnmounted, reactive, ref } from 'vue'
 import { FolderInput, FolderPlus, Plus, RefreshCw, ShoppingBag, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { apiClient, extractApiError } from '@/api/client'
@@ -445,8 +446,9 @@ async function loadSources() {
   }
 }
 
+let disposed = false
 function startPolling() {
-  if (pollTimer) return
+  if (disposed || pollTimer) return
   pollTimer = setInterval(() => {
     void loadSources()
   }, 2000)
@@ -621,11 +623,10 @@ async function importLocalStore() {
   }
 }
 
-onMounted(async () => {
-  await loadSources()
-})
+onAppLaunch(loadSources)
 
 onUnmounted(() => {
+  disposed = true
   stopPolling()
 })
 </script>

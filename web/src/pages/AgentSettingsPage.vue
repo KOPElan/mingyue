@@ -1,38 +1,38 @@
 <template>
   <div class="space-y-6 max-w-4xl">
     <!-- 页面标题 -->
-    <MyPanel as="section" class="rounded-2xl p-6 flex flex-wrap items-center justify-between gap-4">
+    <MyPanel as="section" class="rounded-2xl p-4 sm:p-6 flex flex-wrap items-center justify-between gap-4">
       <div>
-        <h2 class="text-lg font-semibold text-white">{{ t('agentSet.title') }}</h2>
-        <p class="text-xs text-zinc-400 mt-0.5">
+        <h2 class="text-lg font-semibold text-fg">{{ t('agentSet.title') }}</h2>
+        <p class="my-xs my-muted mt-0.5">
           {{ t('agentSet.subtitle') }}
         </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <MyButton variant="secondary" size="sm" @click="router.push('/apps/agents')">
-          <Bot class="w-3.5 h-3.5" />
+          <Bot class="size-icon-sm" />
           <span>打开 Agent Hub</span>
         </MyButton>
         <MyButton variant="secondary" size="sm" @click="loadAll">
-          <RefreshCw class="w-3.5 h-3.5" :class="loading ? 'animate-spin' : ''" />
+          <RefreshCw class="size-icon-sm" :class="loading ? 'animate-spin' : ''" />
           <span>{{ t('common.refresh') }}</span>
         </MyButton>
       </div>
     </MyPanel>
 
     <!-- 1. Agent 实例管理（昵称 / @标识 / CLI / 模型 / 思考强度） -->
-    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-6 gap-4">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <AppIcon icon="bot" accent="violet" size="sm" />
+            <AppIcon class="shrink-0" icon="bot" accent="violet" size="sm" />
             <div>
-              <h3 class="text-base font-semibold text-white">{{ t('agentSet.profilesTitle') }}</h3>
-              <p class="text-xs text-zinc-400">{{ t('agentSet.profilesSub') }}</p>
+              <h3 class="text-base font-semibold text-fg">{{ t('agentSet.profilesTitle') }}</h3>
+              <p class="my-xs my-muted">{{ t('agentSet.profilesSub') }}</p>
             </div>
           </div>
           <MyButton variant="primary" size="sm" @click="openProfileModal()">
-            <Plus class="w-3.5 h-3.5" />
+            <Plus class="size-icon-sm" />
             <span>{{ t('agentSet.newProfile') }}</span>
           </MyButton>
         </div>
@@ -42,26 +42,19 @@
         <MyPanel sub
           v-for="prof in profiles"
           :key="prof.id"
-          class="rounded-2xl p-4 space-y-2.5 transition-colors"
+          class="rounded-2xl p-4 space-y-2.5 wrap-anywhere transition-colors"
           :class="prof.enabled ? '' : 'opacity-60'"
         >
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="min-w-0 grow basis-44">
               <div class="flex flex-wrap items-center gap-1.5">
-                <span class="text-sm font-semibold text-white truncate">{{ prof.name }}</span>
-                <span class="px-1.5 py-0.5 rounded-md bg-violet-500/20 text-violet-200 font-mono text-[11px]">
-                  @{{ prof.slug }}
-                </span>
-                <span
-                  v-if="prof.is_default"
-                  class="px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-[10px]"
-                >
-                  默认
-                </span>
+                <span class="text-sm font-semibold text-fg truncate">{{ prof.name }}</span>
+                <MyBadge tone="accent" class="min-w-0 font-mono">@{{ prof.slug }}</MyBadge>
+                <MyBadge v-if="prof.is_default" tone="info">默认</MyBadge>
               </div>
-              <div class="flex flex-wrap items-center gap-1.5 mt-1.5 text-[11px] text-zinc-400 font-mono">
-                <span class="px-1.5 py-0.5 rounded bg-white/8 text-zinc-200">{{ prof.cli_type }}</span>
-                <span>{{ prof.model || '默认模型' }}</span>
+              <div class="flex flex-wrap items-center gap-1.5 mt-1.5 my-xs my-muted font-mono">
+                <MyBadge>{{ prof.cli_type }}</MyBadge>
+                <span>{{ prof.model || t('agents.defaultModel') }}</span>
                 <span>·</span>
                 <span>{{ effortLabel(prof.reasoning_effort) }}</span>
               </div>
@@ -72,21 +65,21 @@
                 variant="secondary" size="xs"
                 @click="openProfileModal(prof)"
               >
-                <Pencil class="w-3 h-3" />
+                <Pencil class="size-icon-xs" />
                 <span>{{ t('common.edit') }}</span>
               </MyButton>
               <MyButton
                 v-if="!prof.is_default"
-                variant="secondary" size="icon-sm" class="text-zinc-400 hover:text-rose-300"
+                variant="secondary" size="icon-sm" class="text-muted hover:text-danger"
                 :title="t('common.delete')"
                 @click="deleteProfile(prof)"
               >
-                <Trash2 class="w-3.5 h-3.5" />
+                <Trash2 class="size-icon-sm" />
               </MyButton>
             </div>
           </div>
 
-          <p v-if="prof.system_prompt" class="text-xs text-zinc-400 line-clamp-2 leading-relaxed">
+          <p v-if="prof.system_prompt" class="my-xs my-muted line-clamp-2 leading-relaxed">
             {{ prof.system_prompt }}
           </p>
         </MyPanel>
@@ -94,21 +87,21 @@
     </MyCard>
 
     <!-- 2. 宿主机 CLI 运行环境与路径配置 -->
-    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-6 gap-4">
+    <MyCard body-class="gap-[inherit]" class="rounded-2xl p-4 sm:p-6 gap-4">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <AppIcon icon="terminal" accent="obsidian" size="sm" />
+            <AppIcon class="shrink-0" icon="terminal" accent="obsidian" size="sm" />
             <div>
-              <h3 class="text-base font-semibold text-white">{{ t('agentSet.cliTitle') }}</h3>
-              <p class="text-xs text-zinc-400">{{ t('agentSet.cliSub') }}</p>
+              <h3 class="text-base font-semibold text-fg">{{ t('agentSet.cliTitle') }}</h3>
+              <p class="my-xs my-muted">{{ t('agentSet.cliSub') }}</p>
             </div>
           </div>
           <MyButton
             variant="secondary" size="sm"
             @click="router.push('/apps/terminal')"
           >
-            <Terminal class="w-3.5 h-3.5" />
+            <Terminal class="size-icon-sm" />
             <span>{{ t('agents.loginTerminal') }}</span>
           </MyButton>
         </div>
@@ -122,101 +115,89 @@
           class="rounded-xl p-3.5 space-y-1.5"
         >
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-white truncate">{{ ag.name }}</span>
-            <span
-              v-if="ag.planned"
-              class="px-1.5 py-0.5 rounded-md text-[10px] bg-white/8 text-zinc-400 shrink-0"
-            >
-              {{ t('agents.plannedBadge') }}
-            </span>
-            <span
-              v-else-if="ag.installed && !ag.error"
-              class="px-1.5 py-0.5 rounded-md text-[10px] bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/25 shrink-0"
-            >
+            <span class="my-xs font-semibold text-fg wrap-anywhere">{{ ag.name }}</span>
+            <MyBadge v-if="ag.planned" class="shrink-0">{{ t('agents.plannedBadge') }}</MyBadge>
+            <MyBadge v-else-if="ag.installed && !ag.error" tone="success" class="shrink-0">
               {{ t('agents.installed') }}
-            </span>
-            <span
-              v-else
-              class="px-1.5 py-0.5 rounded-md text-[10px] bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/25 shrink-0"
-            >
+            </MyBadge>
+            <MyBadge v-else tone="warning" class="shrink-0">
               {{ ag.binary_path && ag.error ? t('agents.probeFailed') : t('agents.notInstalled') }}
-            </span>
+            </MyBadge>
           </div>
-          <div v-if="ag.version" class="text-[11px] font-mono text-zinc-300 truncate" :title="ag.binary_path">
+          <div v-if="ag.version" class="my-xs font-mono text-fg truncate" :title="ag.binary_path">
             {{ ag.version }}
           </div>
-          <div v-if="ag.binary_path" class="text-[10px] font-mono text-zinc-500 truncate" :title="ag.binary_path">
+          <div v-if="ag.binary_path" class="my-xs font-mono my-muted truncate" :title="ag.binary_path">
             {{ ag.binary_path }}
           </div>
-          <div v-if="ag.error && !ag.planned" class="text-[11px] text-amber-300/85 leading-snug">
+          <div v-if="ag.error && !ag.planned" class="my-xs text-warning wrap-anywhere leading-snug">
             {{ ag.error }}
           </div>
-          <div v-else-if="ag.planned" class="text-[11px] text-zinc-500 leading-snug">
+          <div v-else-if="ag.planned" class="my-xs my-muted leading-snug">
             {{ ag.description }}
           </div>
-          <div v-if="ag.login_command && !ag.planned" class="pt-0.5 flex items-center gap-1.5 text-[10px] text-zinc-400">
+          <div v-if="ag.login_command && !ag.planned" class="pt-0.5 flex flex-wrap items-center gap-1.5 my-xs my-muted">
             <span>登录:</span>
-            <code class="px-1.5 py-0.5 rounded bg-black/30 font-mono text-zinc-300">{{ ag.login_command }}</code>
+            <code class="px-1.5 py-0.5 rounded bg-(--my-ctrl-bg) font-mono text-fg wrap-anywhere">{{ ag.login_command }}</code>
           </div>
         </MyPanel>
       </div>
 
       <!-- 路径与默认策略表单 -->
       <MyForm native-validation class="my-subpanel rounded-xl p-4 gap-3.5" @submit="saveSettings">
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agents.defaultProjectsDir') }}</label>
+        <label class="my-field">
+          <span class="my-field-label">{{ t('agents.defaultProjectsDir') }}</span>
           <PathInput
             v-model="settingsForm.default_projects_dir"
             mode="dir"
             placeholder="/home/user/projects"
           />
-          <p class="text-[11px] text-zinc-500">{{ t('agents.defaultProjectsDirHint') }}</p>
-        </div>
+          <span class="my-field-hint">{{ t('agents.defaultProjectsDirHint') }}</span>
+        </label>
 
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agents.codexBin') }}</label>
+        <label class="my-field">
+          <span class="my-field-label">{{ t('agents.codexBin') }}</span>
           <PathInput
             v-model="settingsForm.codex_bin"
             mode="all"
             placeholder="/usr/local/bin/codex"
           />
-        </div>
+        </label>
 
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agents.antigravityBin') }}</label>
+        <label class="my-field">
+          <span class="my-field-label">{{ t('agents.antigravityBin') }}</span>
           <PathInput
             v-model="settingsForm.antigravity_bin"
             mode="all"
             placeholder="/usr/local/bin/agy"
           />
-        </div>
+        </label>
 
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agents.copilotBin') }}</label>
+        <label class="my-field">
+          <span class="my-field-label">{{ t('agents.copilotBin') }}</span>
           <PathInput
             v-model="settingsForm.copilot_bin"
             mode="all"
             placeholder="/usr/local/bin/copilot"
           />
-        </div>
+        </label>
 
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agents.extraPaths') }}</label>
+        <MyFormField :for-id="`${settingsFormId}-extra_paths_text`" :label="t('agents.extraPaths')" v-slot="{ control }">
           <MyTextarea
+            v-bind="control"
             v-model="settingsForm.extra_paths_text"
             :rows="3"
             class="font-mono text-xs w-full"
             :placeholder="t('agents.extraPathsHint')"
           />
-        </div>
+        </MyFormField>
 
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-          <MySelect v-model="settingsForm.default_approval_mode" class="w-full">
+        <MyFormField :for-id="`${settingsFormId}-default_approval_mode`" :label="t('agents.defaultApprovalMode')" v-slot="{ control }">
+          <MySelect v-bind="control" v-model="settingsForm.default_approval_mode" class="w-full">
             <option value="approval">{{ t('agents.modeApproval') }}</option>
             <option value="unattended">{{ t('agents.modeUnattended') }}</option>
           </MySelect>
-        </div>
+        </MyFormField>
 
         <div class="flex justify-end pt-1">
           <MyButton type="submit" variant="primary" size="sm" :disabled="savingSettings">
@@ -237,34 +218,30 @@
     >
       <MyForm native-validation :id="profileFormId" class="gap-3.5" @submit="saveProfile">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldName') }}</label>
-            <MyInput v-model="profileForm.name" type="text" required class="w-full" placeholder="例如：架构评审" />
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldSlug') }}</label>
+          <MyFormField :for-id="`${profileFormId}-name`" :label="t('agentSet.fieldName')" required v-slot="{ control }">
+            <MyInput v-bind="control" v-model="profileForm.name" type="text" class="w-full" placeholder="例如：架构评审" />
+          </MyFormField>
+          <MyFormField :for-id="`${profileFormId}-slug`" :label="t('agentSet.fieldSlug')" required v-slot="{ control }">
             <MyInput
+              v-bind="control"
               v-model="profileForm.slug"
               type="text"
-              required
               :disabled="editingIsDefault"
               class="font-mono w-full disabled:opacity-60"
               placeholder="例如：codex-arch"
             />
-          </div>
+          </MyFormField>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldCLI') }}</label>
-            <MySelect v-model="profileForm.cli_type" :disabled="editingIsDefault" class="w-full disabled:opacity-60">
+          <MyFormField :for-id="`${profileFormId}-cli_type`" :label="t('agentSet.fieldCLI')" v-slot="{ control }">
+            <MySelect v-bind="control" v-model="profileForm.cli_type" :disabled="editingIsDefault" class="w-full disabled:opacity-60">
               <option value="codex">Codex CLI</option>
               <option value="antigravity">Antigravity CLI</option>
               <option value="copilot">GitHub Copilot CLI</option>
             </MySelect>
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agentSet.fieldEffort') }}</label>
-            <MySelect v-model="profileForm.reasoning_effort" class="w-full">
+          </MyFormField>
+          <MyFormField :for-id="`${profileFormId}-reasoning_effort`" :label="t('agentSet.fieldEffort')" v-slot="{ control }">
+            <MySelect v-bind="control" v-model="profileForm.reasoning_effort" class="w-full">
               <option value="">默认思考强度（由 CLI 决定）</option>
               <option value="low">低 (low)</option>
               <option value="medium">中 (medium)</option>
@@ -273,27 +250,27 @@
               <option value="minimal">极简 (minimal)</option>
               <option value="none">关闭思考 (none)</option>
             </MySelect>
-          </div>
+          </MyFormField>
         </div>
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agentSet.fieldModel') }}</label>
+        <MyFormField :for-id="`${profileFormId}-model`" :label="t('agentSet.fieldModel')" v-slot="{ control }">
           <MyInput
+            v-bind="control"
             v-model="profileForm.model"
             type="text"
             class="font-mono w-full"
             placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / claude-sonnet-4.5 / gemini-4-neon）"
           />
-        </div>
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agentSet.fieldPrompt') }}</label>
+        </MyFormField>
+        <MyFormField :for-id="`${profileFormId}-system_prompt`" :label="t('agentSet.fieldPrompt')" v-slot="{ control }">
           <MyTextarea
+            v-bind="control"
             v-model="profileForm.system_prompt"
             :rows="3"
             class="text-xs w-full resize-y"
             placeholder="可选：为该 Agent 附加固定角色偏好或审查要求..."
           />
-        </div>
-        <MyCheckbox v-model="profileForm.enabled" class="text-xs text-zinc-300 select-none">启用该 Agent（停用后不会出现在 @ 下拉列表中）</MyCheckbox>
+        </MyFormField>
+        <MyCheckbox v-model="profileForm.enabled" class="my-xs my-muted select-none">启用该 Agent（停用后不会出现在 @ 下拉列表中）</MyCheckbox>
       </MyForm>
 
       <template #footer>
@@ -310,7 +287,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyForm, MyCard, MyCheckbox, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCard, MyCheckbox, MyForm, MyFormField, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
 import { useId, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-vue-next'
@@ -326,6 +303,7 @@ type AgentProfile = components['schemas']['AgentProfile']
 
 const router = useRouter()
 const { t } = useI18n()
+const settingsFormId = useId()
 const profileFormId = useId()
 const toast = useToastStore()
 

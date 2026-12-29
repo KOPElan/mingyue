@@ -1146,6 +1146,8 @@ const zhCN = {
   'store.sourcesTitle': '商店源管理',
   'store.sourcesSub': '兼容所有 CasaOS AppStore 格式的 GitHub 仓库（Apps/<应用名>/docker-compose.yml + x-casaos）。',
   'store.addSourceTitle': '添加自定义商店源',
+  'store.sourceNameLabel': '源名称',
+  'store.sourceUrlLabel': '商店源地址',
   'store.sourceNamePh': '源名称（如 我的私有源）',
   'store.sourceUrlPh': 'https://github.com/owner/repo',
   'store.addSourceBtn': '添加源',

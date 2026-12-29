@@ -2,9 +2,22 @@
 @import "@mingyue-ui/core/css" layer(components);
 @import "@mingyue-ui/vue/css" layer(components);
 
+/* Resolve utilities against the current MingYue UI theme, including teleported dialogs. */
+@theme inline {
+  --color-fg: var(--my-fg);
+  --color-muted: var(--my-fg-muted);
+  --color-info: var(--my-info-text);
+  --color-success: var(--my-success-text);
+  --color-warning: var(--my-warning-text);
+  --color-danger: var(--my-danger-text);
+  --spacing-icon-xs: var(--my-type-caption);
+  --spacing-icon-sm: var(--my-type-label);
+  --spacing-icon-md: var(--my-type-body);
+}
+
 @layer base {
   body {
-    font-family: "Segoe UI Variable", "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    font-family: var(--my-font-sans);
     background-color: var(--my-bg);
     color: var(--my-fg);
     overflow-x: hidden;

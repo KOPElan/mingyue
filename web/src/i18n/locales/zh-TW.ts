@@ -1148,6 +1148,8 @@ const zhTW: Record<MessageKey, string> = {
   'store.sourcesTitle': '商店源管理',
   'store.sourcesSub': '相容所有 CasaOS AppStore 格式的 GitHub 倉庫（Apps/<應用名>/docker-compose.yml + x-casaos）。',
   'store.addSourceTitle': '新增自訂商店源',
+  'store.sourceNameLabel': '來源名稱',
+  'store.sourceUrlLabel': '商店來源網址',
   'store.sourceNamePh': '源名稱（如 我的私有源）',
   'store.sourceUrlPh': 'https://github.com/owner/repo',
   'store.addSourceBtn': '新增源',

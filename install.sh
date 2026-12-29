@@ -117,7 +117,15 @@ if command -v sha256sum >/dev/null 2>&1; then
     say "==> 正在校验 SHA256..." "==> 正在驗證 SHA256..." "==> Verifying SHA256..."
     (cd "$TMP_DIR" && sha256sum -c --ignore-missing SHA256SUMS.txt) ||
       fail "校验失败" "驗證失敗" "Checksum verification failed"
+  else
+    say "警告：无法下载 SHA256SUMS.txt，将继续安装未经校验的文件。" \
+        "警告：無法下載 SHA256SUMS.txt，將繼續安裝未經驗證的檔案。" \
+        "Warning: could not download SHA256SUMS.txt. Continuing without checksum verification." >&2
   fi
+else
+  say "警告：找不到 sha256sum，将继续安装未经校验的文件。" \
+      "警告：找不到 sha256sum，將繼續安裝未經驗證的檔案。" \
+      "Warning: sha256sum was not found. Continuing without checksum verification." >&2
 fi
 
 chmod +x "${TMP_DIR}/${ASSET}"

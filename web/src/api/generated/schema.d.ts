@@ -171,7 +171,7 @@ export interface paths {
         /** 按项目、状态或全局收件箱筛选任务列表 */
         get: operations["listAgentTasks"];
         put?: never;
-        /** 新建异步任务并立即派发给指定 Agent（默认 Codex） */
+        /** 创建任务，可选择 Agent 按工作目录排队执行 */
         post: operations["createAgentTask"];
         delete?: never;
         options?: never;
@@ -283,6 +283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/tasks/{id}/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消指定排队请求，或确认继续暂停的队首任务 */
+        post: operations["changeAgentQueue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/tasks/{id}/status": {
         parameters: {
             query?: never;
@@ -292,7 +309,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 关闭、重开或更新任务状态 */
+        /** 关闭或重新打开任务 */
         post: operations["setAgentTaskStatus"];
         delete?: never;
         options?: never;
@@ -1000,7 +1017,7 @@ export interface paths {
         get: operations["getDockerComposeStack"];
         put?: never;
         post?: never;
-        /** 停止并删除指定托管 Compose 栈配置目录 */
+        /** 停止并永久删除指定 Compose 栈的托管目录及其数据 */
         delete: operations["deleteDockerComposeStack"];
         options?: never;
         head?: never;
@@ -1016,7 +1033,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 对指定 Compose 栈执行 up / down / restart / pull */
+        /** 对指定 Compose 栈执行 up / stop / down / restart / pull */
         post: operations["actionDockerComposeStack"];
         delete?: never;
         options?: never;
@@ -2616,6 +2633,30 @@ export interface components {
             readonly $schema?: string;
             projects: components["schemas"]["AgentProject"][] | null;
         };
+        AgentQueueInfo: {
+            /** Format: int64 */
+            entry_id: number;
+            pause_reason?: string;
+            /** Format: int64 */
+            position: number;
+            previous_project?: string;
+            /** Format: int64 */
+            previous_seq_no?: number;
+            /** Format: int64 */
+            previous_task_id?: number;
+        };
+        AgentQueueInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentQueueInputBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            action: "cancel" | "resume";
+            /** Format: int64 */
+            entry_id: number;
+        };
         AgentSettings: {
             antigravity_bin: string;
             codex_bin: string;
@@ -2654,6 +2695,8 @@ export interface components {
             /** Format: int64 */
             project_count: number;
             /** Format: int64 */
+            queued_count: number;
+            /** Format: int64 */
             running_count: number;
             /** Format: int64 */
             waiting_approval_count: number;
@@ -2677,6 +2720,7 @@ export interface components {
             /** Format: int64 */
             project_id: number;
             project_name?: string;
+            queue?: components["schemas"]["AgentQueueInfo"];
             /** Format: int64 */
             seq_no: number;
             status: string;
@@ -3528,6 +3572,7 @@ export interface components {
             config_files: string;
             content?: string;
             managed: boolean;
+            managed_dir?: string;
             name: string;
             status: string;
         };
@@ -4962,6 +5007,8 @@ export interface components {
              */
             readonly $schema?: string;
             check_error?: string;
+            /** @enum {string} */
+            check_status: "development" | "unknown" | "unavailable" | "no_release" | "invalid_release" | "current" | "ahead" | "available";
             current_version: string;
             has_update: boolean;
             latest_version?: string;
@@ -5837,6 +5884,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentTaskDispatchOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    changeAgentQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentQueueInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOKOutputBody"];
                 };
             };
             /** @description Error */
@@ -7523,7 +7605,10 @@ export interface operations {
     };
     deleteDockerComposeStack: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 用户确认的托管目录，若已变化则取消删除 */
+                expected_dir?: string;
+            };
             header?: never;
             path: {
                 name: string;
@@ -7558,7 +7643,7 @@ export interface operations {
             header?: never;
             path: {
                 name: string;
-                action: "up" | "down" | "restart" | "pull";
+                action: "up" | "stop" | "down" | "restart" | "pull";
             };
             cookie?: never;
         };

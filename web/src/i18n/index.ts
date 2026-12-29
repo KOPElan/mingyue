@@ -92,7 +92,7 @@ export function t(key: MessageKey, params?: Record<string, string | number>): st
   let msg = dict[key] ?? zhCN[key] ?? key
   if (params) {
     for (const [k, v] of Object.entries(params)) {
-      msg = msg.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v))
+      msg = msg.replace(new RegExp(`\\{${k}\\}`, 'g'), () => String(v))
     }
   }
   return msg
@@ -277,7 +277,7 @@ export function localizeTopicDesc(desc?: string | null): string {
   return desc
 }
 
-const KNOWN_FEATURE_IDS = new Set(['docker', 'disk', 'samba', 'nfs', 'network', 'ops', 'terminal'])
+const KNOWN_FEATURE_IDS = new Set(['docker', 'disk', 'samba', 'nfs', 'network', 'ops', 'terminal', 'agents'])
 
 export function localizeFeatureField(
   id: string,

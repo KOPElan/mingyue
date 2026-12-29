@@ -249,6 +249,20 @@ CREATE TABLE IF NOT EXISTS agent_task_entries (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_task_entries_task_id ON agent_task_entries(task_id, id ASC);
 
+CREATE TABLE IF NOT EXISTS agent_dispatches (
+	entry_id          INTEGER PRIMARY KEY REFERENCES agent_task_entries(id) ON DELETE CASCADE,
+	task_id           INTEGER NOT NULL UNIQUE REFERENCES agent_tasks(id) ON DELETE CASCADE,
+	work_dir          TEXT NOT NULL,
+	profile_id        INTEGER NOT NULL,
+	cli_type          TEXT NOT NULL,
+	trigger_entry_id  INTEGER NOT NULL,
+	previous_status   TEXT NOT NULL,
+	previous_agent    TEXT NOT NULL,
+	previous_mode     TEXT NOT NULL,
+	pause_reason      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_agent_dispatches_dir ON agent_dispatches(work_dir, entry_id);
+
 CREATE TABLE IF NOT EXISTS agent_task_sessions (
 	id                   INTEGER PRIMARY KEY AUTOINCREMENT,
 	task_id              INTEGER NOT NULL REFERENCES agent_tasks(id) ON DELETE CASCADE,

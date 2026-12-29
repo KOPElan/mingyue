@@ -13,7 +13,7 @@ export interface TaskCommentDraft {
 const STORAGE_KEY = 'mingyue.agents.workspace.v1'
 
 export type AgentWorkspaceView = 'overview' | 'all' | 'project'
-export type AgentTaskStatusFilter = 'open_group' | 'waiting_approval' | 'in_review' | 'closed' | ''
+export type AgentTaskStatusFilter = 'open_group' | 'queued' | 'waiting_approval' | 'in_review' | 'closed' | ''
 
 interface PersistedSnapshot {
   activeView?: AgentWorkspaceView | 'inbox'

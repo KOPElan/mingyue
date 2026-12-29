@@ -197,7 +197,7 @@
 
             <MyButton
               :disabled="busyId === c.id"
-              title="删除容器"
+              :title="t('docker.deleteContainer')" :aria-label="t('docker.deleteContainer')"
               variant="ghost" size="icon-sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
               @click="runAction(c, 'remove')"
             >
@@ -277,7 +277,7 @@
                 <span>{{ t('common.edit') }}</span>
               </MyButton>
               <MyButton
-                :disabled="busyCompose === st.name"
+                :disabled="!!busyCompose"
                 variant="soft" size="xs"
                 @click="runComposeAction(st.name, 'up')"
               >
@@ -286,7 +286,7 @@
                 <span>{{ t('docker.composeUp') }}</span>
               </MyButton>
               <MyButton
-                :disabled="busyCompose === st.name"
+                :disabled="!!busyCompose"
                 variant="secondary" size="xs"
                 @click="runComposeAction(st.name, 'pull')"
               >
@@ -295,7 +295,7 @@
                 <span>{{ t('docker.composePull') }}</span>
               </MyButton>
               <MyButton
-                :disabled="busyCompose === st.name"
+                :disabled="!!busyCompose"
                 variant="secondary" size="xs"
                 @click="runComposeAction(st.name, 'restart')"
               >
@@ -303,24 +303,23 @@
                 <RotateCw v-else class="w-3 h-3" />
                 <span>{{ t('docker.composeRestart') }}</span>
               </MyButton>
-              <MyButton
-                :disabled="busyCompose === st.name"
-                variant="danger" size="xs"
-                @click="runComposeAction(st.name, 'down')"
-              >
-                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'down'" class="w-3 h-3 animate-spin" />
+              <MyButton :disabled="!!busyCompose" variant="secondary" size="xs" @click="runComposeAction(st.name, 'stop')">
+                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'stop'" class="w-3 h-3 animate-spin" />
                 <Square v-else class="w-3 h-3" />
+                <span>{{ t('docker.stop') }}</span>
+              </MyButton>
+              <MyButton :disabled="!!busyCompose" variant="secondary" size="xs" @click="runComposeAction(st.name, 'down')">
+                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'down'" class="w-3 h-3 animate-spin" />
                 <span>{{ t('docker.composeDown') }}</span>
               </MyButton>
               <MyButton
-                v-if="st.managed"
-                :disabled="busyCompose === st.name"
-                variant="ghost" size="icon-sm" class="hover:!bg-rose-500/18 hover:!text-rose-400"
-                :title="t('common.delete')"
-                @click="deleteComposeStack(st.name)"
+                v-if="st.managed && st.managed_dir"
+                :disabled="!!busyCompose"
+                variant="danger" size="xs"
+                @click="openPurge(st)"
               >
-                <Loader2 v-if="busyCompose === st.name && busyComposeAction === 'delete'" class="w-3.5 h-3.5 animate-spin" />
-                <Trash2 v-else class="w-3.5 h-3.5" />
+                <Trash2 class="w-3.5 h-3.5" />
+                {{ t('docker.purge') }}
               </MyButton>
             </div>
           </div>
@@ -476,6 +475,26 @@
       >{{ logsLoading ? t('docker.loadingLogs') : logsText || t('docker.emptyLogs') }}</pre>
     </MyModal>
 
+    <MyModal
+      v-if="purgeTarget"
+      :open="true" :title="t('docker.purge')" :close-label="t('common.close')"
+      width="30rem" :close-disabled="!!busyCompose" @update:open="purgeTarget = null"
+    >
+      <MyForm :id="purgeFormId" class="gap-4" @submit="deleteComposeStack">
+        <p class="text-sm">{{ t('docker.composeConfirmDelete', { name: purgeTarget.name }) }}</p>
+        <MyPanel sub class="font-mono text-sm break-all p-3">{{ purgeTarget.dir }}</MyPanel>
+        <MyFormField :for-id="purgeFormId + '-name'" :label="t('docker.confirmName', { name: purgeTarget.name })" required v-slot="{ control }">
+          <MyInput v-bind="control" v-model="purgeName" data-my-autofocus autocomplete="off" autocapitalize="none" :disabled="!!busyCompose" />
+        </MyFormField>
+        <p v-if="purgeError" role="alert" class="text-danger text-sm wrap-anywhere">{{ purgeError }}</p>
+      </MyForm>
+      <template #footer>
+        <MyButton variant="secondary" size="sm" :disabled="!!busyCompose" @click="purgeTarget = null">{{ t('common.cancel') }}</MyButton>
+        <MyButton type="submit" :form="purgeFormId" variant="danger-solid" size="sm" :loading="!!busyCompose"
+          :disabled="!!busyCompose || purgeName !== purgeTarget.name">{{ t('docker.purge') }}</MyButton>
+      </template>
+    </MyModal>
+
     <!-- Compose 编辑与部署弹窗 -->
     <MyModal
       v-model:open="composeModalOpen"
@@ -536,7 +555,7 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyFormField, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   ChevronDown,
@@ -572,6 +591,10 @@ import { useToastStore } from '@/stores/toast'
 
 const { t } = useI18n()
 const composeFormId = useId()
+const purgeFormId = useId()
+const purgeTarget = ref<{ name: string; dir: string } | null>(null)
+const purgeName = ref('')
+const purgeError = ref('')
 
 const imageColumns = computed<MyTableColumn[]>(() => [
   { key: 'repository', label: t('docker.colRepo') },
@@ -653,7 +676,7 @@ async function loadSummary() {
     await telemetry.fetchFeatures()
     const { data, error } = await apiClient.GET('/api/v1/docker/summary')
     if (error || !data) {
-      toast.error(extractApiError(error, '读取 Docker 状态失败'))
+      toast.error(extractApiError(error, t('docker.loadFailed')))
       return
     }
     enabled.value = data.enabled
@@ -710,7 +733,7 @@ async function pullImage() {
       body: { image: refName },
     })
     if (error) {
-      toast.error(extractApiError(error))
+      toast.error(extractApiError(error, t('docker.actionFailed')))
       return
     }
     toast.success(t('docker.pullSuccess', { image: refName }))
@@ -726,7 +749,7 @@ async function pruneImages() {
   try {
     const { data, error } = await apiClient.POST('/api/v1/docker/images/prune')
     if (error) {
-      toast.error(extractApiError(error))
+      toast.error(extractApiError(error, t('docker.actionFailed')))
       return
     }
     toast.success(data?.output || t('docker.pruneSuccess'))
@@ -746,7 +769,7 @@ async function openComposeModal(name?: string) {
       params: { path: { name } },
     })
     if (error || !data) {
-      toast.error(extractApiError(error))
+      toast.error(extractApiError(error, t('docker.actionFailed')))
       return
     }
     composeForm.content = data.content ?? ''
@@ -771,7 +794,7 @@ async function submitCompose(deploy: boolean) {
       },
     })
     if (error) {
-      toast.error(extractApiError(error))
+      toast.error(extractApiError(error, t('docker.actionFailed')))
       return
     }
     toast.success(t('docker.composeActionDone', { name: composeForm.name, action: deploy ? 'up -d' : 'save' }))
@@ -782,47 +805,63 @@ async function submitCompose(deploy: boolean) {
   }
 }
 
-async function runComposeAction(name: string, action: 'up' | 'down' | 'restart' | 'pull') {
+async function runComposeAction(name: string, action: 'up' | 'stop' | 'down' | 'restart' | 'pull') {
+  if (action === 'down' && !(await confirmAction(t('docker.confirmDown', { name })))) return
+  if (busyCompose.value) return
   busyCompose.value = name
   busyComposeAction.value = action
   try {
-    const { error } = await apiClient.POST('/api/v1/docker/compose/{name}/{action}', {
+    const { data, error } = await apiClient.POST('/api/v1/docker/compose/{name}/{action}', {
       params: { path: { name, action } },
     })
-    if (error) {
-      toast.error(extractApiError(error))
+    if (error || !data?.ok) {
+      toast.error(extractApiError(error, t('docker.actionFailed')))
       return
     }
     toast.success(t('docker.composeActionDone', { name, action }))
     await loadSummary()
     void portal.fetchHome()
+  } catch {
+    toast.error(t('docker.actionFailed'))
   } finally {
     busyCompose.value = ''
     busyComposeAction.value = ''
   }
 }
 
-async function deleteComposeStack(name: string) {
-  if (!(await confirmAction(t('docker.composeConfirmDelete', { name })))) return
+function openPurge(stack: DockerComposeStack) {
+  if (!stack.managed || !stack.managed_dir || busyCompose.value) return
+  purgeName.value = ''
+  purgeError.value = ''
+  purgeTarget.value = { name: stack.name, dir: stack.managed_dir }
+}
+
+async function deleteComposeStack() {
+  if (!purgeTarget.value || busyCompose.value || purgeName.value !== purgeTarget.value.name) return
+  const { name, dir } = purgeTarget.value
+  purgeError.value = ''
   busyCompose.value = name
   busyComposeAction.value = 'delete'
   try {
-    const { error } = await apiClient.DELETE('/api/v1/docker/compose/{name}', {
-      params: { path: { name } },
+    const { data, error } = await apiClient.DELETE('/api/v1/docker/compose/{name}', {
+      params: { path: { name }, query: { expected_dir: dir } },
     })
-    if (error) {
-      toast.error(extractApiError(error))
+    if (error || !data?.ok) {
+      purgeError.value = t('docker.purgeFailed') + ' ' + extractApiError(error, '')
       return
     }
+    purgeTarget.value = null
     composeStacks.value = composeStacks.value.filter((st) => st.name !== name)
     if (expandedStacks.value.has(name)) {
       const next = new Set(expandedStacks.value)
       next.delete(name)
       expandedStacks.value = next
     }
-    toast.success(t('docker.composeActionDone', { name, action: 'delete' }))
-    await loadSummary()
+    toast.success(t('docker.purged', { name }))
+    void loadSummary()
     void portal.fetchHome()
+  } catch {
+    purgeError.value = t('docker.purgeFailed')
   } finally {
     busyCompose.value = ''
     busyComposeAction.value = ''
@@ -830,7 +869,7 @@ async function deleteComposeStack(name: string) {
 }
 
 async function runAction(c: DockerContainer, action: 'start' | 'stop' | 'restart' | 'remove') {
-  if (action === 'remove' && !(await confirmAction(`确认强制删除容器「${c.name}」吗？此操作不可撤销。`))) {
+  if (action === 'remove' && !(await confirmAction(t('docker.confirmContainer', { name: c.name })))) {
     return
   }
   busyId.value = c.id
@@ -839,10 +878,10 @@ async function runAction(c: DockerContainer, action: 'start' | 'stop' | 'restart
       params: { path: { id: c.id, action } },
     })
     if (error) {
-      toast.error(extractApiError(error, '执行容器操作失败'))
+      toast.error(extractApiError(error, t('docker.actionFailed')))
       return
     }
-    toast.success(`容器 ${c.name} 已执行 ${action}`)
+    toast.success(t('docker.containerDone', { name: c.name, action }))
     await loadSummary()
   } finally {
     busyId.value = ''
@@ -861,7 +900,7 @@ async function fetchLogs(containerId: string) {
       params: { path: { id: containerId }, query: { tail: 200 } },
     })
     if (error || !data) {
-      logsText.value = extractApiError(error, '读取日志失败')
+      logsText.value = extractApiError(error, t('docker.logsFailed'))
       return
     }
     logsText.value = data.logs
@@ -872,15 +911,15 @@ async function fetchLogs(containerId: string) {
 
 async function removeImage(img: DockerImage) {
   const label = `${img.repository}:${img.tag}`
-  if (!(await confirmAction(`确认删除本地镜像「${label}」吗？`))) return
+  if (!(await confirmAction(t('docker.confirmImage', { image: label })))) return
   const { error } = await apiClient.DELETE('/api/v1/docker/images/{id}', {
     params: { path: { id: img.id }, query: { force: false } },
   })
   if (error) {
-    toast.error(extractApiError(error, '删除镜像失败（可能正被容器占用）'))
+    toast.error(extractApiError(error, t('docker.imageFailed')))
     return
   }
-  toast.success(`已删除镜像 ${label}`)
+  toast.success(t('docker.removedImage', { image: label }))
   await loadSummary()
 }
 
@@ -910,10 +949,10 @@ function openPublishModal(c: DockerContainer) {
 async function confirmPublishToPortal(payload: PortalAppInput) {
   try {
     await portal.createApp(payload)
-    toast.success(`已将「${payload.title}」发布到个人门户桌面！`)
+    toast.success(t('docker.published', { title: payload.title }))
     publishModalOpen.value = false
   } catch (err) {
-    toast.error(err instanceof Error ? err.message : '发布失败')
+    toast.error(err instanceof Error ? err.message : t('docker.publishFailed'))
   }
 }
 

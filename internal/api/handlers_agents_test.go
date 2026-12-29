@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -225,4 +226,104 @@ func TestAgentsAPILifecycle(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200 closing task, got %d: %s", rec.Code, rec.Body.String())
 	}
+}
+
+type queuedAPIAdapter struct {
+	stubCodexAdapter
+	stop chan struct{}
+}
+
+func (s *queuedAPIAdapter) RunTurn(ctx context.Context, req agents.TurnRequest, emit func(agents.Event)) (*agents.TurnResult, error) {
+	select {
+	case <-s.stop:
+		return &agents.TurnResult{FinalText: "completed"}, nil
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func TestAgentsQueueAPI(t *testing.T) {
+	srv, ts, st, tmp := newMobileAuthTestServer(t)
+	cookie := setupAdminCookie(t, ts.URL)
+	if err := bootstrap.SetFeatureEnabled(srv.deps.Paths.FeaturesFile, "agents", true, "test"); err != nil {
+		t.Fatal(err)
+	}
+	stop := make(chan struct{})
+	mgr := srv.deps.AgentManager
+	mgr.RegisterAdapter(&queuedAPIAdapter{stop: stop})
+	defer mgr.Shutdown()
+	project, err := st.CreateAgentProject(context.Background(), store.AgentProjectInput{Name: "API", WorkDir: tmp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := func(method, path string, body any, code int) []byte {
+		t.Helper()
+		data, _ := json.Marshal(body)
+		req, err := http.NewRequest(method, ts.URL+"/api/v1/agents/tasks"+path, bytes.NewReader(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.AddCookie(cookie)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := ts.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		buf := new(bytes.Buffer)
+		if _, err := buf.ReadFrom(resp.Body); err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode != code {
+			t.Fatalf("%s %s: %d %s", method, path, resp.StatusCode, buf)
+		}
+		return buf.Bytes()
+	}
+	create := func(name string) store.AgentTask {
+		raw := request("POST", "", map[string]any{"project_id": project.ID, "title": name, "body": name, "dispatch_agent": "codex"}, 200)
+		var res AgentTaskCreateOutput
+		if err := json.Unmarshal(raw, &res.Body); err != nil || res.Body.DispatchError != "" || res.Body.Entry == nil {
+			t.Fatalf("unexpected task: %s", raw)
+		}
+		return res.Body.Task
+	}
+	first := create("run")
+	second := create("wait")
+	if second.Queue == nil || second.Queue.PreviousTaskID != first.ID {
+		t.Fatalf("missing predecessor: %+v", second)
+	}
+	raw := request("GET", "?inbox=true", nil, 200)
+	var inbox AgentTasksListOutput
+	if err := json.Unmarshal(raw, &inbox.Body); err != nil || inbox.Body.Summary.QueuedCount != 1 || len(inbox.Body.Tasks) != 2 {
+		t.Fatalf("inbox: %s", raw)
+	}
+	action := fmt.Sprintf("/%d/queue", second.ID)
+	request("POST", action, map[string]any{"entry_id": second.Queue.EntryID, "action": "resume"}, 409)
+	request("POST", action, map[string]any{"entry_id": second.Queue.EntryID, "action": "cancel"}, 200)
+	request("POST", action, map[string]any{"entry_id": second.Queue.EntryID, "action": "cancel"}, 409)
+	request("POST", fmt.Sprintf("/%d/status", second.ID), map[string]any{"status": "running"}, 400)
+	third := create("pause")
+	if err := bootstrap.SetFeatureEnabled(srv.deps.Paths.FeaturesFile, "agents", false, "test"); err != nil {
+		t.Fatal(err)
+	}
+	close(stop)
+	retry := fmt.Sprintf("/%d/queue", third.ID)
+	resume := map[string]any{"entry_id": third.Queue.EntryID, "action": "resume"}
+	request("POST", retry, resume, 403)
+	wait := func(status, reason string) {
+		t.Helper()
+		for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(time.Millisecond * 5) {
+			got, e := st.GetAgentTask(context.Background(), third.ID)
+			if e == nil && got.Status == status && (reason == "" || got.Queue != nil && got.Queue.PauseReason == reason) {
+				return
+			}
+		}
+		t.Fatalf("expected %s/%s", status, reason)
+	}
+	wait("queued", "feature")
+	if err := bootstrap.SetFeatureEnabled(srv.deps.Paths.FeaturesFile, "agents", true, "test"); err != nil {
+		t.Fatal(err)
+	}
+	request("POST", retry, resume, 200)
+	wait("in_review", "")
 }

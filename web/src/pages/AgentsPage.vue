@@ -369,8 +369,8 @@
         >
           <MyButton
             variant="ghost" size="icon-sm" class="shrink-0"
-            title="摘要"
-            aria-label="摘要"
+            :title="t('agents.summary')"
+            :aria-label="t('agents.summary')"
             @click="prSidebarCollapsed = !prSidebarCollapsed"
           >
             <LayoutList
@@ -496,15 +496,44 @@
                   <ShieldAlert v-if="activeTaskDetail.task.status === 'waiting_approval'" class="w-3.5 h-3.5" />
                   <Loader2 v-else-if="activeTaskDetail.task.status === 'running'" class="w-3.5 h-3.5 animate-spin" />
                   <CheckCircle2 v-else-if="activeTaskDetail.task.status === 'closed'" class="w-3.5 h-3.5" />
+                  <ListOrdered v-else-if="activeQueue" class="w-3.5 h-3.5" />
                   <GitPullRequest v-else class="w-3.5 h-3.5" />
-                  <span>{{ statusLabel(activeTaskDetail.task.status) }}</span>
+                  <span>{{ taskStatusLabel(activeTaskDetail.task) }}</span>
                 </span>
                 <span>{{ formatTime(activeTaskDetail.task.created_at) }}</span>
-                <span>· {{ activeTaskDetail.entries.length + 1 }} 条对话</span>
+                <span>· {{ t('agents.messages', { count: activeTaskDetail.entries.length + 1 }) }}</span>
                 <span>
                   · {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
                 </span>
               </div>
+              <MyPanel v-if="activeQueue" sub class="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-xs">
+                <div role="status" class="flex-1 min-w-[min(100%,15rem)] space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium" :class="activeQueue.pause_reason ? 'text-warning' : 'text-info'">
+                      {{ activeQueue.pause_reason ? t('agents.queuePosition', { position: activeQueue.position }) : t('agents.queueOrder') }}
+                    </span>
+                    <button
+                      v-if="activeQueue.previous_task_id"
+                      type="button" class="text-fg underline underline-offset-2 cursor-pointer truncate max-w-full"
+                      @click="openTaskDetail(activeQueue.previous_task_id)"
+                    >
+                      {{ t('agents.queuePrevious', { project: activeQueue.previous_project ?? '', seq: activeQueue.previous_seq_no ?? activeQueue.previous_task_id }) }}
+                    </button>
+                  </div>
+                  <p class="text-muted leading-relaxed">{{ queueMessage(activeQueue.pause_reason) }}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <MyButton size="sm" variant="secondary" :disabled="queueChanging" @click="changeQueue('cancel')">
+                    {{ t('agents.queueCancel') }}
+                  </MyButton>
+                  <MyButton
+                    v-if="activeQueue.pause_reason && !activeQueue.previous_task_id && activeQueue.position === 1"
+                    size="sm" variant="primary" :disabled="queueChanging" @click="changeQueue('resume')"
+                  >
+                    {{ t('agents.queueResume') }}
+                  </MyButton>
+                </div>
+              </MyPanel>
             </header>
 
             <!-- PR 双栏主体：左侧时间线 + 右侧粘性属性栏（支持收起） -->
@@ -523,7 +552,7 @@
                   aria-hidden="true"
                 />
 
-                <!-- #1 原始需求 -->
+                <!-- #1 {{ t('agents.initialRequest') }} -->
                 <div class="relative">
                   <div class="hidden sm:flex absolute -left-10 top-1.5 w-8 h-8 rounded-full bg-[var(--my-canvas-bg)] z-10">
                     <div class="w-full h-full rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-400 flex items-center justify-center">
@@ -535,7 +564,7 @@
                       <div class="flex items-center gap-2 min-w-0">
                         <span class="font-semibold text-white">#1 · @{{ currentUserNickname }}</span>
                         <span class="px-1.5 py-0.5 rounded bg-zinc-500/12 text-[10px] text-zinc-400 shrink-0">
-                          原始需求
+                          {{ t('agents.initialRequest') }}
                         </span>
                         <span class="text-zinc-400">{{ formatTime(activeTaskDetail.task.created_at) }}</span>
                       </div>
@@ -549,7 +578,7 @@
                           @assign="dispatchLatestToAgent"
                         />
                         <MyButton
-                          v-if="!editingTaskBody"
+                          v-if="!editingTaskBody && !activeQueue"
                           variant="ghost" size="xs"
                           @click="startEditTaskBody"
                         >
@@ -574,7 +603,7 @@
                           :profiles="profiles"
                           :attachments="editTaskAttachments"
                           :uploading="uploadingEditAtts"
-                          placeholder="继续补充需求细节与验收标准..."
+                          :placeholder="t('agents.editPrompt')"
                           @upload-files="uploadFilesTo($event, editTaskAttachments, (v) => (uploadingEditAtts = v))"
                           @remove-attachment="removeAttachmentFrom(editTaskAttachments, $event)"
                         />
@@ -762,7 +791,7 @@
                               type="button"
                               size="xs"
                               :variant="choice.variant"
-                              :disabled="submittingApprovalId === appr.approval_id"
+                              :disabled="submittingApprovals.has(approvalKey(activeTaskDetail.task.id, appr.approval_id))"
                               @click="respondApproval(activeTaskDetail.task.id, appr.approval_id, choice.decision)"
                             >
                               {{ choice.name }}
@@ -787,7 +816,7 @@
 
                         <MyPanel as="details" v-if="liveState.reasoning" class="rounded-xl px-3 py-2 text-xs">
                           <summary class="cursor-pointer text-zinc-400 hover:text-zinc-200 select-none">
-                            思考过程（实时）
+                            {{ t('agents.thinking') }}
                           </summary>
                           <div class="mt-2 text-zinc-300 whitespace-pre-wrap leading-relaxed max-h-48 overflow-y-auto font-mono text-[11px]">
                             {{ liveState.reasoning }}
@@ -803,10 +832,16 @@
                         />
                         <div v-else class="flex items-center gap-2 text-xs text-violet-400 py-1">
                           <Loader2 class="w-4 h-4 animate-spin" />
-                          <span>{{ profileDisplayName(entry.author) }} 正在后台处理中，你可以随时关闭页面，完成后会收到门户通知...</span>
+                          <span>{{ t('agents.background', { name: profileDisplayName(entry.author) }) }}</span>
                         </div>
                       </template>
 
+                      <p v-else-if="entry.run_status === 'queued'" class="text-xs text-muted leading-relaxed">
+                        {{ t('agents.queueContext') }}
+                      </p>
+                      <p v-else-if="entry.run_status === 'interrupted' && !entry.content" class="text-xs text-warning leading-relaxed">
+                        {{ t('agents.interruptedHint') }}
+                      </p>
                       <!-- 已完成楼层 -->
                       <template v-else>
                         <MyPanel as="details"
@@ -892,12 +927,12 @@
                     <div class="flex items-center justify-between gap-2">
                       <div class="flex items-center gap-2 text-xs min-w-0 flex-1">
                         <MySelect v-model="commentApprovalMode" data-size="sm" class="!w-auto shrink-0">
-                          <option value="">沿用任务策略</option>
+                          <option value="">{{ t('agents.taskPolicy') }}</option>
                           <option value="approval">{{ t('agents.modeApproval') }}</option>
                           <option value="unattended">{{ t('agents.modeUnattended') }}</option>
                         </MySelect>
                         <span v-if="commentDetectedMention" class="text-violet-400 text-xs truncate">
-                          将触发 <strong>{{ profileDisplayName(commentDetectedMention) }}</strong> 处理
+                          {{ t('agents.willAssign', { name: profileDisplayName(commentDetectedMention) }) }}
                         </span>
                       </div>
 
@@ -930,8 +965,8 @@
                     <span class="text-[11px] font-semibold text-zinc-400">{{ t('agents.projects') }}</span>
                     <MyButton
                       variant="ghost" size="icon-xs"
-                      title="隐藏摘要"
-                      aria-label="隐藏摘要"
+                      :title="t('agents.hideSummary')"
+                      :aria-label="t('agents.hideSummary')"
                       @click="prSidebarCollapsed = true"
                     >
                       <PanelRightClose class="w-3.5 h-3.5" />
@@ -973,7 +1008,7 @@
                     <Bot class="w-3.5 h-3.5" />
                     <span>{{ profileDisplayName(activeTaskDetail.task.active_agent) }}</span>
                   </div>
-                  <div v-else class="text-zinc-500">草稿 / 未派发</div>
+                  <div v-else class="text-zinc-500">{{ t('agents.draft') }}</div>
 
                   <div v-if="activeTaskDetail.sessions.length > 0" class="space-y-1 pt-1">
                     <div
@@ -1205,7 +1240,7 @@
                             type="button"
                             size="xs"
                             :variant="choice.variant"
-                            :disabled="submittingApprovalId === appr.approval_id"
+                            :disabled="submittingApprovals.has(approvalKey(task.id, appr.approval_id))"
                             @click="respondApproval(task.id, appr.approval_id, choice.decision)"
                           >
                             {{ choice.name }}
@@ -1225,6 +1260,13 @@
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-500/12 text-zinc-400">
                     {{ activeWorkTasks.length }}
                   </span>
+                  <MyButton
+                    v-if="summary.queued_count" variant="soft" size="xs" class="ml-auto"
+                    @click="jumpToAllWithFilter('queued')"
+                  >
+                    <ListOrdered class="w-3.5 h-3.5" />
+                    {{ t('agents.statusQueued') }} · {{ summary.queued_count }}
+                  </MyButton>
                 </div>
 
                 <MyPanel sub class="rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
@@ -1243,7 +1285,7 @@
                           class="px-2 py-0.5 rounded-full text-[10px] font-medium"
                           :class="statusBadgeClass(task.status)"
                         >
-                          {{ statusLabel(task.status) }}
+                          {{ taskStatusLabel(task) }}
                         </span>
                       </div>
                       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
@@ -1251,7 +1293,7 @@
                         <span v-if="task.active_agent" class="text-violet-400 font-mono">
                           {{ profileDisplayName(task.active_agent) }}
                         </span>
-                        <span>{{ task.entry_count }} 条动态</span>
+                        <span>{{ t('agents.entries', { count: task.entry_count }) }}</span>
                         <span>{{ formatTime(task.updated_at) }}</span>
                       </div>
                     </div>
@@ -1288,7 +1330,7 @@
                         v-if="currentProject.archived"
                         class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-400"
                       >
-                        已归档
+                        {{ t('agents.archived') }}
                       </span>
                       <span class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-500/12 text-zinc-300">
                         {{ currentProject.default_approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
@@ -1425,15 +1467,15 @@
                         class="px-2 py-0.5 rounded-full text-[10px] font-medium"
                         :class="statusBadgeClass(task.status)"
                       >
-                        {{ statusLabel(task.status) }}
+                        {{ taskStatusLabel(task) }}
                       </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
                       <span v-if="task.active_agent" class="text-violet-400 font-mono">
                         {{ profileDisplayName(task.active_agent) }}
                       </span>
-                      <span v-else class="text-zinc-500">草稿 / 未派发</span>
-                      <span>{{ task.entry_count }} 条动态</span>
+                      <span v-else class="text-zinc-500">{{ t('agents.draft') }}</span>
+                      <span>{{ t('agents.entries', { count: task.entry_count }) }}</span>
                       <span>{{ formatTime(task.updated_at) }}</span>
                     </div>
                   </div>
@@ -1528,7 +1570,7 @@
                         class="px-2 py-0.5 rounded-full text-[10px] font-medium"
                         :class="statusBadgeClass(task.status)"
                       >
-                        {{ statusLabel(task.status) }}
+                        {{ taskStatusLabel(task) }}
                       </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
@@ -1536,8 +1578,8 @@
                       <span v-if="task.active_agent" class="text-violet-400 font-mono">
                         {{ profileDisplayName(task.active_agent) }}
                       </span>
-                      <span v-else class="text-zinc-500">草稿 / 未派发</span>
-                      <span>{{ task.entry_count }} 条动态</span>
+                      <span v-else class="text-zinc-500">{{ t('agents.draft') }}</span>
+                      <span>{{ t('agents.entries', { count: task.entry_count }) }}</span>
                       <span>{{ formatTime(task.updated_at) }}</span>
                     </div>
                   </div>
@@ -1567,7 +1609,7 @@
             type="text"
             required
             class="w-full"
-            placeholder="例如：mingyue"
+            :placeholder="t('agents.projectPlaceholder')"
             @update:model-value="onProjectNameInput"
           />
         </div>
@@ -1620,7 +1662,7 @@
             <MySelect v-model="taskForm.project_id" required class="w-full">
               <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
               <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
-                {{ p.name }} (已归档)
+                {{ p.name }} ({{ t('agents.archived') }})
               </option>
             </MySelect>
           </div>
@@ -1635,8 +1677,11 @@
           </div>
         </div>
         <div class="space-y-1">
+          <p v-if="taskForm.dispatch_agent || taskForm.body.match(structuredMentionRe)" class="text-xs text-muted pb-2">
+            {{ t('agents.queueOrder') }}
+          </p>
           <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
-          <MyInput v-model="taskForm.title" type="text" required class="w-full" placeholder="清晰描述本次要完成的目标" />
+          <MyInput v-model="taskForm.title" type="text" required class="w-full" :placeholder="t('agents.titlePlaceholder')" />
         </div>
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.taskBody') }}</label>
@@ -1646,7 +1691,7 @@
             :attachments="newTaskAttachments"
             :uploading="uploadingNewTaskAtts"
             min-height-class="min-h-[120px]"
-            placeholder="补充背景信息、验收标准；可粘贴截图或输入 @ 选择 Agent 立即派发..."
+            :placeholder="t('agents.bodyPlaceholder')"
             @submit="submitNewTask"
             @upload-files="uploadFilesTo($event, newTaskAttachments, (v) => (uploadingNewTaskAtts = v))"
             @remove-attachment="removeAttachmentFrom(newTaskAttachments, $event)"
@@ -1655,7 +1700,7 @@
         <div class="space-y-1">
           <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
           <MySelect v-model="taskForm.approval_mode" class="w-full">
-            <option value="">沿用项目默认策略</option>
+            <option value="">{{ t('agents.projectPolicy') }}</option>
             <option value="approval">{{ t('agents.modeApproval') }}</option>
             <option value="unattended">{{ t('agents.modeUnattended') }}</option>
           </MySelect>
@@ -1737,7 +1782,7 @@
     >
       <div class="space-y-2 font-mono text-xs">
         <div v-if="loadingLog" class="py-8 text-center text-zinc-400">{{ t('common.loading') }}</div>
-        <div v-else-if="entryLogEvents.length === 0" class="py-8 text-center text-zinc-500">暂无日志记录</div>
+        <div v-else-if="entryLogEvents.length === 0" class="py-8 text-center text-zinc-500">{{ t('agents.noLogs') }}</div>
         <MyPanel sub
           v-for="ev in entryLogEvents"
           :key="ev.seq"
@@ -1865,6 +1910,7 @@ import {
   Info,
   LayoutDashboard,
   LayoutList,
+  ListOrdered,
   ListTodo,
   Loader2,
   Menu,
@@ -1884,7 +1930,7 @@ import {
   Trash2,
   User,
 } from 'lucide-vue-next'
-import { apiClient } from '@/api/client'
+import { apiClient, actionError } from '@/api/client'
 import type { components } from '@/api/generated/schema'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
@@ -1956,6 +2002,7 @@ const summary = ref<AgentSummary>({
   project_count: 0,
   open_count: 0,
   running_count: 0,
+  queued_count: 0,
   waiting_approval_count: 0,
   in_review_count: 0,
   closed_count: 0,
@@ -2060,7 +2107,7 @@ const pendingComments = reactive(new Set<number>())
 let detailRequest = 0
 let detailTarget = 0
 let tasksRequest = 0
-const submittingApprovalId = ref('')
+const submittingApprovals = reactive(new Set<string>())
 const dispatchingLatest = ref(false)
 const assignTarget = ref<'body' | 'reply' | 'sidebar' | null>(null)
 const agentStatusPopoverOpen = ref(false)
@@ -2112,13 +2159,52 @@ const projectGroups = computed(() => [
   },
 ])
 
+const activeQueue = computed(() => activeTaskDetail.value?.task.queue)
+const queueChanging = ref(false)
+
+function queueMessage(reason?: string) {
+  switch (reason) {
+    case undefined:
+    case '': return t('agents.queueWait')
+    case 'restart': return t('agents.queueRestart')
+    case 'directory': return t('agents.queueDirectory')
+    case 'project': return t('agents.queueProject')
+    case 'profile': return t('agents.queueProfile')
+    case 'feature': return t('agents.queueFeature')
+    case 'storage': return t('agents.queueStorage')
+    default: return t('agents.queueRetry')
+  }
+}
+
+async function changeQueue(action: 'cancel' | 'resume') {
+  const task = activeTaskDetail.value?.task
+  if (!task?.queue || task.id !== detailTarget || queueChanging.value) return
+  queueChanging.value = true
+  try {
+    const { error, response } = await apiClient.POST('/api/v1/agents/tasks/{id}/queue', {
+      params: { path: { id: task.id } },
+      body: { action, entry_id: task.queue.entry_id },
+    })
+    if (error) {
+      toast.error(response?.status === 409 ? t('agents.queueChanged') : actionError(error, t('agents.queueFailed')))
+    } else {
+      toast.success(action === 'cancel' ? t('agents.queueCancelled') : t('agents.queueResumed'))
+    }
+    await Promise.all([loadProjects(), loadTasks(), openTaskDetail(task.id, { keepStream: true, scrollMode: 'preserve' })])
+  } catch {
+    toast.error(t('agents.queueFailed'))
+  } finally {
+    queueChanging.value = false
+  }
+}
+
 const canAssignFloor1 = computed(() => {
   const detail = activeTaskDetail.value
   if (!detail) return false
   return (
     detail.entries.length === 0 &&
     detail.task.status !== 'closed' &&
-    !isTaskBusy(detail.task.status) &&
+    !hasPendingRun(detail.task.status) &&
     enabledProfiles.value.length > 0
   )
 })
@@ -2130,7 +2216,7 @@ function canAssignEntry(entry: AgentTaskEntry, idx: number): boolean {
     idx === detail.entries.length - 1 &&
     entry.kind === 'user_comment' &&
     detail.task.status !== 'closed' &&
-    !isTaskBusy(detail.task.status) &&
+    !hasPendingRun(detail.task.status) &&
     enabledProfiles.value.length > 0
   )
 }
@@ -2144,11 +2230,12 @@ const canSubmitComment = computed(() => {
   const task = activeTaskDetail.value?.task
   return !!task && !pendingComments.has(task.id) && !uploadingCommentAtts.value &&
     (!!commentText.value.trim() || commentAttachments.value.length > 0) &&
-    !(commentDetectedMention.value && isTaskBusy(task.status))
+    !(commentDetectedMention.value && hasPendingRun(task.status))
 })
 
 const inboxCount = computed(
   () =>
+    (summary.value.queued_count ?? 0) +
     (summary.value.running_count ?? 0) +
     (summary.value.waiting_approval_count ?? 0) +
     (summary.value.in_review_count ?? 0),
@@ -2157,6 +2244,7 @@ const inboxCount = computed(
 const totalActiveCount = computed(
   () =>
     (summary.value.open_count ?? 0) +
+    (summary.value.queued_count ?? 0) +
     (summary.value.running_count ?? 0) +
     (summary.value.waiting_approval_count ?? 0) +
     (summary.value.in_review_count ?? 0),
@@ -2174,6 +2262,7 @@ const scopeTaskCounts = computed(() => {
     waiting_approval: 0,
     in_review: 0,
     running: 0,
+    queued: 0,
     closed: 0,
     total: tasks.value.length,
   }
@@ -2186,6 +2275,7 @@ const scopeTaskCounts = computed(() => {
     if (tk.status === 'waiting_approval') counts.waiting_approval++
     if (tk.status === 'in_review') counts.in_review++
     if (tk.status === 'running') counts.running++
+    if (tk.status === 'queued') counts.queued++
   }
   return counts
 })
@@ -2194,6 +2284,9 @@ const statusFilterTabs = computed(() => {
   const list: { value: AgentTaskStatusFilter; label: string; count: number }[] = [
     { value: 'open_group', label: t('agents.filterActive'), count: scopeTaskCounts.value.open_group },
   ]
+  if (scopeTaskCounts.value.queued > 0 || statusFilter.value === 'queued') {
+    list.push({ value: 'queued', label: t('agents.statusQueued'), count: scopeTaskCounts.value.queued })
+  }
   if (scopeTaskCounts.value.waiting_approval > 0 || statusFilter.value === 'waiting_approval') {
     list.push({
       value: 'waiting_approval',
@@ -2225,7 +2318,7 @@ const waitingApprovalTasks = computed(() => {
 const activeWorkTasks = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   return tasks.value.filter((tk) => {
-    if (tk.status !== 'running' && tk.status !== 'in_review') return false
+    if (tk.status !== 'running' && tk.status !== 'queued' && tk.status !== 'in_review') return false
     if (!q) return true
     return (
       tk.title.toLowerCase().includes(q) ||
@@ -2283,7 +2376,7 @@ function openProjectFromTask(projectId: number) {
 }
 
 const currentUserNickname = computed(
-  () => session.user?.display_name?.trim() || session.user?.username?.trim() || '我',
+  () => session.user?.display_name?.trim() || session.user?.username?.trim() || t('agents.me'),
 )
 
 function userCommentAuthorLabel(author?: string) {
@@ -2322,10 +2415,10 @@ async function uploadFilesTo(
         credentials: 'same-origin',
       })
       if (!resp.ok) {
-        let msg = `上传 ${file.name} 失败`
+        let msg = t('agents.attachmentFailed', { name: file.name })
         try {
           const j = (await resp.json()) as { detail?: string }
-          if (j.detail) msg = j.detail
+          if (j.detail) msg = actionError(j, msg)
         } catch {
           // ignore
         }
@@ -2629,7 +2722,7 @@ async function openTaskDetail(
     if (scrollMode === 'restore') {
       workspace.setActiveTask(0)
     } else {
-      toast.error('加载任务详情失败')
+      toast.error(t('agents.loadTaskFailed'))
     }
     return
   }
@@ -2743,7 +2836,7 @@ function connectTaskStream(taskId: number, entryId: number) {
         )
       } else if (
         ev.type === 'status' &&
-        (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled')
+        (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled' || ev.status === 'interrupted')
       ) {
         disconnectTaskStream()
         void openTaskDetail(taskId, { keepStream: false, scrollMode: 'preserve' })
@@ -2825,11 +2918,11 @@ async function saveProject() {
       : await apiClient.POST('/api/v1/agents/projects', { body })
 
     if (res.error) {
-      toast.error((res.error as { detail?: string })?.detail || '保存项目失败')
+      toast.error(actionError(res.error, t('agents.saveProjectFailed')))
       return
     }
     projectModalOpen.value = false
-    toast.success('项目已保存')
+    toast.success(t('agents.savedProject'))
     await loadProjects()
     if (!editingProjectId.value && res.data?.id) {
       selectScope('project', res.data.id)
@@ -2845,10 +2938,10 @@ async function toggleArchiveProject(proj: AgentProject, archived: boolean) {
     body: { archived },
   })
   if (error) {
-    toast.error(archived ? '归档项目失败' : '取消归档失败')
+    toast.error(archived ? t('agents.archiveFailed') : t('agents.unarchiveFailed'))
     return
   }
-  toast.success(archived ? `已归档项目「${proj.name}」` : `已恢复项目「${proj.name}」`)
+  toast.success(t(archived ? 'agents.archivedProject' : 'agents.restoredProject', { name: proj.name }))
   if (archived && selectedProjectId.value === proj.id) {
     selectScope('overview', 0)
   }
@@ -2861,7 +2954,7 @@ async function confirmDeleteProject(proj: AgentProject) {
     params: { path: { id: proj.id } },
   })
   if (error) {
-    toast.error('删除项目失败')
+    toast.error(t('agents.deleteProjectFailed'))
     return
   }
   if (selectedProjectId.value === proj.id) {
@@ -2902,17 +2995,19 @@ async function submitNewTask() {
       },
     })
     if (error || !data) {
-      toast.error((error as { detail?: string })?.detail || '创建任务失败')
+      toast.error(actionError(error, t('agents.createTaskFailed')))
       return
     }
     taskModalOpen.value = false
     newTaskAttachments.value = []
     if (data.dispatch_error) {
-      toast.error(`任务已创建，但派发失败：${data.dispatch_error}`)
+      toast.error(actionError(data.dispatch_error, t('agents.dispatchFailed')))
+    } else if (data.entry?.run_status === 'queued') {
+      toast.success(t('agents.queueAdded'))
     } else if (data.entry) {
-      toast.success('任务已创建并开始执行')
+      toast.success(t('agents.createdRunning'))
     } else {
-      toast.success('任务草稿已创建，随时可编辑或 @Agent 开始处理')
+      toast.success(t('agents.createdDraft'))
     }
     await Promise.all([loadProjects(), loadTasks()])
     await openTaskDetail(data.task.id)
@@ -2945,13 +3040,13 @@ async function saveTaskBodyEdit() {
       },
     })
     if (error) {
-      toast.error((error as { detail?: string })?.detail || '更新任务失败')
+      toast.error(actionError(error, t('agents.updateTaskFailed')))
       return
     }
     if (detailTarget !== taskId || activeTaskDetail.value?.task.id !== taskId) return
     editingTaskBody.value = false
     editTaskAttachments.value = []
-    toast.success('任务内容已更新')
+    toast.success(t('agents.taskUpdated'))
     await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
     await loadTasks()
   } finally {
@@ -2976,12 +3071,13 @@ async function submitComment() {
       body: { content: text.trim(), approval_mode: mode || undefined, attachment_ids: ids },
     })
     if (error || !data) {
-      toast.error((error as { detail?: string })?.detail || '提交评论失败')
+      toast.error(actionError(error, t('agents.commentFailed')))
       return
     }
     const stored = workspace.getDraft(taskId)
     if (stored && unchanged(stored.text, stored.approvalMode, stored.attachments)) workspace.clearDraft(taskId)
-    if (data.dispatch_error) toast.error(`评论已保存，但派发失败：${data.dispatch_error}`)
+    if (data.dispatch_error) toast.error(actionError(data.dispatch_error, t('agents.commentDispatchFailed')))
+    else if (data.agent_entry?.run_status === 'queued') toast.success(t('agents.queueAdded'))
     if (activeTaskDetail.value?.task.id === taskId) {
       if (unchanged(commentText.value, commentApprovalMode.value, commentAttachments.value)) {
         commentText.value = ''
@@ -2996,12 +3092,12 @@ async function submitComment() {
 }
 
 async function dispatchLatestToAgent(agentSlug: string) {
-  if (!activeTaskDetail.value || dispatchingLatest.value || !canDispatch(agentSlug)) return
+  if (!activeTaskDetail.value || hasPendingRun(activeTaskDetail.value.task.status) || dispatchingLatest.value || !canDispatch(agentSlug)) return
   assignTarget.value = null
   const taskId = activeTaskDetail.value.task.id
   dispatchingLatest.value = true
   try {
-    const { error } = await apiClient.POST('/api/v1/agents/tasks/{id}/dispatch', {
+    const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/dispatch', {
       params: { path: { id: taskId } },
       body: {
         agent_id: agentSlug,
@@ -3009,10 +3105,11 @@ async function dispatchLatestToAgent(agentSlug: string) {
       },
     })
     if (error) {
-      toast.error((error as { detail?: string })?.detail || '指派 Agent 失败')
+      toast.error(actionError(error, t('agents.assignFailed')))
       return
     }
-    toast.success(`已指派给 ${profileDisplayName(agentSlug)} 开始处理`)
+    toast.success(data?.agent_entry.run_status === 'queued'
+      ? t('agents.queueAdded') : t('agents.assigned', { name: profileDisplayName(agentSlug) }))
     if (detailTarget === taskId) await openTaskDetail(taskId, { keepStream: false, scrollMode: 'bottom' })
     await loadTasks()
   } finally {
@@ -3038,15 +3135,21 @@ function approvalChoices(request: ApprovalRequest): { decision: string; name: st
   ]
 }
 
+function approvalKey(taskId: number, approvalId: string) {
+  return taskId + '/' + approvalId
+}
+
 async function respondApproval(taskId: number, approvalId: string, decision: string) {
-  submittingApprovalId.value = approvalId
+  const key = approvalKey(taskId, approvalId)
+  if (submittingApprovals.has(key)) return
+  submittingApprovals.add(key)
   try {
-    const { error } = await apiClient.POST('/api/v1/agents/tasks/{id}/approvals/{approvalId}', {
+    const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/approvals/{approvalId}', {
       params: { path: { id: taskId, approvalId } },
       body: { decision },
     })
-    if (error) {
-      toast.error((error as { detail?: string })?.detail || '提交审批决策失败')
+    if (error || !data?.ok) {
+      toast.error(actionError(error, t('agents.approvalFailed')))
       return
     }
     if (activeTaskDetail.value && activeTaskDetail.value.task.id === taskId) {
@@ -3059,10 +3162,12 @@ async function respondApproval(taskId: number, approvalId: string, decision: str
         (a) => a.approval_id !== approvalId,
       )
     }
-    toast.success(decision === 'decline' ? '已拒绝该操作' : '已提交审批决策')
-    await Promise.all([loadProjects(), loadTasks()])
+    toast.success(decision === 'decline' ? t('agents.declined') : t('agents.decisionSent'))
+    await Promise.allSettled([loadProjects(), loadTasks()])
+  } catch {
+    toast.error(t('agents.approvalUnknown'))
   } finally {
-    submittingApprovalId.value = ''
+    submittingApprovals.delete(key)
   }
 }
 
@@ -3071,10 +3176,10 @@ async function cancelActiveRun(taskId: number) {
     params: { path: { id: taskId } },
   })
   if (error) {
-    toast.error('停止任务失败')
+    toast.error(t('agents.cancelFailed'))
     return
   }
-  toast.success('已发送中止指令')
+  toast.success(t('agents.cancelSent'))
 }
 
 async function toggleCloseTask(task: AgentTask, nextStatus: 'closed' | 'open') {
@@ -3083,7 +3188,7 @@ async function toggleCloseTask(task: AgentTask, nextStatus: 'closed' | 'open') {
     body: { status: nextStatus },
   })
   if (error) {
-    toast.error('更新任务状态失败')
+    toast.error(t('agents.statusFailed'))
     return
   }
   await openTaskDetail(task.id, { keepStream: true, scrollMode: 'preserve' })
@@ -3096,7 +3201,7 @@ async function confirmDeleteTask(task: AgentTask) {
     params: { path: { id: task.id } },
   })
   if (error) {
-    toast.error('删除任务失败')
+    toast.error(t('agents.deleteTaskFailed'))
     return
   }
   if (detailTarget === task.id) closeTaskDetail()
@@ -3141,10 +3246,10 @@ async function openWorkspaceFile(payload: { path: string; label: string }) {
       credentials: 'same-origin',
     })
     if (!resp.ok) {
-      let msg = `无法读取文件 (${resp.status})`
+      let msg = t('agents.readFailed') + ' (HTTP ' + resp.status + ')'
       try {
         const j = (await resp.json()) as { detail?: string }
-        if (j.detail) msg = j.detail
+        if (j.detail) msg = actionError(j, msg)
       } catch {
         // ignore
       }
@@ -3154,7 +3259,7 @@ async function openWorkspaceFile(payload: { path: string; label: string }) {
     const text = await resp.text()
     filePreviewModal.content = text
   } catch {
-    filePreviewModal.error = '读取文件内容失败'
+    filePreviewModal.error = t('agents.readFailed')
   } finally {
     filePreviewModal.loading = false
   }
@@ -3172,6 +3277,10 @@ async function openEntryLogModal(entryId: number) {
   } finally {
     loadingLog.value = false
   }
+}
+
+function hasPendingRun(status: string) {
+  return status === 'queued' || isTaskBusy(status)
 }
 
 function isTaskBusy(status: string) {
@@ -3196,8 +3305,16 @@ function parseSummary(entry: AgentTaskEntry): ParsedRunSummary {
   }
 }
 
+function taskStatusLabel(task: AgentTask) {
+  if (task.queue?.pause_reason) return t('agents.queuePaused')
+  if (task.queue) return t('agents.queuePosition', { position: task.queue.position })
+  return statusLabel(task.status)
+}
+
 function statusLabel(status: string) {
   switch (status) {
+    case 'queued':
+      return t('agents.statusQueued')
     case 'running':
       return t('agents.statusRunning')
     case 'waiting_approval':
@@ -3213,6 +3330,8 @@ function statusLabel(status: string) {
 
 function statusBadgeClass(status: string) {
   switch (status) {
+    case 'queued':
+      return 'bg-sky-500/10 text-info'
     case 'running':
       return 'bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30'
     case 'waiting_approval':
@@ -3228,6 +3347,8 @@ function statusBadgeClass(status: string) {
 
 function statusDotClass(status: string) {
   switch (status) {
+    case 'queued':
+      return 'bg-sky-400'
     case 'running':
       return 'bg-violet-400 animate-pulse'
     case 'waiting_approval':
@@ -3243,18 +3364,20 @@ function statusDotClass(status: string) {
 
 function runStatusLabel(st: string) {
   switch (st) {
+    case 'queued':
+      return t('agents.statusQueued')
     case 'running':
       return t('agents.statusRunning')
     case 'waiting_approval':
       return t('agents.statusWaitingApproval')
     case 'completed':
-      return '已完成'
+      return t('agents.completed')
     case 'failed':
-      return '执行失败'
+      return t('agents.failed')
     case 'cancelled':
-      return '已中止'
+      return t('agents.cancelled')
     case 'interrupted':
-      return '服务重启中断'
+      return t('agents.interrupted')
     default:
       return st
   }
@@ -3262,6 +3385,8 @@ function runStatusLabel(st: string) {
 
 function runStatusBadgeClass(st: string) {
   switch (st) {
+    case 'queued':
+      return 'bg-sky-500/10 text-info'
     case 'running':
       return 'bg-violet-500/15 text-violet-400'
     case 'waiting_approval':
@@ -3328,17 +3453,22 @@ watch(
   },
 )
 
-watch(
-  () => telemetry.agentsTick,
-  () => {
-    if (!featureEnabled.value) return
-    void loadProjects()
-    void loadTasks()
-    if (activeTaskDetail.value && !isTaskBusy(activeTaskDetail.value.task.status)) {
-      void openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
-    }
-  },
-)
+// Status events are not replayed on the global SSE connection. After a
+// reconnect, reconcile even a live task because its CLI may have stopped.
+function syncTaskView(reconnected = false) {
+  if (!featureEnabled.value) return
+  void loadProjects()
+  void loadTasks()
+  const task = activeTaskDetail.value?.task
+  if (task && (reconnected || !isTaskBusy(task.status))) {
+    void openTaskDetail(task.id, { keepStream: true, scrollMode: 'preserve' })
+  }
+}
+
+watch(() => telemetry.agentsTick, () => syncTaskView())
+watch(() => telemetry.sseConnected, (connected) => {
+  if (connected) syncTaskView(true)
+})
 
 function handleTaskPaneScroll() {
   const pane = taskPaneRef.value

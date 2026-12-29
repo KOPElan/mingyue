@@ -1,3 +1,4 @@
+import { t } from '@/i18n'
 import createClient from 'openapi-fetch'
 import type { paths, components } from './generated/schema'
 
@@ -73,6 +74,12 @@ export function extractApiError(err: unknown, fallback = '请求失败，请稍�
   return fallback
 }
 
+// Keep the localized action visible even when the server returns a technical detail.
+export function actionError(error: unknown, message: string): string {
+  const detail = extractApiError(error, '')
+  return detail && !detail.startsWith(message) ? message + ' · ' + detail : detail || message
+}
+
 /**
  * Streams multipart/form-data files with real-time upload progress percentage.
  */
@@ -110,14 +117,14 @@ export function uploadMultipartWithProgress<T = unknown>(
         if (xhr.status >= 200 && xhr.status < 300) {
           resolve(parsed as T)
         } else {
-          reject(new Error(extractApiError(parsed, `上传失败 (HTTP ${xhr.status})`)))
+          reject(new Error(extractApiError(parsed, `${t('files.uploadFailed')} (HTTP ${xhr.status})`)))
         }
       } catch {
-        reject(new Error(`上传失败 (HTTP ${xhr.status})`))
+        reject(new Error(`${t('files.uploadFailed')} (HTTP ${xhr.status})`))
       }
     }
 
-    xhr.onerror = () => reject(new Error('网络连接中断，上传失败'))
+    xhr.onerror = () => reject(new Error(t('files.networkError')))
     xhr.send(formData)
   })
 }

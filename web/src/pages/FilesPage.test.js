@@ -1,4 +1,6 @@
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+import { currentLocale, t } from '@/i18n'
+import * as dialog from '@/composables/useAppDialog'
 import { apiClient } from '@/api/client'
 import { gate, setup } from './pageTestHarness'
 import Files from './FilesPage.vue'
@@ -198,4 +200,48 @@ it.each(['mkdir', 'extract'])('blocks %s on a stale listing or after navigation 
   expect(post).toHaveBeenCalledWith('/api/v1/files/' + action, {
     body: action === 'mkdir' ? { path: '/old/abc' } : { archive_path: '/old/abc.zip', dest_dir: '/old' },
   })
+})
+
+const initialLocale = currentLocale.value
+afterEach(() => { currentLocale.value = initialLocale })
+
+it.each(['zh-CN', 'zh-TW', 'en-US'])('confirms the literal name, scope and result of deletes in %s', async (lang) => {
+  const { s } = await setup(Files)
+  currentLocale.value = lang
+  const ask = vi.spyOn(dialog, 'confirmAction').mockResolvedValue(false)
+  const del = vi.spyOn(apiClient, 'DELETE').mockRejectedValue(new Error('offline'))
+  const post = vi.spyOn(apiClient, 'POST').mockResolvedValue({ data: { succeeded: 1, failed: [{ error: 'Busy' }] } })
+  const error = vi.spyOn(s.toast, 'error')
+  const item = { name: '$&.txt', path: '/photos/$&.txt' }
+  await s.removeEntry(item)
+  expect(ask).toHaveBeenLastCalledWith(t('files.deleteFileConfirm', { name: item.name }))
+  expect(ask.mock.calls[0][0]).toContain(item.name)
+  await s.removeEntry({ ...item, is_dir: true })
+  expect(ask).toHaveBeenLastCalledWith(t('files.deleteFolderConfirm', { name: item.name }))
+  expect(del).not.toHaveBeenCalled()
+  ask.mockResolvedValue(true)
+  await s.removeEntry(item)
+  expect(error).toHaveBeenCalledWith(t('files.deleteFailed'))
+  s.selectedPaths = new Set([item.path, '/photos/other'])
+  await s.runBatchDelete()
+  expect(ask).toHaveBeenLastCalledWith(t('files.batchDeleteConfirm', { count: 2 }))
+  expect(post).toHaveBeenCalledOnce()
+  expect(error).toHaveBeenLastCalledWith([t('files.deletedCount', { count: 1 }), t('files.failedCount', { count: 1 }), 'Busy'].join(' · '))
+})
+
+it('cancels a stale file deletion after directory navigation during confirmation', async () => {
+  const { s } = await setup(Files)
+  const answer = gate()
+  vi.spyOn(dialog, 'confirmAction').mockReturnValue(answer.promise)
+  const del = vi.spyOn(apiClient, 'DELETE')
+  const post = vi.spyOn(apiClient, 'POST')
+  s.currentPath = '/old'
+  s.selectedPaths = new Set(['/old/file'])
+  const single = s.removeEntry({ name: 'file', path: '/old/file' })
+  const batch = s.runBatchDelete()
+  s.currentPath = '/new'
+  answer.resolve(true)
+  await Promise.all([single, batch])
+  expect(del).not.toHaveBeenCalled()
+  expect(post).not.toHaveBeenCalled()
 })

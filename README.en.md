@@ -165,9 +165,17 @@ sudo mingyue feature disable <module>
 
 Codex uses `codex app-server`. GitHub Copilot and Antigravity use ACP via `copilot --acp --stdio` and `agy acp`, respectively. Model, reasoning effort and approval options depend on the CLI and its version.
 
+**Tasks in one working directory run in dispatch order.** Submit several tasks, then use **Queued** to see their positions and predecessors. Leaving the queue keeps the task. A pending approval holds the queue. The next task starts when the current run finishes, fails or stops. Different directories can run concurrently. Tasks share files, so the Git diff can include changes from earlier runs.
+
+Restarting the service interrupts active runs and expires pending approvals. Review the files, then confirm each queued task in order. To continue an interrupted task, send follow-up instructions with `@Agent` in its original thread.
+
 ### 4. Upgrade & Uninstall
 
 Back up configuration and application data before upgrading. Update both Web and Helper services with the same binary, then run `mingyue version` and `mingyue doctor` to verify the version and service status.
+
+The JSON snapshot in **Updates & Backup** (/system/maintenance) includes portal preferences and widgets, alert thresholds and cooldown, app shortcuts and file bookmarks. Keep it private because it can contain personal links, locations and paths. Back up application data, media, Agent tasks and Cron definitions separately.
+
+Restore only overwrites portable settings present in the snapshot. Non-empty shortcut and bookmark lists replace their local counterparts. Older v1 snapshots still work. Server identity, accounts, sessions, webhooks, Agent environment variables, host directories and access settings stay local. Never share older backups because they may contain credentials.
 
 For custom Store API clients, if directory preparation returns a `preparation_id`, pass it to the install request for the same stack within five minutes. The ID is single-use. Sending `created_dirs` or `rollback_on_failure` alone no longer authorizes directory removal.
 

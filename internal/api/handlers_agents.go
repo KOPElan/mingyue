@@ -198,6 +198,14 @@ type AgentTaskDispatchOutput struct {
 	}
 }
 
+type AgentQueueInput struct {
+	ID   int64 `path:"id"`
+	Body struct {
+		EntryID int64  `json:"entry_id" minimum:"1"`
+		Action  string `json:"action" enum:"cancel,resume"`
+	}
+}
+
 type AgentApprovalSubmitInput struct {
 	ID         int64  `path:"id"`
 	ApprovalID string `path:"approvalId"`
@@ -266,6 +274,9 @@ func (s *Server) requireAgentsFeature() error {
 }
 
 func (s *Server) registerAgentRoutes() {
+	s.deps.AgentManager.SetDispatchGuard(func() bool {
+		return bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents")
+	})
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "getAgentsStatus",
 		Method:      http.MethodGet,
@@ -551,7 +562,7 @@ func (s *Server) registerAgentRoutes() {
 		if err := s.requireAgentsFeature(); err != nil {
 			return nil, err
 		}
-		if err := s.deps.Store.DeleteAgentProject(ctx, in.ID); err != nil {
+		if err := s.deps.AgentManager.DeleteProject(ctx, in.ID); err != nil {
 			if errors.Is(err, store.ErrNotFound) {
 				return nil, huma.Error404NotFound("项目不存在")
 			}
@@ -591,7 +602,7 @@ func (s *Server) registerAgentRoutes() {
 		OperationID: "createAgentTask",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/agents/tasks",
-		Summary:     "新建异步任务并立即派发给指定 Agent（默认 Codex）",
+		Summary:     "创建任务，可选择 Agent 按工作目录排队执行",
 		Tags:        []string{"Agents"},
 	}, func(ctx context.Context, in *AgentTaskCreateInput) (*AgentTaskCreateOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
@@ -683,7 +694,7 @@ func (s *Server) registerAgentRoutes() {
 		OperationID: "setAgentTaskStatus",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/agents/tasks/{id}/status",
-		Summary:     "关闭、重开或更新任务状态",
+		Summary:     "关闭或重新打开任务",
 		Tags:        []string{"Agents"},
 	}, func(ctx context.Context, in *AgentTaskStatusUpdateInput) (*AgentTaskOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
@@ -693,10 +704,7 @@ func (s *Server) registerAgentRoutes() {
 			return nil, err
 		}
 		st := strings.ToLower(strings.TrimSpace(in.Body.Status))
-		if st == store.AgentTaskStatusClosed {
-			_ = s.deps.AgentManager.CancelRun(in.ID)
-		}
-		task, err := s.deps.Store.UpdateAgentTaskStatus(ctx, in.ID, st, "", "")
+		task, err := s.deps.AgentManager.SetTaskStatus(ctx, in.ID, st)
 		if err != nil {
 			if errors.Is(err, store.ErrNotFound) {
 				return nil, huma.Error404NotFound("任务不存在")
@@ -812,6 +820,30 @@ func (s *Server) registerAgentRoutes() {
 		}
 		if err := s.deps.AgentManager.SubmitApproval(ctx, in.ID, in.ApprovalID, in.Body.Decision); err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
+		}
+		out := &AgentOKOutput{}
+		out.Body.OK = true
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "changeAgentQueue",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/agents/tasks/{id}/queue",
+		Summary:     "取消指定排队请求，或确认继续暂停的队首任务",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentQueueInput) (*AgentOKOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		if err := s.deps.AgentManager.ChangeQueue(ctx, in.ID, in.Body.EntryID, in.Body.Action); err != nil {
+			if errors.Is(err, store.ErrNotFound) {
+				return nil, huma.Error404NotFound("任务不存在")
+			}
+			return nil, huma.Error409Conflict(err.Error())
 		}
 		out := &AgentOKOutput{}
 		out.Body.OK = true

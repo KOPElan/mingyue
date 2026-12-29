@@ -52,9 +52,14 @@ type Manager struct {
 	adapters map[string]Adapter
 	planned  []AgentInfo
 
+	// Serialize queue changes and handoffs, never the CLI execution itself.
+	dispatchMu      sync.Mutex
+	stopping        bool
+	dispatchAllowed func() bool
+	activeDirs      map[string]int64 // canonical directory -> current task, under dispatchMu
+
 	mu          sync.RWMutex
 	activeByID  map[int64]*activeRun // taskID -> activeRun
-	activeDirs  map[string]int64     // clean workDir -> taskID
 	subscribers map[int64]map[chan Event]struct{}
 }
 
@@ -103,6 +108,9 @@ func (m *Manager) RecoverInterrupted(ctx context.Context) (int64, error) {
 
 // Shutdown cancels all currently running agent subprocesses cleanly.
 func (m *Manager) Shutdown() {
+	m.dispatchMu.Lock()
+	m.stopping = true
+	m.dispatchMu.Unlock()
 	m.mu.RLock()
 	cancels := make([]context.CancelFunc, 0, len(m.activeByID))
 	for _, run := range m.activeByID {
@@ -197,10 +205,18 @@ func (m *Manager) SaveAttachment(ctx context.Context, filename string, contentTy
 
 // DeleteTaskWithCleanup cancels any active run, deletes task DB rows, and cleans up attachment files.
 func (m *Manager) DeleteTaskWithCleanup(ctx context.Context, taskID int64) error {
-	_ = m.CancelRun(taskID)
+	m.dispatchMu.Lock()
+	defer m.dispatchMu.Unlock()
+	dir, err := m.stopOrDequeueLocked(ctx, taskID)
+	if err != nil {
+		return err
+	}
 	paths, _ := m.store.DeleteAgentAttachmentsByTask(ctx, taskID)
 	if err := m.store.DeleteAgentTask(ctx, taskID); err != nil {
 		return err
+	}
+	if dir != "" {
+		m.advanceLocked(dir, 0)
 	}
 	for _, p := range paths {
 		_ = os.Remove(p)
@@ -215,7 +231,7 @@ func (m *Manager) CreateTask(ctx context.Context, in store.AgentTaskInput, dispa
 		targetAgent = ParseMentionedAgent(in.Body)
 	}
 	// Do NOT inherit project default agent when user chose draft ("暂不派发").
-	in.ActiveAgent = targetAgent
+	in.ActiveAgent = ""
 
 	task, err := m.store.CreateAgentTask(ctx, in)
 	if err != nil {
@@ -227,7 +243,7 @@ func (m *Manager) CreateTask(ctx context.Context, in store.AgentTaskInput, dispa
 
 	var replyEntry *store.AgentTaskEntry
 	if targetAgent != "" {
-		entry, derr := m.dispatchLocked(ctx, task, targetAgent, task.ApprovalMode, 0)
+		entry, derr := m.schedule(ctx, task, targetAgent, task.ApprovalMode, 0)
 		if derr != nil {
 			// Task itself is persisted; return dispatch error so UI can inform user clearly.
 			m.broadcastTaskSummary(ctx, task.ID)
@@ -280,7 +296,7 @@ func (m *Manager) AddComment(ctx context.Context, taskID int64, content string, 
 		if mode == "" {
 			mode = task.ApprovalMode
 		}
-		entry, derr := m.dispatchLocked(ctx, task, targetAgent, mode, userEntry.ID)
+		entry, derr := m.schedule(ctx, task, targetAgent, mode, userEntry.ID)
 		if derr != nil {
 			m.broadcastTaskSummary(ctx, taskID)
 			return userEntry, nil, derr
@@ -321,7 +337,7 @@ func (m *Manager) DispatchTask(ctx context.Context, taskID int64, agentSlug stri
 	if mode == "" {
 		mode = task.ApprovalMode
 	}
-	agentEntry, derr := m.dispatchLocked(ctx, task, agentSlug, mode, triggerEntryID)
+	agentEntry, derr := m.schedule(ctx, task, agentSlug, mode, triggerEntryID)
 	if derr != nil {
 		m.broadcastTaskSummary(ctx, taskID)
 		return nil, derr
@@ -445,97 +461,8 @@ func (m *Manager) GetTaskDiff(ctx context.Context, taskID int64) (*TaskDiffResul
 	return inspectGitDiff(ctx, task.WorkDir), nil
 }
 
-func (m *Manager) dispatchLocked(ctx context.Context, task *store.AgentTask, profileSlug string, approvalMode string, triggerEntryID int64) (*store.AgentTaskEntry, error) {
-	profileSlug = strings.ToLower(strings.TrimSpace(profileSlug))
-	profile, err := m.store.GetAgentProfileBySlug(ctx, profileSlug)
-	if err != nil {
-		if errors.Is(err, store.ErrNotFound) {
-			return nil, fmt.Errorf("未找到名为 @%s 的 Agent，请先在「系统设置 → AI Agent 设置」中创建", profileSlug)
-		}
-		return nil, err
-	}
-	if !profile.Enabled {
-		return nil, fmt.Errorf("Agent 「%s (@%s)」当前已停用", profile.Name, profile.Slug)
-	}
-
-	adapter, ok := m.adapters[profile.CLIType]
-	if !ok {
-		return nil, fmt.Errorf("Agent 「%s」绑定的 CLI 引擎 %q 暂未启用（当前已支持: codex / antigravity / copilot）", profile.Name, profile.CLIType)
-	}
-	if _, err := os.Stat(task.WorkDir); err != nil {
-		return nil, fmt.Errorf("项目工作目录不可访问 (%s): %w", task.WorkDir, err)
-	}
-
-	cleanDir := filepath.Clean(task.WorkDir)
-	m.mu.Lock()
-	if _, busy := m.activeByID[task.ID]; busy {
-		m.mu.Unlock()
-		return nil, errors.New("当前任务已有 Agent 正在执行，请等待完成或先停止当前运行")
-	}
-	if otherTaskID, dirBusy := m.activeDirs[cleanDir]; dirBusy {
-		m.mu.Unlock()
-		return nil, fmt.Errorf("工作目录 %s 当前正由任务 #%d 占用，为防止文件冲突请等待其完成", cleanDir, otherTaskID)
-	}
-
-	runCtx, cancel := context.WithCancel(context.Background())
-	run := &activeRun{
-		taskID:    task.ID,
-		agentID:   profile.Slug,
-		workDir:   cleanDir,
-		cancel:    cancel,
-		pending:   make(map[string]*pendingApproval),
-		stepIndex: make(map[string]int),
-	}
-	m.activeByID[task.ID] = run
-	m.activeDirs[cleanDir] = task.ID
-	m.mu.Unlock()
-
-	release := func() {
-		cancel()
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		if m.activeByID[task.ID] != run {
-			return
-		}
-		delete(m.activeByID, task.ID)
-		if m.activeDirs[cleanDir] == task.ID {
-			delete(m.activeDirs, cleanDir)
-		}
-	}
-
-	if err := os.MkdirAll(m.runsDir, 0o750); err != nil {
-		release()
-		return nil, fmt.Errorf("创建运行日志目录失败: %w", err)
-	}
-
-	entry, err := m.store.CreateAgentTaskEntry(ctx, store.AgentTaskEntryInput{
-		TaskID:         task.ID,
-		Kind:           store.AgentEntryKindAgentReply,
-		Author:         profile.Slug,
-		MentionedAgent: profile.Slug,
-		RunStatus:      store.AgentRunStatusRunning,
-	})
-	if err != nil {
-		release()
-		return nil, err
-	}
-	run.entryID = entry.ID
-
-	logPath := filepath.Join(m.runsDir, fmt.Sprintf("entry-%d.jsonl", entry.ID))
-	entry, _ = m.store.UpdateAgentTaskEntry(ctx, entry.ID, "", store.AgentRunStatusRunning, "{}", logPath)
-	_, _ = m.store.UpdateAgentTaskStatus(ctx, task.ID, store.AgentTaskStatusRunning, profile.Slug, approvalMode)
-
-	// Build prompt, collect relevant attachments, and resolve session resume vs fresh Context Brief
-	req, lastSyncedID := m.buildPromptForAgent(ctx, task, profile, entry.ID, triggerEntryID)
-	settings, _ := m.store.GetAgentSettings(ctx)
-
-	go m.executeRun(runCtx, release, run, adapter, profile, task, entry, req, lastSyncedID, approvalMode, settings, logPath)
-	return entry, nil
-}
-
 func (m *Manager) executeRun(
 	runCtx context.Context,
-	release func(),
 	run *activeRun,
 	adapter Adapter,
 	profile *store.AgentProfile,
@@ -547,7 +474,7 @@ func (m *Manager) executeRun(
 	settings store.AgentSettings,
 	logPath string,
 ) {
-	defer release()
+	defer run.cancel()
 	startedAt := time.Now()
 
 	logFile, _ := os.OpenFile(logPath, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o640)
@@ -745,11 +672,18 @@ func (m *Manager) executeRun(
 
 	// A client observing completion can immediately dispatch a follow-up.
 	// Keep the registry and the terminal database transition in sync.
-	m.mu.Lock()
+	m.dispatchMu.Lock()
+	if m.stopping && finalStatus == store.AgentRunStatusCancelled {
+		finalStatus = store.AgentRunStatusInterrupted
+		finalText = ""
+	}
 	finishErr := m.store.TransitionAgentRun(bgCtx, task.ID, entry.ID, finalStatus, finalText, string(sumBytes))
+	m.mu.Lock()
 	delete(m.activeByID, task.ID)
-	delete(m.activeDirs, run.workDir)
 	m.mu.Unlock()
+	delete(m.activeDirs, run.workDir)
+	m.advanceLocked(run.workDir, 0)
+	m.dispatchMu.Unlock()
 	if finishErr != nil {
 		finalStatus = store.AgentRunStatusFailed
 		errMsg = "保存执行结果失败：" + finishErr.Error()

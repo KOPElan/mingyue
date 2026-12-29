@@ -28,7 +28,7 @@
     <MySelect v-bind="control" v-model="effort" class="w-full" :disabled="!choices.length && !effort">
       <option value="">{{ t('agentSet.autoEffort') }}</option>
       <option v-if="effort && !choices.includes(effort)" :value="effort">{{ effort }} · {{ t('agentSet.saved') }}</option>
-      <option v-for="level in choices" :key="level" :value="level">{{ level }}</option>
+      <option v-for="level in choices" :key="level" :value="level">{{ effortLabel(level) }}</option>
     </MySelect>
   </MyFormField>
 </template>
@@ -39,7 +39,7 @@ import { MyBadge, MyButton, MyFormField, MyInput, MySearchSelect, MySelect } fro
 import { RefreshCw } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import type { components } from '@/api/generated/schema'
-import { useI18n } from '@/i18n'
+import { useI18n, type MessageKey } from '@/i18n'
 
 const props = defineProps<{ cli: string; enabled: boolean }>()
 const model = defineModel<string>('model', { required: true })
@@ -74,7 +74,7 @@ const hint = computed(() => {
 const models = computed(() => catalog.value?.models ?? [])
 const options = computed(() => {
   const items = models.value.map(({ id, name }) => ({
-    value: id, label: name && name !== id ? `${name} · ${id}` : id, keywords: [id],
+    value: id, label: name && name.toLowerCase() !== id.toLowerCase() ? `${name} · ${id}` : name || id, keywords: [id],
   }))
   if (model.value && !items.some(item => item.value === model.value)) {
     items.unshift({ value: model.value, label: model.value, keywords: [] })
@@ -85,6 +85,16 @@ const choices = computed(() => {
   const selected = models.value.find(item => model.value ? item.id === model.value.trim() : item.default)
   return selected?.efforts ?? []
 })
+
+const effortLabels: Record<string, MessageKey> = {
+  none: 'agentSet.none', minimal: 'agentSet.minimal', low: 'agentSet.low',
+  medium: 'agentSet.medium', high: 'agentSet.high', xhigh: 'agentSet.xhigh',
+  extra: 'agentSet.extra', max: 'agentSet.max', ultra: 'agentSet.ultra',
+}
+function effortLabel(level: string) {
+  const key = effortLabels[level]
+  return key && locale.value !== 'en-US' ? `${t(key)} (${level})` : level
+}
 
 function selectModel(value: string | number | null) {
   const next = String(value ?? '')

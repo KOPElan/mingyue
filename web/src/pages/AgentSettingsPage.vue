@@ -353,11 +353,11 @@ async function saveSettings() {
       },
     })
     if (error || !data) {
-      toast.error((error as { detail?: string })?.detail || '保存配置失败')
+      toast.error((error as { detail?: string })?.detail || t('agentSet.configSaveError'))
       return
     }
     detectedAgents.value = data.agents ?? []
-    toast.success('Agent Hub 环境配置已保存并重新探测 CLI')
+    toast.success(t('agentSet.configSaved'))
   } finally {
     savingSettings.value = false
   }
@@ -408,11 +408,11 @@ async function saveProfile() {
       : await apiClient.POST('/api/v1/agents/profiles', { body })
 
     if (res.error) {
-      toast.error((res.error as { detail?: string })?.detail || '保存 Agent 失败')
+      toast.error((res.error as { detail?: string })?.detail || t('agentSet.profileSaveError'))
       return
     }
     profileModalOpen.value = false
-    toast.success('Agent 配置已保存')
+    toast.success(t('agentSet.profileSaved'))
     await loadAll()
   } finally {
     savingProfile.value = false
@@ -425,10 +425,10 @@ async function deleteProfile(prof: AgentProfile) {
     params: { path: { id: prof.id } },
   })
   if (error) {
-    toast.error((error as { detail?: string })?.detail || '删除 Agent 失败')
+    toast.error((error as { detail?: string })?.detail || t('agentSet.profileDeleteError'))
     return
   }
-  toast.success('已删除 Agent')
+  toast.success(t('agentSet.profileDeleted'))
   await loadAll()
 }
 

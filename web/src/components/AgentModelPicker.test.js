@@ -22,7 +22,7 @@ function picker(overrides = {}) {
 }
 const catalog = { data: { source: 'cli', models: [
   { id: 'alpha', name: 'A', default: true, efforts: ['low', 'high'] },
-  { id: 'beta', name: 'B', efforts: ['medium'] },
+  { id: 'beta', name: 'Beta', efforts: ['medium'] },
 ] } }
 
 it('leaves model choice with the CLI and limits effort to the selected model', async () => {
@@ -33,6 +33,7 @@ it('leaves model choice with the CLI and limits effort to the selected model', a
   expect(w.get('select.my-select').text()).toContain('high')
   const select = w.getComponent(MySearchSelect)
   expect(select.props('options').map(o => o.value)).toEqual(['', 'alpha', 'beta'])
+  expect(select.props('options')[2].label).toBe('Beta')
   select.vm.$emit('update:modelValue', 'beta')
   await flushPromises()
   expect(w.props('model')).toBe('beta')

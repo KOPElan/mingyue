@@ -13,6 +13,16 @@
 
 MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) 液态玻璃设计系统）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
 
+## v1.2.2 · CLI 与安装脚本多语言
+
+支持简体中文、繁體中文和 English。输出语言依次读取 `--lang`、`MINGYUE_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`，无法识别的环境语言回退到简体中文。显式指定无效语言会报错。Web 端独立选择语言，JSON、版本信息和命令名保持不变。系统工具的输出遵循各自的语言设置。
+
+```bash
+mingyue --lang en-US doctor
+MINGYUE_LANG=zh-TW mingyue feature list
+curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --lang en-US
+```
+
 ## v1.2.1 · 字符月牙与终端标识
 
 [明月官网](https://mingyue.pidanlabs.com/)、首次设置、登录页、默认门户图标和浏览器标签统一使用字符月牙。已自定义的门户图标不变。

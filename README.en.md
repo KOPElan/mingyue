@@ -13,6 +13,16 @@
 
 MingYue is a single-binary server manager and personal cloud portal built for **personal / home Linux servers** (Ubuntu / Debian / Fedora / Arch / Proxmox LXC / homelab mini-PCs). The entire frontend (Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) Liquid Glass design system) and pure-Go database (`modernc.org/sqlite`, zero CGO) are embedded into **one standalone executable**.
 
+## v1.2.2 · CLI and installer languages
+
+Choose Simplified Chinese, Traditional Chinese or English. Language precedence is `--lang`, `MINGYUE_LANG`, `LC_ALL`, `LC_MESSAGES`, then `LANG`. Unrecognized environment locales fall back to Simplified Chinese. Invalid explicit flags report an error. Web preferences are independent. JSON, version output and command names stay unchanged. External tools use their own locales.
+
+```bash
+mingyue --lang en-US doctor
+MINGYUE_LANG=zh-TW mingyue feature list
+curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --lang en-US
+```
+
 ## v1.2.1 · A new crescent for the portal and CLI
 
 The [MingYue website](https://mingyue.pidanlabs.com/en/), setup wizard, sign-in screen, default portal icon and browser tab now share a character-based crescent. Custom portal icons are preserved.

@@ -113,6 +113,7 @@ type DockerComposeStack struct {
 	Name        string `json:"name"`
 	Status      string `json:"status"`
 	ConfigFiles string `json:"config_files"`
+	ManagedDir  string `json:"managed_dir,omitempty"`
 	Managed     bool   `json:"managed"`
 	Content     string `json:"content,omitempty"`
 }
@@ -151,11 +152,12 @@ type DockerComposePrepareDirsResult struct {
 
 type DockerComposeActionParams struct {
 	Name        string `json:"name"`
-	Action      string `json:"action"` // up | down | restart | pull
+	Action      string `json:"action"` // up | stop | down | restart | pull
 	ComposeRoot string `json:"compose_root,omitempty"`
 }
 
 type DockerComposeDeleteParams struct {
+	ExpectedDir string `json:"expected_dir,omitempty"`
 	Name        string `json:"name"`
 	ComposeRoot string `json:"compose_root,omitempty"`
 }
@@ -670,6 +672,7 @@ func handleDockerComposeList(ctx context.Context, raw json.RawMessage) (any, err
 					Name:        name,
 					Status:      "stopped",
 					ConfigFiles: ymlPath,
+					ManagedDir:  filepath.Dir(ymlPath),
 					Managed:     true,
 				}
 			}
@@ -739,6 +742,7 @@ func handleDockerComposeGet(_ context.Context, raw json.RawMessage) (any, error)
 	return DockerComposeStack{
 		Name:        name,
 		ConfigFiles: ymlPath,
+		ManagedDir:  filepath.Dir(ymlPath),
 		Managed:     true,
 		Content:     string(data),
 	}, nil
@@ -1079,8 +1083,8 @@ func handleDockerComposeAction(ctx context.Context, raw json.RawMessage) (any, e
 	switch act {
 	case "up":
 		args = append(baseArgs, "up", "-d")
-	case "down":
-		args = append(baseArgs, "down")
+	case "stop", "down":
+		args = append(baseArgs, act)
 	case "restart":
 		args = append(baseArgs, "restart")
 	case "pull":
@@ -1111,13 +1115,37 @@ func handleDockerComposeDelete(ctx context.Context, raw json.RawMessage) (any, e
 	stackDir := filepath.Join(root, name)
 	ymlPath := filepath.Join(stackDir, "compose.yml")
 
+	// Never redirect a destructive operation to a different stack or data root.
+	if p.Name != name || (p.ExpectedDir != "" && p.ExpectedDir != stackDir) {
+		return nil, errors.New("托管目录已变化，请刷新后重新确认")
+	}
+	dir, err := os.Lstat(stackDir)
+	if err != nil || !dir.IsDir() {
+		return nil, fmt.Errorf("找不到托管目录或目录类型异常: %s", stackDir)
+	}
+	config, err := os.Lstat(ymlPath)
+	if err != nil || !config.Mode().IsRegular() {
+		return nil, fmt.Errorf("找不到托管配置或文件类型异常: %s", ymlPath)
+	}
+
 	cctx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
-	if _, err := os.Stat(ymlPath); err == nil {
-		_, _ = runDockerCompose(cctx, "-p", name, "-f", ymlPath, "down")
-		if err := os.RemoveAll(stackDir); err != nil {
-			return nil, fmt.Errorf("删除 Compose 栈目录失败: %w", err)
-		}
+	out, err := runDockerCompose(cctx, "-p", name, "-f", ymlPath, "down")
+	if err != nil {
+		return nil, fmt.Errorf("停止 Compose 栈失败，已保留目录: %s", formatCmdFailure(out, err))
+	}
+	// The command can take several seconds. A new stack may now occupy this path.
+	currentDir, dirErr := os.Lstat(stackDir)
+	currentConfig, configErr := os.Lstat(ymlPath)
+	if dirErr != nil || configErr != nil || !os.SameFile(dir, currentDir) || !os.SameFile(config, currentConfig) ||
+		config.Size() != currentConfig.Size() || !config.ModTime().Equal(currentConfig.ModTime()) {
+		return nil, errors.New("托管目录或配置已变化，已取消删除")
+	}
+	if err := cctx.Err(); err != nil {
+		return nil, fmt.Errorf("操作已取消，已保留目录: %w", err)
+	}
+	if err := os.RemoveAll(stackDir); err != nil {
+		return nil, fmt.Errorf("删除 Compose 栈目录失败: %w", err)
 	}
 	return DockerCommandOutput{OK: true, Output: "已移除 Compose 栈 " + name}, nil
 }

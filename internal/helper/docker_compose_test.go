@@ -335,3 +335,97 @@ func TestComposeCleanupPreservesReplacedAndPopulatedDirectories(t *testing.T) {
 		}
 	}
 }
+
+func TestComposeRemovalBoundaries(t *testing.T) {
+	oldResolver, oldRunner := dockerComposeResolver, dockerComposeRunner
+	t.Cleanup(func() { dockerComposeResolver, dockerComposeRunner = oldResolver, oldRunner })
+	dockerComposeResolver = func(context.Context) (dockerComposeCmd, error) {
+		return dockerComposeCmd{bin: "docker", prefix: []string{"compose"}, isV2: true}, nil
+	}
+
+	for _, tc := range []string{"stop", "down", "delete", "failure", "timeout", "cancelled", "missing", "moved", "replaced", "modified"} {
+		t.Run(tc, func(t *testing.T) {
+			root := t.TempDir()
+			dir := filepath.Join(root, "app")
+			config := filepath.Join(dir, "compose.yml")
+			data := filepath.Join(dir, "data")
+			if err := os.Mkdir(dir, 0700); err != nil {
+				t.Fatal(err)
+			}
+			write := func(path string, content string) {
+				t.Helper()
+				if err := os.WriteFile(path, []byte(content), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if tc != "missing" {
+				write(config, "services: {}")
+			}
+			write(data, "keep me")
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			calls := 0
+			dockerComposeRunner = func(_ context.Context, bin string, args ...string) ([]byte, error) {
+				calls++
+				action := "down"
+				if tc == "stop" {
+					action = "stop"
+				}
+				if bin != "docker" || !reflect.DeepEqual(args, []string{"compose", "-p", "app", "-f", config, action}) {
+					t.Fatalf("unexpected command %s %v", bin, args)
+				}
+				switch tc {
+				case "failure":
+					return []byte("cannot stop service"), errors.New("exit status 1")
+				case "timeout":
+					return nil, context.DeadlineExceeded
+				case "cancelled":
+					cancel()
+				case "replaced":
+					if err := os.Rename(dir, dir+".old"); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Mkdir(dir, 0700); err != nil {
+						t.Fatal(err)
+					}
+					write(config, "services: {}")
+					write(data, "keep me")
+				case "modified":
+					write(config, "services: {new: {}}")
+				}
+				return nil, nil
+			}
+
+			var err error
+			if tc == "stop" || tc == "down" {
+				raw, _ := json.Marshal(DockerComposeActionParams{Name: "app", ComposeRoot: root, Action: tc})
+				_, err = handleDockerComposeAction(ctx, raw)
+			} else {
+				p := DockerComposeDeleteParams{Name: "app", ComposeRoot: root, ExpectedDir: dir}
+				if tc == "moved" {
+					p.ExpectedDir = dir + ".old"
+				}
+				raw, _ := json.Marshal(p)
+				_, err = handleDockerComposeDelete(ctx, raw)
+			}
+			success := tc == "stop" || tc == "down" || tc == "delete"
+			if success != (err == nil) {
+				t.Fatalf("success=%t, err=%v", success, err)
+			}
+			wantCalls := 1
+			if tc == "missing" || tc == "moved" {
+				wantCalls = 0
+			}
+			if calls != wantCalls {
+				t.Fatalf("got %d invocations, want %d", calls, wantCalls)
+			}
+			if tc == "delete" {
+				if _, err := os.Stat(dir); !os.IsNotExist(err) {
+					t.Fatalf("expected removed directory, got %v", err)
+				}
+			} else if content, err := os.ReadFile(data); err != nil || string(content) != "keep me" {
+				t.Fatalf("lost data: %q, err=%v", content, err)
+			}
+		})
+	}
+}

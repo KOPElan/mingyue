@@ -1000,7 +1000,7 @@ export interface paths {
         get: operations["getDockerComposeStack"];
         put?: never;
         post?: never;
-        /** 停止并删除指定托管 Compose 栈配置目录 */
+        /** 停止并永久删除指定 Compose 栈的托管目录及其数据 */
         delete: operations["deleteDockerComposeStack"];
         options?: never;
         head?: never;
@@ -1016,7 +1016,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 对指定 Compose 栈执行 up / down / restart / pull */
+        /** 对指定 Compose 栈执行 up / stop / down / restart / pull */
         post: operations["actionDockerComposeStack"];
         delete?: never;
         options?: never;
@@ -3528,6 +3528,7 @@ export interface components {
             config_files: string;
             content?: string;
             managed: boolean;
+            managed_dir?: string;
             name: string;
             status: string;
         };
@@ -7523,7 +7524,10 @@ export interface operations {
     };
     deleteDockerComposeStack: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 用户确认的托管目录，若已变化则取消删除 */
+                expected_dir?: string;
+            };
             header?: never;
             path: {
                 name: string;
@@ -7558,7 +7562,7 @@ export interface operations {
             header?: never;
             path: {
                 name: string;
-                action: "up" | "down" | "restart" | "pull";
+                action: "up" | "stop" | "down" | "restart" | "pull";
             };
             cookie?: never;
         };

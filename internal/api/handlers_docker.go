@@ -83,9 +83,14 @@ type DockerComposeDeployInput struct {
 	}
 }
 
+type DockerComposeDeleteInput struct {
+	Name        string `path:"name"`
+	ExpectedDir string `query:"expected_dir" doc:"用户确认的托管目录，若已变化则取消删除"`
+}
+
 type DockerComposeActionInput struct {
 	Name   string `path:"name"`
-	Action string `path:"action" enum:"up,down,restart,pull"`
+	Action string `path:"action" enum:"up,stop,down,restart,pull"`
 }
 
 func (s *Server) registerDockerRoutes() {
@@ -386,7 +391,7 @@ func (s *Server) registerDockerRoutes() {
 		OperationID: "actionDockerComposeStack",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/docker/compose/{name}/{action}",
-		Summary:     "对指定 Compose 栈执行 up / down / restart / pull",
+		Summary:     "对指定 Compose 栈执行 up / stop / down / restart / pull",
 		Tags:        []string{"Docker"},
 	}, func(ctx context.Context, in *DockerComposeActionInput) (*DockerCommandResp, error) {
 		u, err := requireAuth(ctx)
@@ -413,9 +418,9 @@ func (s *Server) registerDockerRoutes() {
 		OperationID: "deleteDockerComposeStack",
 		Method:      http.MethodDelete,
 		Path:        "/api/v1/docker/compose/{name}",
-		Summary:     "停止并删除指定托管 Compose 栈配置目录",
+		Summary:     "停止并永久删除指定 Compose 栈的托管目录及其数据",
 		Tags:        []string{"Docker"},
-	}, func(ctx context.Context, in *DockerComposeNameInput) (*DockerCommandResp, error) {
+	}, func(ctx context.Context, in *DockerComposeDeleteInput) (*DockerCommandResp, error) {
 		u, err := requireAuth(ctx)
 		if err != nil {
 			return nil, err
@@ -427,6 +432,7 @@ func (s *Server) registerDockerRoutes() {
 		defer cancel()
 		var res helper.DockerCommandOutput
 		if err := s.deps.HelperClient.Call(cctx, u.Username, "docker.compose.delete", helper.DockerComposeDeleteParams{
+			ExpectedDir: in.ExpectedDir,
 			Name:        in.Name,
 			ComposeRoot: s.appsDataRoot(ctx),
 		}, &res); err != nil {

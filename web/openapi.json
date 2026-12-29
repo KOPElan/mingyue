@@ -3355,6 +3355,9 @@
           "managed": {
             "type": "boolean"
           },
+          "managed_dir": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },
@@ -11216,6 +11219,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "用户确认的托管目录，若已变化则取消删除",
+            "explode": false,
+            "in": "query",
+            "name": "expected_dir",
+            "schema": {
+              "description": "用户确认的托管目录，若已变化则取消删除",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -11240,7 +11253,7 @@
             "description": "Error"
           }
         },
-        "summary": "停止并删除指定托管 Compose 栈配置目录",
+        "summary": "停止并永久删除指定 Compose 栈的托管目录及其数据",
         "tags": [
           "Docker"
         ]
@@ -11304,6 +11317,7 @@
             "schema": {
               "enum": [
                 "up",
+                "stop",
                 "down",
                 "restart",
                 "pull"
@@ -11334,7 +11348,7 @@
             "description": "Error"
           }
         },
-        "summary": "对指定 Compose 栈执行 up / down / restart / pull",
+        "summary": "对指定 Compose 栈执行 up / stop / down / restart / pull",
         "tags": [
           "Docker"
         ]

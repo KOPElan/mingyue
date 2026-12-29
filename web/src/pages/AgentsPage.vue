@@ -496,8 +496,9 @@
                   <ShieldAlert v-if="activeTaskDetail.task.status === 'waiting_approval'" class="w-3.5 h-3.5" />
                   <Loader2 v-else-if="activeTaskDetail.task.status === 'running'" class="w-3.5 h-3.5 animate-spin" />
                   <CheckCircle2 v-else-if="activeTaskDetail.task.status === 'closed'" class="w-3.5 h-3.5" />
+                  <ListOrdered v-else-if="activeQueue" class="w-3.5 h-3.5" />
                   <GitPullRequest v-else class="w-3.5 h-3.5" />
-                  <span>{{ statusLabel(activeTaskDetail.task.status) }}</span>
+                  <span>{{ taskStatusLabel(activeTaskDetail.task) }}</span>
                 </span>
                 <span>{{ formatTime(activeTaskDetail.task.created_at) }}</span>
                 <span>· {{ t('agents.messages', { count: activeTaskDetail.entries.length + 1 }) }}</span>
@@ -505,6 +506,34 @@
                   · {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
                 </span>
               </div>
+              <MyPanel v-if="activeQueue" sub class="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-xs">
+                <div role="status" class="flex-1 min-w-[min(100%,15rem)] space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-medium" :class="activeQueue.pause_reason ? 'text-warning' : 'text-info'">
+                      {{ activeQueue.pause_reason ? t('agents.queuePosition', { position: activeQueue.position }) : t('agents.queueOrder') }}
+                    </span>
+                    <button
+                      v-if="activeQueue.previous_task_id"
+                      type="button" class="text-fg underline underline-offset-2 cursor-pointer truncate max-w-full"
+                      @click="openTaskDetail(activeQueue.previous_task_id)"
+                    >
+                      {{ t('agents.queuePrevious', { project: activeQueue.previous_project ?? '', seq: activeQueue.previous_seq_no ?? activeQueue.previous_task_id }) }}
+                    </button>
+                  </div>
+                  <p class="text-muted leading-relaxed">{{ queueMessage(activeQueue.pause_reason) }}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <MyButton size="sm" variant="secondary" :disabled="queueChanging" @click="changeQueue('cancel')">
+                    {{ t('agents.queueCancel') }}
+                  </MyButton>
+                  <MyButton
+                    v-if="activeQueue.pause_reason && !activeQueue.previous_task_id && activeQueue.position === 1"
+                    size="sm" variant="primary" :disabled="queueChanging" @click="changeQueue('resume')"
+                  >
+                    {{ t('agents.queueResume') }}
+                  </MyButton>
+                </div>
+              </MyPanel>
             </header>
 
             <!-- PR 双栏主体：左侧时间线 + 右侧粘性属性栏（支持收起） -->
@@ -549,7 +578,7 @@
                           @assign="dispatchLatestToAgent"
                         />
                         <MyButton
-                          v-if="!editingTaskBody"
+                          v-if="!editingTaskBody && !activeQueue"
                           variant="ghost" size="xs"
                           @click="startEditTaskBody"
                         >
@@ -807,6 +836,12 @@
                         </div>
                       </template>
 
+                      <p v-else-if="entry.run_status === 'queued'" class="text-xs text-muted leading-relaxed">
+                        {{ t('agents.queueContext') }}
+                      </p>
+                      <p v-else-if="entry.run_status === 'interrupted' && !entry.content" class="text-xs text-warning leading-relaxed">
+                        {{ t('agents.interruptedHint') }}
+                      </p>
                       <!-- 已完成楼层 -->
                       <template v-else>
                         <MyPanel as="details"
@@ -1225,6 +1260,13 @@
                   <span class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-zinc-500/12 text-zinc-400">
                     {{ activeWorkTasks.length }}
                   </span>
+                  <MyButton
+                    v-if="summary.queued_count" variant="soft" size="xs" class="ml-auto"
+                    @click="jumpToAllWithFilter('queued')"
+                  >
+                    <ListOrdered class="w-3.5 h-3.5" />
+                    {{ t('agents.statusQueued') }} · {{ summary.queued_count }}
+                  </MyButton>
                 </div>
 
                 <MyPanel sub class="rounded-2xl overflow-hidden divide-y divide-[var(--my-canvas-border)]">
@@ -1243,7 +1285,7 @@
                           class="px-2 py-0.5 rounded-full text-[10px] font-medium"
                           :class="statusBadgeClass(task.status)"
                         >
-                          {{ statusLabel(task.status) }}
+                          {{ taskStatusLabel(task) }}
                         </span>
                       </div>
                       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
@@ -1425,7 +1467,7 @@
                         class="px-2 py-0.5 rounded-full text-[10px] font-medium"
                         :class="statusBadgeClass(task.status)"
                       >
-                        {{ statusLabel(task.status) }}
+                        {{ taskStatusLabel(task) }}
                       </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
@@ -1528,7 +1570,7 @@
                         class="px-2 py-0.5 rounded-full text-[10px] font-medium"
                         :class="statusBadgeClass(task.status)"
                       >
-                        {{ statusLabel(task.status) }}
+                        {{ taskStatusLabel(task) }}
                       </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zinc-400 pl-4">
@@ -1635,6 +1677,9 @@
           </div>
         </div>
         <div class="space-y-1">
+          <p v-if="taskForm.dispatch_agent || taskForm.body.match(structuredMentionRe)" class="text-xs text-muted pb-2">
+            {{ t('agents.queueOrder') }}
+          </p>
           <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
           <MyInput v-model="taskForm.title" type="text" required class="w-full" :placeholder="t('agents.titlePlaceholder')" />
         </div>
@@ -1865,6 +1910,7 @@ import {
   Info,
   LayoutDashboard,
   LayoutList,
+  ListOrdered,
   ListTodo,
   Loader2,
   Menu,
@@ -1956,6 +2002,7 @@ const summary = ref<AgentSummary>({
   project_count: 0,
   open_count: 0,
   running_count: 0,
+  queued_count: 0,
   waiting_approval_count: 0,
   in_review_count: 0,
   closed_count: 0,
@@ -2112,13 +2159,52 @@ const projectGroups = computed(() => [
   },
 ])
 
+const activeQueue = computed(() => activeTaskDetail.value?.task.queue)
+const queueChanging = ref(false)
+
+function queueMessage(reason?: string) {
+  switch (reason) {
+    case undefined:
+    case '': return t('agents.queueWait')
+    case 'restart': return t('agents.queueRestart')
+    case 'directory': return t('agents.queueDirectory')
+    case 'project': return t('agents.queueProject')
+    case 'profile': return t('agents.queueProfile')
+    case 'feature': return t('agents.queueFeature')
+    case 'storage': return t('agents.queueStorage')
+    default: return t('agents.queueRetry')
+  }
+}
+
+async function changeQueue(action: 'cancel' | 'resume') {
+  const task = activeTaskDetail.value?.task
+  if (!task?.queue || task.id !== detailTarget || queueChanging.value) return
+  queueChanging.value = true
+  try {
+    const { error, response } = await apiClient.POST('/api/v1/agents/tasks/{id}/queue', {
+      params: { path: { id: task.id } },
+      body: { action, entry_id: task.queue.entry_id },
+    })
+    if (error) {
+      toast.error(response?.status === 409 ? t('agents.queueChanged') : actionError(error, t('agents.queueFailed')))
+    } else {
+      toast.success(action === 'cancel' ? t('agents.queueCancelled') : t('agents.queueResumed'))
+    }
+    await Promise.all([loadProjects(), loadTasks(), openTaskDetail(task.id, { keepStream: true, scrollMode: 'preserve' })])
+  } catch {
+    toast.error(t('agents.queueFailed'))
+  } finally {
+    queueChanging.value = false
+  }
+}
+
 const canAssignFloor1 = computed(() => {
   const detail = activeTaskDetail.value
   if (!detail) return false
   return (
     detail.entries.length === 0 &&
     detail.task.status !== 'closed' &&
-    !isTaskBusy(detail.task.status) &&
+    !hasPendingRun(detail.task.status) &&
     enabledProfiles.value.length > 0
   )
 })
@@ -2130,7 +2216,7 @@ function canAssignEntry(entry: AgentTaskEntry, idx: number): boolean {
     idx === detail.entries.length - 1 &&
     entry.kind === 'user_comment' &&
     detail.task.status !== 'closed' &&
-    !isTaskBusy(detail.task.status) &&
+    !hasPendingRun(detail.task.status) &&
     enabledProfiles.value.length > 0
   )
 }
@@ -2144,11 +2230,12 @@ const canSubmitComment = computed(() => {
   const task = activeTaskDetail.value?.task
   return !!task && !pendingComments.has(task.id) && !uploadingCommentAtts.value &&
     (!!commentText.value.trim() || commentAttachments.value.length > 0) &&
-    !(commentDetectedMention.value && isTaskBusy(task.status))
+    !(commentDetectedMention.value && hasPendingRun(task.status))
 })
 
 const inboxCount = computed(
   () =>
+    (summary.value.queued_count ?? 0) +
     (summary.value.running_count ?? 0) +
     (summary.value.waiting_approval_count ?? 0) +
     (summary.value.in_review_count ?? 0),
@@ -2157,6 +2244,7 @@ const inboxCount = computed(
 const totalActiveCount = computed(
   () =>
     (summary.value.open_count ?? 0) +
+    (summary.value.queued_count ?? 0) +
     (summary.value.running_count ?? 0) +
     (summary.value.waiting_approval_count ?? 0) +
     (summary.value.in_review_count ?? 0),
@@ -2174,6 +2262,7 @@ const scopeTaskCounts = computed(() => {
     waiting_approval: 0,
     in_review: 0,
     running: 0,
+    queued: 0,
     closed: 0,
     total: tasks.value.length,
   }
@@ -2186,6 +2275,7 @@ const scopeTaskCounts = computed(() => {
     if (tk.status === 'waiting_approval') counts.waiting_approval++
     if (tk.status === 'in_review') counts.in_review++
     if (tk.status === 'running') counts.running++
+    if (tk.status === 'queued') counts.queued++
   }
   return counts
 })
@@ -2194,6 +2284,9 @@ const statusFilterTabs = computed(() => {
   const list: { value: AgentTaskStatusFilter; label: string; count: number }[] = [
     { value: 'open_group', label: t('agents.filterActive'), count: scopeTaskCounts.value.open_group },
   ]
+  if (scopeTaskCounts.value.queued > 0 || statusFilter.value === 'queued') {
+    list.push({ value: 'queued', label: t('agents.statusQueued'), count: scopeTaskCounts.value.queued })
+  }
   if (scopeTaskCounts.value.waiting_approval > 0 || statusFilter.value === 'waiting_approval') {
     list.push({
       value: 'waiting_approval',
@@ -2225,7 +2318,7 @@ const waitingApprovalTasks = computed(() => {
 const activeWorkTasks = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   return tasks.value.filter((tk) => {
-    if (tk.status !== 'running' && tk.status !== 'in_review') return false
+    if (tk.status !== 'running' && tk.status !== 'queued' && tk.status !== 'in_review') return false
     if (!q) return true
     return (
       tk.title.toLowerCase().includes(q) ||
@@ -2743,7 +2836,7 @@ function connectTaskStream(taskId: number, entryId: number) {
         )
       } else if (
         ev.type === 'status' &&
-        (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled')
+        (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled' || ev.status === 'interrupted')
       ) {
         disconnectTaskStream()
         void openTaskDetail(taskId, { keepStream: false, scrollMode: 'preserve' })
@@ -2909,6 +3002,8 @@ async function submitNewTask() {
     newTaskAttachments.value = []
     if (data.dispatch_error) {
       toast.error(actionError(data.dispatch_error, t('agents.dispatchFailed')))
+    } else if (data.entry?.run_status === 'queued') {
+      toast.success(t('agents.queueAdded'))
     } else if (data.entry) {
       toast.success(t('agents.createdRunning'))
     } else {
@@ -2982,6 +3077,7 @@ async function submitComment() {
     const stored = workspace.getDraft(taskId)
     if (stored && unchanged(stored.text, stored.approvalMode, stored.attachments)) workspace.clearDraft(taskId)
     if (data.dispatch_error) toast.error(actionError(data.dispatch_error, t('agents.commentDispatchFailed')))
+    else if (data.agent_entry?.run_status === 'queued') toast.success(t('agents.queueAdded'))
     if (activeTaskDetail.value?.task.id === taskId) {
       if (unchanged(commentText.value, commentApprovalMode.value, commentAttachments.value)) {
         commentText.value = ''
@@ -2996,12 +3092,12 @@ async function submitComment() {
 }
 
 async function dispatchLatestToAgent(agentSlug: string) {
-  if (!activeTaskDetail.value || dispatchingLatest.value || !canDispatch(agentSlug)) return
+  if (!activeTaskDetail.value || hasPendingRun(activeTaskDetail.value.task.status) || dispatchingLatest.value || !canDispatch(agentSlug)) return
   assignTarget.value = null
   const taskId = activeTaskDetail.value.task.id
   dispatchingLatest.value = true
   try {
-    const { error } = await apiClient.POST('/api/v1/agents/tasks/{id}/dispatch', {
+    const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/dispatch', {
       params: { path: { id: taskId } },
       body: {
         agent_id: agentSlug,
@@ -3012,7 +3108,8 @@ async function dispatchLatestToAgent(agentSlug: string) {
       toast.error(actionError(error, t('agents.assignFailed')))
       return
     }
-    toast.success(t('agents.assigned', { name: profileDisplayName(agentSlug) }))
+    toast.success(data?.agent_entry.run_status === 'queued'
+      ? t('agents.queueAdded') : t('agents.assigned', { name: profileDisplayName(agentSlug) }))
     if (detailTarget === taskId) await openTaskDetail(taskId, { keepStream: false, scrollMode: 'bottom' })
     await loadTasks()
   } finally {
@@ -3182,6 +3279,10 @@ async function openEntryLogModal(entryId: number) {
   }
 }
 
+function hasPendingRun(status: string) {
+  return status === 'queued' || isTaskBusy(status)
+}
+
 function isTaskBusy(status: string) {
   return status === 'running' || status === 'waiting_approval'
 }
@@ -3204,8 +3305,16 @@ function parseSummary(entry: AgentTaskEntry): ParsedRunSummary {
   }
 }
 
+function taskStatusLabel(task: AgentTask) {
+  if (task.queue?.pause_reason) return t('agents.queuePaused')
+  if (task.queue) return t('agents.queuePosition', { position: task.queue.position })
+  return statusLabel(task.status)
+}
+
 function statusLabel(status: string) {
   switch (status) {
+    case 'queued':
+      return t('agents.statusQueued')
     case 'running':
       return t('agents.statusRunning')
     case 'waiting_approval':
@@ -3221,6 +3330,8 @@ function statusLabel(status: string) {
 
 function statusBadgeClass(status: string) {
   switch (status) {
+    case 'queued':
+      return 'bg-sky-500/10 text-info'
     case 'running':
       return 'bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30'
     case 'waiting_approval':
@@ -3236,6 +3347,8 @@ function statusBadgeClass(status: string) {
 
 function statusDotClass(status: string) {
   switch (status) {
+    case 'queued':
+      return 'bg-sky-400'
     case 'running':
       return 'bg-violet-400 animate-pulse'
     case 'waiting_approval':
@@ -3251,6 +3364,8 @@ function statusDotClass(status: string) {
 
 function runStatusLabel(st: string) {
   switch (st) {
+    case 'queued':
+      return t('agents.statusQueued')
     case 'running':
       return t('agents.statusRunning')
     case 'waiting_approval':
@@ -3270,6 +3385,8 @@ function runStatusLabel(st: string) {
 
 function runStatusBadgeClass(st: string) {
   switch (st) {
+    case 'queued':
+      return 'bg-sky-500/10 text-info'
     case 'running':
       return 'bg-violet-500/15 text-violet-400'
     case 'waiting_approval':
@@ -3336,17 +3453,22 @@ watch(
   },
 )
 
-watch(
-  () => telemetry.agentsTick,
-  () => {
-    if (!featureEnabled.value) return
-    void loadProjects()
-    void loadTasks()
-    if (activeTaskDetail.value && !isTaskBusy(activeTaskDetail.value.task.status)) {
-      void openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
-    }
-  },
-)
+// Status events are not replayed on the global SSE connection. After a
+// reconnect, reconcile even a live task because its CLI may have stopped.
+function syncTaskView(reconnected = false) {
+  if (!featureEnabled.value) return
+  void loadProjects()
+  void loadTasks()
+  const task = activeTaskDetail.value?.task
+  if (task && (reconnected || !isTaskBusy(task.status))) {
+    void openTaskDetail(task.id, { keepStream: true, scrollMode: 'preserve' })
+  }
+}
+
+watch(() => telemetry.agentsTick, () => syncTaskView())
+watch(() => telemetry.sseConnected, (connected) => {
+  if (connected) syncTaskView(true)
+})
 
 function handleTaskPaneScroll() {
   const pane = taskPaneRef.value

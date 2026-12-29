@@ -165,6 +165,10 @@ sudo mingyue feature disable <module>
 
 Codex uses `codex app-server`. GitHub Copilot and Antigravity use ACP via `copilot --acp --stdio` and `agy acp`, respectively. Model, reasoning effort and approval options depend on the CLI and its version.
 
+**Tasks in one working directory run in dispatch order.** Submit several tasks, then use **Queued** to see their positions and predecessors. Leaving the queue keeps the task. A pending approval holds the queue. The next task starts when the current run finishes, fails or stops. Different directories can run concurrently. Tasks share files, so the Git diff can include changes from earlier runs.
+
+Restarting the service interrupts active runs and expires pending approvals. Review the files, then confirm each queued task in order. To continue an interrupted task, send follow-up instructions with `@Agent` in its original thread.
+
 ### 4. Upgrade & Uninstall
 
 Back up configuration and application data before upgrading. Update both Web and Helper services with the same binary, then run `mingyue version` and `mingyue doctor` to verify the version and service status.

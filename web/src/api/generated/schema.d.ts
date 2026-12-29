@@ -1536,6 +1536,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 搜索备忘录 */
+        get: operations["listNotes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 打开备忘录 */
+        get: operations["getNote"];
+        /** 保存备忘录，首次保存时版本号为 0 */
+        put: operations["saveNote"];
+        post?: never;
+        /** 删除备忘录及其附件 */
+        delete: operations["deleteNote"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notifications": {
         parameters: {
             query?: never;
@@ -4082,6 +4118,15 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        ListNotesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ListNotesOutputBody.json
+             */
+            readonly $schema?: string;
+            notes: components["schemas"]["NoteSummary"][] | null;
+        };
         ListeningPortInfo: {
             local_addr: string;
             /** Format: int32 */
@@ -4346,6 +4391,77 @@ export interface components {
             revert_action?: string;
             started_at?: string;
             token?: string;
+        };
+        Note: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Note.json
+             */
+            readonly $schema?: string;
+            archived: boolean;
+            blocks: components["schemas"]["NoteBlock"][] | null;
+            files: components["schemas"]["NoteFile"][] | null;
+            id: string;
+            pinned: boolean;
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            /** Format: int64 */
+            updated_at: number;
+        };
+        NoteBlock: {
+            checked?: boolean;
+            /** Format: int64 */
+            file_id?: number;
+            /** @enum {string} */
+            kind: "text" | "check" | "file";
+            text?: string;
+        };
+        NoteFile: {
+            /** Format: int64 */
+            id: number;
+            media_type: string;
+            name: string;
+            /** Format: int64 */
+            size: number;
+        };
+        NoteInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/NoteInput.json
+             */
+            readonly $schema?: string;
+            archived: boolean;
+            blocks: components["schemas"]["NoteBlock"][] | null;
+            pinned: boolean;
+            /** Format: int64 */
+            revision: number;
+            title: string;
+        };
+        NoteSummary: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/NoteSummary.json
+             */
+            readonly $schema?: string;
+            archived: boolean;
+            /** Format: int64 */
+            checks: number;
+            /** Format: int64 */
+            completed: number;
+            /** Format: int64 */
+            files: number;
+            id: string;
+            pinned: boolean;
+            preview: string;
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            /** Format: int64 */
+            updated_at: number;
         };
         Notification: {
             category: string;
@@ -8723,6 +8839,138 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IconStatusOutputBody"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listNotes: {
+        parameters: {
+            query?: {
+                archived?: boolean;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListNotesOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Note"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    saveNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteSummary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    deleteNote: {
+        parameters: {
+            query: {
+                revision: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

@@ -70,10 +70,11 @@ watch(
   },
 )
 
-// Anydrop、Terminal、Agents 与 Files 自身内部管理完整滚动区，因此在 Modal 内采用全高 flex 贴合铺满
+// Anydrop、Notes、Terminal、Agents 与 Files 自身内部管理完整滚动区，因此在 Modal 内采用全高 flex 贴合铺满
 const isFlexApp = computed(
   () =>
     currentApp.value?.path === '/apps/anydrop' ||
+    currentApp.value?.path === '/apps/notes' ||
     currentApp.value?.path === '/apps/terminal' ||
     currentApp.value?.path === '/apps/agents' ||
     currentApp.value?.path === '/apps/files',

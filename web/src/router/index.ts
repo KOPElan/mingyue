@@ -38,6 +38,11 @@ const router = createRouter({
           component: () => import('@/pages/AnydropPage.vue'),
         },
         {
+          path: 'notes',
+          name: 'app-notes',
+          component: () => import('@/pages/NotesPage.vue'),
+        },
+        {
           path: 'docker',
           name: 'app-docker',
           component: () => import('@/pages/DockerPage.vue'),

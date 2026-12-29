@@ -27,6 +27,14 @@ export const CORE_APPS: Record<string, CoreAppDefinition> = {
     accent: 'violet',
     component: defineAsyncComponent(() => import('@/pages/AnydropPage.vue')),
   },
+  '/apps/notes': {
+    path: '/apps/notes',
+    titleKey: 'app.notes.title',
+    subtitleKey: 'app.notes.subtitle',
+    icon: 'notebook-pen',
+    accent: 'amber',
+    component: defineAsyncComponent(() => import('@/pages/NotesPage.vue')),
+  },
   '/apps/docker': {
     path: '/apps/docker',
     titleKey: 'app.docker.title',

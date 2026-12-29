@@ -122,6 +122,11 @@ const BUILTIN_APP_MAP: Record<
     titleKey: 'app.anydrop.title',
     subtitleKey: 'app.anydrop.subtitle',
   },
+  '/apps/notes': {
+    defaultTitles: ['备忘录'],
+    titleKey: 'app.notes.title',
+    subtitleKey: 'app.notes.subtitle',
+  },
   '/apps/docker': {
     defaultTitles: ['Docker', 'Docker 容器'],
     titleKey: 'app.docker.title',

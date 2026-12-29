@@ -1,6 +1,6 @@
 <template>
   <div
-    class="agent-md text-sm leading-relaxed break-words"
+    class="my-prose agent-md min-w-0 leading-relaxed wrap-anywhere"
     @click="onContainerClick"
     v-html="renderedHtml"
   />
@@ -121,12 +121,12 @@ const renderedHtml = computed(() => {
     code({ text, lang }) {
       const cleanLang = escapeHtml((lang || '').trim().split(/\s+/)[0] || 'text')
       const encoded = encodeURIComponent(text)
-      return `<div class="agent-code-block keep-light-text my-2.5 rounded-xl overflow-hidden border border-white/10 app-code-surface">
-  <div class="flex items-center justify-between px-3 py-1.5 bg-white/5 border-b border-white/8 text-[11px] font-mono text-zinc-400">
-    <span>${cleanLang}</span>
-    <button type="button" class="agent-copy-code-btn inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/8 hover:bg-white/16 text-zinc-200 transition-colors cursor-pointer" data-code="${encoded}">复制</button>
+      return `<div class="my-code-block keep-light-text my-2.5">
+  <div class="my-code-block-head font-mono">
+    <span class="truncate">${cleanLang}</span>
+    <button type="button" class="agent-copy-code-btn my-btn shrink-0 text-zinc-200 hover:text-white hover:bg-white/16" data-variant="ghost" data-size="xs" data-code="${encoded}">复制</button>
   </div>
-  <pre class="p-3 overflow-x-auto text-xs font-mono text-zinc-100 leading-relaxed m-0"><code>${escapeHtml(text)}</code></pre>
+  <pre class="my-code-block-pre m-0 rounded-none border-0"><code>${escapeHtml(text)}</code></pre>
 </div>`
     },
     codespan({ text }) {
@@ -138,13 +138,13 @@ const renderedHtml = computed(() => {
       if (isSafeExternalHref(rawHref)) {
         const safeHref = escapeHtml(rawHref)
         const titleAttr = title ? ` title="${escapeHtml(title)}"` : ''
-        return `<a href="${safeHref}"${titleAttr} target="_blank" rel="noopener noreferrer" class="text-sky-300 hover:text-sky-200 underline underline-offset-2">${label}</a>`
+        return `<a href="${safeHref}"${titleAttr} target="_blank" rel="noopener noreferrer" class="text-info hover:text-fg underline underline-offset-2">${label}</a>`
       }
       const localPath = resolveWorkspaceFilePath(rawHref, currentWorkDir)
       if (localPath) {
         const encodedPath = encodeURIComponent(localPath)
         const plainLabel = escapeHtml(tokens.map((tk) => ('raw' in tk ? tk.raw : '')).join('') || localPath)
-        return `<button type="button" class="agent-file-link inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 ring-1 ring-sky-400/30 text-[0.92em] align-baseline transition-colors cursor-pointer" data-file-path="${encodedPath}" data-file-label="${plainLabel}" title="${escapeHtml(localPath)}">📄 ${label}</button>`
+        return `<button type="button" class="agent-file-link inline-flex items-center gap-1 px-1.5 py-0.5 mx-0.5 rounded-md bg-(--my-info-bg) hover:bg-(--my-ctrl-bg-hover) text-info ring-1 ring-(--my-info-border) max-w-full text-[0.92em] align-baseline transition-colors cursor-pointer" data-file-path="${encodedPath}" data-file-label="${plainLabel}" title="${escapeHtml(localPath)}">📄 ${label}</button>`
       }
       return label
     },
@@ -182,7 +182,7 @@ const renderedHtml = computed(() => {
       prof?.reasoning_effort || '默认思考强度',
     ].filter(Boolean)
     const tip = escapeHtml(metaParts.join(' · '))
-    return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded-md bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40 font-medium text-[0.92em] align-baseline" title="${tip}"><span class="text-violet-300">@</span><span>${label}</span></span>`
+    return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded-md bg-(--my-accent-soft-bg) text-(--my-accent-soft-text) ring-1 ring-(--my-accent-soft-border) max-w-full font-medium text-[0.92em] align-baseline" title="${tip}"><span>@</span><span>${label}</span></span>`
   })
   return html
 })
@@ -225,3 +225,19 @@ async function onContainerClick(ev: MouseEvent) {
   }
 }
 </script>
+
+<style>
+/* Keep conversation text compact and at full contrast, including nested lists. */
+.agent-md :is(p, ul, ol) {
+  margin-block: 0.45rem;
+  color: inherit;
+}
+.agent-md :is(li, blockquote) > p {
+  margin-block: 0;
+}
+.agent-md > :first-child { margin-top: 0; }
+.agent-md > :last-child { margin-bottom: 0; }
+/* Tailwind Preflight clears list markers in the installed Core 0.3.3. */
+.agent-md ul { list-style-type: disc; }
+.agent-md ol { list-style-type: decimal; }
+</style>

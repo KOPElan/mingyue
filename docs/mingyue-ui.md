@@ -176,6 +176,19 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 - [发布记录](https://github.com/KOPElan/mingyue-ui/actions/runs/52320961933)包含 `MyUpload` 的排队取消、在途请求等待，以及 `MyDatePicker` 的时间边界修复。
 - 快传的日期筛选仍使用日期模式。文件管理器继续使用现有的上传接口和进度回调。
 
+### 日常样式约定
+
+- 保留 Tailwind CSS v4 处理布局、间距和断点。[main.css](../web/src/assets/main.css) 通过 `@theme inline` 将 `text-fg`、`text-muted`、`text-info`、`text-success`、`text-warning`、`text-danger` 和 `size-icon-xs/sm/md` 映射到 MingYue UI 的主题变量。切换明暗主题时，弹窗和页面共用这些变量。
+- Agent 和商店设置用 `MyBadge` 表示状态，用 `my-xs my-muted` 显示辅助说明。表单用 `MyFormField` 的 `control` 关联标签、必填标记和输入框。
+- 门户卡片的指标配色与壁纸对比度、Agent 消息的段落间距与文件链接由明月维护。跨页面复用的控件行为和基础排版问题回补到 MingYue UI。
+
+### 下次升级组件库时复核
+
+以下修复已在组件库分支实现，当前项目仍使用 npm 0.3.3。
+
+- [MyPathInput](https://github.com/KOPElan/mingyue-ui/commit/06b2fe0fc124cb4df1fb8aa5975b87de42316b60) 将 `id`、`name` 和无障碍属性传给原生输入框。升级后，Agent 和商店设置中的 6 个路径字段可从包裹式 `label.my-field` 切换为 `MyFormField` 配合 `v-bind="control"`。同步调整 `SettingsFields.test.js` 中对包裹式标签的定位，复核标签关联、必填校验和切换导入方式时的路径保留。在浏览器中点击标签，确认路径框聚焦且显示建议。
+- [my-prose](https://github.com/KOPElan/mingyue-ui/commit/9135c0be5ba8ca80dce6b4ef91b37c9c2b7c9444) 在样式重置后保留正文列表标记，并跳过 `MyCodeBlock` 自带的代码框。升级后可删除 [AgentRichText](../web/src/components/AgentRichText.vue) 中的列表标记规则和 `my-code-block-pre` 上的 `m-0 rounded-none border-0`。检查两种主题下的列表编号、代码框边缘、长行滚动和复制按钮。
+
 ## 回归检查
 
 在 `web` 目录执行以下命令。
@@ -183,7 +196,7 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 ```sh
 npm run build
 npm run ai:check
-npm run test -- useKeyboardViewport.test SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test AppHeaderSearch.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test PortalSettingsPage.test AgentSettingsPage.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
+npm run test -- useKeyboardViewport.test SystemLayout.test AppSidebarNav.test AppWorkspace.test FeatureGateCard.test BusinessModals.test AppImagePreview.test AgentAssignMenu.test AgentMentionEditor.test AgentRichText.test AppDialog.test AppFormModal.test AppHeaderSearch.test PathInput.test SearchInput.test NotificationBell.test PortalDock.test theme.test liquidGlass.test i18n.test portal.test PortalSettingsPage.test AgentSettingsPage.test SettingsFields.test AgentApprovals.test AgentsPage.test AnydropPage.test FilesPage.test DockerPage.test DisksPage.test
 ```
 
 在 Chromium 中切换明暗主题并调整玻璃参数。用 320px 宽度打开新建应用，检查正文滚动、保存按钮可见、必填校验和 Esc 关闭后的焦点恢复。在文件管理器检查搜索、上传和取消新建文件夹。商店每页 24 项时翻到第二页，请求偏移量应为 24，改成每页 12 项后偏移量应回到 0。

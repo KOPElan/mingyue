@@ -1148,6 +1148,8 @@ const enUS: Record<MessageKey, string> = {
   'store.sourcesTitle': 'App Store Sources',
   'store.sourcesSub': 'Compatible with any CasaOS AppStore GitHub repository (Apps/<app>/docker-compose.yml + x-casaos).',
   'store.addSourceTitle': 'Add Custom Source',
+  'store.sourceNameLabel': 'Source name',
+  'store.sourceUrlLabel': 'Source URL',
   'store.sourceNamePh': 'Name (e.g. My Private Store)',
   'store.sourceUrlPh': 'https://github.com/owner/repo',
   'store.addSourceBtn': 'Add Source',

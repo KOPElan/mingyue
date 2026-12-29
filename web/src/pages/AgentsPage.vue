@@ -596,14 +596,12 @@
 
                       <!-- 1 楼只读展示态 -->
                       <template v-else>
-                        <div class="text-sm text-zinc-100">
-                          <AgentRichText
-                            :text="activeTaskDetail.task.body || activeTaskDetail.task.title"
-                            :profiles="profiles"
-                            :work-dir="activeTaskDetail.task.work_dir"
-                            @open-file="openWorkspaceFile"
-                          />
-                        </div>
+                        <AgentRichText
+                          :text="activeTaskDetail.task.body || activeTaskDetail.task.title"
+                          :profiles="profiles"
+                          :work-dir="activeTaskDetail.task.work_dir"
+                          @open-file="openWorkspaceFile"
+                        />
 
                         <div v-if="attachmentsForFloor(0).length > 0" class="flex flex-wrap gap-2.5 pt-1">
                           <template v-for="att in attachmentsForFloor(0)" :key="att.id">
@@ -796,14 +794,13 @@
                           </div>
                         </MyPanel>
 
-                        <div v-if="liveState.text" class="text-zinc-100">
-                          <AgentRichText
-                            :text="liveState.text"
-                            :profiles="profiles"
-                            :work-dir="activeTaskDetail.task.work_dir"
-                            @open-file="openWorkspaceFile"
-                          />
-                        </div>
+                        <AgentRichText
+                          v-if="liveState.text"
+                          :text="liveState.text"
+                          :profiles="profiles"
+                          :work-dir="activeTaskDetail.task.work_dir"
+                          @open-file="openWorkspaceFile"
+                        />
                         <div v-else class="flex items-center gap-2 text-xs text-violet-400 py-1">
                           <Loader2 class="w-4 h-4 animate-spin" />
                           <span>{{ profileDisplayName(entry.author) }} 正在后台处理中，你可以随时关闭页面，完成后会收到门户通知...</span>
@@ -831,14 +828,13 @@
                           </div>
                         </MyPanel>
 
-                        <div v-if="entry.content" class="text-sm text-zinc-100">
-                          <AgentRichText
-                            :text="entry.content"
-                            :profiles="profiles"
-                            :work-dir="activeTaskDetail.task.work_dir"
-                            @open-file="openWorkspaceFile"
-                          />
-                        </div>
+                        <AgentRichText
+                          v-if="entry.content"
+                          :text="entry.content"
+                          :profiles="profiles"
+                          :work-dir="activeTaskDetail.task.work_dir"
+                          @open-file="openWorkspaceFile"
+                        />
 
                         <div v-if="attachmentsForFloor(entry.id).length > 0" class="flex flex-wrap gap-2.5 pt-1">
                           <template v-for="att in attachmentsForFloor(entry.id)" :key="att.id">
@@ -1819,14 +1815,13 @@
             class="max-h-[70dvh] rounded-xl border border-white/12 object-contain"
           />
         </div>
-        <div v-else-if="filePreviewModal.isMarkdown" class="text-zinc-100">
-          <AgentRichText
-            :text="filePreviewModal.content"
-            :profiles="profiles"
-            :work-dir="activeTaskDetail?.task.work_dir"
-            @open-file="openWorkspaceFile"
-          />
-        </div>
+        <AgentRichText
+          v-else-if="filePreviewModal.isMarkdown"
+          :text="filePreviewModal.content"
+          :profiles="profiles"
+          :work-dir="activeTaskDetail?.task.work_dir"
+          @open-file="openWorkspaceFile"
+        />
         <pre
           v-else
           class="keep-light-text rounded-xl app-code-surface border border-white/10 p-4 font-mono text-xs text-zinc-100 overflow-x-auto leading-relaxed whitespace-pre-wrap break-words"

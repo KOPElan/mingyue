@@ -1,0 +1,142 @@
+package store
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"testing"
+)
+
+func TestNotesLifecycle(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "notes.db")
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { s.Close() }()
+	user, err := s.InitializeSetup(ctx, SetupParams{Username: "tester", Password: "SafeExample321!"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	uid := user.ID
+	file, err := s.StageNoteFile(ctx, uid, "计划.pdf", "application/pdf", []byte("paper"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := NoteInput{Blocks: []NoteBlock{{Kind: "text", Text: "MoonBean"}, {Kind: "check", Text: "发布前", Checked: true}, {Kind: "file", FileID: file.ID}, {Kind: "check", Text: "确认"}}}
+	first, err := s.SaveNote(ctx, uid, "a", n)
+	if err != nil || first.Checks != 2 || first.Completed != 1 || first.Files != 1 || first.Revision != 1 {
+		t.Fatalf("save %+v %v", first, err)
+	}
+	if retry, err := s.SaveNote(ctx, uid, "a", n); err != nil || retry != first {
+		t.Fatalf("lost response retry %+v %v", retry, err)
+	}
+	for _, q := range []string{"moonbean", "发布", "计划.pdf"} {
+		found, err := s.ListNotes(ctx, uid, false, q)
+		if err != nil || len(found) != 1 || found[0] != first {
+			t.Fatalf("search %q %+v %v", q, found, err)
+		}
+	}
+	if _, err := s.SaveNote(ctx, uid, "b", n); !errors.Is(err, ErrInvalidNote) {
+		t.Fatalf("reused file: %v", err)
+	}
+	if _, err := s.GetNote(ctx, uid+1, "a"); !errors.Is(err, ErrNotFound) {
+		t.Fatal("other account read note", err)
+	}
+	if _, _, err := s.ReadNoteFile(ctx, uid+1, file.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatal("other account read file", err)
+	}
+	n.Title = "新标题"
+	if _, err := s.SaveNote(ctx, uid, "a", n); !errors.Is(err, ErrNoteConflict) {
+		t.Fatal("overwrote newer revision", err)
+	}
+	n.Revision = 1
+	n.Pinned = true
+	if _, err := s.SaveNote(ctx, uid, "a", n); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SaveNote(ctx, uid, "b", NoteInput{Blocks: []NoteBlock{{Kind: "text", Text: "Another"}}}); err != nil {
+		t.Fatal(err)
+	}
+	list, err := s.ListNotes(ctx, uid, false, "")
+	if err != nil || len(list) != 2 || list[0].ID != "a" {
+		t.Fatalf("pin order %v %v", list, err)
+	}
+	n.Revision = 2
+	n.Archived = true
+	if _, err := s.SaveNote(ctx, uid, "a", n); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err = Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err = s.ListNotes(ctx, uid, true, "")
+	if err != nil || len(list) != 1 || list[0].Title != n.Title {
+		t.Fatal(list, err)
+	}
+	got, err := s.GetNote(ctx, uid, "a")
+	if err != nil || len(got.Files) != 1 || got.Files[0] != file || got.Blocks[2].FileID != file.ID {
+		t.Fatalf("reload %+v %v", got, err)
+	}
+	restored := got.NoteInput
+	restored.Archived = false
+	restored.Blocks = restored.Blocks[:2]
+	rev, err := s.SaveNote(ctx, uid, "a", restored)
+	if err != nil || rev.Files != 0 {
+		t.Fatal("detach", err)
+	}
+	n.Revision = rev.Revision
+	n.Archived = false
+	rev, err = s.SaveNote(ctx, uid, "a", n)
+	if err != nil || rev.Files != 1 {
+		t.Fatal("undo detach", err)
+	}
+	if err := s.DeleteNote(ctx, uid, "a", rev.Revision-1); !errors.Is(err, ErrNoteConflict) {
+		t.Fatal("stale delete", err)
+	}
+	if err := s.DeleteNote(ctx, uid, "a", rev.Revision); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.ReadNoteFile(ctx, uid, file.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatal("orphan", err)
+	}
+	if _, err := s.SaveNote(ctx, uid, "a", restored); !errors.Is(err, ErrNoteConflict) {
+		t.Fatal("resurrected", err)
+	}
+}
+
+func TestNotesInvalidBlocksAndStagedFiles(t *testing.T) {
+	ctx := context.Background()
+	s, err := Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	user, err := s.InitializeSetup(ctx, SetupParams{Username: "tester", Password: "SafeExample321!"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range []NoteBlock{{Kind: "html"}, {Kind: "text", Checked: true}, {Kind: "check", FileID: 1}, {Kind: "file", FileID: 999}} {
+		if _, err := s.SaveNote(ctx, user.ID, "a", NoteInput{Blocks: []NoteBlock{b}}); !errors.Is(err, ErrInvalidNote) {
+			t.Fatal(b, err)
+		}
+	}
+	f, err := s.StageNoteFile(ctx, user.ID, "draft", "text/plain", []byte("test"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.db.Exec("UPDATE note_files SET expires_at=1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.CleanNoteFiles(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := s.ReadNoteFile(ctx, user.ID, f.ID); !errors.Is(err, ErrNotFound) {
+		t.Fatal(err)
+	}
+}

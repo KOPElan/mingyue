@@ -301,8 +301,12 @@ CREATE TABLE IF NOT EXISTS agent_attachments (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_id, entry_id, id ASC);
 `
-	if _, err := s.db.ExecContext(ctx, schema); err != nil {
+	if _, err := s.db.ExecContext(ctx, schema+notesSchema); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
+	}
+
+	if err := s.CleanNoteFiles(ctx); err != nil {
+		return fmt.Errorf("clean pending note files: %w", err)
 	}
 
 	// Ensure topic_id column exists on pre-existing databases created before Anydrop Topics.

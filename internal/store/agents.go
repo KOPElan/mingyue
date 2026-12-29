@@ -17,6 +17,7 @@ const (
 	AgentApprovalModeUnattended = "unattended"
 
 	AgentTaskStatusOpen            = "open"
+	AgentTaskStatusQueued          = "queued"
 	AgentTaskStatusRunning         = "running"
 	AgentTaskStatusWaitingApproval = "waiting_approval"
 	AgentTaskStatusInReview        = "in_review"
@@ -26,6 +27,7 @@ const (
 	AgentEntryKindAgentReply  = "agent_reply"
 	AgentEntryKindSystemEvent = "system_event"
 
+	AgentRunStatusQueued          = "queued"
 	AgentRunStatusRunning         = "running"
 	AgentRunStatusWaitingApproval = "waiting_approval"
 	AgentRunStatusCompleted       = "completed"
@@ -60,20 +62,21 @@ type AgentProjectInput struct {
 
 // AgentTask represents an asynchronous requirement-driven task thread inside a project.
 type AgentTask struct {
-	ID           int64  `json:"id"`
-	ProjectID    int64  `json:"project_id"`
-	ProjectName  string `json:"project_name,omitempty"`
-	WorkDir      string `json:"work_dir,omitempty"`
-	SeqNo        int64  `json:"seq_no"`
-	Title        string `json:"title"`
-	Body         string `json:"body"`
-	Status       string `json:"status"`
-	ApprovalMode string `json:"approval_mode"`
-	ActiveAgent  string `json:"active_agent"`
-	EntryCount   int    `json:"entry_count"`
-	CreatedAt    string `json:"created_at"`
-	UpdatedAt    string `json:"updated_at"`
-	ClosedAt     string `json:"closed_at,omitempty"`
+	Queue        *AgentQueueInfo `json:"queue,omitempty"`
+	ID           int64           `json:"id"`
+	ProjectID    int64           `json:"project_id"`
+	ProjectName  string          `json:"project_name,omitempty"`
+	WorkDir      string          `json:"work_dir,omitempty"`
+	SeqNo        int64           `json:"seq_no"`
+	Title        string          `json:"title"`
+	Body         string          `json:"body"`
+	Status       string          `json:"status"`
+	ApprovalMode string          `json:"approval_mode"`
+	ActiveAgent  string          `json:"active_agent"`
+	EntryCount   int             `json:"entry_count"`
+	CreatedAt    string          `json:"created_at"`
+	UpdatedAt    string          `json:"updated_at"`
+	ClosedAt     string          `json:"closed_at,omitempty"`
 }
 
 // AgentTaskInput carries creation fields for an AgentTask.
@@ -88,8 +91,8 @@ type AgentTaskInput struct {
 // AgentTaskFilter filters tasks across projects or within one project.
 type AgentTaskFilter struct {
 	ProjectID int64
-	Status    string // "" (all) | open_group (non-closed) | open | running | waiting_approval | in_review | closed
-	InboxOnly bool   // true -> running, waiting_approval, in_review
+	Status    string // "" (all) | open_group (non-closed) | open | queued | running | waiting_approval | in_review | closed
+	InboxOnly bool   // true -> queued, running, waiting_approval, in_review
 }
 
 // AgentTaskEntry represents one timeline floor inside a task (user comment, agent reply, or system event).
@@ -132,6 +135,7 @@ type AgentTaskSession struct {
 
 // AgentSummary holds lightweight counters for the inbox and portal widget.
 type AgentSummary struct {
+	QueuedCount          int `json:"queued_count"`
 	ProjectCount         int `json:"project_count"`
 	OpenCount            int `json:"open_count"`
 	RunningCount         int `json:"running_count"`
@@ -585,6 +589,11 @@ func (s *Store) GetAgentTask(ctx context.Context, id int64) (*AgentTask, error) 
 	if err != nil {
 		return nil, err
 	}
+	if t.Status == AgentTaskStatusQueued {
+		if err := s.fillAgentQueues(ctx, map[int64]*AgentTask{t.ID: &t}); err != nil {
+			return nil, err
+		}
+	}
 	return &t, nil
 }
 
@@ -598,12 +607,12 @@ func (s *Store) ListAgentTasks(ctx context.Context, filter AgentTaskFilter) ([]A
 		args = append(args, filter.ProjectID)
 	}
 	if filter.InboxOnly {
-		where = append(where, "t.status IN ('running', 'waiting_approval', 'in_review')")
+		where = append(where, "t.status IN ('queued', 'running', 'waiting_approval', 'in_review')")
 	} else if st := strings.ToLower(strings.TrimSpace(filter.Status)); st != "" {
 		switch st {
 		case "open_group", "active":
 			where = append(where, "t.status != 'closed'")
-		case AgentTaskStatusOpen, AgentTaskStatusRunning, AgentTaskStatusWaitingApproval, AgentTaskStatusInReview, AgentTaskStatusClosed:
+		case AgentTaskStatusOpen, AgentTaskStatusQueued, AgentTaskStatusRunning, AgentTaskStatusWaitingApproval, AgentTaskStatusInReview, AgentTaskStatusClosed:
 			where = append(where, "t.status = ?")
 			args = append(args, st)
 		}
@@ -618,7 +627,7 @@ func (s *Store) ListAgentTasks(ctx context.Context, filter AgentTaskFilter) ([]A
 	if len(where) > 0 {
 		q += " WHERE " + strings.Join(where, " AND ")
 	}
-	q += " ORDER BY CASE t.status WHEN 'waiting_approval' THEN 0 WHEN 'running' THEN 1 WHEN 'in_review' THEN 2 WHEN 'open' THEN 3 ELSE 4 END, t.updated_at DESC, t.id DESC"
+	q += " ORDER BY CASE t.status WHEN 'waiting_approval' THEN 0 WHEN 'running' THEN 1 WHEN 'queued' THEN 2 WHEN 'in_review' THEN 3 WHEN 'open' THEN 4 ELSE 5 END, CASE WHEN t.status='queued' THEN (SELECT entry_id FROM agent_dispatches WHERE task_id=t.id) END, t.updated_at DESC, t.id DESC"
 
 	rows, err := s.db.QueryContext(ctx, q, args...)
 	if err != nil {
@@ -637,7 +646,21 @@ func (s *Store) ListAgentTasks(ctx context.Context, filter AgentTaskFilter) ([]A
 		}
 		out = append(out, t)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	queued := make(map[int64]*AgentTask)
+	for i := range out {
+		if out[i].Status == AgentTaskStatusQueued {
+			queued[out[i].ID] = &out[i]
+		}
+	}
+	if len(queued) > 0 {
+		if err := s.fillAgentQueues(ctx, queued); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
 
 // UpdateAgentTask modifies a task's title, body, and optional approval_mode (used for editing drafts/requirements).
@@ -663,12 +686,15 @@ func (s *Store) UpdateAgentTask(ctx context.Context, id int64, title, body, appr
 		nextMode = m
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
-	_, err = s.db.ExecContext(ctx,
-		`UPDATE agent_tasks SET title = ?, body = ?, approval_mode = ?, updated_at = ? WHERE id = ?`,
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE agent_tasks SET title = ?, body = ?, approval_mode = ?, updated_at = ? WHERE id = ? AND status != 'queued'`,
 		title, body, nextMode, now, id,
 	)
 	if err != nil {
 		return nil, err
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		return nil, errors.New("请先取消排队再编辑任务")
 	}
 	return s.GetAgentTask(ctx, id)
 }
@@ -753,6 +779,8 @@ func (s *Store) GetAgentSummary(ctx context.Context) (AgentSummary, error) {
 		switch st {
 		case AgentTaskStatusOpen:
 			sum.OpenCount = cnt
+		case AgentTaskStatusQueued:
+			sum.QueuedCount = cnt
 		case AgentTaskStatusRunning:
 			sum.RunningCount = cnt
 		case AgentTaskStatusWaitingApproval:
@@ -875,7 +903,7 @@ func (s *Store) TransitionAgentRun(ctx context.Context, taskID, entryID int64, s
 		taskStatus = AgentTaskStatusRunning
 	case AgentRunStatusCompleted:
 		taskStatus = AgentTaskStatusInReview
-	case AgentRunStatusCancelled, AgentRunStatusFailed:
+	case AgentRunStatusCancelled, AgentRunStatusFailed, AgentRunStatusInterrupted:
 		taskStatus = AgentTaskStatusOpen
 	default:
 		return errors.New("无效的执行状态")
@@ -906,7 +934,12 @@ func (s *Store) TransitionAgentRun(ctx context.Context, taskID, entryID int64, s
 	} else if n != 1 {
 		return errors.New("执行状态已变化")
 	}
-	if _, err = tx.ExecContext(ctx, `UPDATE agent_tasks SET status=?,updated_at=? WHERE id=?`, taskStatus, now, taskID); err != nil {
+	if status != AgentRunStatusRunning && status != AgentRunStatusWaitingApproval {
+		if _, err = tx.ExecContext(ctx, `DELETE FROM agent_dispatches WHERE entry_id=?`, entryID); err != nil {
+			return err
+		}
+	}
+	if _, err = tx.ExecContext(ctx, `UPDATE agent_tasks SET status=?,updated_at=? WHERE id=? AND status!='closed'`, taskStatus, now, taskID); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -983,24 +1016,36 @@ func (s *Store) UpsertAgentTaskSession(ctx context.Context, taskID int64, agentI
 
 // RecoverInterruptedAgentRuns reconciles orphaned running/waiting runs left over from a prior server restart.
 func (s *Store) RecoverInterruptedAgentRuns(ctx context.Context) (int64, error) {
-	now := time.Now().UTC().Format(time.RFC3339)
-	res, err := s.db.ExecContext(ctx,
-		`UPDATE agent_task_entries
-		 SET run_status = ?, updated_at = ?
-		 WHERE run_status IN ('running', 'waiting_approval')`,
-		AgentRunStatusInterrupted, now,
-	)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, err
 	}
-	n, _ := res.RowsAffected()
-	_, err = s.db.ExecContext(ctx,
-		`UPDATE agent_tasks
-		 SET status = ?, updated_at = ?
-		 WHERE status IN ('running', 'waiting_approval')`,
-		AgentTaskStatusOpen, now,
-	)
-	return n, err
+	defer tx.Rollback()
+	now := time.Now().UTC().Format(time.RFC3339)
+	// No process or outstanding approval survives a server restart. Keep
+	// unstarted work in FIFO order, but require explicit confirmation.
+	res, err := tx.ExecContext(ctx,
+		`UPDATE agent_task_entries SET run_status=?, updated_at=?
+		 WHERE run_status IN ('running','waiting_approval')`, AgentRunStatusInterrupted, now)
+	if err != nil {
+		return 0, err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM agent_dispatches WHERE entry_id NOT IN
+		(SELECT id FROM agent_task_entries WHERE run_status='queued')`); err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE agent_dispatches SET pause_reason='restart' WHERE pause_reason=''`); err != nil {
+		return 0, err
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE agent_tasks SET status=?, updated_at=?
+		WHERE status IN ('running','waiting_approval')`, AgentTaskStatusOpen, now); err != nil {
+		return 0, err
+	}
+	return n, tx.Commit()
 }
 
 var agentSlugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)

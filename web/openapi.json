@@ -3107,6 +3107,9 @@
           "schedule": {
             "type": "string"
           },
+          "system_key": {
+            "type": "string"
+          },
           "timeout_sec": {
             "format": "int64",
             "type": "integer"

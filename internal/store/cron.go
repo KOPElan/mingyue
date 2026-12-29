@@ -8,12 +8,34 @@ import (
 	"time"
 )
 
-// CronTask represents a user-defined scheduled job executed under the regular MingYue user.
+const AttachmentCleanupKey = "attachments.cleanup"
+
+var ErrSystemTask = errors.New("系统任务只读")
+
+// Register by stable key, preserving the task ID and run history across upgrades.
+// Only server code can set a system key. User tasks may have the same display name.
+func (s *Store) registerSystemTasks(ctx context.Context) error {
+	if err := s.ensureColumn(ctx, "cron_tasks", "system_key", "TEXT NOT NULL DEFAULT ''"); err != nil {
+		return err
+	}
+	if _, err := s.db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS cron_system_key ON cron_tasks(system_key) WHERE system_key<>''`); err != nil {
+		return err
+	}
+	now := time.Now().UTC().Format(time.RFC3339)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO cron_tasks (system_key,name,schedule,kind,timeout_sec,enabled,created_at,updated_at)
+		SELECT ?, '附件清理', '17 * * * *', 'internal', 120, 1, ?, ?
+		WHERE NOT EXISTS (SELECT 1 FROM cron_tasks WHERE system_key=?)
+		ON CONFLICT DO NOTHING`, AttachmentCleanupKey, now, now, AttachmentCleanupKey)
+	return err
+}
+
+// CronTask represents a scheduled job executed under the regular MingYue user.
 type CronTask struct {
+	SystemKey      string `json:"system_key,omitempty"`
 	ID             int64  `json:"id"`
 	Name           string `json:"name"`
 	Schedule       string `json:"schedule"`
-	Kind           string `json:"kind"` // shell | webhook
+	Kind           string `json:"kind"` // shell | webhook | internal
 	Command        string `json:"command"`
 	WorkDir        string `json:"work_dir"`
 	WebhookURL     string `json:"webhook_url"`
@@ -110,7 +132,7 @@ func normalizeCronTaskInput(in CronTaskInput) (CronTaskInput, error) {
 // ListCronTasks returns all scheduled tasks ordered by creation time.
 func (s *Store) ListCronTasks(ctx context.Context) ([]CronTask, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, name, schedule, kind, command, work_dir, webhook_url, webhook_method, timeout_sec,
+		`SELECT id, system_key, name, schedule, kind, command, work_dir, webhook_url, webhook_method, timeout_sec,
 		        enabled, last_status, last_run_at, last_duration_ms, created_at, updated_at
 		 FROM cron_tasks
 		 ORDER BY id ASC`,
@@ -125,7 +147,7 @@ func (s *Store) ListCronTasks(ctx context.Context) ([]CronTask, error) {
 		var t CronTask
 		var enabled int
 		if err := rows.Scan(
-			&t.ID, &t.Name, &t.Schedule, &t.Kind, &t.Command, &t.WorkDir, &t.WebhookURL, &t.WebhookMethod,
+			&t.ID, &t.SystemKey, &t.Name, &t.Schedule, &t.Kind, &t.Command, &t.WorkDir, &t.WebhookURL, &t.WebhookMethod,
 			&t.TimeoutSec, &enabled, &t.LastStatus, &t.LastRunAt, &t.LastDurationMs, &t.CreatedAt, &t.UpdatedAt,
 		); err != nil {
 			return nil, err
@@ -141,12 +163,12 @@ func (s *Store) GetCronTask(ctx context.Context, id int64) (*CronTask, error) {
 	var t CronTask
 	var enabled int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, name, schedule, kind, command, work_dir, webhook_url, webhook_method, timeout_sec,
+		`SELECT id, system_key, name, schedule, kind, command, work_dir, webhook_url, webhook_method, timeout_sec,
 		        enabled, last_status, last_run_at, last_duration_ms, created_at, updated_at
 		 FROM cron_tasks WHERE id = ?`,
 		id,
 	).Scan(
-		&t.ID, &t.Name, &t.Schedule, &t.Kind, &t.Command, &t.WorkDir, &t.WebhookURL, &t.WebhookMethod,
+		&t.ID, &t.SystemKey, &t.Name, &t.Schedule, &t.Kind, &t.Command, &t.WorkDir, &t.WebhookURL, &t.WebhookMethod,
 		&t.TimeoutSec, &enabled, &t.LastStatus, &t.LastRunAt, &t.LastDurationMs, &t.CreatedAt, &t.UpdatedAt,
 	)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -197,28 +219,39 @@ func (s *Store) UpdateCronTask(ctx context.Context, id int64, raw CronTaskInput)
 		`UPDATE cron_tasks
 		 SET name = ?, schedule = ?, kind = ?, command = ?, work_dir = ?, webhook_url = ?, webhook_method = ?,
 		     timeout_sec = ?, enabled = ?, updated_at = ?
-		 WHERE id = ?`,
+		 WHERE id = ? AND system_key = ''`,
 		in.Name, in.Schedule, in.Kind, in.Command, in.WorkDir, in.WebhookURL, in.WebhookMethod, in.TimeoutSec, enabled, now, id,
 	)
 	if err != nil {
 		return nil, err
 	}
 	if aff, _ := res.RowsAffected(); aff == 0 {
-		return nil, ErrNotFound
+		return nil, s.cronWriteError(ctx, id)
 	}
 	return s.GetCronTask(ctx, id)
 }
 
 // DeleteCronTask removes a scheduled task and cascades its run history.
 func (s *Store) DeleteCronTask(ctx context.Context, id int64) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM cron_tasks WHERE id = ?`, id)
+	res, err := s.db.ExecContext(ctx, `DELETE FROM cron_tasks WHERE id = ? AND system_key = ''`, id)
 	if err != nil {
 		return err
 	}
 	if aff, _ := res.RowsAffected(); aff == 0 {
-		return ErrNotFound
+		return s.cronWriteError(ctx, id)
 	}
 	return nil
+}
+
+func (s *Store) cronWriteError(ctx context.Context, id int64) error {
+	t, err := s.GetCronTask(ctx, id)
+	if err != nil {
+		return err
+	}
+	if t.SystemKey != "" {
+		return ErrSystemTask
+	}
+	return ErrNotFound
 }
 
 // MarkCronTaskRunning marks a task as currently running.

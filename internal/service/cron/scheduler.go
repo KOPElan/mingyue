@@ -22,15 +22,15 @@ const maxOutputBytes = 32 * 1024
 
 // Schedule represents a parsed standard 5-field cron expression or @every interval.
 type Schedule struct {
-	raw        string
-	everyMin   int
-	minute     [60]bool
-	hour       [24]bool
-	dom        [32]bool
-	month      [13]bool
-	dow        [7]bool
-	domWild    bool
-	dowWild    bool
+	raw      string
+	everyMin int
+	minute   [60]bool
+	hour     [24]bool
+	dom      [32]bool
+	month    [13]bool
+	dow      [7]bool
+	domWild  bool
+	dowWild  bool
 }
 
 // ParseSchedule parses standard 5-field cron expressions (`min hour dom month dow`)
@@ -214,12 +214,12 @@ func (s *Schedule) NextRun(from time.Time) time.Time {
 
 // Scheduler runs due SQLite-persisted cron tasks under the regular server OS user.
 type Scheduler struct {
-	store       *store.Store
-	hub         *events.Hub
-	httpClient  *http.Client
-	onFailure   func(ctx context.Context, task store.CronTask, run store.CronRun)
-	mu          sync.Mutex
-	running     map[int64]bool
+	store      *store.Store
+	hub        *events.Hub
+	httpClient *http.Client
+	onFailure  func(ctx context.Context, task store.CronTask, run store.CronRun)
+	mu         sync.Mutex
+	running    map[int64]bool
 }
 
 // SetFailureHook registers a callback invoked whenever a cron task finishes with failed status.
@@ -294,10 +294,13 @@ func (s *Scheduler) RunNow(ctx context.Context, taskID int64) (*store.CronRun, e
 	if err != nil {
 		return nil, err
 	}
+	if task.SystemKey != "" || task.Kind == "internal" {
+		return nil, store.ErrSystemTask
+	}
 	return s.ExecuteTask(ctx, *task)
 }
 
-// ExecuteTask runs a single task (shell or webhook) with timeout & 32KB output capping.
+// ExecuteTask runs a system handler, shell or webhook with timeout & 32KB output capping.
 func (s *Scheduler) ExecuteTask(ctx context.Context, task store.CronTask) (*store.CronRun, error) {
 	s.mu.Lock()
 	if s.running[task.ID] {
@@ -330,11 +333,22 @@ func (s *Scheduler) ExecuteTask(ctx context.Context, task store.CronTask) (*stor
 		runErr   error
 	)
 
-	switch task.Kind {
-	case "webhook":
+	// Never interpret a system task or an unknown kind as a command.
+	switch {
+	case task.SystemKey == store.AttachmentCleanupKey && task.Kind == "internal":
+		var result store.CleanupResult
+		result, runErr = s.store.CleanAttachments(runCtx, started)
+		output = fmt.Sprintf("expired_refs=%d removed_objects=%d freed_bytes=%d", result.Expired, result.Removed, result.Bytes)
+		if runErr != nil {
+			exitCode = 1
+			output += " (cleanup incomplete, retry next hour)"
+		}
+	case task.SystemKey == "" && task.Kind == "webhook":
 		exitCode, output, runErr = s.runWebhook(runCtx, task)
-	default:
+	case task.SystemKey == "" && task.Kind == "shell":
 		exitCode, output, runErr = s.runShell(runCtx, task)
+	default:
+		exitCode, runErr = 1, errors.New("未知计划任务类型")
 	}
 
 	finished := time.Now().UTC()

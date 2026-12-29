@@ -490,6 +490,9 @@ func (s *Server) registerOpsRoutes() {
 		}
 		start := time.Now()
 		task, err := s.deps.Store.UpdateCronTask(ctx, in.ID, in.Body)
+		if errors.Is(err, store.ErrSystemTask) {
+			return nil, huma.Error403Forbidden(err.Error())
+		}
 		if errors.Is(err, store.ErrNotFound) {
 			return nil, huma.Error404NotFound("计划任务不存在")
 		}
@@ -514,6 +517,9 @@ func (s *Server) registerOpsRoutes() {
 		}
 		start := time.Now()
 		if err := s.deps.Store.DeleteCronTask(ctx, in.ID); err != nil {
+			if errors.Is(err, store.ErrSystemTask) {
+				return nil, huma.Error403Forbidden(err.Error())
+			}
 			if errors.Is(err, store.ErrNotFound) {
 				return nil, huma.Error404NotFound("计划任务不存在")
 			}
@@ -538,6 +544,9 @@ func (s *Server) registerOpsRoutes() {
 		}
 		start := time.Now()
 		run, err := s.deps.CronScheduler.RunNow(ctx, in.ID)
+		if errors.Is(err, store.ErrSystemTask) {
+			return nil, huma.Error403Forbidden(err.Error())
+		}
 		if errors.Is(err, store.ErrNotFound) {
 			return nil, huma.Error404NotFound("计划任务不存在")
 		}

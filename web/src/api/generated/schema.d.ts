@@ -3522,6 +3522,7 @@ export interface components {
             name: string;
             next_run_at?: string;
             schedule: string;
+            system_key?: string;
             /** Format: int64 */
             timeout_sec: number;
             updated_at: string;

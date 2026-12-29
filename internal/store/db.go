@@ -318,6 +318,9 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 	if err := s.migrateAttachments(ctx); err != nil {
 		return fmt.Errorf("migrate attachments: %w", err)
 	}
+	if err := s.registerSystemTasks(ctx); err != nil {
+		return fmt.Errorf("register system tasks: %w", err)
+	}
 	if err := s.CleanNoteFiles(ctx); err != nil {
 		return fmt.Errorf("clean pending note files: %w", err)
 	}

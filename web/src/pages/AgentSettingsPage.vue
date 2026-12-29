@@ -107,41 +107,7 @@
         </div>
       </template>
 
-      <!-- CLI 探测状态列表 -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <MyPanel sub
-          v-for="ag in detectedAgents"
-          :key="ag.id"
-          class="rounded-xl p-3.5 space-y-1.5"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <span class="my-xs font-semibold text-fg wrap-anywhere">{{ ag.name }}</span>
-            <MyBadge v-if="ag.planned" class="shrink-0">{{ t('agents.plannedBadge') }}</MyBadge>
-            <MyBadge v-else-if="ag.installed && !ag.error" tone="success" class="shrink-0">
-              {{ t('agents.installed') }}
-            </MyBadge>
-            <MyBadge v-else tone="warning" class="shrink-0">
-              {{ ag.binary_path && ag.error ? t('agents.probeFailed') : t('agents.notInstalled') }}
-            </MyBadge>
-          </div>
-          <div v-if="ag.version" class="my-xs font-mono text-fg truncate" :title="ag.binary_path">
-            {{ ag.version }}
-          </div>
-          <div v-if="ag.binary_path" class="my-xs font-mono my-muted truncate" :title="ag.binary_path">
-            {{ ag.binary_path }}
-          </div>
-          <div v-if="ag.error && !ag.planned" class="my-xs text-warning wrap-anywhere leading-snug">
-            {{ ag.error }}
-          </div>
-          <div v-else-if="ag.planned" class="my-xs my-muted leading-snug">
-            {{ ag.description }}
-          </div>
-          <div v-if="ag.login_command && !ag.planned" class="pt-0.5 flex flex-wrap items-center gap-1.5 my-xs my-muted">
-            <span>登录:</span>
-            <code class="px-1.5 py-0.5 rounded bg-(--my-ctrl-bg) font-mono text-fg wrap-anywhere">{{ ag.login_command }}</code>
-          </div>
-        </MyPanel>
-      </div>
+      <AgentCLIInstaller :agents="detectedAgents" :enabled="featureEnabled" @refresh="refreshDetection" />
 
       <!-- 路径与默认策略表单 -->
       <MyForm native-validation class="my-subpanel rounded-xl p-4 gap-3.5" @submit="saveSettings">
@@ -280,6 +246,7 @@ import { useRouter } from 'vue-router'
 import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import type { components } from '@/api/generated/schema'
+import AgentCLIInstaller from '@/components/AgentCLIInstaller.vue'
 import AgentModelPicker from '@/components/AgentModelPicker.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PathInput from '@/components/PathInput.vue'
@@ -329,6 +296,21 @@ function changeEngine(cli: string | number) {
   profileForm.cli_type = String(cli)
   profileForm.model = ''
   profileForm.reasoning_effort = ''
+}
+
+// Re-probe after installation without replacing unsaved path or policy edits.
+async function refreshDetection() {
+  try {
+    const { data } = await apiClient.GET('/api/v1/agents/status')
+    if (data) {
+      featureEnabled.value = data.enabled
+      detectedAgents.value = data.agents ?? []
+      return
+    }
+  } catch {
+    // Keep the current form if the recheck was interrupted.
+  }
+  toast.error(t('agentSet.recheckFailed'))
 }
 
 async function loadAll() {

@@ -46,7 +46,7 @@ async function setup(C) {
       directives: { 'my-glass': {} },
       stubs: {
         teleport: true, MyForm: false, MyFormField: false, MyPanel: false, MyCard: false,
-        PathInput: false, MyPathInput: false,
+        PathInput: false, MyPathInput: false, AgentCLIInstaller: false,
       },
     },
   })

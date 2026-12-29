@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -24,19 +25,20 @@ import (
 const appStoreSourcesSettingKey = "appstore.sources"
 
 type appStoreRuntime struct {
-	mu       sync.RWMutex
-	baseDir  string // <dataDir>/appstore/cache
-	localDir string // <dataDir>/appstore/local
-	sources  map[string]sourceStatus
-	catalog  map[string][]appstore.AppSummary
-	loaded   bool
+	mu            sync.RWMutex
+	baseDir       string // <dataDir>/appstore/cache
+	localDir      string // <dataDir>/appstore/local
+	sources       map[string]sourceStatus
+	catalog       map[string][]appstore.AppSummary
+	loadOnce      sync.Once
+	downloadSlots chan struct{}
 }
 
 type sourceStatus struct {
-	appCount     int
-	lastSyncedAt string
-	syncing      bool
-	lastError    string
+	catalogVersion string
+	lastSyncedAt   time.Time
+	syncing        bool
+	lastError      string
 }
 
 func (s *Server) ensureAppStore() *appStoreRuntime {
@@ -50,10 +52,11 @@ func (s *Server) ensureAppStore() *appStoreRuntime {
 		dataDir = filepath.Join(".", "data")
 	}
 	rt := &appStoreRuntime{
-		baseDir:  filepath.Join(dataDir, "appstore", "cache"),
-		localDir: filepath.Join(dataDir, "appstore", "local"),
-		sources:  make(map[string]sourceStatus),
-		catalog:  make(map[string][]appstore.AppSummary),
+		baseDir:       filepath.Join(dataDir, "appstore", "cache"),
+		localDir:      filepath.Join(dataDir, "appstore", "local"),
+		sources:       make(map[string]sourceStatus),
+		catalog:       make(map[string][]appstore.AppSummary),
+		downloadSlots: make(chan struct{}, 3),
 	}
 	s.appStore = rt
 	return rt
@@ -83,7 +86,7 @@ func (s *Server) composeFilePath(src appstore.Source, slug string) string {
 	return filepath.Join(rt.baseDir, src.ID, slug, "docker-compose.yml")
 }
 
-func (s *Server) loadStoreSources(ctx context.Context) []appstore.Source {
+func (s *Server) loadStoreConfig(ctx context.Context) []appstore.Source {
 	sources := appstore.DefaultSources()
 	if s.deps.Store != nil {
 		if raw, ok, err := s.deps.Store.GetSetting(ctx, appStoreSourcesSettingKey); err == nil && ok && strings.TrimSpace(raw) != "" {
@@ -104,48 +107,66 @@ func (s *Server) loadStoreSources(ctx context.Context) []appstore.Source {
 	}
 
 	rt := s.ensureAppStore()
-	rt.mu.RLock()
-	loaded := rt.loaded
-	rt.mu.RUnlock()
-	if !loaded {
-		rt.mu.Lock()
+	rt.loadOnce.Do(func() {
 		for _, src := range sources {
+			dir := filepath.Join(rt.baseDir, src.ID)
+			index := "catalog.json"
+			var items []appstore.AppSummary
+			var err error
 			if normalizeSourceAdapter(src.Adapter) == "local" {
-				dir := s.localStoreDir(src)
-				if items, err := appstore.LoadLocalApps(src, dir); err == nil {
-					rt.catalog[src.ID] = items
-					st := rt.sources[src.ID]
-					st.appCount = len(items)
-					if info, statErr := os.Stat(filepath.Join(dir, "index.json")); statErr == nil {
-						st.lastSyncedAt = info.ModTime().UTC().Format(time.RFC3339)
-					}
-					rt.sources[src.ID] = st
-				}
+				dir = s.localStoreDir(src)
+				index = "index.json"
+				items, err = appstore.LoadLocalApps(src, dir)
+			} else {
+				items, err = appstore.LoadCachedCatalog(dir)
+			}
+			if err != nil {
 				continue
 			}
-			if items, err := appstore.LoadCachedCatalog(filepath.Join(rt.baseDir, src.ID)); err == nil {
-				rt.catalog[src.ID] = items
-				st := rt.sources[src.ID]
-				st.appCount = len(items)
-				if info, statErr := os.Stat(filepath.Join(rt.baseDir, src.ID, "catalog.json")); statErr == nil {
-					st.lastSyncedAt = info.ModTime().UTC().Format(time.RFC3339)
-				}
-				rt.sources[src.ID] = st
+			rt.catalog[src.ID] = items
+			st := sourceStatus{catalogVersion: catalogVersion(items, dir)}
+			if info, err := os.Stat(filepath.Join(dir, index)); err == nil {
+				st.lastSyncedAt = info.ModTime()
 			}
+			rt.sources[src.ID] = st
 		}
-		rt.loaded = true
-		rt.mu.Unlock()
-	}
+	})
+	return sources
+}
 
-	rt.mu.RLock()
+// An unchanged refresh advances the clock, not the catalog version.
+func catalogVersion(items []appstore.AppSummary, dir string) string {
+	h := sha256.New()
+	enc := json.NewEncoder(h)
+	_ = enc.Encode(items)
+	_ = enc.Encode(appstore.LoadCategories(filepath.Join(dir, "categories.json")))
+	return fmt.Sprintf("%x", h.Sum(nil))
+}
+
+func (st sourceStatus) refreshDue(now time.Time) bool {
+	return !st.syncing && (st.lastSyncedAt.IsZero() || now.Sub(st.lastSyncedAt) > 24*time.Hour)
+}
+
+// Read the source counts and versions under the same lock as the app list.
+func (rt *appStoreRuntime) fillStatusLocked(sources []appstore.Source) {
 	for i := range sources {
-		if st, ok := rt.sources[sources[i].ID]; ok {
-			sources[i].AppCount = st.appCount
-			sources[i].LastSyncedAt = st.lastSyncedAt
-			sources[i].Syncing = st.syncing
-			sources[i].LastError = st.lastError
+		src := &sources[i]
+		st := rt.sources[src.ID]
+		src.AppCount = len(rt.catalog[src.ID])
+		src.CatalogVersion = st.catalogVersion
+		if !st.lastSyncedAt.IsZero() {
+			src.LastSyncedAt = st.lastSyncedAt.UTC().Format(time.RFC3339)
 		}
+		src.Syncing = st.syncing
+		src.LastError = st.lastError
 	}
+}
+
+func (s *Server) loadStoreSources(ctx context.Context) []appstore.Source {
+	sources := s.loadStoreConfig(ctx)
+	rt := s.ensureAppStore()
+	rt.mu.RLock()
+	rt.fillStatusLocked(sources)
 	rt.mu.RUnlock()
 	return sources
 }
@@ -187,8 +208,8 @@ func (s *Server) refreshLocalStoreCatalog(src appstore.Source) {
 		st.lastError = err.Error()
 	} else {
 		rt.catalog[src.ID] = items
-		st.appCount = len(items)
-		st.lastSyncedAt = time.Now().UTC().Format(time.RFC3339)
+		st.catalogVersion = catalogVersion(items, dir)
+		st.lastSyncedAt = time.Now()
 		st.lastError = ""
 	}
 	rt.sources[src.ID] = st
@@ -243,7 +264,8 @@ type DeleteAppStoreSourceInput struct {
 
 type SyncAppStoreInput struct {
 	Body struct {
-		SourceID string `json:"source_id,omitempty"`
+		SourceID    string `json:"source_id,omitempty"`
+		OnlyIfStale bool   `json:"only_if_stale,omitempty"`
 	}
 }
 
@@ -257,6 +279,8 @@ type ListAppStoreAppsInput struct {
 
 type ListAppStoreAppsOutput struct {
 	Body struct {
+		Sources        []appstore.Source      `json:"sources"`
+		RefreshDue     bool                   `json:"refresh_due"`
 		Items          []appstore.AppSummary  `json:"items"`
 		Categories     []string               `json:"categories"`
 		CategoriesMeta []appstore.CategoryDef `json:"categories_meta"`
@@ -462,7 +486,22 @@ type AppStoreCategoriesOutput struct {
 	}
 }
 
+func (s *Server) storeSourceStatus(ctx context.Context) *AppStoreSourcesOutput {
+	out := &AppStoreSourcesOutput{}
+	out.Body.Sources = s.loadStoreSources(ctx)
+	for _, src := range out.Body.Sources {
+		if src.Syncing {
+			out.Body.Syncing = true
+			break
+		}
+	}
+	return out
+}
+
 func (s *Server) registerAppStoreRoutes() {
+	// Initialize the shared runtime before the first concurrent requests.
+	s.ensureAppStore()
+
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "listAppStoreCategories",
 		Method:      http.MethodGet,
@@ -503,17 +542,7 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		sources := s.loadStoreSources(ctx)
-		anySyncing := false
-		for _, src := range sources {
-			if src.Syncing {
-				anySyncing = true
-			}
-		}
-		out := &AppStoreSourcesOutput{}
-		out.Body.Sources = sources
-		out.Body.Syncing = anySyncing
-		return out, nil
+		return s.storeSourceStatus(ctx), nil
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
@@ -675,37 +704,29 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		sources := s.loadStoreSources(ctx)
+		sources := s.loadStoreConfig(ctx)
 		rt := s.ensureAppStore()
-		targets := make([]appstore.Source, 0)
 		for _, src := range sources {
-			if input.Body.SourceID != "" && src.ID != input.Body.SourceID {
-				continue
-			}
-			if !src.Enabled {
+			if !src.Enabled || (input.Body.SourceID != "" && src.ID != input.Body.SourceID) {
 				continue
 			}
 			if normalizeSourceAdapter(src.Adapter) == "local" {
-				s.refreshLocalStoreCatalog(src)
+				if !input.Body.OnlyIfStale {
+					s.refreshLocalStoreCatalog(src)
+				}
 				continue
 			}
 			rt.mu.Lock()
 			st := rt.sources[src.ID]
-			if !st.syncing {
+			if !st.syncing && (!input.Body.OnlyIfStale || st.refreshDue(time.Now())) {
 				st.syncing = true
 				st.lastError = ""
 				rt.sources[src.ID] = st
-				targets = append(targets, src)
+				go rt.syncSource(src)
 			}
 			rt.mu.Unlock()
 		}
-		if len(targets) > 0 {
-			go s.runAppStoreSync(targets)
-		}
-		out := &AppStoreSourcesOutput{}
-		out.Body.Sources = s.loadStoreSources(ctx)
-		out.Body.Syncing = len(targets) > 0
-		return out, nil
+		return s.storeSourceStatus(ctx), nil
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
@@ -1167,14 +1188,10 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		sources := s.loadStoreSources(ctx)
+		sources := s.loadStoreConfig(ctx)
 		rt := s.ensureAppStore()
-		anySyncing := false
-		for _, src := range sources {
-			if src.Syncing {
-				anySyncing = true
-			}
-		}
+		out := &ListAppStoreAppsOutput{}
+		out.Body.Sources = sources
 
 		q := strings.ToLower(strings.TrimSpace(input.Query))
 		cat := strings.TrimSpace(input.Category)
@@ -1194,7 +1211,15 @@ func (s *Server) registerAppStoreRoutes() {
 		matched := make([]appstore.AppSummary, 0)
 
 		rt.mu.RLock()
+		rt.fillStatusLocked(sources)
+		now := time.Now()
 		for _, src := range sources {
+			if src.Syncing {
+				out.Body.Syncing = true
+			}
+			if src.Enabled && normalizeSourceAdapter(src.Adapter) != "local" && rt.sources[src.ID].refreshDue(now) {
+				out.Body.RefreshDue = true
+			}
 			if !src.Enabled && srcFilter == "" {
 				continue
 			}
@@ -1239,14 +1264,12 @@ func (s *Server) registerAppStoreRoutes() {
 			end = total
 		}
 		paged := matched[offset:end]
-		out := &ListAppStoreAppsOutput{}
 		out.Body.Items = paged
 		out.Body.Categories = cats
 		out.Body.CategoriesMeta = catsMeta
 		out.Body.CategoryCounts = catCounts
 		out.Body.AllCount = allCount
 		out.Body.Total = total
-		out.Body.Syncing = anySyncing
 		return out, nil
 	})
 
@@ -1509,27 +1532,36 @@ func (s *Server) registerAppStoreRoutes() {
 	})
 }
 
-func (s *Server) runAppStoreSync(targets []appstore.Source) {
-	rt := s.ensureAppStore()
-	for _, src := range targets {
-		ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-		items, err := appstore.SyncSource(ctx, src, filepath.Join(rt.baseDir, src.ID))
-		cancel()
-
-		rt.mu.Lock()
-		st := rt.sources[src.ID]
-		st.syncing = false
-		if err != nil {
-			st.lastError = err.Error()
-		} else {
-			rt.catalog[src.ID] = items
-			st.appCount = len(items)
-			st.lastSyncedAt = time.Now().UTC().Format(time.RFC3339)
-			st.lastError = ""
-		}
-		rt.sources[src.ID] = st
-		rt.mu.Unlock()
+// Downloads outlive the store page. Limit concurrent transfers without making
+// the official catalog wait for a slow community source (or vice versa).
+func (rt *appStoreRuntime) syncSource(src appstore.Source) {
+	rt.downloadSlots <- struct{}{}
+	defer func() { <-rt.downloadSlots }()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	dir := filepath.Join(rt.baseDir, src.ID)
+	items, err := appstore.SyncSource(ctx, src, dir)
+	var version string
+	if err == nil {
+		version = catalogVersion(items, dir)
 	}
+
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	st, ok := rt.sources[src.ID]
+	if !ok {
+		return // Source removed while downloading.
+	}
+	st.syncing = false
+	if err != nil {
+		st.lastError = err.Error()
+	} else {
+		rt.catalog[src.ID] = items
+		st.catalogVersion = version
+		st.lastSyncedAt = time.Now()
+		st.lastError = ""
+	}
+	rt.sources[src.ID] = st
 }
 
 func (s *Server) handleLocalStoreExport(w http.ResponseWriter, r *http.Request) {

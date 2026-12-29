@@ -2,7 +2,6 @@ package appstore
 
 import (
 	"io"
-	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -34,9 +33,6 @@ func (casaOSAdapter) ExtractTarball(r io.Reader, src Source, cacheDir string) ([
 	for slug, raw := range ex.composeMap {
 		items = append(items, ParseCasaOSCompose(src, slug, raw, ex.localAssets[slug]))
 	}
-	sort.Slice(items, func(i, j int) bool {
-		return strings.ToLower(items[i].Title) < strings.ToLower(items[j].Title)
-	})
 	if err := commitCatalog(cacheDir, items, cleanup); err != nil {
 		return nil, err
 	}

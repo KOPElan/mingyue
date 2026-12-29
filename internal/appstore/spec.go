@@ -34,6 +34,7 @@ type Source struct {
 	Enabled      bool   `json:"enabled"`
 	BuiltIn      bool   `json:"built_in"`
 	AppCount        int    `json:"app_count"`
+	CatalogVersion  string `json:"catalog_version,omitempty"`
 	LastSyncedAt    string `json:"last_synced_at,omitempty"`
 	LastIndexedAt   string `json:"last_indexed_at,omitempty"`
 	LastPulledAt    string `json:"last_pulled_at,omitempty"`

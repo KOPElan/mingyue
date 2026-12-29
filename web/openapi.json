@@ -4826,6 +4826,18 @@
               "null"
             ]
           },
+          "refresh_due": {
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "syncing": {
             "type": "boolean"
           },
@@ -4835,6 +4847,8 @@
           }
         },
         "required": [
+          "sources",
+          "refresh_due",
           "items",
           "categories",
           "categories_meta",
@@ -7349,6 +7363,9 @@
           "built_in": {
             "type": "boolean"
           },
+          "catalog_version": {
+            "type": "string"
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -7627,6 +7644,9 @@
             "format": "uri",
             "readOnly": true,
             "type": "string"
+          },
+          "only_if_stale": {
+            "type": "boolean"
           },
           "source_id": {
             "type": "string"

@@ -4114,6 +4114,8 @@ export interface components {
                 [key: string]: number;
             };
             items: components["schemas"]["AppSummary"][] | null;
+            refresh_due: boolean;
+            sources: components["schemas"]["Source"][] | null;
             syncing: boolean;
             /** Format: int64 */
             total: number;
@@ -4972,6 +4974,7 @@ export interface components {
             app_count: number;
             branch?: string;
             built_in: boolean;
+            catalog_version?: string;
             enabled: boolean;
             git_branch?: string;
             git_remote?: string;
@@ -5056,6 +5059,7 @@ export interface components {
              * @example https://example.com/schemas/SyncAppStoreInputBody.json
              */
             readonly $schema?: string;
+            only_if_stale?: boolean;
             source_id?: string;
         };
         SystemFeaturesOutputBody: {

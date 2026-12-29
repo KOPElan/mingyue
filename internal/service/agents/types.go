@@ -81,16 +81,18 @@ type RunSummary struct {
 
 // AgentInfo describes a supported or planned host CLI engine.
 type AgentInfo struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	Description  string `json:"description"`
-	Supported    bool   `json:"supported"`
-	Planned      bool   `json:"planned"`
-	Installed    bool   `json:"installed"`
-	BinaryPath   string `json:"binary_path,omitempty"`
-	Version      string `json:"version,omitempty"`
-	LoginCommand string `json:"login_command,omitempty"`
-	Error        string `json:"error,omitempty"`
+	InstallCommand string `json:"install_command,omitempty"`
+	InstallBlocked string `json:"install_blocked,omitempty"`
+	ID             string `json:"id"`
+	Name           string `json:"name"`
+	Description    string `json:"description"`
+	Supported      bool   `json:"supported"`
+	Planned        bool   `json:"planned"`
+	Installed      bool   `json:"installed"`
+	BinaryPath     string `json:"binary_path,omitempty"`
+	Version        string `json:"version,omitempty"`
+	LoginCommand   string `json:"login_command,omitempty"`
+	Error          string `json:"error,omitempty"`
 }
 
 // TurnRequest carries everything an Adapter needs to execute one asynchronous turn.

@@ -21,6 +21,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询官方 CLI 安装进度 */
+        get: operations["agentCLIInstallStatus"];
+        put?: never;
+        /** 确认在 Web 服务账号下安装指定官方 CLI */
+        post: operations["installAgentCLI"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/profiles": {
         parameters: {
             query?: never;
@@ -2520,6 +2538,8 @@ export interface components {
             description: string;
             error?: string;
             id: string;
+            install_blocked?: string;
+            install_command?: string;
             installed: boolean;
             login_command?: string;
             name: string;
@@ -3320,6 +3340,29 @@ export interface components {
             /** Format: double */
             used_percent: number;
             uuid: string;
+        };
+        CLIInstallInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CLIInstallInputBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            cli_type: "codex" | "copilot" | "antigravity";
+            confirm: boolean;
+        };
+        CLIInstallStatus: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CLIInstallStatus.json
+             */
+            readonly $schema?: string;
+            cli_type: string;
+            reason?: string;
+            stage: string;
+            version?: string;
         };
         CategoryDef: {
             id: string;
@@ -5171,6 +5214,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentEntryEventsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    agentCLIInstallStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CLIInstallStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    installAgentCLI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CLIInstallInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CLIInstallStatus"];
                 };
             };
             /** @description Error */

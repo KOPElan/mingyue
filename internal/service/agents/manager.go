@@ -49,8 +49,9 @@ type Manager struct {
 	runsDir        string
 	attachmentsDir string
 
-	adapters map[string]Adapter
-	planned  []AgentInfo
+	installer cliInstaller
+	adapters  map[string]Adapter
+	planned   []AgentInfo
 
 	// Serialize queue changes and handoffs, never the CLI execution itself.
 	dispatchMu      sync.Mutex
@@ -110,6 +111,7 @@ func (m *Manager) RecoverInterrupted(ctx context.Context) (int64, error) {
 func (m *Manager) Shutdown() {
 	m.dispatchMu.Lock()
 	m.stopping = true
+	m.installer.stop()
 	m.dispatchMu.Unlock()
 	m.mu.RLock()
 	cancels := make([]context.CancelFunc, 0, len(m.activeByID))
@@ -136,7 +138,12 @@ func (m *Manager) DetectAgents(ctx context.Context) []AgentInfo {
 	seen := make(map[string]bool, len(canonicalOrder))
 	for _, id := range canonicalOrder {
 		if ad, ok := m.adapters[id]; ok {
-			out = append(out, ad.Detect(ctx, cfg))
+			info := ad.Detect(ctx, cfg)
+			if spec, ok := cliSpecs[id]; ok && !info.Installed && info.BinaryPath == "" {
+				info.InstallCommand = spec.command()
+				info.InstallBlocked = installBlock(spec, cfg)
+			}
+			out = append(out, info)
 			seen[id] = true
 		}
 	}

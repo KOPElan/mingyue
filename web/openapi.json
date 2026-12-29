@@ -306,6 +306,12 @@
           "id": {
             "type": "string"
           },
+          "install_blocked": {
+            "type": "string"
+          },
+          "install_command": {
+            "type": "string"
+          },
           "installed": {
             "type": "boolean"
           },
@@ -2734,6 +2740,67 @@
           "avail_bytes",
           "used_percent",
           "children"
+        ],
+        "type": "object"
+      },
+      "CLIInstallInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CLIInstallInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cli_type": {
+            "enum": [
+              "codex",
+              "copilot",
+              "antigravity"
+            ],
+            "type": "string"
+          },
+          "confirm": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cli_type",
+          "confirm"
+        ],
+        "type": "object"
+      },
+      "CLIInstallStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/CLIInstallStatus.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "cli_type": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "cli_type",
+          "stage"
         ],
         "type": "object"
       },
@@ -8087,6 +8154,76 @@
           }
         },
         "summary": "读取指定执行楼层落盘的结构化事件日志",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
+    "/api/v1/agents/install": {
+      "get": {
+        "operationId": "agentCLIInstallStatus",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CLIInstallStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "查询官方 CLI 安装进度",
+        "tags": [
+          "Agents"
+        ]
+      },
+      "post": {
+        "operationId": "installAgentCLI",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CLIInstallInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CLIInstallStatus"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "确认在 Web 服务账号下安装指定官方 CLI",
         "tags": [
           "Agents"
         ]

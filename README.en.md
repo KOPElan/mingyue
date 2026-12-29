@@ -13,6 +13,39 @@
 
 MingYue is a single-binary server manager and personal cloud portal built for **personal / home Linux servers** (Ubuntu / Debian / Fedora / Arch / Proxmox LXC / homelab mini-PCs). The entire frontend (Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) Liquid Glass design system) and pure-Go database (`modernc.org/sqlite`, zero CGO) are embedded into **one standalone executable**.
 
+[Quick start](#quick-start--installation) · [Key features](#key-features) · [Latest release](https://github.com/KOPElan/mingyue/releases/latest)
+
+## Agent Hub
+
+**Run AI agents on your server.** Link a project to a working directory and use an `@` mention to assign a task to **Codex CLI, GitHub Copilot CLI or Antigravity CLI**. Work continues after you close the browser. MingYue notifies you when a request needs approval or a change is ready for review.
+
+For example, ask an agent to make album search ignore surrounding spaces and add regression tests. Attach a screenshot to illustrate the problem. Check the command and working directory before granting approval, then review the implementation and tests in a read-only Git diff. Ask for revisions in the same thread.
+
+[Explore Agent Hub](https://mingyue.pidanlabs.com/en/#agent-hub) · [Enable and configure](#agent-hub-setup)
+
+## Screenshots
+
+These screenshots use sample data. Select an image to view it at full size.
+
+| Agent Hub overview and command approvals | Task discussion and results |
+| :---: | :---: |
+| [![Agent Hub overview and command approvals](docs/screenshots/agents-en-US.jpg)](docs/screenshots/agents-en-US.jpg) | [![Task discussion and results](docs/screenshots/task-en-US.jpg)](docs/screenshots/task-en-US.jpg) |
+| **Git diff review** | **Desktop and live system metrics** |
+| [![Git diff review](docs/screenshots/diff-en-US.jpg)](docs/screenshots/diff-en-US.jpg) | [![Desktop and live system metrics](docs/screenshots/desktop-en-US.jpg)](docs/screenshots/desktop-en-US.jpg) |
+| **File manager and WebDAV** | **Docker containers and resource usage** |
+| [![File manager and WebDAV](docs/screenshots/files-en-US.jpg)](docs/screenshots/files-en-US.jpg) | [![Docker containers and resource usage](docs/screenshots/docker-en-US.jpg)](docs/screenshots/docker-en-US.jpg) |
+| **Web terminal and multilingual CLI** | **Scheduled jobs and run history** |
+| [![Web terminal and multilingual CLI](docs/screenshots/terminal-en-US.jpg)](docs/screenshots/terminal-en-US.jpg) | [![Scheduled jobs and run history](docs/screenshots/cron-en-US.jpg)](docs/screenshots/cron-en-US.jpg) |
+
+[All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
+
+## v1.2.3 · Web terminal
+
+The first terminal tab now displays output as soon as it connects. Closing or reconnecting a tab discards pending connection attempts. Tab labels and toolbar hints follow the interface language.
+
+<details>
+<summary>Changes in v1.2.0 through v1.2.2</summary>
+
 ## v1.2.2 · CLI and installer languages
 
 Choose Simplified Chinese, Traditional Chinese or English. Language precedence is `--lang`, `MINGYUE_LANG`, `LC_ALL`, `LC_MESSAGES`, then `LANG`. Unrecognized environment locales fall back to Simplified Chinese. Invalid explicit flags report an error. Web preferences are independent. JSON, version output and command names stay unchanged. External tools use their own locales.
@@ -40,17 +73,7 @@ Interactive terminals show the ASCII crescent on `mingyue --help`, `mingyue doct
 
 [Download v1.2.0](https://github.com/KOPElan/mingyue/releases/tag/v1.2.0) · [All changes since v1.1.7](https://github.com/KOPElan/mingyue/compare/v1.1.7...v1.2.0)
 
----
-
-## Screenshots
-
-| Portal desktop | All apps |
-| :---: | :---: |
-| ![Portal desktop](docs/screenshots/home.png) | ![All apps](docs/screenshots/all-apps.png) |
-| **File Manager** | **Anydrop** |
-| ![File Manager](docs/screenshots/files.png) | ![Anydrop](docs/screenshots/anydrop.png) |
-
----
+</details>
 
 ## Quick Start & Installation
 
@@ -120,11 +143,19 @@ sudo mingyue feature enable nfs      # NFS exports management
 sudo mingyue feature enable network  # Network interfaces & safe rollback-protected changes
 sudo mingyue feature enable ops      # Ops Center (processes, systemd units & live logs)
 sudo mingyue feature enable terminal # Web PTY terminal (add --allow-sudo to permit password sudo)
-sudo mingyue feature enable agents   # Agent Hub workbench (Codex CLI multi-agent collaboration & approvals)
+sudo mingyue feature enable agents   # Agent Hub workbench (multi-agent collaboration & approvals)
 
 # Revoke a module's Web privilege channel anytime
 sudo mingyue feature disable <module>
 ```
+
+#### Agent Hub setup
+
+1. Install and sign in to at least one supported CLI as the regular user running the MingYue web service. MingYue reuses that account’s CLI session.
+2. Run `sudo mingyue feature enable agents`. Check the CLI path and availability in **Settings → Agent Hub** (`/system/agents`).
+3. Choose an engine for your agent profile and link a project directory in **Agent Hub** (`/apps/agents`). Start in approval mode and type `@` in a task to select your agent.
+
+Codex uses `codex app-server`. GitHub Copilot and Antigravity use ACP via `copilot --acp --stdio` and `agy acp`, respectively. Model, reasoning effort and approval options depend on the CLI and its version.
 
 ### 4. Upgrade & Uninstall
 
@@ -168,9 +199,7 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
   - Unified **Customize Mode** to add, remove, and drag-reorder **6-column info widgets**, **desktop apps**, and **bottom Dock icons** (with a fixed **All Apps** launcher button and automatic macOS-style overflow popup menu — zero scrollbars).
   - Rich real-time widgets: 2-col standard cards (CPU & Load, Memory & Storage, Live Network, CPU/Memory/Network Sparklines, Top Processes, Weather) and 1-col compact cards (CPU, Memory, Disk, Speed, Uptime, Load, Mini Sparklines, Docker Status, Temperature, Disk I/O, systemd Services, Weather, **Agent Hub Status**).
   - Light / Dark / System themes, custom wallpaper, adjustable glass blur & opacity, 8 accent palettes, Dock auto-hide, mobile full-screen adaptation, free **Open-Meteo** weather next to the clock, and 3 locales (`zh-CN` / `zh-TW` / `en-US`).
-- **Agent Hub Workbench (`/apps/agents` · `/system/agents`)**:
-  - Gated by default (`sudo mingyue feature enable agents`) and organized into three views: **Overview** (system-wide stats, active Agent fleet, inline pending approval cards with one-click allow/decline, running & in-review queues), **Project Home** (bound working directory, auto-created folder under the default projects root, archiving & jump-to-Files), and a **GitHub PR-style Task View**.
-  - Task view supports inline `@Agent` mentions & dispatch, draft tasks, GFM Markdown with code copy, multimodal image/file attachments, live streaming output & step tracking, Git Diff review, workspace file preview, collapsible right summary sidebar, and a single icon-only floating capsule toolbar. Powered by multi-profile Agent configs (Codex CLI `app-server` adapter with per-profile model & reasoning effort), approval/unattended modes, and direct notification jump links.
+- **[Agent Hub](#agent-hub)** brings approvals, running tasks and pending reviews across projects into one overview. Archive projects or open their folders in Files. Tasks support drafts, attachments, Markdown, live output, step tracking, file previews and Git diffs. Configure profiles per agent and choose approval or unattended mode per task.
 - **All Apps Launchpad (`/apps/all`)**: macOS Launchpad-style borderless squircle launcher with centered header search & sort, centered category pills, a unified edit/new action capsule, click-outside-to-close, and jiggle edit mode.
 - **Icon Library & iOS Squircle Tiles (`/system/icons`)**: One-click sync/update for **`homarr-labs/dashboard-icons`** (SVG vector format), searchable autocomplete `IconPicker` with live preview, `22.5%` iOS-style squircle radius, and dedicated solid/light/muted surfaces for colorful brand logos.
 - **File Manager (`/apps/files`)**: Locked top toolbar with independent file-list scrolling, paginated list and grid views, cross-page selection, streaming large-file upload/download, in-place single-capsule batch toolbar on multi-select (zero list jump), online archive/extract, image thumbnails, text/image/video preview, and built-in zero-dependency **WebDAV** (`/dav`).
@@ -182,7 +211,7 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
   - **Local Private Stores**: initialize in any custom directory, import from a local directory or Git repo, full `app.json` visual editor (`dashboard-icons` picker, asset/screenshot uploads, custom fields & timestamps), automatic `index.json` rebuilds, export ZIP, and push straight to Git.
 - **Disk Management (`/apps/disks`)**: Physical disk & partition topology, local / CIFS / NFS mounts with managed `/etc/fstab` block, SMART health checks, and spindown control.
 - **Share Management (`/apps/shares`)**: Managed Samba shares (`testparm` validation + rollback + SMB accounts + copyable addresses) and NFS exports (`exportfs -ra` hot reload).
-- **Ops Center (`/apps/ops`) & Cron Jobs (`/apps/cron`)**: Process management, systemd services & live journal logs, network interfaces/listening ports, and scheduled Cron tasks with failure alerts.
+- **Ops Center (`/apps/ops`) & Cron Jobs (`/apps/cron`)**: Process management, systemd services & live journal logs, network interfaces/listening ports, and scheduled shell commands or webhooks with run history, duration and failure alerts.
 - **Web Terminal (`/apps/terminal`)**: Built-in xterm.js multi-tab PTY terminal protected by CLI gating and `NoNewPrivileges=true` (opt-in `--allow-terminal-sudo`).
 - **Mobile Companion APIs**: Device login, QR pairing, short-lived media tickets, and WebView bridge endpoints for secure mobile companion integration.
 - **System Settings Workbench (`/system/*`)**: **System Center** (helper probe & audit log), **Portal Settings**, **Account** (security & Personal Access Tokens), **App Settings** (including default `apps_data_root`), **Agent Hub**, **Icon Settings**, **Store Settings**, and **Updates & Backup (`/system/maintenance`)**.

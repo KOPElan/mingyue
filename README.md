@@ -13,6 +13,39 @@
 
 MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Debian / Fedora / Arch / PVE LXC / 小主机）**打造的单二进制服务器管家与个人云门户。前端静态资源（Vue 3 + Tailwind CSS v4 + [MingYue UI](https://github.com/KOPElan/mingyue-ui) 液态玻璃设计系统）与纯 Go 数据库（`modernc.org/sqlite`，零 CGO 依赖）全部内置在**唯一一个可执行文件**中，开箱即用。
 
+[快速安装](#快速开始与安装) · [核心功能](#核心功能一览) · [最新版本](https://github.com/KOPElan/mingyue/releases/latest)
+
+## Agent Hub
+
+**让 Agent 在服务器上工作。** 在项目里绑定工作目录，用 `@` 把任务交给 **Codex CLI、GitHub Copilot CLI 或 Antigravity CLI**。关掉浏览器，任务仍会继续。明月会在需要审批或验收时通知你。
+
+比如，搜索相册时多输入一个空格就找不到结果。你可以附上截图，让 Agent 忽略搜索词首尾的空格并补充测试。遇到命令审批时，先核对工作目录和命令。完成后打开只读 Git Diff，检查实现和测试，再决定是否继续修改。
+
+[查看 Agent Hub 演示](https://mingyue.pidanlabs.com/#agent-hub) · [启用与配置](#agent-hub-设置)
+
+## 界面截图
+
+截图使用演示数据，点击可查看大图。
+
+| Agent Hub 概览与命令审批 | 任务对话与执行结果 |
+| :---: | :---: |
+| [![Agent Hub 概览与命令审批](docs/screenshots/agents-zh-CN.jpg)](docs/screenshots/agents-zh-CN.jpg) | [![任务对话与执行结果](docs/screenshots/task-zh-CN.jpg)](docs/screenshots/task-zh-CN.jpg) |
+| **Git Diff 改动验收** | **桌面与实时系统监控** |
+| [![Git Diff 改动验收](docs/screenshots/diff-zh-CN.jpg)](docs/screenshots/diff-zh-CN.jpg) | [![桌面与实时系统监控](docs/screenshots/desktop-zh-CN.jpg)](docs/screenshots/desktop-zh-CN.jpg) |
+| **文件管理与 WebDAV** | **Docker 容器与资源用量** |
+| [![文件管理与 WebDAV](docs/screenshots/files-zh-CN.jpg)](docs/screenshots/files-zh-CN.jpg) | [![Docker 容器与资源用量](docs/screenshots/docker-zh-CN.jpg)](docs/screenshots/docker-zh-CN.jpg) |
+| **网页终端与多语言 CLI** | **计划任务与执行记录** |
+| [![网页终端与多语言 CLI](docs/screenshots/terminal-zh-CN.jpg)](docs/screenshots/terminal-zh-CN.jpg) | [![计划任务与执行记录](docs/screenshots/cron-zh-CN.jpg)](docs/screenshots/cron-zh-CN.jpg) |
+
+[全部应用](docs/screenshots/all-apps.png) · [Anydrop 快传](docs/screenshots/anydrop.png)
+
+## v1.2.3 · 网页终端
+
+修复首次打开终端时显示已连接却没有内容的问题。关闭标签或重新连接后，旧的连接请求会被忽略。终端标签和工具栏提示跟随界面语言切换。
+
+<details>
+<summary>查看 v1.2.0 至 v1.2.2 更新记录</summary>
+
 ## v1.2.2 · CLI 与安装脚本多语言
 
 支持简体中文、繁體中文和 English。输出语言依次读取 `--lang`、`MINGYUE_LANG`、`LC_ALL`、`LC_MESSAGES`、`LANG`，无法识别的环境语言回退到简体中文。显式指定无效语言会报错。Web 端独立选择语言，JSON、版本信息和命令名保持不变。系统工具的输出遵循各自的语言设置。
@@ -40,16 +73,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 
 [下载 v1.2.0](https://github.com/KOPElan/mingyue/releases/tag/v1.2.0) · [查看自 v1.1.7 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.1.7...v1.2.0)
 
----
-## 界面截图
-
-| 门户桌面 | 全部应用 (Launchpad) |
-| :---: | :---: |
-| ![Portal Home](docs/screenshots/home.png) | ![All Apps](docs/screenshots/all-apps.png) |
-| **文件管理器** | **Anydrop 快传** |
-| ![Files](docs/screenshots/files.png) | ![Anydrop](docs/screenshots/anydrop.png) |
-
----
+</details>
 
 ## 快速开始与安装
 
@@ -119,11 +143,19 @@ sudo mingyue feature enable nfs      # NFS 高速网络导出管理
 sudo mingyue feature enable network  # 网络接口状态与受控变更
 sudo mingyue feature enable ops      # 系统运维中心（进程管理、systemd 服务与日志）
 sudo mingyue feature enable terminal # 网页仿真终端（默认受限禁止 sudo；追加 --allow-sudo 可放开应急手输密码 sudo）
-sudo mingyue feature enable agents   # Agent Hub 任务工作台（Codex CLI 多 Agent 协作与审批流）
+sudo mingyue feature enable agents   # Agent Hub 任务工作台（多 Agent 协作与审批）
 
 # 随时撤销某个模块的 Web 特权通道
 sudo mingyue feature disable <模块名>
 ```
+
+#### Agent Hub 设置
+
+1. 用运行明月 Web 服务的普通账号安装并登录至少一种受支持的 CLI。明月会复用该账号的登录状态。
+2. 执行 `sudo mingyue feature enable agents`，然后在 **系统设置 → Agent Hub**（`/system/agents`）里检查 CLI 路径和可用状态。
+3. 为 Agent 选择引擎，在 **Agent Hub**（`/apps/agents`）中绑定项目目录。首次使用建议选择审批模式，在任务中输入 `@` 选择已配置的 Agent。
+
+Codex 通过 `codex app-server` 接入。GitHub Copilot 和 Antigravity 通过 ACP 接入，分别使用 `copilot --acp --stdio` 和 `agy acp`。模型、推理强度和审批选项取决于所选 CLI 及其版本。
 
 ### 4. 升级与卸载
 
@@ -167,9 +199,7 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
   - 统一「定制」编辑模式，集中增删并拖拽排序 **6 格信息卡片**、**桌面应用**与 **底部 Dock 图标**（含固定「全部应用」入口）。
   - 丰富实时信息卡片：2 格标准卡（处理器与系统负载、内存与主存储、实时网络吞吐、CPU/内存/网速折线图、Top 进程）与 1 格紧凑卡（CPU、内存、磁盘、网速、运行时间、负载、折线图、Docker 容器状态、主机温度、磁盘 I/O、系统服务、**Agent Hub 状态**），时钟旁集成免费 Open-Meteo 天气。
   - 支持亮/暗/跟随系统主题、自定义壁纸、毛玻璃模糊度与透明度、8 套主题色、Dock 自动隐藏、移动端自适应全屏与三语国际化（简体中文 / 繁体中文 / English）。
-- **Agent Hub 任务工作台（`/apps/agents` · `/system/agents`）**：
-  - 默认受 CLI 门禁保护（`sudo mingyue feature enable agents` 解锁），分为**概览**（系统级统计、活跃 Agent 舰队状态、汇总待审批卡片一键允许/拒绝、执行中与待验收队列）、**项目主页**（绑定工作目录、默认项目根目录自动创建、项目归档与直达文件管理器）与 **GitHub PR 风格任务详情页**三大视图。
-  - 任务页支持内联 `@Agent` 提及指派、草稿任务、GFM Markdown 代码复制、多模态图片/附件、实时流式输出与步骤追踪、Git Diff 改动审查、工作区文件预览、可折叠右侧摘要栏与统一纯图标浮动操作胶囊；底层支持多 Agent Profile（基于 Codex CLI `app-server` 适配器，独立配置模型与推理强度）、审批/无人值守执行模式及通知中心待审批/待验收直达。
+- **[Agent Hub 任务工作台](#agent-hub)** 可在概览中处理多个项目的审批请求，查看运行中和待验收的任务。项目支持归档和直达文件管理器。任务支持草稿、附件、Markdown、实时输出、步骤追踪、文件预览与 Git Diff 审查。可为不同 Agent 配置独立的模型和推理强度，按任务选择审批或无人值守模式。
 - **全部应用 Launchpad（`/apps/all`）**：macOS Launchpad 风格无边框 Squircle 大图标启动器，标题栏居中搜索与排序、居中分类筛选标签、合并的编辑/新建胶囊按钮组与图标微摇编辑模式。
 - **图标库与 iOS 比例 Squircle 图标（`/system/icons`）**：一键拉取/更新 `homarr-labs/dashboard-icons`（SVG 矢量格式），新建/编辑应用支持自动补全搜索与实时预览，并为彩色品牌 Logo 配备专属纯白/灰白/多色系实体微渐变底色。
 - **文件管理器（`/apps/files`）**：锁定顶部工具栏与独立滚动文件列表、列表与网格分页、跨页选择、流式大文件上传下载、多选时原地替换为单胶囊批量操作栏（零列表跳动）、在线压缩/解压、图片缩略图、文本/图片/视频在线预览、内置零依赖 **WebDAV**（`/dav`）。
@@ -181,7 +211,7 @@ journalctl -u mingyue-helper -f                      # 查看特权 Helper 实�
   - **本地私有商店**：支持自定义存储目录初始化、从本地目录或 Git 仓库导入、完整 `app.json` 可视化编辑器（`dashboard-icons` 搜索选择器、图标/截图素材上传、自定义字段与时间戳）、自动重建 `index.json`、导出 ZIP 及直接推送到 Git 仓库。
 - **磁盘管理（`/apps/disks`）**：物理磁盘与分区拓扑、本地 / CIFS / NFS 挂载与 `/etc/fstab` 托管块持久化、SMART 健康体检、硬盘电源休眠控制。
 - **共享管理（`/apps/shares`）**：Samba 共享目录托管（`testparm` 校验防损坏 + 自动回滚 + 独立 SMB 账号管理 + 一键复制连接地址）与 NFS 导出托管（`exportfs -ra` 热重载）。
-- **运维中心（`/apps/ops`）与计划任务（`/apps/cron`）**：进程管理、systemd 服务管理与实时日志流、网络接口/监听端口总览，以及独立的 Cron 定时任务调度与失败告警。
+- **运维中心（`/apps/ops`）与计划任务（`/apps/cron`）**：进程管理、systemd 服务管理与实时日志流、网络接口/监听端口总览，以及通过 Cron 定时运行 Shell 命令或触发 Webhook，查看执行记录、耗时与失败告警。
 - **终端（`/apps/terminal`）**：内置 xterm.js 多标签网页仿真终端，默认通过 CLI 门禁与 `NoNewPrivileges=true` 保护，可按需通过 `--allow-terminal-sudo` 显式放开应急手输密码提权。
 - **移动端伴侣接入 API**：提供设备登录、扫码配对、短时媒体访问票据（media ticket）及 WebView 桥接接口，便于移动端伴侣应用安全接入。
 - **系统设置工作台（`/system/*`）**：**系统中心**（Helper 实测与特权审计流水）、**门户设置**、**账户设置**（安全与 PAT 访问令牌）、**应用设置**（含默认应用数据目录）、**AI Agent 设置**、**图标设置**、**商店设置**、**更新与备份（`/system/maintenance`）**。

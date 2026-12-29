@@ -5,13 +5,13 @@
       <template #header>
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div class="space-y-1">
-            <div class="flex items-center gap-2.5">
+            <div class="flex flex-wrap items-center gap-2.5">
               <h2 class="text-base font-semibold text-white">{{ t('maint.versionTitle') }}</h2>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-sky-300 border border-sky-400/25">
+              <span class="max-w-full wrap-anywhere px-2.5 py-0.5 rounded-full text-xs font-mono font-medium bg-sky-500/15 text-info border border-sky-400/25">
                 {{ versionLabel }}
               </span>
             </div>
-            <p class="text-xs text-zinc-400">{{ t('maint.versionSub') }}</p>
+            <p class="text-xs text-muted">{{ t('maint.versionSub') }}</p>
           </div>
 
           <MyButton
@@ -32,14 +32,14 @@
         class="min-w-0 rounded-xl p-4 border space-y-2.5 text-xs"
         :class="
           updateResult.check_error || updateResult.check_status === 'unavailable'
-            ? 'bg-amber-500/10 border-amber-400/25 text-amber-200'
+            ? 'bg-amber-500/10 border-amber-400/25 text-warning'
             : updateResult.has_update
-              ? 'bg-sky-500/12 border-sky-400/30 text-sky-100'
-              : 'bg-emerald-500/10 border-emerald-400/25 text-emerald-200'
+              ? 'bg-sky-500/12 border-sky-400/30 text-info'
+              : 'bg-emerald-500/10 border-emerald-400/25 text-success'
         "
       >
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="font-medium">
+          <div class="font-medium wrap-anywhere">
             {{ updateMessage }}
           </div>
           <a
@@ -55,9 +55,9 @@
         </div>
 
         <div v-if="updateResult.has_update" class="space-y-1.5 pt-1">
-          <div class="text-[11px] text-zinc-300">{{ t('maint.upgradeCmdLabel') }}</div>
+          <div class="text-[11px] text-muted">{{ t('maint.upgradeCmdLabel') }}</div>
           <div class="keep-light-text flex items-center gap-2 rounded-lg app-code-surface border border-white/10 px-3 py-2 font-mono text-[11px] text-zinc-200">
-            <span class="min-w-0 flex-1 break-all select-all">{{ upgradeCommand }}</span>
+            <span class="min-w-0 flex-1 wrap-anywhere select-all">{{ upgradeCommand }}</span>
             <MyButton variant="ghost" size="xs" class="shrink-0" @click="copyCmd">
               <Copy class="w-3 h-3" />
               <span>{{ t('common.copy') }}</span>
@@ -72,8 +72,8 @@
       <template #header>
         <div class="space-y-1">
           <h3 class="text-base font-semibold text-white">{{ t('maint.backupTitle') }}</h3>
-          <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupSub') }}</p>
-          <p class="text-xs text-zinc-400 leading-relaxed">{{ t('maint.backupLocal') }}</p>
+          <p class="text-xs text-muted leading-relaxed">{{ t('maint.backupSub') }}</p>
+          <p class="text-xs text-muted leading-relaxed">{{ t('maint.backupLocal') }}</p>
         </div>
       </template>
 
@@ -82,7 +82,7 @@
         <MyPanel sub class="rounded-xl p-4 flex flex-col justify-between gap-3">
           <div class="space-y-1">
             <div class="text-sm font-medium text-white">{{ t('maint.exportTitle') }}</div>
-            <p class="text-xs text-zinc-400">{{ t('maint.exportDesc') }}</p>
+            <p class="text-xs text-muted">{{ t('maint.exportDesc') }}</p>
           </div>
           <MyButton variant="soft" size="sm" class="self-start" :disabled="exporting || restoring" @click="exportBackup">
             <Download class="w-3.5 h-3.5" />
@@ -94,7 +94,7 @@
         <MyPanel sub class="rounded-xl p-4 flex flex-col justify-between gap-3">
           <div class="space-y-1">
             <div class="text-sm font-medium text-white">{{ t('maint.restoreTitle') }}</div>
-            <p class="text-xs text-zinc-400">{{ t('maint.restoreDesc') }}</p>
+            <p class="text-xs text-muted">{{ t('maint.restoreDesc') }}</p>
           </div>
           <div class="flex items-center gap-2">
             <input

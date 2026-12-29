@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	_ "modernc.org/sqlite"
 )
@@ -21,7 +22,10 @@ var (
 
 // Store wraps the pure-Go SQLite database connection pool.
 type Store struct {
-	db *sql.DB
+	db         *sql.DB
+	attachMu   sync.Mutex
+	objectDir  string
+	tmpObjects bool
 }
 
 // Open opens (or creates) the SQLite database at dbPath and applies schema migrations.
@@ -39,7 +43,10 @@ func Open(dbPath string) (*Store, error) {
 	// SQLite handles concurrent reads well in WAL mode; keep single writer safety via busy_timeout.
 	db.SetMaxOpenConns(1)
 
-	s := &Store{db: db}
+	s := &Store{db: db, tmpObjects: dbPath == ":memory:"}
+	if !s.tmpObjects {
+		s.objectDir = filepath.Join(filepath.Dir(dbPath), "attachments", "objects")
+	}
 	if err := s.migrate(context.Background()); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -51,6 +58,9 @@ func Open(dbPath string) (*Store, error) {
 func (s *Store) Close() error {
 	if s == nil || s.db == nil {
 		return nil
+	}
+	if s.tmpObjects && s.objectDir != "" {
+		defer os.RemoveAll(s.objectDir)
 	}
 	return s.db.Close()
 }
@@ -305,6 +315,9 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 		return fmt.Errorf("migrate schema: %w", err)
 	}
 
+	if err := s.migrateAttachments(ctx); err != nil {
+		return fmt.Errorf("migrate attachments: %w", err)
+	}
 	if err := s.CleanNoteFiles(ctx); err != nil {
 		return fmt.Errorf("clean pending note files: %w", err)
 	}

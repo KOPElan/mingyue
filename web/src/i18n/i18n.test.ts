@@ -28,6 +28,7 @@ describe('i18n engine', () => {
     expect(t('home.allApps')).toBe('All')
     expect(t('store.appCount', { count: 8 })).toBe('8 apps')
     expect(localizeAppTitle({ url: '/apps/files', title: '文件管理' })).toBe('Files')
+    expect(localizeAppTitle({ url: '/apps/notes', title: '备忘录' })).toBe('Notes')
     expect(localizeAppTitle({ url: '/apps/files', title: 'My Custom Files' })).toBe('My Custom Files')
     expect(localizeCategory('核心应用')).toBe('Core Apps')
 
@@ -68,7 +69,7 @@ describe('i18n engine', () => {
 it('keeps action, warning and recovery placeholders aligned in all three locales', () => {
   const placeholders = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort()
   for (const key of Object.keys(zhCN) as MessageKey[]) {
-    if (!/^(maint|docker|files|agents|agentSet|feat\.agents)\./.test(key)) continue
+    if (!/^(maint|docker|files|notes|app\.notes|agents|agentSet|feat\.agents)\./.test(key)) continue
     for (const dict of [zhTW, enUS]) {
       expect(dict[key], key).toBeTruthy()
       expect(placeholders(dict[key]), key).toEqual(placeholders(zhCN[key]))

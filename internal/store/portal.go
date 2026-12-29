@@ -17,13 +17,20 @@ var ErrSystemAppProtected = errors.New("系统核心应用受保护，无法删�
 func IsSystemAppURL(rawURL string) bool {
 	u := strings.TrimSpace(rawURL)
 	switch u {
-	case "/apps/files", "/apps/anydrop", "/apps/docker", "/apps/disks",
+	case "/apps/files", "/apps/anydrop", "/apps/notes", "/apps/docker", "/apps/disks",
 		"/apps/shares", "/apps/terminal", "/apps/ops", "/apps/cron", "/apps/agents", "/apps/store",
 		"/system/features", "/system/settings", "/system/portal":
 		return true
 	}
 	return false
 }
+
+// Called on setup, upgrade and restore of an older settings snapshot.
+// Do not replace an existing shortcut or reset custom desktop/Dock visibility.
+const ensureNotesShortcut = `INSERT INTO portal_apps
+	(title,subtitle,url,icon,accent,category,open_mode,is_home,is_dock,sort_order,dock_order,created_at,updated_at)
+	SELECT '备忘录','随手记录 · 勾选清单 · 附件','/apps/notes','notebook-pen','amber','核心应用','workspace',1,1,25,25,datetime('now'),datetime('now')
+	WHERE EXISTS(SELECT 1 FROM users) AND NOT EXISTS(SELECT 1 FROM portal_apps WHERE url='/apps/notes')`
 
 // PortalWidget defines one info card on the 6-column portal dashboard grid.
 type PortalWidget struct {

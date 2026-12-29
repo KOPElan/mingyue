@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useSessionStore } from '@/stores/session'
+import { trackNavigation } from './navigation'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -36,6 +37,11 @@ const router = createRouter({
           path: 'anydrop',
           name: 'app-anydrop',
           component: () => import('@/pages/AnydropPage.vue'),
+        },
+        {
+          path: 'notes',
+          name: 'app-notes',
+          component: () => import('@/pages/NotesPage.vue'),
         },
         {
           path: 'docker',
@@ -156,7 +162,7 @@ const router = createRouter({
   ],
 })
 
-router.beforeEach(async (to) => {
+export const { pending: pendingRoute, failed: failedRoute } = trackNavigation(router, async (to) => {
   const session = useSessionStore()
   if (!session.loaded) {
     await session.refreshStatus()

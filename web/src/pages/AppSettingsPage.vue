@@ -349,9 +349,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyForm, MyList, MyListItem, MyInputGroup, MyCard, MyCheckbox, MyInput, MyPanel, MySelect, MySwitch } from '@mingyue-ui/vue'
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { Copy, FolderSync, RefreshCw } from 'lucide-vue-next'
 import { apiClient, extractApiError } from '@/api/client'
 import AppIcon from '@/components/AppIcon.vue'
@@ -595,8 +596,7 @@ async function sendTestAlert() {
   }
 }
 
-onMounted(() => {
-  void loadAll()
-  void loadAlertSettings()
+onAppLaunch(async () => {
+  await Promise.all([loadAll(), loadAlertSettings()])
 })
 </script>

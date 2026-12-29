@@ -301,8 +301,12 @@ CREATE TABLE IF NOT EXISTS agent_attachments (
 );
 CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_id, entry_id, id ASC);
 `
-	if _, err := s.db.ExecContext(ctx, schema); err != nil {
+	if _, err := s.db.ExecContext(ctx, schema+notesSchema); err != nil {
 		return fmt.Errorf("migrate schema: %w", err)
+	}
+
+	if err := s.CleanNoteFiles(ctx); err != nil {
+		return fmt.Errorf("clean pending note files: %w", err)
 	}
 
 	// Ensure topic_id column exists on pre-existing databases created before Anydrop Topics.
@@ -374,6 +378,9 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 	}
 	if err := s.ensureAgentsPortalApp(ctx); err != nil {
 		return fmt.Errorf("ensure agents portal app: %w", err)
+	}
+	if _, err := s.db.ExecContext(ctx, ensureNotesShortcut); err != nil {
+		return fmt.Errorf("ensure notes portal app: %w", err)
 	}
 	if err := s.ensureMergedSystemSettingsApp(ctx); err != nil {
 		return fmt.Errorf("ensure merged system settings app: %w", err)

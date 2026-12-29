@@ -3,6 +3,21 @@ import { flushPromises } from '@vue/test-utils'
 import { apiClient } from '@/api/client'
 import Agents from './AgentsPage.vue'
 import { setup, gate } from './pageTestHarness'
+it('binds the summary toggle to the displayed task, including detail refreshes', async () => {
+  const { s, get } = await setup(Agents)
+  get.mockImplementation(async (_, o) => ({ data: {
+    task: { id: o.params.path.id, project_id: 1, status: 'open', title: 'test' },
+  } }))
+  await s.openTaskDetail(1)
+  s.prSidebarCollapsed = true
+  await s.openTaskDetail(2)
+  expect(s.prSidebarCollapsed).toBe(false)
+  await s.openTaskDetail(1)
+  expect(s.prSidebarCollapsed).toBe(true)
+  s.prSidebarCollapsed = false
+  await s.openTaskDetail(1)
+  expect(s.prSidebarCollapsed).toBe(false)
+})
 it('late task detail does not reopen after leaving', async () => {
   const { s, get } = await setup(Agents)
   const slow = gate()

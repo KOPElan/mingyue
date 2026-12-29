@@ -19,75 +19,34 @@
       </MyButton>
     </div>
 
-    <!-- 初始加载态 -->
-    <AppLoadingState v-if="!initialized" :fill="inAppModal" />
-
     <!-- 未解锁门禁态 -->
-    <template v-else-if="!status.enabled">
-      <div class="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-5 items-start">
-        <FeatureGateCard v-if="terminalFeature" :feature="terminalFeature" @probed="loadStatus" />
-
-        <!-- 两种权限模式显式指引卡片 -->
-        <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
-          <template #header>
-            <div class="space-y-1">
-              <h3 class="text-base font-semibold text-white flex items-center gap-2">
-                <TerminalIcon class="w-4 h-4 my-accent-text" />
-                <span>{{ t('term.boundaryTitle') }}</span>
-              </h3>
-              <p class="text-xs text-zinc-400 leading-relaxed">
-                {{ t('term.boundaryDesc') }}
-              </p>
-            </div>
-          </template>
-
-          <div class="space-y-3">
-            <MyPanel sub class="rounded-xl !border-emerald-400/25 p-3.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-emerald-300">{{ t('term.mode1Title') }}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">{{ t('term.mode1Badge') }}</span>
-              </div>
-              <p class="text-[11px] text-zinc-400">
-                {{ t('term.mode1Desc') }}
-              </p>
-              <div class="flex items-center justify-between gap-2 rounded-lg keep-light-text app-code-surface border border-white/10 px-3 py-2">
-                <code class="text-xs font-mono text-sky-300 truncate">{{ status.enable_command }}</code>
-                <MyButton
-                  variant="secondary" size="xs" class="shrink-0 keep-light-text"
-                  @click="copyCmd(status.enable_command)"
-                >
-                  <Copy class="w-3 h-3" />
-                  <span>{{ t('common.copy') }}</span>
-                </MyButton>
-              </div>
-            </MyPanel>
-
-            <MyPanel sub class="rounded-xl !border-amber-400/25 p-3.5 space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-semibold text-amber-200">{{ t('term.mode2Title') }}</span>
-                <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{{ t('term.mode2Badge') }}</span>
-              </div>
-              <p class="text-[11px] text-zinc-400">
-                {{ t('term.mode2Desc') }}
-              </p>
-              <div class="flex items-center justify-between gap-2 rounded-lg keep-light-text app-code-surface border border-white/10 px-3 py-2">
-                <code class="text-xs font-mono text-amber-200 truncate">{{ status.enable_sudo_command }}</code>
-                <MyButton
-                  variant="secondary" size="xs" class="shrink-0 keep-light-text"
-                  @click="copyCmd(status.enable_sudo_command)"
-                >
-                  <Copy class="w-3 h-3" />
-                  <span>{{ t('common.copy') }}</span>
-                </MyButton>
-              </div>
-            </MyPanel>
-          </div>
-        </MyCard>
-      </div>
-    </template>
+    <AppFeatureGate
+      v-if="initialized && !status.enabled"
+      :icon="TerminalIcon" :feature="terminalFeature"
+      :title="t('gate.lockedTitle', { name: t('feat.terminal.title') })"
+      :description="t('gate.terminalInstructions')" :details-label="t('term.boundaryTitle')"
+      :command="status.enable_command" :refresh="loadStatus"
+    >
+      <p class="leading-relaxed">{{ t('term.boundaryDesc') }}</p>
+      <MyPanel sub class="rounded-xl !border-emerald-400/25 p-3.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-semibold text-emerald-300">{{ t('term.mode1Title') }}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">{{ t('term.mode1Badge') }}</span>
+        </div>
+        <p>{{ t('term.mode1Desc') }}</p>
+      </MyPanel>
+      <MyPanel sub class="rounded-xl !border-amber-400/25 p-3.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="font-semibold text-amber-200">{{ t('term.mode2Title') }}</span>
+          <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300">{{ t('term.mode2Badge') }}</span>
+        </div>
+        <p>{{ t('term.mode2Desc') }}</p>
+        <FeatureCommand :command="status.enable_sudo_command" compact />
+      </MyPanel>
+    </AppFeatureGate>
 
     <!-- 已解锁：全宽多标签仿真终端工作台 -->
-    <template v-else>
+    <template v-else-if="initialized">
       <MyPanel as="section"
         class="rounded-2xl overflow-hidden flex flex-col"
         :class="inAppModal ? 'flex-1 min-h-0' : ''"
@@ -273,10 +232,10 @@
 </template>
 
 <script setup lang="ts">
-import { MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
-import { computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { onAppLaunch } from '@/composables/useAppLaunch'
+import { MyButton, MyPanel } from '@mingyue-ui/vue'
+import { computed, inject, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import {
-  Copy,
   Eraser,
   Maximize2,
   Minimize2,
@@ -292,8 +251,8 @@ import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
 
 import { apiClient, extractApiError } from '@/api/client'
-import AppLoadingState from '@/components/AppLoadingState.vue'
-import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import FeatureCommand from '@/components/FeatureCommand.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -390,12 +349,11 @@ let statusRequest = 0
 async function loadStatus() {
   const request = ++statusRequest
   try {
-    await telemetry.fetchFeatures()
-    const { data, error } = await apiClient.GET('/api/v1/terminal/status')
+    const [, { data, error }] = await Promise.all([telemetry.fetchFeatures(), apiClient.GET('/api/v1/terminal/status')])
     if (request !== statusRequest) return
     if (error || !data) {
       toast.error(extractApiError(error, t('term.statusError')))
-      return
+      return false
     }
     Object.assign(status, data)
   } finally {
@@ -756,9 +714,9 @@ watch(viewportRef, (el) => {
   }
 })
 
-onMounted(() => {
+onAppLaunch(() => {
   window.addEventListener('resize', handleResize)
-  void loadStatus()
+  return loadStatus()
 })
 
 onUnmounted(() => {

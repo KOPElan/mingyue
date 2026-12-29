@@ -39,6 +39,20 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
+## v1.2.7 · Notes, sticky notes and Agent delegation
+
+- **Notes** saves as you type. Combine text, checklists and attachments in one note. Search the text or attachment names from the title bar, then archive the note when you’re done.
+- **Sticky notes** let you keep one note on the portal desktop. Drag the title bar to move it. App windows cover it by default. Use the pin to keep it on top. Checking an item updates the original note, which stays in Notes when you close the sticky note.
+- **Delegate to Agent** opens an editable task form from the Notes toolbar. It copies the title, text and Markdown checklist, leaving attachments behind. Choose a project and an Agent, or save a draft. The task is created only when you submit the form.
+- **Task summaries** remember whether you left them expanded or collapsed, separately for each account and task in the same browser.
+- **Editing and search** improvements keep text in place when a save fails. Retry at the bottom of the editor. Search fields in several apps now align with the center of the entire title bar.
+- **App windows** share a centered unlock guide. A single loading animation covers navigation and the first data request when opening apps, visiting Settings or returning home. On wide screens, hiding the Dock automatically frees up to 64 extra pixels of window height.
+
+[Download v1.2.7](https://github.com/KOPElan/mingyue/releases/tag/v1.2.7) · [All changes since v1.2.6](https://github.com/KOPElan/mingyue/compare/v1.2.6...v1.2.7)
+
+<details>
+<summary>Changes in v1.2.0 through v1.2.6</summary>
+
 ## v1.2.6 · CLI installation and model selection in Agent Hub
 
 - **Quick install** installs missing Codex, GitHub Copilot and Antigravity CLIs after you review the official command. Track progress and see the detected version, then sign in from a terminal.
@@ -46,9 +60,6 @@ These screenshots use sample data. Select an image to view it at full size.
 - **Run details** distinguish the model requested from what the CLI reports. If the CLI declines a model or reasoning override, the task shows a warning.
 
 [Download v1.2.6](https://github.com/KOPElan/mingyue/releases/tag/v1.2.6) · [All changes since v1.2.5](https://github.com/KOPElan/mingyue/compare/v1.2.5...v1.2.6)
-
-<details>
-<summary>Changes in v1.2.0 through v1.2.5</summary>
 
 ## v1.2.5 · Agent Hub queues and safer maintenance
 
@@ -190,7 +201,7 @@ Restarting the service interrupts active runs and expires pending approvals. Rev
 
 Back up configuration and application data before upgrading. Update both Web and Helper services with the same binary, then run `mingyue version` and `mingyue doctor` to verify the version and service status.
 
-The JSON snapshot in **Updates & Backup** (/system/maintenance) includes portal preferences and widgets, alert thresholds and cooldown, app shortcuts and file bookmarks. Keep it private because it can contain personal links, locations and paths. Back up application data, media, Agent tasks and Cron definitions separately.
+The JSON snapshot in **Updates & Backup** (/system/maintenance) includes portal preferences and widgets, alert thresholds and cooldown, app shortcuts and file bookmarks. Keep it private because it can contain personal links, locations and paths. Back up application data, media, Agent tasks and Cron definitions separately. Include a complete backup of the server’s SQLite database to preserve notes and their attachments.
 
 Restore only overwrites portable settings present in the snapshot. Non-empty shortcut and bookmark lists replace their local counterparts. Older v1 snapshots still work. Server identity, accounts, sessions, webhooks, Agent environment variables, host directories and access settings stay local. Never share older backups because they may contain credentials.
 
@@ -236,6 +247,8 @@ journalctl -u mingyue-helper -f                        # Tail privileged helper 
 - **All Apps Launchpad (`/apps/all`)**: macOS Launchpad-style borderless squircle launcher with centered header search & sort, centered category pills, a unified edit/new action capsule, click-outside-to-close, and jiggle edit mode.
 - **Icon Library & iOS Squircle Tiles (`/system/icons`)**: One-click sync/update for **`homarr-labs/dashboard-icons`** (SVG vector format), searchable autocomplete `IconPicker` with live preview, `22.5%` iOS-style squircle radius, and dedicated solid/light/muted surfaces for colorful brand logos.
 - **File Manager (`/apps/files`)**: Locked top toolbar with independent file-list scrolling, paginated list and grid views, cross-page selection, streaming large-file upload/download, in-place single-capsule batch toolbar on multi-select (zero list jump), online archive/extract, image thumbnails, text/image/video preview, and built-in zero-dependency **WebDAV** (`/dav`).
+- **Notes (`/apps/notes`)** saves as you type. Mix text, checklists and attachments in one note. Press Enter for another item or press Enter on an empty item to resume normal text. Paste screenshots, drop files, search by text or filename, pin notes, and archive or restore them manually. Each note supports up to 64 files of up to 20 MB each.
+  - Select **Sticky note** to put the current note on your portal desktop. Drag the title bar to move it. Checking an item updates the original note. The sticky note sits behind app windows by default. Use the pin to turn on **Always on top**. Closing it keeps the original note.
 - **Anydrop Quick Share (`/apps/anydrop`)**: Multi-topic chat-style cross-device transfer (text, link cards, images/videos/files) with header-integrated search & filter view (date + category filters with jump-to-message highlighting), floating icon-only controls & bottom composer over the chat stream, and QR code direct connect.
 - **Docker Manager (`/apps/docker`)**: Container lifecycle, live stats & logs, image pull/prune integrated onto the Engine status row, Compose stacks (expandable container list) unified under `apps_data_root`, and one-click publish to the portal desktop.
 - **App Store & Private Stores (`/apps/store` · `/system/store`)**:

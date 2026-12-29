@@ -809,9 +809,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction, promptText } from '@/composables/useAppDialog'
 import { useAppHeader, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyPagination, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn, type MyTableSelectionChange } from '@mingyue-ui/vue'
-import { useId, computed, inject, nextTick, onMounted, reactive, ref, watch } from 'vue'
+import { useId, computed, inject, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   ArchiveRestore,
@@ -1287,25 +1288,24 @@ async function applyLaunchTarget(dir?: string, filePath?: string): Promise<boole
 
 async function loadRoots() {
   const { data } = await apiClient.GET('/api/v1/files/roots')
-  if (data) {
-    quickRoots.value = data.quick_roots ?? []
-    bookmarks.value = data.bookmarks ?? []
-    webdav.value = data.webdav
-    webdavForm.enabled = data.webdav.enabled
-    webdavForm.root_dir = data.webdav.root_dir
+  if (!data) return false
+  quickRoots.value = data.quick_roots ?? []
+  bookmarks.value = data.bookmarks ?? []
+  webdav.value = data.webdav
+  webdavForm.enabled = data.webdav.enabled
+  webdavForm.root_dir = data.webdav.root_dir
 
-    const launch = portal.consumeFilesLaunchTarget()
-    if (launch && (await applyLaunchTarget(launch.dir, launch.filePath))) {
-      return
-    }
-    const queryPath = !inAppModal && typeof route.query.path === 'string' ? route.query.path : ''
-    const queryFile = !inAppModal && typeof route.query.file === 'string' ? route.query.file : ''
-    if (queryPath && (await applyLaunchTarget(queryPath, queryFile))) {
-      return
-    }
-    if (!currentPath.value) {
-      await loadDir(data.default_home)
-    }
+  const launch = portal.consumeFilesLaunchTarget()
+  if (launch && (await applyLaunchTarget(launch.dir, launch.filePath))) {
+    return
+  }
+  const queryPath = !inAppModal && typeof route.query.path === 'string' ? route.query.path : ''
+  const queryFile = !inAppModal && typeof route.query.file === 'string' ? route.query.file : ''
+  if (queryPath && (await applyLaunchTarget(queryPath, queryFile))) {
+    return
+  }
+  if (!currentPath.value) {
+    await loadDir(data.default_home)
   }
 }
 
@@ -1606,9 +1606,7 @@ watch(
   },
 )
 
-onMounted(() => {
-  void loadRoots()
-})
+onAppLaunch(loadRoots)
 </script>
 
 <style scoped>

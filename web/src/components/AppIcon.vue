@@ -62,6 +62,7 @@ import {
   HardDrive,
   LayoutGrid,
   Music,
+  NotebookPen,
   Send,
   Server,
   Settings,
@@ -102,6 +103,7 @@ const librarySrc = computed(() => resolveIconImageURL(props.icon))
 
 const iconMap: Record<string, Component> = {
   activity: Activity,
+  'notebook-pen': NotebookPen,
   bot: Bot,
   clock: Clock,
   'shield-check': ShieldCheck,

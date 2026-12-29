@@ -19,13 +19,9 @@
       </MySegmented>
     </MyHeaderPortal>
 
-    <AppLoadingState v-if="!initialized" />
-
     <!-- ═══════════ TAB 1: Samba 共享 ═══════════ -->
-    <template v-else-if="activeTab === 'samba'">
-      <section v-if="!sambaEnabled && sambaFeature" class="max-w-3xl">
-        <FeatureGateCard :feature="sambaFeature" @probed="loadSamba" />
-      </section>
+    <template v-if="activeTab === 'samba'">
+      <AppFeatureGate v-if="!sambaEnabled && sambaFeature" :icon="Share2" :feature="sambaFeature" :refresh="loadSamba" />
 
       <template v-else>
         <div class="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4 sm:gap-5">
@@ -207,9 +203,7 @@
 
     <!-- ═══════════ TAB 2: NFS 导出 ═══════════ -->
     <template v-else>
-      <section v-if="!nfsEnabled && nfsFeature" class="max-w-3xl">
-        <FeatureGateCard :feature="nfsFeature" @probed="loadNFS" />
-      </section>
+      <AppFeatureGate v-if="!nfsEnabled && nfsFeature" :icon="Network" :feature="nfsFeature" :refresh="loadNFS" />
 
       <MyCard v-else body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
         <template #header>
@@ -419,11 +413,11 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyPasswordInput, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
-import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
+import { useId, computed, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
-import AppLoadingState from '@/components/AppLoadingState.vue'
 import PathInput from '@/components/PathInput.vue'
 import {
   apiClient,
@@ -432,7 +426,7 @@ import {
   type SambaShare,
   type SambaUser,
 } from '@/api/client'
-import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -445,7 +439,6 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
 const activeTab = ref<'samba' | 'nfs'>('samba')
-const initialized = ref(false)
 const loading = ref(false)
 const hostIP = computed(() => window.location.hostname || '127.0.0.1')
 const currentOSUser = ref('')
@@ -505,8 +498,7 @@ const nfsForm = reactive<NFSExport>({
 async function loadSamba() {
   loading.value = true
   try {
-    await telemetry.fetchFeatures()
-    const { data, error } = await apiClient.GET('/api/v1/storage/samba')
+    const [, { data, error }] = await Promise.all([telemetry.fetchFeatures(), apiClient.GET('/api/v1/storage/samba')])
     if (error || !data) {
       toast.error(extractApiError(error, '读取 Samba 状态失败'))
       return
@@ -518,7 +510,6 @@ async function loadSamba() {
     sambaUsers.value = data.users ?? []
     sambaError.value = data.error_message ?? ''
   } finally {
-    initialized.value = true
     loading.value = false
   }
 }
@@ -526,8 +517,7 @@ async function loadSamba() {
 async function loadNFS() {
   loading.value = true
   try {
-    await telemetry.fetchFeatures()
-    const { data, error } = await apiClient.GET('/api/v1/storage/nfs')
+    const [, { data, error }] = await Promise.all([telemetry.fetchFeatures(), apiClient.GET('/api/v1/storage/nfs')])
     if (error || !data) {
       toast.error(extractApiError(error, '读取 NFS 状态失败'))
       return
@@ -538,7 +528,6 @@ async function loadNFS() {
     nfsExports.value = data.exports ?? []
     nfsError.value = data.error_message ?? ''
   } finally {
-    initialized.value = true
     loading.value = false
   }
 }
@@ -546,8 +535,8 @@ async function loadNFS() {
 async function loadAllShares() {
   loading.value = true
   try {
-    await telemetry.fetchFeatures()
-    const [smbRes, nfsRes, diskRes] = await Promise.all([
+    const [, smbRes, nfsRes, diskRes] = await Promise.all([
+      telemetry.fetchFeatures(),
       apiClient.GET('/api/v1/storage/samba'),
       apiClient.GET('/api/v1/storage/nfs'),
       apiClient.GET('/api/v1/storage/disks'),
@@ -570,8 +559,9 @@ async function loadAllShares() {
     if (diskRes.data?.current_os_user) {
       currentOSUser.value = diskRes.data.current_os_user
     }
+    if (!smbRes.data && !nfsRes.data) return false
+    if (!smbRes.data) activeTab.value = 'nfs'
   } finally {
-    initialized.value = true
     loading.value = false
   }
 }
@@ -757,7 +747,5 @@ watch(
 
 useAppHeader({ refresh: { handler: () => refreshCurrentTab(), loading } })
 
-onMounted(() => {
-  loadAllShares()
-})
+onAppLaunch(loadAllShares)
 </script>

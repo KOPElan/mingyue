@@ -239,9 +239,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyBadge, MyButton, MyCard, MyCheckbox, MyForm, MyFormField, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'
-import { useId, onMounted, reactive, ref } from 'vue'
+import { useId, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
@@ -432,7 +433,5 @@ async function deleteProfile(prof: AgentProfile) {
   await loadAll()
 }
 
-onMounted(() => {
-  void loadAll()
-})
+onAppLaunch(loadAll)
 </script>

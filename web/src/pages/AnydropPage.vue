@@ -968,12 +968,13 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { useAppHeader,
   MyBadge, MyButton, MyForm, MyDatePicker, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
   MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea, type MyMenuItem,
 } from '@mingyue-ui/vue'
-import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
+import { useId, computed, nextTick, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
   Archive,
@@ -1794,7 +1795,7 @@ useAppHeader({
   },
 })
 
-onMounted(async () => {
+onAppLaunch(async () => {
   telemetry.anydropOpen = true
   telemetry.anydropUnread = 0
   await loadTopics()

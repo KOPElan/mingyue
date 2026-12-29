@@ -1,8 +1,5 @@
 <template>
   <div class="space-y-4">
-    <AppLoadingState v-if="!initialized" />
-
-    <template v-else>
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
     <MyToolbar :label="t('disks.topologyTitle')">
       <MyCapsule class="min-h-[38px] py-1 px-3.5 inline-flex flex-wrap items-center gap-2.5 text-xs">
@@ -39,9 +36,7 @@
     </MyToolbar>
 
     <!-- 若 disk 特权未解锁，保留只读查看的同时提示如何解锁挂载/SMART/休眠 -->
-    <section v-if="!diskFeatureEnabled && diskFeature" class="max-w-3xl">
-      <FeatureGateCard :feature="diskFeature" @probed="loadDisks" />
-    </section>
+    <AppFeatureGate v-if="!diskFeatureEnabled && diskFeature" :icon="HardDrive" :feature="diskFeature" :refresh="loadDisks" inline :description="t('gate.diskInstructions')" />
 
     <!-- 物理磁盘与分区树 -->
     <MyCard body-class="gap-[inherit]" class="rounded-2xl p-5 gap-4">
@@ -235,7 +230,6 @@
         </template>
       </MyDataTable>
     </MyCard>
-    </template>
 
     <!-- 弹窗 1：新建挂载向导 -->
     <MyModal
@@ -414,9 +408,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { useAppHeader, MyButton, MyForm, MyPasswordInput, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyToolbar, MyEmptyState, MyInput, MyModal, MyPanel, MyProgress, MySegmented, type MyTableColumn } from '@mingyue-ui/vue'
-import { useId, computed, onMounted, reactive, ref, watch } from 'vue'
+import { useId, computed, reactive, ref, watch } from 'vue'
 import { Activity, HardDrive, Moon, Plus } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
 import {
@@ -426,8 +421,7 @@ import {
   type MountInfo,
   type SmartInfo,
 } from '@/api/client'
-import AppLoadingState from '@/components/AppLoadingState.vue'
-import FeatureGateCard from '@/components/FeatureGateCard.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -456,7 +450,6 @@ const mountColumns = computed<MyTableColumn[]>(() => [
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
-const initialized = ref(false)
 const loading = ref(false)
 const diskFeatureEnabled = ref(false)
 const currentOSUser = ref('')
@@ -499,18 +492,16 @@ function isRemovableMount(mp: string): boolean {
 async function loadDisks() {
   loading.value = true
   try {
-    await telemetry.fetchFeatures()
-    const { data, error } = await apiClient.GET('/api/v1/storage/disks')
+    const [, { data, error }] = await Promise.all([telemetry.fetchFeatures(), apiClient.GET('/api/v1/storage/disks')])
     if (error || !data) {
       toast.error(extractApiError(error, '读取磁盘列表失败'))
-      return
+      return false
     }
     diskFeatureEnabled.value = data.disk_feature_enabled
     currentOSUser.value = data.current_os_user
     devices.value = data.devices ?? []
     mounts.value = data.mounts ?? []
   } finally {
-    initialized.value = true
     loading.value = false
   }
 }
@@ -626,7 +617,5 @@ watch(
 
 useAppHeader({ refresh: { handler: () => loadDisks(), loading } })
 
-onMounted(() => {
-  loadDisks()
-})
+onAppLaunch(loadDisks)
 </script>

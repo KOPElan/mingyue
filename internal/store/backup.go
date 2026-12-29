@@ -148,6 +148,10 @@ func (s *Store) RestoreBackup(ctx context.Context, snap *BackupSnapshot) error {
 		}
 	}
 
+	if _, err := tx.ExecContext(ctx, ensureNotesShortcut); err != nil {
+		return err
+	}
+
 	// 3. Restore file bookmarks
 	if len(snap.FileBookmarks) > 0 {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM file_bookmarks`); err != nil {

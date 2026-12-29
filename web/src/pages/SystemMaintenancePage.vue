@@ -120,9 +120,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyButton, MyCard, MyPanel } from '@mingyue-ui/vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { Copy, Download, ExternalLink, RefreshCw, Upload } from 'lucide-vue-next'
 import { apiClient, type Schemas } from '@/api/client'
 import { useI18n } from '@/i18n'
@@ -291,7 +292,5 @@ async function handleRestoreFile(ev: Event) {
   }
 }
 
-onMounted(() => {
-  void loadVersion()
-})
+onAppLaunch(loadVersion)
 </script>

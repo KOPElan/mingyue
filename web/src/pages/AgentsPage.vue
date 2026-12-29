@@ -19,42 +19,12 @@
       </MyButton>
     </MyHeaderPortal>
 
-    <!-- 初始加载态 -->
-    <AppLoadingState v-if="!statusLoaded" fill />
-
     <!-- 未解锁门禁提示 -->
-    <MyPanel as="section"
-      v-else-if="!featureEnabled"
-      class="rounded-2xl p-6 sm:p-8 max-w-2xl mx-auto my-auto text-center space-y-4 border border-violet-400/25"
-    >
-      <div class="w-14 h-14 rounded-2xl bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30 mx-auto flex items-center justify-center">
-        <Bot class="w-7 h-7" />
-      </div>
-      <div class="space-y-1.5">
-        <h2 class="text-lg font-semibold text-white">{{ t('agents.lockedTitle') }}</h2>
-        <p class="text-sm text-zinc-300 leading-relaxed">{{ t('agents.lockedDesc') }}</p>
-      </div>
-      <div class="keep-light-text flex items-center justify-between gap-2 rounded-xl app-code-surface border border-white/10 px-4 py-2.5 text-left">
-        <code class="text-xs sm:text-sm font-mono text-sky-300 truncate">{{ enableCommand }}</code>
-        <MyButton
-          variant="secondary" size="xs" class="shrink-0"
-          @click="copyText(enableCommand)"
-        >
-          <Copy class="w-3.5 h-3.5" />
-          <span>{{ t('common.copy') }}</span>
-        </MyButton>
-      </div>
-      <div class="pt-1 flex justify-center gap-2">
-        <MyButton variant="secondary" size="sm" @click="loadAll()">
-          <RefreshCw class="w-3.5 h-3.5" />
-          <span>{{ t('common.refresh') }}</span>
-        </MyButton>
-        <MyButton variant="secondary" size="sm" @click="router.push('/system/agents')">
-          <Settings2 class="w-3.5 h-3.5" />
-          <span>{{ t('layout.navAgents') }}</span>
-        </MyButton>
-      </div>
-    </MyPanel>
+    <AppFeatureGate
+      v-if="!featureEnabled"
+      :icon="Bot" :title="t('agents.lockedTitle')" :description="t('agents.lockedDesc')"
+      :command="enableCommand" :refresh="loadAll" agent-settings
+    />
 
     <!-- 已解锁一体化工作台：左侧导航轨道 + 右侧独立滚动主内容区 -->
     <AppWorkspace
@@ -371,6 +341,7 @@
             variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('agents.summary')"
             :aria-label="t('agents.summary')"
+            :aria-expanded="!prSidebarCollapsed"
             @click="prSidebarCollapsed = !prSidebarCollapsed"
           >
             <LayoutList
@@ -1650,77 +1621,9 @@
       </template>
     </MyModal>
 
-    <!-- ================= 弹窗：新建任务（支持内联 @Agent 与附件） ================= -->
-    <MyModal
-      v-model:open="taskModalOpen"
-      :title="t('agents.newTask')"
-      :close-label="t('common.close')"
-      width="42rem"
-      :z-index="50"
-      :close-disabled="creatingTask || uploadingNewTaskAtts"
-    >
-      <MyForm native-validation :id="taskFormId" class="gap-3.5" @submit="submitNewTask">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.projects') }}</label>
-            <MySelect v-model="taskForm.project_id" required class="w-full">
-              <option v-for="p in activeProjects" :key="p.id" :value="p.id">{{ p.name }}</option>
-              <option v-for="p in archivedProjects" :key="p.id" :value="p.id">
-                {{ p.name }} ({{ t('agents.archived') }})
-              </option>
-            </MySelect>
-          </div>
-          <div class="space-y-1">
-            <label class="text-xs text-zinc-300">{{ t('agents.dispatchTarget') }}</label>
-            <MySelect v-model="taskForm.dispatch_agent" class="w-full">
-              <option value="">{{ t('agents.dispatchNone') }}</option>
-              <option v-for="prof in enabledProfiles" :key="prof.slug" :value="prof.slug">
-                @{{ prof.slug }} · {{ prof.name }}
-              </option>
-            </MySelect>
-          </div>
-        </div>
-        <div class="space-y-1">
-          <p v-if="taskForm.dispatch_agent || taskForm.body.match(structuredMentionRe)" class="text-xs text-muted pb-2">
-            {{ t('agents.queueOrder') }}
-          </p>
-          <label class="text-xs text-zinc-300">{{ t('agents.taskTitle') }}</label>
-          <MyInput v-model="taskForm.title" type="text" required class="w-full" :placeholder="t('agents.titlePlaceholder')" />
-        </div>
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agents.taskBody') }}</label>
-          <AgentMentionEditor
-            v-model="taskForm.body"
-            :profiles="enabledProfiles"
-            :attachments="newTaskAttachments"
-            :uploading="uploadingNewTaskAtts"
-            min-height-class="min-h-[120px]"
-            :placeholder="t('agents.bodyPlaceholder')"
-            @submit="submitNewTask"
-            @upload-files="uploadFilesTo($event, newTaskAttachments, (v) => (uploadingNewTaskAtts = v))"
-            @remove-attachment="removeAttachmentFrom(newTaskAttachments, $event)"
-          />
-        </div>
-        <div class="space-y-1">
-          <label class="text-xs text-zinc-300">{{ t('agents.defaultApprovalMode') }}</label>
-          <MySelect v-model="taskForm.approval_mode" class="w-full">
-            <option value="">{{ t('agents.projectPolicy') }}</option>
-            <option value="approval">{{ t('agents.modeApproval') }}</option>
-            <option value="unattended">{{ t('agents.modeUnattended') }}</option>
-          </MySelect>
-        </div>
-      </MyForm>
-
-      <template #footer>
-        <MyButton :disabled="creatingTask || uploadingNewTaskAtts" variant="secondary" size="sm" @click="taskModalOpen = false">
-          {{ t('common.cancel') }}
-        </MyButton>
-        <MyButton type="submit" :form="taskFormId" variant="primary" size="sm" :disabled="creatingTask || uploadingNewTaskAtts">
-          <Send class="w-3.5 h-3.5" />
-          <span>{{ creatingTask ? t('common.submitting') : t('common.create') }}</span>
-        </MyButton>
-      </template>
-    </MyModal>
+    <AgentTaskDialog v-if="taskModalOpen"
+      :projects="projects" :profiles="enabledProfiles" :initial-project="currentProject?.id"
+      @close="taskModalOpen = false" @created="onTaskCreated" />
 
     <!-- ================= 弹窗：只读 Git Diff 验收 ================= -->
     <MyModal
@@ -1892,9 +1795,10 @@
 </template>
 
 <script setup lang="ts">
+import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { type MyButtonVariant, MyHeaderPortal, useAppHeader, MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
-import { useId, computed, inject, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
+import { useId, computed, inject, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Archive,
@@ -1925,7 +1829,6 @@ import {
   Paperclip,
   Pencil,
   Plus,
-  RefreshCw,
   RotateCcw,
   Send,
   Settings2,
@@ -1936,12 +1839,14 @@ import {
 } from 'lucide-vue-next'
 import { apiClient, actionError } from '@/api/client'
 import type { components } from '@/api/generated/schema'
+import AgentTaskDialog from '@/components/AgentTaskDialog.vue'
+import { engineIssue, taskCreatedMessage, structuredMentionRe, uploadFilesTo, removeAttachmentFrom } from '@/utils/agentTasks'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
 import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
-import AppLoadingState from '@/components/AppLoadingState.vue'
+import AppFeatureGate from '@/components/AppFeatureGate.vue'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
@@ -1983,13 +1888,10 @@ interface ParsedRunSummary {
   error?: string
 }
 
-const structuredMentionRe = /@\{agent:([a-z0-9][a-z0-9_-]{0,31})\}/
-
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const projectFormId = useId()
-const taskFormId = useId()
 const portal = usePortalStore()
 const session = useSessionStore()
 const workspace = useAgentsWorkspaceStore()
@@ -1997,7 +1899,6 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 const inAppModal = inject<boolean>('inAppModal', false)
 
-const statusLoaded = ref(false)
 const featureEnabled = ref(false)
 const enableCommand = ref('sudo mingyue feature enable agents')
 const profiles = ref<AgentProfile[]>([])
@@ -2029,7 +1930,6 @@ const {
 const isSidebarCompact = computed(() => sidebarCollapsed.value && !mobileSidebarOpen.value)
 const refreshing = ref(false)
 const taskPaneRef = ref<HTMLElement | null>(null)
-const prSidebarCollapsed = ref(false)
 const taskPaneScrolled = ref(false)
 const statusFilter = ref<AgentTaskStatusFilter>(workspace.statusFilter)
 const searchQuery = ref(workspace.searchQuery)
@@ -2042,6 +1942,11 @@ const activeTaskDetail = ref<{
   sessions: AgentTaskSession[]
   pending_approvals: ApprovalRequest[]
 } | null>(null)
+
+const prSidebarCollapsed = computed({
+  get: () => workspace.isSummaryCollapsed(activeTaskDetail.value?.task.id ?? 0),
+  set: (value: boolean) => workspace.setSummaryCollapsed(activeTaskDetail.value?.task.id ?? 0, value),
+})
 
 const liveState = reactive({
   selection: undefined as RunSelection | undefined,
@@ -2067,17 +1972,6 @@ const projectForm = reactive({
 })
 
 const taskModalOpen = ref(false)
-const creatingTask = ref(false)
-const uploadingNewTaskAtts = ref(false)
-const newTaskAttachments = ref<AgentAttachment[]>([])
-const taskForm = reactive({
-  project_id: 0,
-  title: '',
-  body: '',
-  approval_mode: '',
-  dispatch_agent: '',
-})
-
 const editingTaskBody = ref(false)
 const savingTaskEdit = ref(false)
 const uploadingEditAtts = ref(false)
@@ -2125,13 +2019,8 @@ function isEngineAvailable(engine: components['schemas']['AgentInfo']) {
   return Boolean(engine.installed && !engine.planned && !engine.error)
 }
 
-function engineIssue(profile: AgentProfile) {
-  const engine = engines.value.find((item) => item.id === profile.cli_type)
-  if (engine?.error) return engine.error
-  return engine?.installed && !engine.planned ? '' : t('agents.notInstalled')
-}
-const enabledProfiles = computed(() => profiles.value.filter((p) => p.enabled && !engineIssue(p)))
-const unavailableProfiles = computed(() => profiles.value.filter((p) => p.enabled && engineIssue(p)))
+const enabledProfiles = computed(() => profiles.value.filter((p) => p.enabled && !engineIssue(p, engines.value)))
+const unavailableProfiles = computed(() => profiles.value.filter((p) => p.enabled && engineIssue(p, engines.value)))
 const activeProjects = computed(() => projects.value.filter((p) => !p.archived))
 const archivedProjects = computed(() => projects.value.filter((p) => p.archived))
 
@@ -2407,61 +2296,21 @@ function attachmentsForFloor(entryId: number) {
   return (activeTaskDetail.value?.attachments ?? []).filter((a) => a.entry_id === entryId)
 }
 
-async function uploadFilesTo(
-  files: File[],
-  targetList: AgentAttachment[],
-  setLoading: (v: boolean) => void,
-) {
-  setLoading(true)
-  try {
-    for (const file of files) {
-      const fd = new FormData()
-      fd.append('file', file)
-      const resp = await fetch('/api/v1/agents/attachments', {
-        method: 'POST',
-        body: fd,
-        credentials: 'same-origin',
-      })
-      if (!resp.ok) {
-        let msg = t('agents.attachmentFailed', { name: file.name })
-        try {
-          const j = (await resp.json()) as { detail?: string }
-          if (j.detail) msg = actionError(j, msg)
-        } catch {
-          // ignore
-        }
-        toast.error(msg)
-        continue
-      }
-      const att = (await resp.json()) as AgentAttachment
-      targetList.push(att)
-    }
-  } finally {
-    setLoading(false)
-  }
-}
-
-function removeAttachmentFrom(targetList: AgentAttachment[], id: number) {
-  const idx = targetList.findIndex((a) => a.id === id)
-  if (idx >= 0) targetList.splice(idx, 1)
-}
-
 async function loadStatus() {
   const { data } = await apiClient.GET('/api/v1/agents/status')
-  if (data) {
-    featureEnabled.value = Boolean(data.enabled)
-    enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
-    profiles.value = data.profiles ?? []
-    engines.value = data.agents ?? []
-    if (data.summary) summary.value = data.summary
-    if (data.settings?.default_projects_dir !== undefined) {
-      defaultProjectsDir.value = data.settings.default_projects_dir ?? ''
-    }
-    if (data.settings?.default_approval_mode) {
-      defaultApprovalMode.value = data.settings.default_approval_mode
-    }
+  if (!data) return false
+  featureEnabled.value = Boolean(data.enabled)
+  enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
+  profiles.value = data.profiles ?? []
+  engines.value = data.agents ?? []
+  if (data.summary) summary.value = data.summary
+  if (data.settings?.default_projects_dir !== undefined) {
+    defaultProjectsDir.value = data.settings.default_projects_dir ?? ''
   }
-  statusLoaded.value = true
+  if (data.settings?.default_approval_mode) {
+    defaultApprovalMode.value = data.settings.default_approval_mode
+  }
+  return true
 }
 
 async function loadProjects() {
@@ -2543,7 +2392,7 @@ function resolveRequestedTaskId(): number {
 
 async function loadAll(restoreWorkspace = false) {
   const request = detailRequest
-  await loadStatus()
+  if (!(await loadStatus())) return false
   if (featureEnabled.value) {
     await loadProjects()
     if (
@@ -2975,56 +2824,22 @@ async function confirmDeleteProject(proj: AgentProject) {
 }
 
 function openTaskModal() {
-  taskForm.project_id = currentProject.value?.id || activeProjects.value[0]?.id || projects.value[0]?.id || 0
-  taskForm.title = ''
-  taskForm.body = ''
-  taskForm.approval_mode = ''
-  taskForm.dispatch_agent = ''
-  newTaskAttachments.value = []
   taskModalOpen.value = true
 }
 
 function canDispatch(slug?: string) {
   const profile = unavailableProfiles.value.find((p) => p.slug === slug)
   if (!profile) return true
-  toast.error(engineIssue(profile))
+  toast.error(engineIssue(profile, engines.value))
   return false
 }
 
-async function submitNewTask() {
-  if (!canDispatch(taskForm.dispatch_agent || taskForm.body.match(structuredMentionRe)?.[1])) return
-  creatingTask.value = true
-  try {
-    const { data, error } = await apiClient.POST('/api/v1/agents/tasks', {
-      body: {
-        project_id: taskForm.project_id,
-        title: taskForm.title,
-        body: taskForm.body,
-        approval_mode: taskForm.approval_mode || undefined,
-        dispatch_agent: taskForm.dispatch_agent || undefined,
-        attachment_ids: newTaskAttachments.value.map((a) => a.id),
-      },
-    })
-    if (error || !data) {
-      toast.error(actionError(error, t('agents.createTaskFailed')))
-      return
-    }
-    taskModalOpen.value = false
-    newTaskAttachments.value = []
-    if (data.dispatch_error) {
-      toast.error(actionError(data.dispatch_error, t('agents.dispatchFailed')))
-    } else if (data.entry?.run_status === 'queued') {
-      toast.success(t('agents.queueAdded'))
-    } else if (data.entry) {
-      toast.success(t('agents.createdRunning'))
-    } else {
-      toast.success(t('agents.createdDraft'))
-    }
-    await Promise.all([loadProjects(), loadTasks()])
-    await openTaskDetail(data.task.id)
-  } finally {
-    creatingTask.value = false
-  }
+async function onTaskCreated(result: components['schemas']['AgentTaskCreateOutputBody']) {
+  taskModalOpen.value = false
+  if (result.dispatch_error) toast.error(taskCreatedMessage(result))
+  else toast.success(taskCreatedMessage(result))
+  await Promise.all([loadProjects(), loadTasks()])
+  await openTaskDetail(result.task.id)
 }
 
 function startEditTaskBody() {
@@ -3217,6 +3032,7 @@ async function confirmDeleteTask(task: AgentTask) {
   }
   if (detailTarget === task.id) closeTaskDetail()
   workspace.clearDraft(task.id)
+  workspace.setSummaryCollapsed(task.id, false)
   await Promise.all([loadProjects(), loadTasks()])
 }
 
@@ -3509,9 +3325,7 @@ watch(searchQuery, (val) => {
   workspace.searchQuery = val
 })
 
-onMounted(() => {
-  void loadAll(true)
-})
+onAppLaunch(() => loadAll(true))
 
 onUnmounted(() => {
   ++detailRequest

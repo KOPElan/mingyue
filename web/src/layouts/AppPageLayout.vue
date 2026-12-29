@@ -1,11 +1,11 @@
 <template>
   <MyAppShell
     :refresh-label="t('common.refresh')"
-    :mobile-flex="isChatApp"
+    :mobile-flex="isViewportApp"
     mobile-bottom="calc(3.25rem + var(--my-safe-bottom))"
     :title="t(appMeta.titleKey)"
     :back-label="t('layout.portalHome')"
-    :flex-content="isChatApp || isFilesApp"
+    :flex-content="isViewportApp || isFilesApp"
     compact-title
     wrap-center
     @back="router.push('/')"
@@ -45,8 +45,8 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 
-// 聊天页由容器扣除实际顶栏和移动端 Dock 的空间。文件页仅桌面端锁定视口。
-const isChatApp = computed(() => route.path === '/apps/agents' || route.path === '/apps/anydrop')
+// 聊天页和备忘录由容器扣除实际顶栏和移动端 Dock 的空间。文件页仅桌面端锁定视口。
+const isViewportApp = computed(() => ['/apps/agents', '/apps/anydrop', '/apps/notes'].includes(route.path))
 const isFilesApp = computed(() => route.path === '/apps/files')
 
 const appMeta = computed<{ titleKey: MessageKey; subtitleKey: MessageKey; icon: string; accent: string }>(() => {

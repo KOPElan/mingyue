@@ -2,11 +2,11 @@
   <div
     class="flex items-center justify-between gap-2 rounded-xl keep-light-text app-code-surface border border-white/10 px-3 py-2"
   >
-    <code :class="compact ? 'text-xs' : 'text-xs sm:text-sm'" class="font-mono text-sky-300 text-left break-all">
+    <code :class="compact ? 'text-xs' : 'text-xs sm:text-sm'" class="font-mono text-sky-300 text-left wrap-anywhere">
       {{ command }}
     </code>
     <MyButton
-      variant="secondary" size="xs" class="shrink-0 keep-light-text"
+      variant="ghost" size="xs" class="shrink-0 keep-light-text !text-zinc-100 !border-white/15 hover:!bg-white/10"
       @click="copyCommand"
     >
       <Check v-if="copied" class="w-3.5 h-3.5 text-emerald-400" />

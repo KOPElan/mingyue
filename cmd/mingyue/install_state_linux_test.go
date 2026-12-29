@@ -422,3 +422,65 @@ SH
 		}
 	}
 }
+
+func TestInstallScriptReleaseAssets(t *testing.T) {
+	for _, tc := range []struct {
+		arch, asset, mode, lang, message string
+	}{
+		{"aarch64", "arm64", "good", "zh-CN", "正在校验 SHA256"},
+		{"x86_64", "amd64", "good", "en-US", "Verifying SHA256"},
+		{"arm64", "arm64", "mismatch", "en-US", "Checksum verification failed"},
+		{"amd64", "amd64", "missing", "zh-TW", "無法下載 SHA256SUMS.txt"},
+		{"aarch64", "arm64", "no-tool", "en-US", "sha256sum was not found"},
+	} {
+		t.Run(tc.arch+"-"+tc.mode, func(t *testing.T) {
+			bin := t.TempDir()
+			// Private PATH: the script can only download and install a local fixture.
+			for _, name := range []string{"mktemp", "rm", "chmod", "env", "sha256sum"} {
+				if name == "sha256sum" && tc.mode == "no-tool" {
+					continue
+				}
+				path, err := exec.LookPath(name)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(path, filepath.Join(bin, name)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			for name, src := range map[string]string{
+				"sudo":  `exec "$@"`,
+				"uname": `if [[ $1 == -s ]]; then echo Linux; else echo "$TEST_ARCH"; fi`,
+				"curl": `set -eu
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -o) out="$2"; shift 2;;
+    https://*) url="$1"; shift;;
+    *) shift;;
+  esac
+done
+[[ $url == "https://github.com/KOPElan/mingyue/releases/latest/download/${out##*/}" ]] || exit 1
+if [[ "$url" == */SHA256SUMS.txt ]]; then
+  [[ $TEST_MODE != missing ]] || exit 1
+  cd "${out%/*}"
+  sha256sum mingyue-linux-* > "$out"
+  if [[ "$TEST_MODE" == mismatch ]]; then echo '# changed' >> mingyue-linux-"$TEST_ASSET"; fi
+else
+  printf '#!/bin/bash\necho "INSTALLED:%s"\n' "${url##*/}" > "$out"
+fi`,
+			} {
+				if err := os.WriteFile(filepath.Join(bin, name), []byte("#!/bin/bash\n"+src+"\n"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+			}
+			cmd := exec.Command("bash", "../../install.sh", "--lang", tc.lang)
+			cmd.Env = []string{"PATH=" + bin, "TEST_ARCH=" + tc.arch, "TEST_MODE=" + tc.mode, "TEST_ASSET=" + tc.asset}
+			out, err := cmd.CombinedOutput()
+			success := tc.mode != "mismatch"
+			got := string(out)
+			if (err == nil) != success || !strings.Contains(got, tc.message) || strings.Contains(got, "INSTALLED:mingyue-linux-"+tc.asset) != success || (!success && strings.Contains(got, "INSTALLED:")) {
+				t.Fatalf("install result: %v\n%s", err, got)
+			}
+		})
+	}
+}

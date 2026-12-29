@@ -371,6 +371,7 @@
             variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('agents.summary')"
             :aria-label="t('agents.summary')"
+            :aria-expanded="!prSidebarCollapsed"
             @click="prSidebarCollapsed = !prSidebarCollapsed"
           >
             <LayoutList
@@ -2029,7 +2030,6 @@ const {
 const isSidebarCompact = computed(() => sidebarCollapsed.value && !mobileSidebarOpen.value)
 const refreshing = ref(false)
 const taskPaneRef = ref<HTMLElement | null>(null)
-const prSidebarCollapsed = ref(false)
 const taskPaneScrolled = ref(false)
 const statusFilter = ref<AgentTaskStatusFilter>(workspace.statusFilter)
 const searchQuery = ref(workspace.searchQuery)
@@ -2042,6 +2042,11 @@ const activeTaskDetail = ref<{
   sessions: AgentTaskSession[]
   pending_approvals: ApprovalRequest[]
 } | null>(null)
+
+const prSidebarCollapsed = computed({
+  get: () => workspace.isSummaryCollapsed(activeTaskDetail.value?.task.id ?? 0),
+  set: (value: boolean) => workspace.setSummaryCollapsed(activeTaskDetail.value?.task.id ?? 0, value),
+})
 
 const liveState = reactive({
   selection: undefined as RunSelection | undefined,
@@ -3217,6 +3222,7 @@ async function confirmDeleteTask(task: AgentTask) {
   }
   if (detailTarget === task.id) closeTaskDetail()
   workspace.clearDraft(task.id)
+  workspace.setSummaryCollapsed(task.id, false)
   await Promise.all([loadProjects(), loadTasks()])
 }
 

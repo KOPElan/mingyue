@@ -1,11 +1,33 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { useAgentsWorkspaceStore } from './agentsWorkspace'
+import { useSessionStore } from './session'
 
 describe('useAgentsWorkspaceStore', () => {
   beforeEach(() => {
+    localStorage.clear()
     sessionStorage.clear()
     setActivePinia(createPinia())
+  })
+
+  it('remembers only collapsed tasks across reloads and isolates accounts', () => {
+    const owner = { id: 7, created_at: '2026-01-01', updated_at: '2026-01-01', username: 'owner', display_name: 'Owner' }
+    const setUser = (id: number) => { useSessionStore().user = { ...owner, id } }
+    setUser(7)
+    const first = useAgentsWorkspaceStore()
+    expect(first.isSummaryCollapsed(5)).toBe(false)
+    first.setSummaryCollapsed(5, true)
+    expect(first.isSummaryCollapsed(6)).toBe(false)
+    setActivePinia(createPinia())
+    const restored = useAgentsWorkspaceStore()
+    setUser(7)
+    expect(restored.isSummaryCollapsed(5)).toBe(true)
+    setUser(9)
+    expect(restored.isSummaryCollapsed(5)).toBe(false)
+    setUser(7)
+    expect(restored.isSummaryCollapsed(5)).toBe(true)
+    restored.setSummaryCollapsed(5, false)
+    expect(localStorage.length).toBe(0)
   })
 
   it('defaults to overview and migrates legacy inbox snapshots', () => {

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
-import { reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { components } from '@/api/generated/schema'
+import { useSessionStore } from './session'
 
 type AgentAttachment = components['schemas']['AgentAttachment']
 
@@ -55,6 +56,36 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
   const activeTaskId = ref<number>(init.activeTaskId ?? 0)
   const taskPaneScrollTop = ref<number>(0)
   const commentDrafts = reactive<Record<number, TaskCommentDraft>>({})
+  const session = useSessionStore()
+  const summaryKey = computed(() => session.user &&
+    'mingyue.agents.collapsed.' + session.user.id + '.' + session.user.created_at)
+  const collapsed = reactive(new Set<number>())
+
+  watch(summaryKey, key => {
+    collapsed.clear()
+    if (!key) return
+    try {
+      const ids = JSON.parse(localStorage.getItem(key) ?? '[]')
+      if (Array.isArray(ids)) {
+        for (const id of ids) if (Number.isSafeInteger(id) && id > 0) collapsed.add(id)
+      }
+    } catch { /* Ignore invalid or unavailable browser storage. */ }
+  }, { immediate: true, flush: 'sync' })
+
+  function isSummaryCollapsed(taskId: number) {
+    return collapsed.has(taskId)
+  }
+
+  function setSummaryCollapsed(taskId: number, value: boolean) {
+    if (!taskId || value === collapsed.has(taskId)) return
+    if (value) collapsed.add(taskId)
+    else collapsed.delete(taskId)
+    if (!summaryKey.value) return
+    try {
+      if (collapsed.size) localStorage.setItem(summaryKey.value, JSON.stringify([...collapsed]))
+      else localStorage.removeItem(summaryKey.value)
+    } catch { /* Keep the preference in memory in private browsing mode. */ }
+  }
 
   function persist() {
     saveSnapshot({
@@ -117,6 +148,8 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
     activeTaskId,
     taskPaneScrollTop,
     commentDrafts,
+    isSummaryCollapsed,
+    setSummaryCollapsed,
     setScope,
     setStatusFilter,
     setActiveTask,

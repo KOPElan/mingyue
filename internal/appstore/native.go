@@ -3,7 +3,6 @@ package appstore
 import (
 	"encoding/json"
 	"io"
-	"sort"
 	"strings"
 )
 
@@ -36,9 +35,6 @@ func (nativeAdapter) ExtractTarball(r io.Reader, src Source, cacheDir string) ([
 		}
 		items = append(items, ParseNativeApp(src, slug, metaRaw, ex.localAssets[slug]))
 	}
-	sort.Slice(items, func(i, j int) bool {
-		return strings.ToLower(items[i].Title) < strings.ToLower(items[j].Title)
-	})
 	if err := commitCatalog(cacheDir, items, cleanup); err != nil {
 		return nil, err
 	}

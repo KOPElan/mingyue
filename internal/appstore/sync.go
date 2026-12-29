@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -202,6 +203,15 @@ func extractAppsTarball(r io.Reader, cacheDir string, wantManifest bool) (*extra
 func commitCatalog(cacheDir string, items []AppSummary, cleanup func()) error {
 	tmpDir := cacheDir + ".tmp"
 	oldDir := cacheDir + ".old"
+	// Both adapters build from maps. Equal titles must keep a stable order
+	// across refreshes so pagination and catalog versions stay consistent.
+	sort.Slice(items, func(i, j int) bool {
+		a, b := strings.ToLower(items[i].Title), strings.ToLower(items[j].Title)
+		if a == b {
+			return items[i].ID < items[j].ID
+		}
+		return a < b
+	})
 	raw, err := json.Marshal(items)
 	if err != nil {
 		cleanup()

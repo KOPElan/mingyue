@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/KOPElan/mingyue/internal/cli"
 )
 
 // FeatureLockEntry records the root-controlled authorization state of a privileged feature.
@@ -34,13 +36,13 @@ func ReadLockFile(path string) (*FeatureLockFile, error) {
 		if os.IsNotExist(err) {
 			return lf, nil
 		}
-		return nil, fmt.Errorf("read features lockfile: %w", err)
+		return nil, fmt.Errorf(cli.T("读取模块锁文件失败: %w"), err)
 	}
 	if len(data) == 0 {
 		return lf, nil
 	}
 	if err := json.Unmarshal(data, lf); err != nil {
-		return nil, fmt.Errorf("parse features lockfile %s: %w", path, err)
+		return nil, fmt.Errorf(cli.T("解析模块锁文件 %s 失败: %w"), path, err)
 	}
 	if lf.Features == nil {
 		lf.Features = make(map[string]FeatureLockEntry)
@@ -81,12 +83,12 @@ func SetFeatureEnabled(path, featureID string, enabled bool, actor string) error
 
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return fmt.Errorf("create config dir %s: %w", dir, err)
+		return fmt.Errorf(cli.T("创建配置目录 %s 失败: %w"), dir, err)
 	}
 
 	tmp, err := os.CreateTemp(dir, ".features-*.json.tmp")
 	if err != nil {
-		return fmt.Errorf("create temp lockfile: %w", err)
+		return fmt.Errorf(cli.T("创建临时锁文件失败: %w"), err)
 	}
 	tmpPath := tmp.Name()
 	defer func() { _ = os.Remove(tmpPath) }()

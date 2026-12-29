@@ -32,6 +32,7 @@ func withMoonHelp(root *cobra.Command) {
 		if cmd == root {
 			printMoon(cmd.OutOrStdout())
 		}
+		localizeHelp(cmd)
 		help(cmd, args)
 	})
 }

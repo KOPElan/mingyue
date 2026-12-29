@@ -10,6 +10,8 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/KOPElan/mingyue/internal/cli"
 )
 
 // FeatureSpec defines a pluggable privileged system module managed via `sudo mingyue feature`.
@@ -352,7 +354,7 @@ type EnableOptions struct {
 func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) error {
 	spec, ok := FindSpec(featureID)
 	if !ok {
-		return fmt.Errorf("未知的特权模块 %q（执行 `mingyue feature list` 查看可用模块）", featureID)
+		return fmt.Errorf(cli.T("未知的特权模块 %q（执行 `mingyue feature list` 查看可用模块）"), featureID)
 	}
 	if opts.Out == nil {
 		opts.Out = os.Stdout
@@ -363,10 +365,10 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 
 	distro := DetectDistro()
 	if runtime.GOOS == "linux" && !opts.DevSimulate && !distro.IsRoot {
-		return fmt.Errorf("启用特权模块必须使用 root 权限，请执行: sudo mingyue feature enable %s", featureID)
+		return fmt.Errorf(cli.T("启用特权模块必须使用 root 权限，请执行: sudo mingyue feature enable %s"), featureID)
 	}
 
-	fmt.Fprintf(opts.Out, "▶ 正在检查模块 [%s] (%s)...\n", spec.ID, spec.Title)
+	fmt.Fprintf(opts.Out, cli.T("▶ 正在检查模块 [%s] (%s)...\n"), spec.ID, cli.T(spec.Title))
 
 	if runtime.GOOS == "linux" && !opts.DevSimulate {
 		missing := missingFeatureBins(spec)
@@ -378,29 +380,29 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 					return packageAvailable(ctx, distro.PackageManager, pkg)
 				})
 			}
-			fmt.Fprintf(opts.Out, "  发现缺失依赖命令: %s\n", strings.Join(missing, ", "))
+			fmt.Fprintf(opts.Out, cli.T("  发现缺失依赖命令: %s\n"), strings.Join(missing, ", "))
 			if _, _, err := BuildInstallArgs(distro.PackageManager, pkgs); err != nil {
 				return err
 			}
 
 			if !opts.AssumeYes {
-				fmt.Fprintf(opts.Out, "  检测到发行版 %s (%s)，是否自动安装软件包 [%s]? [y/N]: ",
+				fmt.Fprintf(opts.Out, cli.T("  检测到发行版 %s (%s)，是否自动安装软件包 [%s]? [y/N]: "),
 					distro.PrettyName, distro.PackageManager, strings.Join(pkgs, " "))
 				reader := bufio.NewReader(opts.In)
 				line, _ := reader.ReadString('\n')
 				ans := strings.ToLower(strings.TrimSpace(line))
 				if ans != "y" && ans != "yes" {
-					return fmt.Errorf("已取消安装，模块 [%s] 未启用", featureID)
+					return fmt.Errorf(cli.T("已取消安装，模块 [%s] 未启用"), featureID)
 				}
 			}
 
 			if distro.PackageManager == PkgMgrApt {
-				fmt.Fprintln(opts.Out, "  正在刷新 apt 软件源索引 (如遇后台自动更新占锁，将自动等待最多 120 秒)...")
+				fmt.Fprintln(opts.Out, cli.T("  正在刷新 apt 软件源索引 (如遇后台自动更新占锁，将自动等待最多 120 秒)..."))
 				upd := exec.CommandContext(ctx, "apt-get", "-o", "DPkg::Lock::Timeout=120", "update", "-qq")
 				upd.Stdout = opts.Out
 				upd.Stderr = opts.Out
 				if err := upd.Run(); err != nil {
-					return fmt.Errorf("apt-get update 失败: %w", err)
+					return fmt.Errorf(cli.T("apt-get update 失败: %w"), err)
 				}
 			}
 
@@ -414,13 +416,13 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 				return err
 			}
 
-			fmt.Fprintf(opts.Out, "  正在安装依赖: %s %s\n", cmdName, strings.Join(cmdArgs, " "))
+			fmt.Fprintf(opts.Out, cli.T("  正在安装依赖: %s %s\n"), cmdName, strings.Join(cmdArgs, " "))
 			installCmd := exec.CommandContext(ctx, cmdName, cmdArgs...)
 			installCmd.Env = append(os.Environ(), "DEBIAN_FRONTEND=noninteractive")
 			installCmd.Stdout = opts.Out
 			installCmd.Stderr = opts.Out
 			if err := installCmd.Run(); err != nil {
-				return fmt.Errorf("自动安装软件包失败: %w", err)
+				return fmt.Errorf(cli.T("自动安装软件包失败: %w"), err)
 			}
 		}
 
@@ -428,7 +430,7 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 			return err
 		}
 	} else {
-		fmt.Fprintf(opts.Out, "  [本地开发模拟模式] 跳过 Linux 宿主机装包与系统服务补丁。\n")
+		fmt.Fprint(opts.Out, cli.T("  [本地开发模拟模式] 跳过 Linux 宿主机装包与系统服务补丁。\n"))
 	}
 
 	actor := "root-cli"
@@ -436,10 +438,10 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 		actor = "sudo:" + su
 	}
 	if err := SetFeatureEnabled(opts.LockFilePath, spec.ID, true, actor); err != nil {
-		return fmt.Errorf("写入特权能力锁文件失败: %w", err)
+		return fmt.Errorf(cli.T("写入特权能力锁文件失败: %w"), err)
 	}
 
-	fmt.Fprintf(opts.Out, "✔ 模块 [%s] 已成功启用并写入 %s！Web 界面将自动实时解锁。\n", spec.ID, opts.LockFilePath)
+	fmt.Fprintf(opts.Out, cli.T("✔ 模块 [%s] 已成功启用并写入 %s！Web 界面将自动实时解锁。\n"), spec.ID, opts.LockFilePath)
 	return nil
 }
 
@@ -447,13 +449,13 @@ func EnableFeature(ctx context.Context, featureID string, opts EnableOptions) er
 func DisableFeature(featureID, lockFilePath string, devSimulate bool, out io.Writer) error {
 	spec, ok := FindSpec(featureID)
 	if !ok {
-		return fmt.Errorf("未知的特权模块 %q", featureID)
+		return fmt.Errorf(cli.T("未知的特权模块 %q"), featureID)
 	}
 	if out == nil {
 		out = os.Stdout
 	}
 	if runtime.GOOS == "linux" && !devSimulate && !isEffectiveRoot() {
-		return fmt.Errorf("禁用特权模块必须使用 root 权限，请执行: sudo mingyue feature disable %s", featureID)
+		return fmt.Errorf(cli.T("禁用特权模块必须使用 root 权限，请执行: sudo mingyue feature disable %s"), featureID)
 	}
 	actor := "root-cli"
 	if su := os.Getenv("SUDO_USER"); su != "" {
@@ -465,14 +467,14 @@ func DisableFeature(featureID, lockFilePath string, devSimulate bool, out io.Wri
 	if spec.ID == "terminal" && runtime.GOOS == "linux" && !devSimulate {
 		changed, err := SetTerminalSudoDropIn(TerminalSudoDropInPath, false)
 		if err != nil {
-			fmt.Fprintf(out, "  ⚠ 清理终端 sudo drop-in 警告: %v\n", err)
+			fmt.Fprintf(out, cli.T("  ⚠ 清理终端 sudo drop-in 警告: %v\n"), err)
 		} else if changed && CommandExists("systemctl") {
 			_ = exec.Command("systemctl", "daemon-reload").Run()
 			_ = exec.Command("systemctl", "try-restart", "mingyue.service").Run()
-			fmt.Fprintln(out, "  已自动移除终端 sudo 放行配置并恢复 mingyue.service 的 NoNewPrivileges=true 保护。")
+			fmt.Fprintln(out, cli.T("  已自动移除终端 sudo 放行配置并恢复 mingyue.service 的 NoNewPrivileges=true 保护。"))
 		}
 	}
-	fmt.Fprintf(out, "✔ 模块 [%s] (%s) 已锁定禁用，Web 端特权通道已关闭。\n", spec.ID, spec.Title)
+	fmt.Fprintf(out, cli.T("✔ 模块 [%s] (%s) 已锁定禁用，Web 端特权通道已关闭。\n"), spec.ID, cli.T(spec.Title))
 	return nil
 }
 
@@ -480,7 +482,7 @@ func applyFeatureHostSetup(ctx context.Context, featureID string, opts EnableOpt
 	switch featureID {
 	case "disk":
 		if err := os.MkdirAll("/etc/mingyue/cifs-credentials", 0o700); err != nil {
-			return fmt.Errorf("创建 CIFS 凭据目录失败: %w", err)
+			return fmt.Errorf(cli.T("创建 CIFS 凭据目录失败: %w"), err)
 		}
 		if _, err := os.Stat("/etc/fstab"); err == nil {
 			changed, err := EnsureFstabManagedBlock("/etc/fstab")
@@ -488,7 +490,7 @@ func applyFeatureHostSetup(ctx context.Context, featureID string, opts EnableOpt
 				return err
 			}
 			if changed {
-				fmt.Fprintln(out, "  已在 /etc/fstab 初始化 MingYue 安全隔离托管区块 (原文件备份为 /etc/fstab.mingyue.bak)")
+				fmt.Fprintln(out, cli.T("  已在 /etc/fstab 初始化 MingYue 安全隔离托管区块 (原文件备份为 /etc/fstab.mingyue.bak)"))
 			}
 		}
 	case "samba":
@@ -498,12 +500,12 @@ func applyFeatureHostSetup(ctx context.Context, featureID string, opts EnableOpt
 				return err
 			}
 			if changed {
-				fmt.Fprintln(out, "  已向 /etc/samba/smb.conf 注入 include = /etc/samba/smb.conf.d/mingyue.conf")
+				fmt.Fprintln(out, cli.T("  已向 /etc/samba/smb.conf 注入 include = /etc/samba/smb.conf.d/mingyue.conf"))
 			}
 		}
 		if CommandExists("testparm") {
 			if outBytes, err := exec.CommandContext(ctx, "testparm", "-s").CombinedOutput(); err != nil {
-				return fmt.Errorf("Samba 配置语法自检 (testparm) 失败: %v\n%s", err, string(outBytes))
+				return fmt.Errorf(cli.T("Samba 配置语法自检 (testparm) 失败: %v\n%s"), err, string(outBytes))
 			}
 		}
 		if CommandExists("systemctl") {
@@ -511,7 +513,7 @@ func applyFeatureHostSetup(ctx context.Context, featureID string, opts EnableOpt
 		}
 	case "nfs":
 		if err := os.MkdirAll("/etc/exports.d", 0o755); err != nil {
-			return fmt.Errorf("创建 /etc/exports.d 失败: %w", err)
+			return fmt.Errorf(cli.T("创建 /etc/exports.d 失败: %w"), err)
 		}
 		if CommandExists("systemctl") {
 			_ = exec.CommandContext(ctx, "systemctl", "enable", "--now", "nfs-kernel-server").Run()
@@ -527,12 +529,12 @@ func applyFeatureHostSetup(ctx context.Context, featureID string, opts EnableOpt
 			return err
 		}
 		if opts.AllowSudo {
-			fmt.Fprintln(out, "  已写入 systemd 隔离配置 (/etc/systemd/system/mingyue.service.d/10-terminal-sudo.conf)，允许网页终端手输密码执行 sudo。")
+			fmt.Fprintln(out, cli.T("  已写入 systemd 隔离配置 (/etc/systemd/system/mingyue.service.d/10-terminal-sudo.conf)，允许网页终端手输密码执行 sudo。"))
 		} else {
-			fmt.Fprintln(out, "  终端保持安全受限模式 (NoNewPrivileges=true，禁止 sudo 提权)。如需应急放开，可追加 --allow-sudo 参数。")
+			fmt.Fprintln(out, cli.T("  终端保持安全受限模式 (NoNewPrivileges=true，禁止 sudo 提权)。如需应急放开，可追加 --allow-sudo 参数。"))
 		}
 		if changed && CommandExists("systemctl") {
-			fmt.Fprintln(out, "  正在重载 systemd 并平滑重启 mingyue.service 以生效进程权限标志...")
+			fmt.Fprintln(out, cli.T("  正在重载 systemd 并平滑重启 mingyue.service 以生效进程权限标志..."))
 			_ = exec.CommandContext(ctx, "systemctl", "daemon-reload").Run()
 			_ = exec.CommandContext(ctx, "systemctl", "try-restart", "mingyue.service").Run()
 		}

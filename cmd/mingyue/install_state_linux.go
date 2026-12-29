@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+
+	"github.com/KOPElan/mingyue/internal/cli"
 )
 
 const (
@@ -57,15 +59,15 @@ func validateInstallListen(addr string) error {
 	// The address is interpolated into an installer-owned systemd ExecStart.
 	// Reject whitespace, quoting, specifiers and other unit-file syntax.
 	if !installListenPattern.MatchString(addr) {
-		return fmt.Errorf("无效的监听地址 %q，请使用 :7070、127.0.0.1:8080 或 [::]:7070 等格式", addr)
+		return fmt.Errorf(cli.T("无效的监听地址 %q，请使用 :7070、127.0.0.1:8080 或 [::]:7070 等格式"), addr)
 	}
 	_, port, err := net.SplitHostPort(addr)
 	if err != nil {
-		return fmt.Errorf("无效的监听地址 %q: %w", addr, err)
+		return fmt.Errorf(cli.T("无效的监听地址 %q: %w"), addr, err)
 	}
 	p, err := strconv.Atoi(port)
 	if err != nil || p < 0 || p > 65535 {
-		return fmt.Errorf("无效的监听端口 %q", port)
+		return fmt.Errorf(cli.T("无效的监听端口 %q"), port)
 	}
 	return nil
 }
@@ -92,24 +94,24 @@ func parseLegacyInstallUnit(content string) (*legacyInstallUnit, error) {
 		switch strings.TrimSpace(key) {
 		case "User":
 			if unit.User != "" || value == "" {
-				return nil, fmt.Errorf("无法识别现有服务的 User 配置")
+				return nil, fmt.Errorf("%s", cli.T("无法识别现有服务的 User 配置"))
 			}
 			unit.User = value
 		case "Group":
 			if unit.Group != "" || value == "" {
-				return nil, fmt.Errorf("无法识别现有服务的 Group 配置")
+				return nil, fmt.Errorf("%s", cli.T("无法识别现有服务的 Group 配置"))
 			}
 			unit.Group = value
 		case "ExecStart":
 			args := strings.Fields(value)
 			if unit.Listen != "" || len(args) != 4 || args[0] != "/usr/local/bin/mingyue" || args[1] != "server" || args[2] != "--listen" {
-				return nil, fmt.Errorf("现有服务 ExecStart 不是 MingYue 安装器生成的格式，请先检查 systemctl cat mingyue")
+				return nil, fmt.Errorf("%s", cli.T("现有服务 ExecStart 不是 MingYue 安装器生成的格式，请先检查 systemctl cat mingyue"))
 			}
 			unit.Listen = args[3]
 		}
 	}
 	if unit.User == "" || unit.Group == "" || unit.Listen == "" {
-		return nil, fmt.Errorf("现有服务缺少 User、Group 或监听地址，不能安全升级")
+		return nil, fmt.Errorf("%s", cli.T("现有服务缺少 User、Group 或监听地址，不能安全升级"))
 	}
 	if err := validateInstallListen(unit.Listen); err != nil {
 		return nil, err
@@ -139,7 +141,7 @@ func readInstallSettings(path string) (*installSettings, error) {
 	// In production the installer is root; never trust a user-writable
 	// installation identity or a symlink.
 	if !info.Mode().IsRegular() || info.Mode().Perm()&0o022 != 0 || int(info.Sys().(*syscall.Stat_t).Uid) != os.Geteuid() {
-		return nil, fmt.Errorf("安装配置 %s 必须是管理员拥有且不可被其他用户修改的普通文件", path)
+		return nil, fmt.Errorf(cli.T("安装配置 %s 必须是管理员拥有且不可被其他用户修改的普通文件"), path)
 	}
 	content, err := os.ReadFile(path)
 	if err != nil {
@@ -147,10 +149,10 @@ func readInstallSettings(path string) (*installSettings, error) {
 	}
 	var settings installSettings
 	if err := json.Unmarshal(content, &settings); err != nil {
-		return nil, fmt.Errorf("读取安装配置失败: %w", err)
+		return nil, fmt.Errorf(cli.T("读取安装配置失败: %w"), err)
 	}
 	if settings.User == "" || settings.Group == "" || settings.UID <= 0 || settings.GID < 0 {
-		return nil, fmt.Errorf("安装配置缺少有效的服务运行身份")
+		return nil, fmt.Errorf("%s", cli.T("安装配置缺少有效的服务运行身份"))
 	}
 	if err := validateInstallListen(settings.Listen); err != nil {
 		return nil, err
@@ -181,15 +183,15 @@ func writeInstallSettings(path string, settings installSettings) error {
 func lookupInstallSettings(accounts installAccounts, name, group, listen string) (installSettings, error) {
 	var result installSettings
 	if name == "" || !unitAccountPattern.MatchString(name) {
-		return result, fmt.Errorf("请通过普通账号 sudo 安装或显式指定有效的 --user <用户名>")
+		return result, fmt.Errorf("%s", cli.T("请通过普通账号 sudo 安装或显式指定有效的 --user <用户名>"))
 	}
 	u, err := accounts.user(name)
 	if err != nil {
-		return result, fmt.Errorf("未找到系统用户 %q: %w", name, err)
+		return result, fmt.Errorf(cli.T("未找到系统用户 %q: %w"), name, err)
 	}
 	uid, err := strconv.Atoi(u.Uid)
 	if err != nil || uid <= 0 || name == "root" {
-		return result, fmt.Errorf("服务必须使用非 root 用户 %q", name)
+		return result, fmt.Errorf(cli.T("服务必须使用非 root 用户 %q"), name)
 	}
 	var g *user.Group
 	if group == "" {
@@ -198,11 +200,11 @@ func lookupInstallSettings(accounts installAccounts, name, group, listen string)
 		g, err = accounts.group(group)
 	}
 	if err != nil {
-		return result, fmt.Errorf("无法解析服务用户 %q 的运行组: %w", name, err)
+		return result, fmt.Errorf(cli.T("无法解析服务用户 %q 的运行组: %w"), name, err)
 	}
 	gid, err := strconv.Atoi(g.Gid)
 	if err != nil || gid < 0 || !unitAccountPattern.MatchString(g.Name) {
-		return result, fmt.Errorf("无效的服务运行组 %q", g.Name)
+		return result, fmt.Errorf(cli.T("无效的服务运行组 %q"), g.Name)
 	}
 	if err := validateInstallListen(listen); err != nil {
 		return result, err
@@ -220,7 +222,7 @@ func resolveInstallSettings(accounts installAccounts, saved *installSettings, un
 		name, group, listen = saved.User, saved.Group, saved.Listen
 		if unit != nil {
 			if unit.User != name || unit.Group != group {
-				return installSettings{}, fmt.Errorf("现有 systemd 服务身份与安装配置不一致，请检查 systemctl cat mingyue 和 %s", installStatePath)
+				return installSettings{}, fmt.Errorf(cli.T("现有 systemd 服务身份与安装配置不一致，请检查 systemctl cat mingyue 和 %s"), installStatePath)
 			}
 			// Respect an existing managed unit's current listen address.
 			listen = unit.Listen
@@ -232,11 +234,11 @@ func resolveInstallSettings(accounts installAccounts, saved *installSettings, un
 		// owner is the only remaining reliable identity.
 		u, err := accounts.userID(strconv.Itoa(data.UID))
 		if err != nil {
-			return installSettings{}, fmt.Errorf("保留的数据目录属主 UID %d 不存在: %w", data.UID, err)
+			return installSettings{}, fmt.Errorf(cli.T("保留的数据目录属主 UID %d 不存在: %w"), data.UID, err)
 		}
 		g, err := accounts.groupID(strconv.Itoa(data.GID))
 		if err != nil {
-			return installSettings{}, fmt.Errorf("保留的数据目录属组 GID %d 不存在: %w", data.GID, err)
+			return installSettings{}, fmt.Errorf(cli.T("保留的数据目录属组 GID %d 不存在: %w"), data.GID, err)
 		}
 		name, group = u.Username, g.Name
 	default:
@@ -246,7 +248,7 @@ func resolveInstallSettings(accounts installAccounts, saved *installSettings, un
 		}
 	}
 	if requestedUser != "" && requestedUser != name {
-		return installSettings{}, fmt.Errorf("已绑定服务用户 %q，拒绝通过 --user 切换到 %q；请先备份数据并完成显式权限迁移", name, requestedUser)
+		return installSettings{}, fmt.Errorf(cli.T("已绑定服务用户 %q，拒绝通过 --user 切换到 %q；请先备份数据并完成显式权限迁移"), name, requestedUser)
 	}
 	if requestedListen != "" {
 		listen = requestedListen
@@ -256,10 +258,10 @@ func resolveInstallSettings(accounts installAccounts, saved *installSettings, un
 		return result, err
 	}
 	if saved != nil && (result.UID != saved.UID || result.GID != saved.GID) {
-		return installSettings{}, fmt.Errorf("服务用户或组的 UID/GID 已变化，拒绝自动迁移数据")
+		return installSettings{}, fmt.Errorf("%s", cli.T("服务用户或组的 UID/GID 已变化，拒绝自动迁移数据"))
 	}
 	if data != nil && data.UID != result.UID {
-		return installSettings{}, fmt.Errorf("数据目录 UID %d 与服务用户 %s (UID %d) 不一致，请先检查已有数据属主；未自动修改文件", data.UID, result.User, result.UID)
+		return installSettings{}, fmt.Errorf(cli.T("数据目录 UID %d 与服务用户 %s (UID %d) 不一致，请先检查已有数据属主；未自动修改文件"), data.UID, result.User, result.UID)
 	}
 	return result, nil
 }
@@ -273,7 +275,7 @@ func inspectInstallDataDir(path string) (*installOwner, error) {
 		return nil, err
 	}
 	if !info.IsDir() || info.Mode().Perm()&0o700 != 0o700 {
-		return nil, fmt.Errorf("数据目录 %s 必须为真实目录且属主可读写进入", path)
+		return nil, fmt.Errorf(cli.T("数据目录 %s 必须为真实目录且属主可读写进入"), path)
 	}
 	st := info.Sys().(*syscall.Stat_t)
 	return &installOwner{int(st.Uid), int(st.Gid)}, nil
@@ -290,7 +292,7 @@ func validateInstallDatabase(dir string, uid int) error {
 			return err
 		}
 		if !info.Mode().IsRegular() || int(info.Sys().(*syscall.Stat_t).Uid) != uid || info.Mode().Perm()&0o600 != 0o600 {
-			return fmt.Errorf("数据库文件 %s 属主或读写权限与服务用户不一致，请备份并检查权限；未自动修改文件", path)
+			return fmt.Errorf(cli.T("数据库文件 %s 属主或读写权限与服务用户不一致，请备份并检查权限；未自动修改文件"), path)
 		}
 	}
 	return nil
@@ -319,7 +321,7 @@ func ensureInstallConfigDir(path string) error {
 		return err
 	}
 	if !info.IsDir() || int(info.Sys().(*syscall.Stat_t).Uid) != os.Geteuid() || info.Mode().Perm()&0o022 != 0 {
-		return fmt.Errorf("配置目录 %s 必须由管理员拥有且不可被其他用户修改", path)
+		return fmt.Errorf(cli.T("配置目录 %s 必须由管理员拥有且不可被其他用户修改"), path)
 	}
 	return nil
 }
@@ -335,7 +337,7 @@ func ensureInstallAudit(dir string, uid, gid int) error {
 		return err
 	}
 	if !info.IsDir() || int(info.Sys().(*syscall.Stat_t).Uid) != os.Geteuid() {
-		return fmt.Errorf("审计目录 %s 必须由管理员拥有且不为符号链接", dir)
+		return fmt.Errorf(cli.T("审计目录 %s 必须由管理员拥有且不为符号链接"), dir)
 	}
 	if err := os.Chown(dir, os.Geteuid(), gid); err != nil {
 		return err
@@ -346,7 +348,7 @@ func ensureInstallAudit(dir string, uid, gid int) error {
 	path := filepath.Join(dir, "privileged-audit.log")
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0o660)
 	if err != nil {
-		return fmt.Errorf("无法打开审计日志: %w", err)
+		return fmt.Errorf(cli.T("无法打开审计日志: %w"), err)
 	}
 	defer f.Close()
 	fi, err := f.Stat()
@@ -355,7 +357,7 @@ func ensureInstallAudit(dir string, uid, gid int) error {
 	}
 	st := fi.Sys().(*syscall.Stat_t)
 	if !fi.Mode().IsRegular() || (int(st.Uid) != os.Geteuid() && int(st.Uid) != uid) || st.Nlink != 1 {
-		return fmt.Errorf("审计日志 %s 不是管理员或服务用户拥有的独立普通文件", path)
+		return fmt.Errorf(cli.T("审计日志 %s 不是管理员或服务用户拥有的独立普通文件"), path)
 	}
 	if err := f.Chown(os.Geteuid(), gid); err != nil {
 		return err

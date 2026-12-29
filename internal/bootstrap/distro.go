@@ -7,6 +7,8 @@ import (
 	"os/exec"
 	"runtime"
 	"strings"
+
+	"github.com/KOPElan/mingyue/internal/cli"
 )
 
 // PackageManager identifies the detected Linux package manager family.
@@ -132,7 +134,7 @@ func BuildInstallArgs(pm PackageManager, pkgs []string) (string, []string, error
 		args := append([]string{"-S", "--noconfirm", "--needed"}, pkgs...)
 		return "pacman", args, nil
 	default:
-		return "", nil, fmt.Errorf("未识别的包管理器 (%s)，请手动安装依赖: %s", pm, strings.Join(pkgs, ", "))
+		return "", nil, fmt.Errorf(cli.T("未识别的包管理器 (%s)，请手动安装依赖: %s"), pm, strings.Join(pkgs, ", "))
 	}
 }
 

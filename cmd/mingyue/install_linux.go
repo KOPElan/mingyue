@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/KOPElan/mingyue/internal/bootstrap"
+	"github.com/KOPElan/mingyue/internal/cli"
 )
 
 func newInstallCmd() *cobra.Command {
@@ -23,7 +24,7 @@ func newInstallCmd() *cobra.Command {
 		Short: "一键将单二进制安装为双进程特权分离的 systemd 服务 (非特权 Web + Socket 按需唤醒 Root Helper)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if os.Geteuid() != 0 {
-				return fmt.Errorf("请使用 sudo 执行安装: sudo ./mingyue install")
+				return fmt.Errorf("%s", cli.T("请使用 sudo 执行安装: sudo ./mingyue install"))
 			}
 
 			// Resolve and validate all existing identity/data information before
@@ -44,10 +45,10 @@ func newInstallCmd() *cobra.Command {
 				return err
 			}
 			if cmd.Flags().Changed("user") && runUser == "" {
-				return fmt.Errorf("--user 不能为空")
+				return fmt.Errorf("%s", cli.T("--user 不能为空"))
 			}
 			if cmd.Flags().Changed("listen") && listenAddr == "" {
-				return fmt.Errorf("--listen 不能为空")
+				return fmt.Errorf("%s", cli.T("--listen 不能为空"))
 			}
 			requestedListen := ""
 			if cmd.Flags().Changed("listen") {
@@ -80,14 +81,14 @@ func newInstallCmd() *cobra.Command {
 			targetBin := "/usr/local/bin/mingyue"
 			if exePath != targetBin {
 				if err := copyBinary(exePath, targetBin); err != nil {
-					return fmt.Errorf("安装二进制到 %s 失败: %w", targetBin, err)
+					return fmt.Errorf(cli.T("安装二进制到 %s 失败: %w"), targetBin, err)
 				}
 			}
 
 			units := renderInstallUnits(settings, targetBin)
 			for path, content := range units {
 				if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
-					return fmt.Errorf("写入 %s 失败: %w", path, err)
+					return fmt.Errorf(cli.T("写入 %s 失败: %w"), path, err)
 				}
 			}
 
@@ -99,16 +100,16 @@ func newInstallCmd() *cobra.Command {
 
 			for _, args := range installSystemctlCommands() {
 				if out, err := exec.Command("systemctl", args...).CombinedOutput(); err != nil {
-					return fmt.Errorf("systemctl %v 失败: %v\n%s", args, err, string(out))
+					return fmt.Errorf(cli.T("systemctl %v 失败: %v\n%s"), args, err, string(out))
 				}
 			}
 
 			printMoon(cmd.OutOrStdout())
-			fmt.Println("✔ MingYue 安装成功！(双进程特权分离架构已就绪)")
-			fmt.Printf("  • Web 主服务运行身份 : %s:%s (NoNewPrivileges=true，文件属主与日常账号天然一致)\n", runUser, groupName)
-			fmt.Printf("  • 特权 Helper 监听   : /run/mingyue/helper.sock (systemd 按需唤醒，空闲 0 内存占用)\n")
-			fmt.Printf("  • Web 监听地址       : %s\n", listenAddr)
-			fmt.Println("  • 按需解锁特权模块   : sudo mingyue feature list")
+			fmt.Println(cli.T("✔ MingYue 安装成功！(双进程特权分离架构已就绪)"))
+			fmt.Printf(cli.T("  • Web 主服务运行身份 : %s:%s\n"), runUser, groupName)
+			fmt.Print(cli.T("  • 特权 Helper 监听   : /run/mingyue/helper.sock (systemd 按需唤醒，空闲 0 内存占用)\n"))
+			fmt.Printf(cli.T("  • Web 监听地址       : %s\n"), listenAddr)
+			fmt.Println(cli.T("  • 按需解锁特权模块   : sudo mingyue feature list"))
 			return nil
 		},
 	}
@@ -197,7 +198,7 @@ func newUninstallCmd() *cobra.Command {
 		Short: "停止并移除 MingYue systemd 服务与二进制文件 (保留 /var/lib/mingyue 数据)",
 		RunE: func(_ *cobra.Command, _ []string) error {
 			if os.Geteuid() != 0 {
-				return fmt.Errorf("请使用 sudo 执行卸载: sudo mingyue uninstall")
+				return fmt.Errorf("%s", cli.T("请使用 sudo 执行卸载: sudo mingyue uninstall"))
 			}
 			for _, u := range []string{"mingyue.service", "mingyue-helper.service", "mingyue-helper.socket"} {
 				_ = exec.Command("systemctl", "disable", "--now", u).Run()
@@ -206,7 +207,7 @@ func newUninstallCmd() *cobra.Command {
 			_, _ = bootstrap.SetTerminalSudoDropIn(bootstrap.TerminalSudoDropInPath, false)
 			_ = exec.Command("systemctl", "daemon-reload").Run()
 			_ = os.Remove("/usr/local/bin/mingyue")
-			fmt.Println("✔ MingYue systemd 服务与二进制已卸载。(数据目录 /var/lib/mingyue 与 /etc/mingyue 已保留)")
+			fmt.Println(cli.T("✔ MingYue systemd 服务与二进制已卸载。(数据目录 /var/lib/mingyue 与 /etc/mingyue 已保留)"))
 			return nil
 		},
 	}

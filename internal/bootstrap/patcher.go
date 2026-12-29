@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/KOPElan/mingyue/internal/cli"
 )
 
 const (
@@ -25,20 +27,20 @@ func SetTerminalSudoDropIn(dropInPath string, allow bool) (changed bool, err err
 			if os.IsNotExist(err) {
 				return false, nil
 			}
-			return false, fmt.Errorf("移除 systemd drop-in 失败: %w", err)
+			return false, fmt.Errorf(cli.T("移除 systemd drop-in 失败: %w"), err)
 		}
 		_ = os.Remove(filepath.Dir(dropInPath))
 		return true, nil
 	}
 
 	if err := os.MkdirAll(filepath.Dir(dropInPath), 0o755); err != nil {
-		return false, fmt.Errorf("创建 systemd drop-in 目录失败: %w", err)
+		return false, fmt.Errorf(cli.T("创建 systemd drop-in 目录失败: %w"), err)
 	}
 	if existing, err := os.ReadFile(dropInPath); err == nil && string(existing) == terminalSudoDropInContent {
 		return false, nil
 	}
 	if err := atomicWriteFile(dropInPath, []byte(terminalSudoDropInContent), 0o644); err != nil {
-		return false, fmt.Errorf("写入 systemd drop-in 失败: %w", err)
+		return false, fmt.Errorf(cli.T("写入 systemd drop-in 失败: %w"), err)
 	}
 	return true, nil
 }
@@ -79,7 +81,7 @@ func ProcessAllowsSudo() bool {
 func EnsureFstabManagedBlock(fstabPath string) (changed bool, err error) {
 	raw, err := os.ReadFile(fstabPath)
 	if err != nil {
-		return false, fmt.Errorf("读取 %s 失败: %w", fstabPath, err)
+		return false, fmt.Errorf(cli.T("读取 %s 失败: %w"), fstabPath, err)
 	}
 	content := string(raw)
 	if strings.Contains(content, FstabBeginMarker) && strings.Contains(content, FstabEndMarker) {
@@ -108,7 +110,7 @@ func EnsureFstabManagedBlock(fstabPath string) (changed bool, err error) {
 // inside [global] (or at end of file) and creates the snippet file if absent.
 func PatchSambaInclude(smbConfPath, snippetPath string) (changed bool, err error) {
 	if err := os.MkdirAll(filepath.Dir(snippetPath), 0o755); err != nil {
-		return false, fmt.Errorf("创建目录 %s 失败: %w", filepath.Dir(snippetPath), err)
+		return false, fmt.Errorf(cli.T("创建目录 %s 失败: %w"), filepath.Dir(snippetPath), err)
 	}
 	if _, err := os.Stat(snippetPath); os.IsNotExist(err) {
 		header := "# Managed by MingYue — custom Samba share definitions\n"
@@ -122,7 +124,7 @@ func PatchSambaInclude(smbConfPath, snippetPath string) (changed bool, err error
 
 	raw, err := os.ReadFile(smbConfPath)
 	if err != nil {
-		return false, fmt.Errorf("读取 %s 失败: %w", smbConfPath, err)
+		return false, fmt.Errorf(cli.T("读取 %s 失败: %w"), smbConfPath, err)
 	}
 	content := string(raw)
 	if strings.Contains(content, slashSnippet) {

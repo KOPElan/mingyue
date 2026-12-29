@@ -378,6 +378,7 @@ while [[ $# -gt 0 ]]; do
 done
 cat > "$out" <<'SH'
 #!/bin/bash
+echo "LANGUAGE:$MINGYUE_LANG"
 printf 'ARG:%s\n' "$@"
 echo 'ACTUAL_LISTEN:127.0.0.1:8080'
 SH
@@ -387,9 +388,19 @@ SH
 			t.Fatal(err)
 		}
 	}
-	for _, args := range [][]string{nil, {"--user", "elan", "--listen", ":9090"}} {
+	for _, tc := range []struct {
+		args      []string
+		lang      string
+		forwarded []string
+	}{
+		{nil, "zh-TW", nil},
+		{[]string{"--user", "elan", "--listen", ":9090"}, "zh-TW", []string{"--user", "elan", "--listen", ":9090"}},
+		{[]string{"--version", "v1.2.1", "--lang=en_US.UTF-8", "--user", "alex"}, "en-US", []string{"--user", "alex"}},
+		{[]string{"--lang", "zh-CN", "--allow-terminal-sudo"}, "zh-CN", []string{"--allow-terminal-sudo"}},
+	} {
+		args := tc.args
 		cmd := exec.Command("bash", append([]string{"../../install.sh"}, args...)...)
-		cmd.Env = append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"))
+		cmd.Env = append(os.Environ(), "MINGYUE_LANG=zh-Hant", "PATH="+bin+":"+os.Getenv("PATH"))
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("script: %s %v", out, err)
@@ -398,7 +409,10 @@ SH
 		if !strings.Contains(got, "ARG:install\n") || !strings.Contains(got, "ACTUAL_LISTEN:127.0.0.1:8080") || strings.Contains(got, ":7070") {
 			t.Fatal(got)
 		}
-		for _, arg := range args {
+		if !strings.Contains(got, "LANGUAGE:"+tc.lang+"\n") || strings.Contains(got, "ARG:--lang") {
+			t.Fatal(got)
+		}
+		for _, arg := range tc.forwarded {
 			if !strings.Contains(got, "ARG:"+arg+"\n") {
 				t.Fatalf("missing %s in %s", arg, got)
 			}

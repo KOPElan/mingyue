@@ -18,6 +18,7 @@ import (
 	"github.com/KOPElan/mingyue/internal/api"
 	"github.com/KOPElan/mingyue/internal/audit"
 	"github.com/KOPElan/mingyue/internal/bootstrap"
+	"github.com/KOPElan/mingyue/internal/cli"
 	"github.com/KOPElan/mingyue/internal/config"
 	"github.com/KOPElan/mingyue/internal/events"
 	"github.com/KOPElan/mingyue/internal/helper"
@@ -38,6 +39,7 @@ func (g globalFlags) resolvePaths() config.Paths {
 
 func main() {
 	var gf globalFlags
+	cli.Output = cli.Detect()
 
 	rootCmd := &cobra.Command{
 		Use:           "mingyue",
@@ -46,6 +48,7 @@ func main() {
 		SilenceErrors: true,
 	}
 
+	rootCmd.PersistentFlags().Var(&cli.Output, "lang", "输出语言 (zh-CN, zh-TW, en-US)")
 	rootCmd.PersistentFlags().BoolVar(&gf.devMode, "dev", false, "使用本地开发目录 (.mingyue-dev) 代替系统 FHS 路径")
 	rootCmd.PersistentFlags().StringVar(&gf.dataDir, "data-dir", "", "覆盖数据与 SQLite 存储目录")
 	rootCmd.PersistentFlags().StringVar(&gf.featuresFile, "features-file", "", "覆盖特权模块锁文件路径 (默认 /etc/mingyue/features.json)")
@@ -65,7 +68,10 @@ func main() {
 
 	withMoonHelp(rootCmd)
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Fprintf(os.Stderr, "错误: %v\n", err)
+		if errors.Is(err, store.ErrNotFound) {
+			err = errors.New(cli.T("未找到用户"))
+		}
+		fmt.Fprintf(os.Stderr, cli.T("错误: %v\n"), cli.T(err.Error()))
 		os.Exit(1)
 	}
 }
@@ -126,8 +132,8 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 				_ = httpSrv.Shutdown(shutCtx)
 			}()
 
-			fmt.Printf("🌙 MingYue Server (%s) 已启动，监听地址: http://%s\n", config.Version, displayListenAddr(listenAddr))
-			fmt.Printf("   数据目录: %s | 特权锁: %s\n", paths.DataDir, paths.FeaturesFile)
+			fmt.Printf(cli.T("🌙 MingYue Server (%s) 已启动，监听地址: http://%s\n"), config.Version, displayListenAddr(listenAddr))
+			fmt.Printf(cli.T("   数据目录: %s | 特权锁: %s\n"), paths.DataDir, paths.FeaturesFile)
 			if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				return err
 			}
@@ -197,31 +203,31 @@ func newDoctorCmd(gf *globalFlags) *cobra.Command {
 			}
 
 			printMoon(cmd.OutOrStdout())
-			fmt.Printf("🌙 MingYue Doctor 环境体检 (%s)\n", config.Version)
+			fmt.Printf(cli.T("🌙 MingYue Doctor 环境体检 (%s)\n"), config.Version)
 			fmt.Println("────────────────────────────────────────────────────────────")
-			fmt.Printf("系统环境    : %s (包管理器: %s, systemd: %v)\n", distro.PrettyName, distro.PackageManager, distro.HasSystemd)
-			fmt.Printf("特权锁文件  : %s\n", paths.FeaturesFile)
+			fmt.Printf(cli.T("系统环境    : %s (包管理器: %s, systemd: %v)\n"), distro.PrettyName, distro.PackageManager, distro.HasSystemd)
+			fmt.Printf(cli.T("特权锁文件  : %s\n"), paths.FeaturesFile)
 			if helperAlive {
-				fmt.Printf("Helper 通道 : ✔ 在线 (%s, EUID=%d)\n", paths.HelperSocket, helperEUID)
+				fmt.Printf(cli.T("Helper 通道 : ✔ 在线 (%s, EUID=%d)\n"), paths.HelperSocket, helperEUID)
 			} else {
-				fmt.Printf("Helper 通道 : ○ 未连接 (%s)\n", paths.HelperSocket)
+				fmt.Printf(cli.T("Helper 通道 : ○ 未连接 (%s)\n"), paths.HelperSocket)
 			}
 			fmt.Println()
 
 			w := tabwriter.NewWriter(os.Stdout, 0, 4, 3, ' ', 0)
-			fmt.Fprintln(w, "模块 ID\t名称\t特权门禁\t依赖就绪\t缺失命令")
+			fmt.Fprintln(w, cli.T("模块 ID\t名称\t特权门禁\t依赖就绪\t缺失命令"))
 			for _, f := range features {
-				gate := "🔒 未启用"
+				gate := cli.T("🔒 未启用")
 				if f.Enabled {
-					gate = "✔ 已启用"
+					gate = cli.T("✔ 已启用")
 				}
-				dep := "✔ 完整"
+				dep := cli.T("✔ 完整")
 				missing := "-"
 				if !f.DepsSatisfied {
-					dep = "⚠ 缺失"
+					dep = cli.T("⚠ 缺失")
 					missing = fmt.Sprintf("%v", f.MissingBins)
 				}
-				fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", f.ID, f.Title, gate, dep, missing)
+				fmt.Fprintf(w, "%s\t%s\t%s\t%s\t%s\n", f.ID, cli.T(f.Title), gate, dep, missing)
 			}
 			return w.Flush()
 		},
@@ -246,13 +252,13 @@ func newFeatureCmd(gf *globalFlags) *cobra.Command {
 				return err
 			}
 			w := tabwriter.NewWriter(os.Stdout, 0, 4, 3, ' ', 0)
-			fmt.Fprintln(w, "ID\t分类\t状态\t启用命令")
+			fmt.Fprintln(w, cli.T("ID\t分类\t状态\t启用命令"))
 			for _, f := range features {
-				state := "disabled"
+				state := "未启用"
 				if f.Enabled {
-					state = "enabled"
+					state = "已启用"
 				}
-				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", f.ID, f.Category, state, f.EnableCommand)
+				fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", f.ID, cli.T(f.Category), cli.T(state), f.EnableCommand)
 			}
 			return w.Flush()
 		},
@@ -263,7 +269,7 @@ func newFeatureCmd(gf *globalFlags) *cobra.Command {
 	enableCmd := &cobra.Command{
 		Use:   "enable <module>",
 		Short: "一键安装缺失依赖、注入隔离配置补丁并解锁指定特权模块",
-		Args:  cobra.ExactArgs(1),
+		Args:  exactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			paths := gf.resolvePaths()
 			err := bootstrap.EnableFeature(cmd.Context(), args[0], bootstrap.EnableOptions{
@@ -299,7 +305,7 @@ func newFeatureCmd(gf *globalFlags) *cobra.Command {
 	disableCmd := &cobra.Command{
 		Use:   "disable <module>",
 		Short: "立即锁定指定特权模块，关闭 Web 端对应特权通道",
-		Args:  cobra.ExactArgs(1),
+		Args:  exactArgs(1),
 		RunE: func(_ *cobra.Command, args []string) error {
 			paths := gf.resolvePaths()
 			err := bootstrap.DisableFeature(args[0], paths.FeaturesFile, gf.devMode, os.Stdout)
@@ -334,7 +340,7 @@ func newUserCmd(gf *globalFlags) *cobra.Command {
 	resetCmd := &cobra.Command{
 		Use:   "reset-password <username> <new-password>",
 		Short: "重置管理员登录密码并吊销所有历史会话",
-		Args:  cobra.ExactArgs(2),
+		Args:  exactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			paths := gf.resolvePaths()
 			st, err := store.Open(paths.DBPath)
@@ -353,7 +359,7 @@ func newUserCmd(gf *globalFlags) *cobra.Command {
 				Target: args[0],
 				Status: "success",
 			})
-			fmt.Printf("✔ 用户 %q 的密码已重置，所有旧会话已失效。\n", args[0])
+			fmt.Printf(cli.T("✔ 用户 %q 的密码已重置，所有旧会话已失效。\n"), args[0])
 			return nil
 		},
 	}
@@ -399,7 +405,7 @@ func newOpenAPICmd(gf *globalFlags) *cobra.Command {
 			if err := os.WriteFile(outPath, specBytes, 0o644); err != nil {
 				return err
 			}
-			fmt.Printf("✔ OpenAPI 3.1 规范已导出至 %s (%d bytes)\n", outPath, len(specBytes))
+			fmt.Printf(cli.T("✔ OpenAPI 3.1 规范已导出至 %s (%d bytes)\n"), outPath, len(specBytes))
 			return nil
 		},
 	}

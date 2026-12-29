@@ -1,15 +1,18 @@
 import { expect, it } from 'vitest'
+import { t } from '@/i18n'
 import { setup } from './pageTestHarness'
 import Store from './StoreSettingsPage.vue'
 import Agents from './AgentSettingsPage.vue'
 
 const fields = {
+  AgentModelPicker: false, MySearchSelect: false,
   MyFormField: false, MyModal: false, MyInput: false, MySelect: false, MyTextarea: false,
   MyPathInput: false, PathInput: false, MyChip: false, MyButton: false,
 }
 
 function checkFields(form, count, required) {
-  const inputs = form.findAll('input:not([type=checkbox]), select, textarea')
+  // MySearchSelect submits through a hidden proxy. Its label belongs to the combobox.
+  const inputs = form.findAll('input:not([type=checkbox]), select:not(.my-picker-value), textarea')
   expect(inputs).toHaveLength(count)
   for (const { element } of inputs) {
     expect(element.id).toBeTruthy()
@@ -34,6 +37,17 @@ it('names the agent settings and profile fields and preserves native validation'
   await w.vm.$nextTick()
   const form = w.get('[role="dialog"] form')
   checkFields(form, 6, 2)
+  const combo = form.get('input[role="combobox"]')
+  const proxy = form.get('select.my-picker-value')
+  expect(proxy.attributes('aria-hidden')).toBe('true')
+  expect(proxy.element.tabIndex).toBe(-1)
+  expect(form.element.checkValidity()).toBe(false)
+  await form.findAll('button').find(b => b.text() === t('agentSet.manualModel')).trigger('click')
+  checkFields(form, 6, 2)
+  expect(form.find('select.my-picker-value').exists()).toBe(false)
+  const manual = form.get('input[id="' + combo.element.id + '"]')
+  await manual.setValue('private-model')
+  expect(s.profileForm.model).toBe('private-model')
   expect(form.element.checkValidity()).toBe(false)
   await form.get('input[required]').setValue('Review')
   await form.findAll('input[required]')[1].setValue('review')

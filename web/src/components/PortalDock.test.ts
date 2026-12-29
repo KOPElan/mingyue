@@ -72,6 +72,29 @@ async function tick(ms: number) {
 }
 
 describe('AppWindowModal', () => {
+  it('reclaims space for a hidden Dock without resizing on hover or changing maximized windows', async () => {
+    const { portal, router, hover } = await setup('/')
+    mount(AppWindowModal, { global: { plugins: [router], stubs: { AppIcon: true } } })
+    portal.openModalApp('/apps/docker')
+    await nextTick()
+    const shell = document.querySelector<HTMLElement>('.my-window-shell')!
+    const normal = shell.style.minHeight
+    expect(shell.parentElement!.style.paddingBottom).toBe('5.5rem')
+    portal.settings.dock_auto_hide = true
+    await nextTick()
+    expect(shell.style.minHeight).toContain('--app-window-height')
+    await hover()
+    expect(shell.parentElement!.style.paddingBottom).toContain('--app-dock-inset')
+    portal.modalMaximized = true
+    await nextTick()
+    expect(shell.style.minHeight).toBe(normal)
+    expect(shell.parentElement!.style.paddingBottom).toBe('0.875rem')
+    portal.modalMaximized = false
+    portal.customizeMode = true
+    await nextTick()
+    expect(shell.style.minHeight).toBe(normal)
+  })
+
   it('keeps terminal Escape, limits backdrop dismissal to All Apps and restores Files paths', async () => {
     const { portal, router } = await setup('/')
     mount(AppWindowModal, { global: { plugins: [router], stubs: { AppIcon: true } } })

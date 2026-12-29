@@ -5,6 +5,8 @@
     v-model:maximized="portal.modalMaximized"
     :title="t(currentApp.titleKey)"
     :z-index="portalLayers.app"
+    :bottom-inset="reclaimDockSpace ? 'var(--app-dock-inset, 5.5rem)' : undefined"
+    :min-height="reclaimDockSpace ? 'var(--app-window-height, 500px)' : undefined"
     :labels="{
       refresh: t('common.refresh'),
       fullscreen: t('window.fullscreenTitle'),
@@ -49,6 +51,8 @@ const portal = usePortalStore()
 const route = useRoute()
 const router = useRouter()
 const currentApp = computed(() => getCoreApp(portal.activeModalAppPath))
+// Only the preference affects window size. Revealing the Dock by hovering must not resize the app.
+const reclaimDockSpace = computed(() => portal.effectiveDockAutoHide && !portal.customizeMode && !portal.modalMaximized)
 
 // 弹窗内任意跳转触发路由变化时自动关闭弹窗，避免目标页在弹窗背后切换
 watch(
@@ -110,3 +114,12 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown)
 })
 </script>
+
+<style>
+@media (min-aspect-ratio: 3/2) {
+  .my-modal-backdrop:has(> .my-window-shell) {
+    --app-dock-inset: 1.5rem;
+    --app-window-height: max(500px, min(92dvh, 80dvh + 4rem));
+  }
+}
+</style>

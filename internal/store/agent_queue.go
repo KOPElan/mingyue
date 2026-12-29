@@ -169,3 +169,9 @@ func (s *Store) CancelQueuedAgentRun(ctx context.Context, taskID, entryID int64)
 	}
 	return dir, tx.Commit()
 }
+
+func (s *Store) QueuedAgentDirectory(ctx context.Context, entryID int64) (string, error) {
+	var dir string
+	err := s.db.QueryRowContext(ctx, `SELECT work_dir FROM agent_dispatches WHERE entry_id=?`, entryID).Scan(&dir)
+	return dir, err
+}

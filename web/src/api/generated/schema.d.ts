@@ -171,7 +171,7 @@ export interface paths {
         /** 按项目、状态或全局收件箱筛选任务列表 */
         get: operations["listAgentTasks"];
         put?: never;
-        /** 新建异步任务并立即派发给指定 Agent（默认 Codex） */
+        /** 创建任务，可选择 Agent 按工作目录排队执行 */
         post: operations["createAgentTask"];
         delete?: never;
         options?: never;
@@ -283,6 +283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/tasks/{id}/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 取消指定排队请求，或确认继续暂停的队首任务 */
+        post: operations["changeAgentQueue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/tasks/{id}/status": {
         parameters: {
             query?: never;
@@ -292,7 +309,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 关闭、重开或更新任务状态 */
+        /** 关闭或重新打开任务 */
         post: operations["setAgentTaskStatus"];
         delete?: never;
         options?: never;
@@ -2616,6 +2633,30 @@ export interface components {
             readonly $schema?: string;
             projects: components["schemas"]["AgentProject"][] | null;
         };
+        AgentQueueInfo: {
+            /** Format: int64 */
+            entry_id: number;
+            pause_reason?: string;
+            /** Format: int64 */
+            position: number;
+            previous_project?: string;
+            /** Format: int64 */
+            previous_seq_no?: number;
+            /** Format: int64 */
+            previous_task_id?: number;
+        };
+        AgentQueueInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentQueueInputBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            action: "cancel" | "resume";
+            /** Format: int64 */
+            entry_id: number;
+        };
         AgentSettings: {
             antigravity_bin: string;
             codex_bin: string;
@@ -2654,6 +2695,8 @@ export interface components {
             /** Format: int64 */
             project_count: number;
             /** Format: int64 */
+            queued_count: number;
+            /** Format: int64 */
             running_count: number;
             /** Format: int64 */
             waiting_approval_count: number;
@@ -2677,6 +2720,7 @@ export interface components {
             /** Format: int64 */
             project_id: number;
             project_name?: string;
+            queue?: components["schemas"]["AgentQueueInfo"];
             /** Format: int64 */
             seq_no: number;
             status: string;
@@ -5840,6 +5884,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentTaskDispatchOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    changeAgentQueue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentQueueInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOKOutputBody"];
                 };
             };
             /** @description Error */

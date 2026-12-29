@@ -285,3 +285,42 @@ func TestAgentSerialAliasAndDisabledProfile(t *testing.T) {
 		t.Fatal("disabled profile started")
 	}
 }
+
+func TestAgentSerialSimultaneousDispatch(t *testing.T) {
+	ctx := context.Background()
+	m, a, p := serialSetup(t)
+	const count = 8
+	start := make(chan struct{})
+	results := make(chan error, count)
+	for range count {
+		go func() {
+			<-start
+			_, _, err := m.CreateTask(ctx, store.AgentTaskInput{ProjectID: p.ID, Title: "same directory"}, "codex", nil)
+			results <- err
+		}()
+	}
+	close(start)
+	for range count {
+		if err := <-results; err != nil {
+			t.Fatal(err)
+		}
+	}
+	tasks, err := m.store.ListAgentTasks(ctx, store.AgentTaskFilter{ProjectID: p.ID})
+	if err != nil || len(tasks) != count || tasks[0].Status != store.AgentTaskStatusRunning {
+		t.Fatalf("unexpected first task or task count: %+v, %v", tasks, err)
+	}
+	for i := 1; i < len(tasks); i++ {
+		q := tasks[i].Queue
+		if q == nil || q.Position != i || q.PreviousTaskID != tasks[i-1].ID {
+			t.Fatalf("queue %d: %+v", i, q)
+		}
+	}
+	for _, task := range tasks {
+		turn := a.next(t, task.ID)
+		if len(a.started) != 0 {
+			t.Fatal("overlapping runs")
+		}
+		turn.finish <- nil
+	}
+	waitAgentTask(t, m.store, tasks[count-1].ID, "in_review", "")
+}

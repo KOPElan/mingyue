@@ -39,6 +39,20 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 [全部应用](docs/screenshots/all-apps.png) · [Anydrop 快传](docs/screenshots/anydrop.png)
 
+## v1.2.7 · 备忘录、浮动便签与 Agent 委托
+
+- **备忘录**可以把正文、清单和附件放在同一条记录里，输入时自动保存。用标题栏搜索正文或附件名，完成后可手动归档。
+- **浮动便签**可以把一条备忘录贴到门户桌面，拖动标题栏调整位置。默认由应用窗口遮挡，点图钉可始终置顶。勾选清单会同步到原文，关闭便签会保留原文。
+- **委托给 Agent**。在备忘录工具栏点「Agent」，新建任务窗口会填入标题、正文和 Markdown 清单，附件不会自动带入。可修改内容、选择项目，再明确选择 Agent 或只创建草稿。提交前不会创建任务。
+- **任务摘要**按账号和任务分别记住展开或收起状态，下次在同一浏览器打开时沿用。
+- **编辑与搜索**更稳定。保存失败时可在编辑区底部重试，正文保持原位。多个应用的搜索框现在相对整个标题栏居中。
+- **应用窗口**统一了解锁引导。打开应用、进入设置和返回门户时会立即显示加载动画，直到首批数据就绪。宽屏下自动隐藏 Dock 时，普通窗口可增加最多 64 像素的高度。
+
+[下载 v1.2.7](https://github.com/KOPElan/mingyue/releases/tag/v1.2.7) · [查看自 v1.2.6 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.2.6...v1.2.7)
+
+<details>
+<summary>查看 v1.2.0 至 v1.2.6 更新记录</summary>
+
 ## v1.2.6 · Agent Hub 快速安装与模型选择
 
 - **快速安装**支持 Codex、GitHub Copilot 和 Antigravity。缺少 CLI 时，确认官方命令即可安装。页面显示进度，自动检查版本，并提示如何在终端登录。
@@ -46,9 +60,6 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 - **任务记录**区分请求的模型和 CLI 返回的模型。CLI 拒绝指定模型或思考强度时，任务中会显示提示。
 
 [下载 v1.2.6](https://github.com/KOPElan/mingyue/releases/tag/v1.2.6) · [查看自 v1.2.5 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.2.5...v1.2.6)
-
-<details>
-<summary>查看 v1.2.0 至 v1.2.5 更新记录</summary>
 
 ## v1.2.5 · Agent Hub 串行队列与维护改进
 

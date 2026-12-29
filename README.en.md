@@ -39,6 +39,20 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
+## v1.2.7 · Notes, sticky notes and Agent delegation
+
+- **Notes** saves as you type. Combine text, checklists and attachments in one note. Search the text or attachment names from the title bar, then archive the note when you’re done.
+- **Sticky notes** let you keep one note on the portal desktop. Drag the title bar to move it. App windows cover it by default. Use the pin to keep it on top. Checking an item updates the original note, which stays in Notes when you close the sticky note.
+- **Delegate to Agent** opens an editable task form from the Notes toolbar. It copies the title, text and Markdown checklist, leaving attachments behind. Choose a project and an Agent, or save a draft. The task is created only when you submit the form.
+- **Task summaries** remember whether you left them expanded or collapsed, separately for each account and task in the same browser.
+- **Editing and search** improvements keep text in place when a save fails. Retry at the bottom of the editor. Search fields in several apps now align with the center of the entire title bar.
+- **App windows** share a centered unlock guide. A single loading animation covers navigation and the first data request when opening apps, visiting Settings or returning home. On wide screens, hiding the Dock automatically frees up to 64 extra pixels of window height.
+
+[Download v1.2.7](https://github.com/KOPElan/mingyue/releases/tag/v1.2.7) · [All changes since v1.2.6](https://github.com/KOPElan/mingyue/compare/v1.2.6...v1.2.7)
+
+<details>
+<summary>Changes in v1.2.0 through v1.2.6</summary>
+
 ## v1.2.6 · CLI installation and model selection in Agent Hub
 
 - **Quick install** installs missing Codex, GitHub Copilot and Antigravity CLIs after you review the official command. Track progress and see the detected version, then sign in from a terminal.
@@ -46,9 +60,6 @@ These screenshots use sample data. Select an image to view it at full size.
 - **Run details** distinguish the model requested from what the CLI reports. If the CLI declines a model or reasoning override, the task shows a warning.
 
 [Download v1.2.6](https://github.com/KOPElan/mingyue/releases/tag/v1.2.6) · [All changes since v1.2.5](https://github.com/KOPElan/mingyue/compare/v1.2.5...v1.2.6)
-
-<details>
-<summary>Changes in v1.2.0 through v1.2.5</summary>
 
 ## v1.2.5 · Agent Hub queues and safer maintenance
 

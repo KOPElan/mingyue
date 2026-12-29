@@ -707,13 +707,13 @@
                           }}
                         </span>
                         <span
-                          v-if="entry.kind === 'agent_reply' && parseSummary(entry).model"
+                          v-if="entry.kind === 'agent_reply' && !runSelection(entry) && parseSummary(entry).model"
                           class="px-1.5 py-0.5 rounded bg-zinc-500/12 text-[10px] font-mono text-zinc-300"
                         >
                           {{ parseSummary(entry).model }}
                         </span>
                         <span
-                          v-if="entry.kind === 'agent_reply' && parseSummary(entry).reasoning_effort"
+                          v-if="entry.kind === 'agent_reply' && !runSelection(entry) && parseSummary(entry).reasoning_effort"
                           class="px-1.5 py-0.5 rounded bg-zinc-500/12 text-[10px] font-mono text-zinc-400"
                         >
                           {{ parseSummary(entry).reasoning_effort }}
@@ -760,6 +760,10 @@
                     </div>
 
                     <div class="p-4 sm:p-5 space-y-3">
+                      <p v-if="entry.kind === 'agent_reply' && runSelection(entry)" class="my-xs wrap-anywhere"
+                        :class="runSelection(entry)?.status === 'rejected' || runSelection(entry)?.effort_rejected ? 'text-warning' : 'my-muted'">
+                        {{ selectionLabel(runSelection(entry)) }}
+                      </p>
                       <!-- 实时运行中的流式内容与审批卡片 -->
                       <template v-if="entry.kind === 'agent_reply' && isEntryRunning(entry)">
                         <div
@@ -1965,7 +1969,10 @@ type ApprovalRequest = components['schemas']['ApprovalRequest']
 type AgentEvent = components['schemas']['Event']
 type TaskDiffResult = components['schemas']['TaskDiffResult']
 
+type RunSelection = components['schemas']['RunSelection']
+
 interface ParsedRunSummary {
+  selection?: RunSelection
   duration_ms?: number
   session_id?: string
   profile_name?: string
@@ -2037,6 +2044,7 @@ const activeTaskDetail = ref<{
 } | null>(null)
 
 const liveState = reactive({
+  selection: undefined as RunSelection | undefined,
   entryId: 0,
   text: '',
   reasoning: '',
@@ -2676,6 +2684,7 @@ function disconnectTaskStream() {
 
 function resetLiveState(entryId = 0) {
   liveState.entryId = entryId
+  liveState.selection = undefined
   liveState.text = ''
   liveState.reasoning = ''
   liveState.steps = []
@@ -2803,7 +2812,9 @@ function connectTaskStream(taskId: number, entryId: number) {
       if (ev.entry_id && liveState.entryId && ev.entry_id !== liveState.entryId) {
         return
       }
-      if (ev.type === 'text_delta' && ev.text) {
+      if (ev.type === 'selection') {
+        liveState.selection = ev.selection
+      } else if (ev.type === 'text_delta' && ev.text) {
         liveState.text += ev.text
       } else if (ev.type === 'reasoning_delta' && ev.text) {
         liveState.reasoning += ev.text
@@ -3295,6 +3306,22 @@ function pendingApprovalsForEntry(entryId: number) {
   return (activeTaskDetail.value?.pending_approvals ?? []).filter(
     (a) => !a.entry_id || a.entry_id === entryId,
   )
+}
+
+function runSelection(entry: AgentTaskEntry) {
+  if (liveState.entryId === entry.id && isEntryRunning(entry) && liveState.selection) return liveState.selection
+  return parseSummary(entry).selection
+}
+
+function selectionLabel(selection?: RunSelection) {
+  if (!selection) return ''
+  const { status, requested, reported, effort, effort_rejected } = selection
+  const parts: string[] = []
+  if (status === 'rejected' && requested) parts.push(t('agents.modelRejected', { model: requested }))
+  if (reported) parts.push(t('agents.modelReported', { model: reported }))
+  else if (requested && status === 'accepted') parts.push(t('agents.modelAccepted', { model: requested }))
+  if (effort) parts.push(t(effort_rejected ? 'agents.effortRejected' : 'agents.effortRequested', { effort }))
+  return parts.join(' · ')
 }
 
 function parseSummary(entry: AgentTaskEntry): ParsedRunSummary {

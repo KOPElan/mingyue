@@ -21,6 +21,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询官方 CLI 安装进度 */
+        get: operations["agentCLIInstallStatus"];
+        put?: never;
+        /** 确认在 Web 服务账号下安装指定官方 CLI */
+        post: operations["installAgentCLI"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/agents/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查询指定 CLI 的模型与思考强度 */
+        get: operations["listAgentModels"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/profiles": {
         parameters: {
             query?: never;
@@ -2520,12 +2555,20 @@ export interface components {
             description: string;
             error?: string;
             id: string;
+            install_blocked?: string;
+            install_command?: string;
             installed: boolean;
             login_command?: string;
             name: string;
             planned: boolean;
             supported: boolean;
             version?: string;
+        };
+        AgentModel: {
+            default?: boolean;
+            efforts?: string[] | null;
+            id: string;
+            name: string;
         };
         AgentOKOutputBody: {
             /**
@@ -3321,6 +3364,29 @@ export interface components {
             used_percent: number;
             uuid: string;
         };
+        CLIInstallInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CLIInstallInputBody.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            cli_type: "codex" | "copilot" | "antigravity";
+            confirm: boolean;
+        };
+        CLIInstallStatus: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/CLIInstallStatus.json
+             */
+            readonly $schema?: string;
+            cli_type: string;
+            reason?: string;
+            stage: string;
+            version?: string;
+        };
         CategoryDef: {
             id: string;
             label: {
@@ -3724,6 +3790,7 @@ export interface components {
             entry_id?: number;
             item_id?: string;
             item_kind?: string;
+            selection?: components["schemas"]["RunSelection"];
             /** Format: int64 */
             seq: number;
             status?: string;
@@ -4187,6 +4254,19 @@ export interface components {
             total_bytes: number;
             /** Format: int64 */
             updated_messages: number;
+        };
+        ModelCatalog: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ModelCatalog.json
+             */
+            readonly $schema?: string;
+            /** Format: int64 */
+            fetched_at?: number;
+            issue?: string;
+            models: components["schemas"]["AgentModel"][] | null;
+            source: string;
         };
         MountInfo: {
             fs_type: string;
@@ -4675,6 +4755,13 @@ export interface components {
              */
             readonly $schema?: string;
             apps: components["schemas"]["PortalApp"][] | null;
+        };
+        RunSelection: {
+            effort?: string;
+            effort_rejected?: boolean;
+            reported?: string;
+            requested?: string;
+            status?: string;
         };
         SambaShare: {
             /**
@@ -5171,6 +5258,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentEntryEventsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    agentCLIInstallStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CLIInstallStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    installAgentCLI: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CLIInstallInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CLIInstallStatus"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listAgentModels: {
+        parameters: {
+            query: {
+                cli_type: "codex" | "copilot" | "antigravity";
+                refresh?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelCatalog"];
                 };
             };
             /** @description Error */

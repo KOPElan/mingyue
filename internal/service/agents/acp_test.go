@@ -166,6 +166,21 @@ func TestHelperACPMockServer(t *testing.T) {
 		case "session/set_config_option":
 			cfgID := extractString(params, "configId")
 			val := extractString(params, "value")
+			if mode == "reject-model" {
+				write(map[string]any{"jsonrpc": "2.0", "id": env.ID, "error": map[string]any{"code": -32602, "message": "unsupported"}})
+				continue
+			}
+			if mode == "confirm-model" && cfgID == "cfg-model" {
+				write(map[string]any{"jsonrpc": "2.0", "id": env.ID, "result": map[string]any{"configOptions": []map[string]any{
+					{"id": "cfg-model", "category": "model", "currentValue": val},
+					{"id": "other-effort", "category": "thought_level", "options": []map[string]any{{"value": "Max"}}},
+				}}})
+				continue
+			}
+			if mode == "confirm-model" && (cfgID != "other-effort" || val != "Max") {
+				write(map[string]any{"jsonrpc": "2.0", "id": env.ID, "error": map[string]any{"code": -32602, "message": "wrong effort"}})
+				continue
+			}
 			if cfgID == "cfg-model" {
 				gotModel = val
 			} else if cfgID == "cfg-effort" {
@@ -184,7 +199,7 @@ func TestHelperACPMockServer(t *testing.T) {
 			write(map[string]any{"jsonrpc": "2.0", "id": pendingPromptID, "result": map[string]any{"stopReason": "cancelled"}})
 		case "session/prompt":
 			pendingPromptID = append([]byte(nil), env.ID...)
-			if mode == "expired" || mode == "no_load" || strings.HasPrefix(mode, "stop-") {
+			if mode == "reject-model" || mode == "confirm-model" || mode == "expired" || mode == "no_load" || strings.HasPrefix(mode, "stop-") {
 				_ = os.WriteFile("prompt", env.Params, 0600)
 				result := map[string]any{"stopReason": "end_turn"}
 				if mode == "stop-missing" {
@@ -637,5 +652,33 @@ func TestACPDetectUnusablePath(t *testing.T) {
 		if info.Installed || info.Error == "" || info.BinaryPath != bin {
 			t.Errorf("unexpected detection: %+v", info)
 		}
+	}
+}
+
+func TestACPSelectionFeedback(t *testing.T) {
+	for _, mode := range []string{"reject-model", "confirm-model"} {
+		t.Run(mode, func(t *testing.T) {
+			a := NewAntigravityAdapter()
+			a.cmdFactory = mockACPFactory()
+			ctx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
+			defer cancel()
+			var selected *RunSelection
+			_, err := a.RunTurn(ctx, TurnRequest{Model: "test", ReasoningEffort: "max", Prompt: "test", WorkDir: t.TempDir(),
+				Settings: store.AgentSettings{CustomEnv: map[string]string{"MINGYUE_MOCK_MODE": mode}}},
+				func(e Event) {
+					if e.Type == EventTypeSelection {
+						selected = e.Selection
+					}
+				})
+			if err != nil || selected == nil {
+				t.Fatalf("selection %+v, err %v", selected, err)
+			}
+			if mode == "reject-model" && (selected.Status != "rejected" || !selected.EffortRejected) {
+				t.Errorf("expected rejection: %+v", selected)
+			}
+			if mode == "confirm-model" && (selected.Status != "confirmed" || selected.Reported != "test" || selected.EffortRejected) {
+				t.Errorf("updated options: %+v", selected)
+			}
+		})
 	}
 }

@@ -1050,6 +1050,14 @@ func (s *Store) RecoverInterruptedAgentRuns(ctx context.Context) (int64, error) 
 
 var agentSlugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
 
+func ValidReasoningEffort(e string) bool {
+	switch e {
+	case "", "none", "minimal", "low", "medium", "high", "xhigh", "extra", "max", "ultra":
+		return true
+	}
+	return false
+}
+
 func normalizeAgentProfileInput(in AgentProfileInput) (AgentProfileInput, error) {
 	in.Slug = strings.ToLower(strings.TrimSpace(in.Slug))
 	in.Name = strings.TrimSpace(in.Name)
@@ -1072,10 +1080,8 @@ func normalizeAgentProfileInput(in AgentProfileInput) (AgentProfileInput, error)
 	default:
 		return in, errors.New("不支持的 CLI 类型，目前支持 codex / antigravity / copilot")
 	}
-	switch in.ReasoningEffort {
-	case "", "none", "minimal", "low", "medium", "high", "xhigh":
-	default:
-		return in, errors.New("无效的思考强度（支持默认 / none / minimal / low / medium / high / xhigh）")
+	if !ValidReasoningEffort(in.ReasoningEffort) {
+		return in, errors.New("无效的思考强度")
 	}
 	return in, nil
 }

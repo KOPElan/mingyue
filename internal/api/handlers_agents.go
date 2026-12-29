@@ -274,6 +274,7 @@ func (s *Server) requireAgentsFeature() error {
 }
 
 func (s *Server) registerAgentRoutes() {
+	s.registerAgentCLIRoutes()
 	s.deps.AgentManager.SetDispatchGuard(func() bool {
 		return bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents")
 	})

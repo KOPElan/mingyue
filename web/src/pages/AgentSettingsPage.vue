@@ -11,7 +11,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <MyButton variant="secondary" size="sm" @click="router.push('/apps/agents')">
           <Bot class="size-icon-sm" />
-          <span>打开 Agent Hub</span>
+          <span>{{ t('agentSet.openHub') }}</span>
         </MyButton>
         <MyButton variant="secondary" size="sm" @click="loadAll">
           <RefreshCw class="size-icon-sm" :class="loading ? 'animate-spin' : ''" />
@@ -50,13 +50,13 @@
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="text-sm font-semibold text-fg truncate">{{ prof.name }}</span>
                 <MyBadge tone="accent" class="min-w-0 font-mono">@{{ prof.slug }}</MyBadge>
-                <MyBadge v-if="prof.is_default" tone="info">默认</MyBadge>
+                <MyBadge v-if="prof.is_default" tone="info">{{ t('agentSet.defaultProfile') }}</MyBadge>
               </div>
               <div class="flex flex-wrap items-center gap-1.5 mt-1.5 my-xs my-muted font-mono">
                 <MyBadge>{{ prof.cli_type }}</MyBadge>
                 <span>{{ prof.model || t('agents.defaultModel') }}</span>
                 <span>·</span>
-                <span>{{ effortLabel(prof.reasoning_effort) }}</span>
+                <span>{{ prof.reasoning_effort || t('agents.defaultEffort') }}</span>
               </div>
             </div>
 
@@ -107,41 +107,7 @@
         </div>
       </template>
 
-      <!-- CLI 探测状态列表 -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-        <MyPanel sub
-          v-for="ag in detectedAgents"
-          :key="ag.id"
-          class="rounded-xl p-3.5 space-y-1.5"
-        >
-          <div class="flex items-center justify-between gap-2">
-            <span class="my-xs font-semibold text-fg wrap-anywhere">{{ ag.name }}</span>
-            <MyBadge v-if="ag.planned" class="shrink-0">{{ t('agents.plannedBadge') }}</MyBadge>
-            <MyBadge v-else-if="ag.installed && !ag.error" tone="success" class="shrink-0">
-              {{ t('agents.installed') }}
-            </MyBadge>
-            <MyBadge v-else tone="warning" class="shrink-0">
-              {{ ag.binary_path && ag.error ? t('agents.probeFailed') : t('agents.notInstalled') }}
-            </MyBadge>
-          </div>
-          <div v-if="ag.version" class="my-xs font-mono text-fg truncate" :title="ag.binary_path">
-            {{ ag.version }}
-          </div>
-          <div v-if="ag.binary_path" class="my-xs font-mono my-muted truncate" :title="ag.binary_path">
-            {{ ag.binary_path }}
-          </div>
-          <div v-if="ag.error && !ag.planned" class="my-xs text-warning wrap-anywhere leading-snug">
-            {{ ag.error }}
-          </div>
-          <div v-else-if="ag.planned" class="my-xs my-muted leading-snug">
-            {{ ag.description }}
-          </div>
-          <div v-if="ag.login_command && !ag.planned" class="pt-0.5 flex flex-wrap items-center gap-1.5 my-xs my-muted">
-            <span>登录:</span>
-            <code class="px-1.5 py-0.5 rounded bg-(--my-ctrl-bg) font-mono text-fg wrap-anywhere">{{ ag.login_command }}</code>
-          </div>
-        </MyPanel>
-      </div>
+      <AgentCLIInstaller :agents="detectedAgents" :enabled="featureEnabled" @refresh="refreshDetection" />
 
       <!-- 路径与默认策略表单 -->
       <MyForm native-validation class="my-subpanel rounded-xl p-4 gap-3.5" @submit="saveSettings">
@@ -217,14 +183,14 @@
       v-model:open="profileModalOpen"
       :title="editingProfileId ? t('agentSet.editProfile') : t('agentSet.newProfile')"
       :close-label="t('common.close')"
-      width="32rem"
+      width="34rem"
       :z-index="50"
       :close-disabled="savingProfile"
     >
       <MyForm native-validation :id="profileFormId" class="gap-3.5" @submit="saveProfile">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <MyFormField :for-id="`${profileFormId}-name`" :label="t('agentSet.fieldName')" required v-slot="{ control }">
-            <MyInput v-bind="control" v-model="profileForm.name" type="text" class="w-full" placeholder="例如：架构评审" />
+            <MyInput v-bind="control" v-model="profileForm.name" type="text" class="w-full" :placeholder="t('agentSet.nameExample')" />
           </MyFormField>
           <MyFormField :for-id="`${profileFormId}-slug`" :label="t('agentSet.fieldSlug')" required v-slot="{ control }">
             <MyInput
@@ -233,49 +199,31 @@
               type="text"
               :disabled="editingIsDefault"
               class="font-mono w-full disabled:opacity-60"
-              placeholder="例如：codex-arch"
+              placeholder="codex-arch"
             />
           </MyFormField>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <MyFormField :for-id="`${profileFormId}-cli_type`" :label="t('agentSet.fieldCLI')" v-slot="{ control }">
-            <MySelect v-bind="control" v-model="profileForm.cli_type" :disabled="editingIsDefault" class="w-full disabled:opacity-60">
-              <option value="codex">Codex CLI</option>
-              <option value="antigravity">Antigravity CLI</option>
-              <option value="copilot">GitHub Copilot CLI</option>
-            </MySelect>
-          </MyFormField>
-          <MyFormField :for-id="`${profileFormId}-reasoning_effort`" :label="t('agentSet.fieldEffort')" v-slot="{ control }">
-            <MySelect v-bind="control" v-model="profileForm.reasoning_effort" class="w-full">
-              <option value="">默认思考强度（由 CLI 决定）</option>
-              <option value="low">低 (low)</option>
-              <option value="medium">中 (medium)</option>
-              <option value="high">高 (high)</option>
-              <option value="xhigh">极高 (xhigh)</option>
-              <option value="minimal">极简 (minimal)</option>
-              <option value="none">关闭思考 (none)</option>
-            </MySelect>
-          </MyFormField>
-        </div>
-        <MyFormField :for-id="`${profileFormId}-model`" :label="t('agentSet.fieldModel')" v-slot="{ control }">
-          <MyInput
-            v-bind="control"
-            v-model="profileForm.model"
-            type="text"
-            class="font-mono w-full"
-            placeholder="留空则使用 CLI 默认模型（如 gpt-5.4 / claude-sonnet-4.5 / gemini-4-neon）"
-          />
+        <MyFormField :for-id="`${profileFormId}-cli_type`" :label="t('agentSet.fieldCLI')" v-slot="{ control }">
+          <MySelect v-bind="control" :model-value="profileForm.cli_type" @update:model-value="changeEngine"
+            :disabled="editingIsDefault" class="w-full disabled:opacity-60">
+            <option value="codex">Codex CLI</option>
+            <option value="antigravity">Antigravity CLI</option>
+            <option value="copilot">GitHub Copilot CLI</option>
+          </MySelect>
         </MyFormField>
+        <AgentModelPicker v-if="profileModalOpen"
+          :cli="profileForm.cli_type" :enabled="featureEnabled"
+          v-model:model="profileForm.model" v-model:effort="profileForm.reasoning_effort" />
         <MyFormField :for-id="`${profileFormId}-system_prompt`" :label="t('agentSet.fieldPrompt')" v-slot="{ control }">
           <MyTextarea
             v-bind="control"
             v-model="profileForm.system_prompt"
             :rows="3"
             class="text-xs w-full resize-y"
-            placeholder="可选：为该 Agent 附加固定角色偏好或审查要求..."
+            :placeholder="t('agentSet.promptExample')"
           />
         </MyFormField>
-        <MyCheckbox v-model="profileForm.enabled" class="my-xs my-muted select-none">启用该 Agent（停用后不会出现在 @ 下拉列表中）</MyCheckbox>
+        <MyCheckbox v-model="profileForm.enabled" class="my-xs my-muted select-none">{{ t('agentSet.showProfile') }}</MyCheckbox>
       </MyForm>
 
       <template #footer>
@@ -298,6 +246,8 @@ import { useRouter } from 'vue-router'
 import { Bot, Pencil, Plus, RefreshCw, Terminal, Trash2 } from 'lucide-vue-next'
 import { apiClient } from '@/api/client'
 import type { components } from '@/api/generated/schema'
+import AgentCLIInstaller from '@/components/AgentCLIInstaller.vue'
+import AgentModelPicker from '@/components/AgentModelPicker.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import PathInput from '@/components/PathInput.vue'
 import { useI18n } from '@/i18n'
@@ -313,6 +263,7 @@ const profileFormId = useId()
 const toast = useToastStore()
 
 const loading = ref(false)
+const featureEnabled = ref(false)
 const detectedAgents = ref<AgentInfo[]>([])
 const profiles = ref<AgentProfile[]>([])
 
@@ -340,23 +291,26 @@ const profileForm = reactive({
   enabled: true,
 })
 
-function effortLabel(effort?: string) {
-  switch (effort) {
-    case 'none':
-      return '思考: 关闭'
-    case 'minimal':
-      return '思考: 极简'
-    case 'low':
-      return '思考: 低'
-    case 'medium':
-      return '思考: 中'
-    case 'high':
-      return '思考: 高'
-    case 'xhigh':
-      return '思考: 极高'
-    default:
-      return '默认思考强度'
+function changeEngine(cli: string | number) {
+  if (cli === profileForm.cli_type) return
+  profileForm.cli_type = String(cli)
+  profileForm.model = ''
+  profileForm.reasoning_effort = ''
+}
+
+// Re-probe after installation without replacing unsaved path or policy edits.
+async function refreshDetection() {
+  try {
+    const { data } = await apiClient.GET('/api/v1/agents/status')
+    if (data) {
+      featureEnabled.value = data.enabled
+      detectedAgents.value = data.agents ?? []
+      return
+    }
+  } catch {
+    // Keep the current form if the recheck was interrupted.
   }
+  toast.error(t('agentSet.recheckFailed'))
 }
 
 async function loadAll() {
@@ -364,6 +318,7 @@ async function loadAll() {
   try {
     const { data } = await apiClient.GET('/api/v1/agents/status')
     if (data) {
+      featureEnabled.value = data.enabled
       detectedAgents.value = data.agents ?? []
       profiles.value = data.profiles ?? []
       if (data.settings) {
@@ -398,11 +353,11 @@ async function saveSettings() {
       },
     })
     if (error || !data) {
-      toast.error((error as { detail?: string })?.detail || '保存配置失败')
+      toast.error((error as { detail?: string })?.detail || t('agentSet.configSaveError'))
       return
     }
     detectedAgents.value = data.agents ?? []
-    toast.success('Agent Hub 环境配置已保存并重新探测 CLI')
+    toast.success(t('agentSet.configSaved'))
   } finally {
     savingSettings.value = false
   }
@@ -453,11 +408,11 @@ async function saveProfile() {
       : await apiClient.POST('/api/v1/agents/profiles', { body })
 
     if (res.error) {
-      toast.error((res.error as { detail?: string })?.detail || '保存 Agent 失败')
+      toast.error((res.error as { detail?: string })?.detail || t('agentSet.profileSaveError'))
       return
     }
     profileModalOpen.value = false
-    toast.success('Agent 配置已保存')
+    toast.success(t('agentSet.profileSaved'))
     await loadAll()
   } finally {
     savingProfile.value = false
@@ -470,10 +425,10 @@ async function deleteProfile(prof: AgentProfile) {
     params: { path: { id: prof.id } },
   })
   if (error) {
-    toast.error((error as { detail?: string })?.detail || '删除 Agent 失败')
+    toast.error((error as { detail?: string })?.detail || t('agentSet.profileDeleteError'))
     return
   }
-  toast.success('已删除 Agent')
+  toast.success(t('agentSet.profileDeleted'))
   await loadAll()
 }
 

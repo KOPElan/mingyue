@@ -31,6 +31,7 @@ type activeRun struct {
 	cancel    context.CancelFunc
 	mu        sync.Mutex
 	finished  bool
+	selection *RunSelection
 	pending   map[string]*pendingApproval
 	steps     []ToolStepSummary
 	stepIndex map[string]int
@@ -49,8 +50,10 @@ type Manager struct {
 	runsDir        string
 	attachmentsDir string
 
-	adapters map[string]Adapter
-	planned  []AgentInfo
+	installer cliInstaller
+	discovery modelDiscovery
+	adapters  map[string]Adapter
+	planned   []AgentInfo
 
 	// Serialize queue changes and handoffs, never the CLI execution itself.
 	dispatchMu      sync.Mutex
@@ -110,6 +113,7 @@ func (m *Manager) RecoverInterrupted(ctx context.Context) (int64, error) {
 func (m *Manager) Shutdown() {
 	m.dispatchMu.Lock()
 	m.stopping = true
+	m.installer.stop()
 	m.dispatchMu.Unlock()
 	m.mu.RLock()
 	cancels := make([]context.CancelFunc, 0, len(m.activeByID))
@@ -136,7 +140,17 @@ func (m *Manager) DetectAgents(ctx context.Context) []AgentInfo {
 	seen := make(map[string]bool, len(canonicalOrder))
 	for _, id := range canonicalOrder {
 		if ad, ok := m.adapters[id]; ok {
-			out = append(out, ad.Detect(ctx, cfg))
+			info := ad.Detect(ctx, cfg)
+			if spec, ok := cliSpecs[id]; ok {
+				if !info.Installed && info.BinaryPath == "" {
+					info.InstallCommand = spec.command()
+					info.InstallBlocked = installBlock(spec, cfg)
+				} else if home, err := os.UserHomeDir(); err == nil && info.BinaryPath == filepath.Join(home, ".local", "bin", spec.binary) {
+					// The terminal may not inherit the enriched PATH used by Detect.
+					info.LoginCommand = "~/.local/bin/" + info.LoginCommand
+				}
+			}
+			out = append(out, info)
 			seen[id] = true
 		}
 	}
@@ -489,6 +503,12 @@ func (m *Manager) executeRun(
 			ev.Timestamp = time.Now().UTC().Format(time.RFC3339Nano)
 		}
 
+		if ev.Type == EventTypeSelection && ev.Selection != nil {
+			run.mu.Lock()
+			run.selection = ev.Selection
+			run.mu.Unlock()
+		}
+
 		// Track compact step summaries for entry metadata
 		if ev.Type == EventTypeItemStarted || ev.Type == EventTypeItemCompleted {
 			run.mu.Lock()
@@ -648,10 +668,12 @@ func (m *Manager) executeRun(
 	run.mu.Lock()
 	run.finished = true
 	clear(run.pending)
+	selection := run.selection
 	stepsCopy := append([]ToolStepSummary(nil), run.steps...)
 	run.mu.Unlock()
 
 	sumBytes, _ := json.Marshal(RunSummary{
+		Selection:       selection,
 		DurationMs:      durationMs,
 		SessionID:       sessionID,
 		ProfileName:     profile.Name,

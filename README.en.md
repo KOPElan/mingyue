@@ -39,6 +39,23 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
+## v1.2.6 · CLI installation and model selection in Agent Hub
+
+- **Quick install** installs missing Codex, GitHub Copilot and Antigravity CLIs after you review the official command. Track progress and see the detected version, then sign in from a terminal.
+- **Model selection** lets you search the CLI’s list by name or ID, keep the CLI default, or enter a custom ID. The reasoning menu uses the levels reported for the selected model. The source label distinguishes live results, cache and reference suggestions.
+- **Run details** distinguish the model requested from what the CLI reports. If the CLI declines a model or reasoning override, the task shows a warning.
+
+[Download v1.2.6](https://github.com/KOPElan/mingyue/releases/tag/v1.2.6) · [All changes since v1.2.5](https://github.com/KOPElan/mingyue/compare/v1.2.5...v1.2.6)
+
+<details>
+<summary>Changes in v1.2.0 through v1.2.5</summary>
+
+## v1.2.5 · Agent Hub queues and safer maintenance
+
+Tasks in the same working directory run in order. Pending approvals hold the queue and queued tasks require confirmation after a restart. The release also adds checks for file deletion, Compose removal, upgrades and settings backups.
+
+[Release notes for v1.2.5](https://github.com/KOPElan/mingyue/releases/tag/v1.2.5)
+
 ## v1.2.4 · Desktop cards, settings forms and Agent Hub messages
 
 - **Desktop cards** now use [MingYue UI 0.3.4](https://github.com/KOPElan/mingyue-ui/tree/v0.3.4). CPU, memory, storage and network cards use consistent icon sizes. Values, units and descriptions adapt to light and dark themes.
@@ -46,9 +63,6 @@ These screenshots use sample data. Select an image to view it at full size.
 - **Agent Hub** uses the same formatting for task conversations and Markdown file previews. Lists retain their bullets and numbering. Code blocks have a single border, and long lines scroll horizontally inside the block.
 
 [Download v1.2.4](https://github.com/KOPElan/mingyue/releases/tag/v1.2.4) · [All changes since v1.2.3](https://github.com/KOPElan/mingyue/compare/v1.2.3...v1.2.4)
-
-<details>
-<summary>Changes in v1.2.0 through v1.2.3</summary>
 
 ## v1.2.3 · Web terminal
 
@@ -159,9 +173,12 @@ sudo mingyue feature disable <module>
 
 #### Agent Hub setup
 
-1. Install and sign in to at least one supported CLI as the regular user running the MingYue web service. MingYue reuses that account’s CLI session.
-2. Run `sudo mingyue feature enable agents`. Check the CLI path and availability in **Settings → Agent Hub** (`/system/agents`).
-3. Choose an engine for your agent profile and link a project directory in **Agent Hub** (`/apps/agents`). Start in approval mode and type `@` in a task to select your agent.
+1. Enable Agent Hub on the server with `sudo mingyue feature enable agents`. Open **Settings → Agent Hub** (`/system/agents`).
+2. If the CLI is missing, choose **Quick install** on Linux amd64 or arm64. Review the official source and command, then confirm. MingYue runs the vendor script as the web service user in that user’s home, without sudo. It checks the version automatically. If you already have a CLI, check the detected path or save a custom path.
+3. In a terminal as the same user, run the sign-in command shown in settings. For quick installs, use `~/.local/bin/codex login`, `~/.local/bin/copilot` or `~/.local/bin/agy`. Create or edit an Agent, select the CLI and refresh the models. For a first run, leave the model and effort at **CLI default**.
+4. Add a project directory in **Agent Hub** (`/apps/agents`). Start in approval mode and type `@` in a task to choose an Agent.
+
+MingYue reuses successful model lists for ten minutes. Refresh to query the CLI after signing in or changing accounts. If discovery fails, MingYue uses the last successful list for that CLI configuration, then the [public reference catalog](https://github.com/KOPElan/mingyue-store/tree/main/agents) or its bundled offline copy. The catalog request contains no account or project data. Model access depends on the account. You can enter a model ID manually.
 
 Codex uses `codex app-server`. GitHub Copilot and Antigravity use ACP via `copilot --acp --stdio` and `agy acp`, respectively. Model, reasoning effort and approval options depend on the CLI and its version.
 

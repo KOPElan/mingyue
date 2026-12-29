@@ -39,12 +39,20 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
+## v1.2.4 · Desktop cards, settings forms and Agent Hub messages
+
+- **Desktop cards** now use [MingYue UI 0.3.4](https://github.com/KOPElan/mingyue-ui/tree/v0.3.4). CPU, memory, storage and network cards use consistent icon sizes. Values, units and descriptions adapt to light and dark themes.
+- **Agent and store settings** let you click a label to focus its field. The project directory hint is linked to its input, and store sources have separate labels for the name and URL. Buttons and long error messages wrap on narrow screens.
+- **Agent Hub** uses the same formatting for task conversations and Markdown file previews. Lists retain their bullets and numbering. Code blocks have a single border, and long lines scroll horizontally inside the block.
+
+[Download v1.2.4](https://github.com/KOPElan/mingyue/releases/tag/v1.2.4) · [All changes since v1.2.3](https://github.com/KOPElan/mingyue/compare/v1.2.3...v1.2.4)
+
+<details>
+<summary>Changes in v1.2.0 through v1.2.3</summary>
+
 ## v1.2.3 · Web terminal
 
 The first terminal tab now displays output as soon as it connects. Closing or reconnecting a tab discards pending connection attempts. Tab labels and toolbar hints follow the interface language.
-
-<details>
-<summary>Changes in v1.2.0 through v1.2.2</summary>
 
 ## v1.2.2 · CLI and installer languages
 

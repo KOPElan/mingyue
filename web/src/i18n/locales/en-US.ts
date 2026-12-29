@@ -1329,6 +1329,8 @@ const enUS: Record<MessageKey, string> = {
   'agents.addAttachment': 'Attach files',
   'agents.insertMention': 'Mention Agent',
   'agents.editorHelp': 'Type @ to mention an Agent, paste a screenshot or drop files',
+  'agents.loadOptionsFailed': 'Could not load projects and Agents. Please try again.',
+  'agents.openHub': 'Open Agent Hub',
   'agents.newTask': 'New Task',
   'agents.envTitle': 'CLI Runtime',
   'agents.settings': 'Settings',

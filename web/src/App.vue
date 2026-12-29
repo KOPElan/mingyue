@@ -9,6 +9,7 @@
     <StoreAppStatusModal v-if="session.authenticated" />
     <PortalDock v-if="session.authenticated" />
     <CommandPalette v-if="session.authenticated" />
+    <AgentTaskLauncher v-if="session.authenticated && (agentTask.prefill || agentTask.notice)" />
     <AppDialog :key="$route.fullPath" />
     <ToastContainer />
   </div>
@@ -25,12 +26,15 @@ import CommandPalette from '@/components/CommandPalette.vue'
 import PortalDock from '@/components/PortalDock.vue'
 import StoreAppStatusModal from '@/components/StoreAppStatusModal.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
+import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
 
 useKeyboardViewport()
 
+const AgentTaskLauncher = defineAsyncComponent(() => import('@/components/AgentTaskLauncher.vue'))
+const agentTask = useAgentTask()
 const FloatingNote = defineAsyncComponent(() => import('@/components/notes/FloatingNote.vue'))
 const session = useSessionStore()
 const portal = usePortalStore()

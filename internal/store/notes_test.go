@@ -140,3 +140,64 @@ func TestNotesInvalidBlocksAndStagedFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestNotesShortcutUpgradeAndRestore(t *testing.T) {
+	ctx := context.Background()
+	path := filepath.Join(t.TempDir(), "upgrade.db")
+	db, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { db.Close() }()
+	if _, err = db.InitializeSetup(ctx, SetupParams{Username: "tester", Password: "SafeExample321!"}); err != nil {
+		t.Fatal(err)
+	}
+	check := func(home, dock bool) {
+		t.Helper()
+		apps, err := db.ListApps(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		found := 0
+		for _, app := range apps {
+			if app.URL != "/apps/notes" {
+				continue
+			}
+			found++
+			if app.IsHome != home || app.IsDock != dock || !IsSystemAppURL(app.URL) {
+				t.Fatalf("%+v", app)
+			}
+		}
+		if found != 1 {
+			t.Fatalf("got %d shortcuts", found)
+		}
+	}
+	check(true, true)
+	if _, err := db.db.Exec("DELETE FROM portal_apps WHERE url='/apps/notes'"); err != nil {
+		t.Fatal(err)
+	}
+	old, err := db.ExportBackup(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopen := func() {
+		if err := db.Close(); err != nil {
+			t.Fatal(err)
+		}
+		db, err = Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	reopen()
+	check(true, true)
+	if _, err := db.db.Exec("UPDATE portal_apps SET is_home=0,is_dock=0 WHERE url='/apps/notes'"); err != nil {
+		t.Fatal(err)
+	}
+	reopen()
+	check(false, false)
+	if err := db.RestoreBackup(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+	check(true, true)
+}

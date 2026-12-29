@@ -379,6 +379,9 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 	if err := s.ensureAgentsPortalApp(ctx); err != nil {
 		return fmt.Errorf("ensure agents portal app: %w", err)
 	}
+	if _, err := s.db.ExecContext(ctx, ensureNotesShortcut); err != nil {
+		return fmt.Errorf("ensure notes portal app: %w", err)
+	}
 	if err := s.ensureMergedSystemSettingsApp(ctx); err != nil {
 		return fmt.Errorf("ensure merged system settings app: %w", err)
 	}

@@ -232,6 +232,9 @@ func (s *Store) InitializeSetup(ctx context.Context, p SetupParams) (*User, erro
 		}
 	}
 
+	if _, err := tx.ExecContext(ctx, ensureNotesShortcut); err != nil {
+		return nil, fmt.Errorf("seed notes shortcut: %w", err)
+	}
 	if err := tx.Commit(); err != nil {
 		return nil, err
 	}

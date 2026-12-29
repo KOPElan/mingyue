@@ -126,7 +126,7 @@ const renderedHtml = computed(() => {
     <span class="truncate">${cleanLang}</span>
     <button type="button" class="agent-copy-code-btn my-btn shrink-0 text-zinc-200 hover:text-white hover:bg-white/16" data-variant="ghost" data-size="xs" data-code="${encoded}">复制</button>
   </div>
-  <pre class="my-code-block-pre m-0 rounded-none border-0"><code>${escapeHtml(text)}</code></pre>
+  <pre class="my-code-block-pre"><code>${escapeHtml(text)}</code></pre>
 </div>`
     },
     codespan({ text }) {
@@ -237,7 +237,4 @@ async function onContainerClick(ev: MouseEvent) {
 }
 .agent-md > :first-child { margin-top: 0; }
 .agent-md > :last-child { margin-bottom: 0; }
-/* Tailwind Preflight clears list markers in the installed Core 0.3.3. */
-.agent-md ul { list-style-type: disc; }
-.agent-md ol { list-style-type: decimal; }
 </style>

@@ -331,6 +331,12 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 		return fmt.Errorf("migrate schema: %w", err)
 	}
 
+	// Reference paths are never passed to the uploaded-file cleanup code.
+	for _, table := range []string{"agent_attachments", "anydrop_messages"} {
+		if err := s.ensureColumn(ctx, table, "reference_path", "TEXT NOT NULL DEFAULT ''"); err != nil {
+			return fmt.Errorf("migrate %s.reference_path: %w", table, err)
+		}
+	}
 	if err := s.migrateAttachments(ctx); err != nil {
 		return fmt.Errorf("migrate attachments: %w", err)
 	}

@@ -53,36 +53,43 @@ func pinSnapshot(path string) (int, syscall.Stat_t, error) {
 	return fd, st, nil
 }
 
-func readSnapshot(ctx context.Context, path string, size int64, modified time.Time, version string) ([]byte, error) {
+// openRegular pins an ordinary disk file and reopens the same inode for
+// reading. Callers must first check the normalized path against the policy.
+func openRegular(path string) (*os.File, syscall.Stat_t, error) {
 	fd, before, err := pinSnapshot(path)
 	if err != nil {
-		return nil, err
+		return nil, before, err
 	}
 	defer unix.Close(fd)
 	if before.Mode&unix.S_IFMT != unix.S_IFREG {
-		return nil, os.ErrInvalid
+		return nil, before, os.ErrInvalid
 	}
 	// Kernel interfaces can report themselves as regular files.
 	var fs unix.Statfs_t
 	if err := unix.Fstatfs(fd, &fs); err != nil {
-		return nil, err
+		return nil, before, err
 	}
 	switch fs.Type {
 	case unix.PROC_SUPER_MAGIC, unix.SYSFS_MAGIC, unix.DEBUGFS_MAGIC, unix.TRACEFS_MAGIC,
 		unix.SECURITYFS_MAGIC, unix.CGROUP_SUPER_MAGIC, unix.CGROUP2_SUPER_MAGIC:
-		return nil, os.ErrInvalid
+		return nil, before, os.ErrInvalid
 	}
-	if before.Size != size || !time.Unix(before.Mtim.Unix()).Equal(modified) || statVersion(&before) != version {
-		return nil, ErrSnapshotChanged
-	}
-
 	// Reopen the pinned inode with the service user's read permissions, never
 	// the user-provided path. This descriptor remains valid across renames.
 	f, err := os.OpenFile("/proc/self/fd/"+strconv.Itoa(fd), os.O_RDONLY|unix.O_NONBLOCK, 0)
+	return f, before, err
+}
+
+func readSnapshot(ctx context.Context, path string, size int64, modified time.Time, version string) ([]byte, error) {
+	f, before, err := openRegular(path)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
+	if before.Size != size || !time.Unix(before.Mtim.Unix()).Equal(modified) || statVersion(&before) != version {
+		return nil, ErrSnapshotChanged
+	}
+
 	data := make([]byte, int(size))
 	for start := 0; start < len(data); {
 		if err := ctx.Err(); err != nil {

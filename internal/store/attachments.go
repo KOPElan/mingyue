@@ -65,6 +65,9 @@ CREATE TRIGGER IF NOT EXISTS attachment_task_deleted AFTER DELETE ON agent_tasks
 END;
 CREATE TRIGGER IF NOT EXISTS attachment_comment_deleted AFTER DELETE ON agent_task_entries BEGIN
   DELETE FROM agent_attachments WHERE task_id=OLD.task_id AND entry_id=OLD.id AND attachment_id IS NOT NULL;
+END;
+CREATE TRIGGER IF NOT EXISTS reference_comment_deleted AFTER DELETE ON agent_task_entries BEGIN
+  DELETE FROM agent_attachments WHERE task_id=OLD.task_id AND entry_id=OLD.id AND reference_path<>'';
 END;`)
 	if err != nil {
 		return err

@@ -31,15 +31,30 @@ it('associates a fixed footer with the task form and keeps it open while saving'
   expect(s.cronModalOpen).toBe(false)
 })
 
-it('refreshes runs for the task being viewed', async () => {
+it('groups refresh and close at the end of the history header, even while loading', async () => {
   const { w, s, get } = await setup(Cron, controls)
-  get.mockResolvedValue({ data: { runs: [] } })
+  const pending = gate()
+  get.mockResolvedValueOnce({ data: { runs: [] } }).mockReturnValueOnce(pending.promise)
   await s.openCronHistory({ id: 7, name: 'Backup' })
-  await w.get('button[aria-label="' + t('common.refresh') + '"]').trigger('click')
+  await flushPromises()
+  const dialog = w.get('[role="dialog"]')
+  const action = (key) => w.get('[role="dialog"] .my-capsule button[aria-label="' + t(key) + '"]')
+  expect(dialog.findAll('button[aria-label="' + t('common.close') + '"]')).toHaveLength(1)
+  await action('common.refresh').trigger('click')
+  expect(action('common.refresh').element.disabled).toBe(true)
   expect(get).toHaveBeenLastCalledWith('/api/v1/ops/cron/{id}/runs', {
     params: { path: { id: 7 }, query: { limit: 30 } },
   })
   expect(get.mock.calls.filter(([path]) => path.endsWith('/runs'))).toHaveLength(2)
+  await action('common.close').trigger('click')
+  expect(w.find('[role="dialog"]').exists()).toBe(false)
+  get.mockResolvedValueOnce({ data: { runs: [] } })
+  await s.openCronHistory({ id: 8, name: 'Cleanup' })
+  pending.resolve({ data: { runs: [{ id: 1, output: 'old' }] } })
+  await flushPromises()
+  expect(s.cronRuns).toEqual([])
+  await escape(w)
+  expect(s.historyModalOpen).toBe(false)
 })
 
 it('dismisses only the top preflight dialog and blocks dismissal during deployment', async () => {

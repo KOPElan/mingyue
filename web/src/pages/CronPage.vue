@@ -270,25 +270,34 @@
     <!-- 弹窗 2：执行历史 -->
     <MyModal
       v-model:open="historyModalOpen"
-      :title="t('ops.cronHistoryTitle', { name: historyTask ? taskTitle(historyTask) : '' })"
-      :close-label="t('common.close')"
+      :title="historyTitle"
+      :show-close="false"
       width="48rem"
       :z-index="50"
     >
       <template #header>
-        <h3 class="min-w-0 truncate text-sm font-semibold">{{ t('ops.cronHistoryTitle', { name: historyTask ? taskTitle(historyTask) : '' }) }}</h3>
-        <MyButton
-          class="ml-auto"
-          variant="secondary" size="icon-sm"
-          :aria-label="t('common.refresh')"
-          :disabled="historyLoading"
-          @click="historyTask && openCronHistory(historyTask)"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="historyLoading ? 'animate-spin' : ''" />
-        </MyButton>
+        <h3 class="min-w-0 truncate text-sm font-semibold" :title="historyTitle">{{ historyTitle }}</h3>
+        <MyCapsule class="shrink-0" :label="t('ops.cronHistory')">
+          <MyButton
+            variant="ghost" size="icon-sm"
+            :title="t('common.refresh')" :aria-label="t('common.refresh')"
+            :disabled="historyLoading"
+            @click="historyTask && openCronHistory(historyTask)"
+          >
+            <RefreshCw class="size-3.5" :class="{ 'animate-spin': historyLoading }" />
+          </MyButton>
+          <MyButton
+            variant="ghost" size="icon-sm"
+            :title="t('common.close')" :aria-label="t('common.close')"
+            @click="historyModalOpen = false"
+          >
+            <X class="size-3.5" />
+          </MyButton>
+        </MyCapsule>
       </template>
-      <div class="space-y-3">
-        <MyEmptyState v-if="cronRuns.length === 0" title="" :description="t('ops.cronHistoryEmpty')" />
+      <div class="space-y-3" :aria-busy="historyLoading">
+        <MyLoading v-if="historyLoading && !cronRuns.length" :label="t('common.loading')" />
+        <MyEmptyState v-else-if="!cronRuns.length" title="" :description="t('ops.cronHistoryEmpty')" />
 
         <MyPanel sub
           v-for="run in cronRuns"
@@ -322,9 +331,9 @@
 <script setup lang="ts">
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
-import { useAppHeader, MyButton, MyForm, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
+import { useAppHeader, MyButton, MyForm, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyLoading, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, reactive, ref, watch } from 'vue'
-import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import { apiClient, extractApiError, type CronRun, type CronTask } from '@/api/client'
@@ -361,7 +370,9 @@ const cronForm = reactive({
 
 const historyModalOpen = ref(false)
 const historyTask = ref<CronTask | null>(null)
+const historyTitle = computed(() => t('ops.cronHistoryTitle', { name: historyTask.value ? taskTitle(historyTask.value) : '' }))
 const historyLoading = ref(false)
+let historyRequest = 0
 const cronRuns = ref<CronRun[]>([])
 
 const cronPresets = computed(() => [
@@ -558,6 +569,7 @@ function cronOutput(run: CronRun) {
 }
 
 async function openCronHistory(task: CronTask) {
+  const request = ++historyRequest
   if (historyTask.value?.id !== task.id) cronRuns.value = []
   historyTask.value = task
   historyModalOpen.value = true
@@ -566,13 +578,14 @@ async function openCronHistory(task: CronTask) {
     const { data, error } = await apiClient.GET('/api/v1/ops/cron/{id}/runs', {
       params: { path: { id: task.id }, query: { limit: 30 } },
     })
+    if (request !== historyRequest) return
     if (error || !data) {
       toast.error(extractApiError(error))
       return
     }
     cronRuns.value = data.runs ?? []
   } finally {
-    historyLoading.value = false
+    if (request === historyRequest) historyLoading.value = false
   }
 }
 

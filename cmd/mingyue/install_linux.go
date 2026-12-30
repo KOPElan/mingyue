@@ -104,8 +104,7 @@ func newInstallCmd() *cobra.Command {
 				}
 			}
 
-			printMoon(cmd.OutOrStdout())
-			fmt.Println(cli.T("✔ MingYue 安装成功！(双进程特权分离架构已就绪)"))
+			printInstallSuccess(cmd.OutOrStdout())
 			fmt.Printf(cli.T("  • Web 主服务运行身份 : %s:%s\n"), runUser, groupName)
 			fmt.Print(cli.T("  • 特权 Helper 监听   : /run/mingyue/helper.sock (systemd 按需唤醒，空闲 0 内存占用)\n"))
 			fmt.Printf(cli.T("  • Web 监听地址       : %s\n"), listenAddr)
@@ -118,6 +117,12 @@ func newInstallCmd() *cobra.Command {
 	cmd.Flags().StringVar(&listenAddr, "listen", defaultInstallListen, "Web 服务监听地址（首次默认 :7070，升级默认保留现有地址）")
 	cmd.Flags().BoolVar(&allowTerminalSudo, "allow-terminal-sudo", false, "显式允许网页终端内手输系统密码执行 sudo (默认关闭，保持 NoNewPrivileges=true)")
 	return cmd
+}
+
+func printInstallSuccess(w io.Writer) {
+	// Keep the version in the success line even when the logo is suppressed.
+	printMoon(w, "")
+	fmt.Fprintf(w, cli.T("✔ %s 安装成功！(双进程特权分离架构已就绪)\n"), productName())
 }
 
 func renderInstallUnits(settings installSettings, targetBin string) map[string]string {

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/KOPElan/mingyue/internal/cli"
+	"github.com/KOPElan/mingyue/internal/config"
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
@@ -361,6 +363,25 @@ func TestInstallSocketRebindOrder(t *testing.T) {
 	}
 	if got := installSystemctlCommands(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v want %v", got, want)
+	}
+}
+
+func TestInstallSuccessShowsBuildVersion(t *testing.T) {
+	oldLang, oldVersion := cli.Output, config.Version
+	t.Cleanup(func() { cli.Output, config.Version = oldLang, oldVersion })
+	t.Setenv("MINGYUE_VERSION", "latest")
+	config.Version = "1.3.1-dev.2"
+	for lang, want := range map[cli.Language]string{
+		cli.Simplified:  "安装成功",
+		cli.Traditional: "安裝成功",
+		cli.English:     "installed",
+	} {
+		cli.Output = lang
+		var out strings.Builder
+		printInstallSuccess(&out)
+		if !strings.HasPrefix(out.String(), "✔ MingYue v1.3.1-dev.2 "+want) || strings.Contains(out.String(), "latest") {
+			t.Errorf("%s: unexpected install output %q", lang, out.String())
+		}
 	}
 }
 

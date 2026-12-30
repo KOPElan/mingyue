@@ -2053,6 +2053,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 搜索当前账号的备忘录和已启用的 Agent Hub 项目及任务 */
+        post: operations["searchRecords"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings/apps": {
         parameters: {
             query?: never;
@@ -5005,6 +5022,34 @@ export interface components {
             readonly $schema?: string;
             password: string;
             username: string;
+        };
+        SearchItem: {
+            archived: boolean;
+            id: string;
+            /** @enum {string} */
+            kind: "note" | "agent_project" | "agent_task";
+            project: string;
+            snippet: string;
+            title: string;
+        };
+        SearchRecordsInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SearchRecordsInputBody.json
+             */
+            readonly $schema?: string;
+            query: string;
+        };
+        SearchRecordsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SearchRecordsOutputBody.json
+             */
+            readonly $schema?: string;
+            agents_enabled: boolean;
+            items: components["schemas"]["SearchItem"][];
         };
         SetupInputBody: {
             /**
@@ -10127,6 +10172,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdatePortalWidgetsOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    searchRecords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchRecordsInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchRecordsOutputBody"];
                 };
             };
             /** @description Error */

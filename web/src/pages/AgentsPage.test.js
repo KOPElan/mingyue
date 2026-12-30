@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { config, flushPromises } from '@vue/test-utils'
+import { useAgentTask } from '@/stores/agentTask'
+import { usePortalStore } from '@/stores/portal'
 import { apiClient } from '@/api/client'
 import Agents from './AgentsPage.vue'
 import { setup, gate } from './pageTestHarness'
@@ -122,4 +124,34 @@ it('loads the requested task on each in-page navigation and ignores stale task r
   await flushPromises()
   expect(s.activeTaskDetail.task.id).toBe(10)
   expect(s.workspace.activeTaskId).toBe(10)
+})
+
+it.each(['modal', 'page', 'mobile'])('returns only the delegated task to its file source in %s mode', async (mode) => {
+  const portal = usePortalStore()
+  portal.isMobile = mode === 'mobile'
+  if (mode === 'modal') portal.openModalApp('/apps/agents')
+  const previous = config.global.provide
+  config.global.provide = { ...previous, inAppModal: mode === 'modal' }
+  const { w, s, get } = await setup(Agents, { MyButton: false }).finally(() => { config.global.provide = previous })
+  const dir = '/home/original dir'
+  useAgentTask().taskOrigin = { taskId: 9, dir }
+  get.mockImplementation(async (_, opt) => ({ data: {
+    task: { id: opt.params.path.id, project_id: 1, work_dir: '/project', status: 'open', title: 'Task' },
+  } }))
+  const button = () => w.findAll('button').find(b => b.text().includes(s.t('agents.returnSourceDir')))
+  await s.openTaskDetail(10)
+  expect(button()).toBeUndefined()
+  await s.openTaskDetail(9)
+  await button().trigger('click')
+  await flushPromises()
+  expect(portal.filesLaunchTarget).toMatchObject({
+    dir, returnTo: { path: '/apps/agents', inModal: mode === 'modal' },
+  })
+  if (mode === 'mobile') {
+    expect(w.vm.$route.path).toBe('/apps/files')
+    expect(w.vm.$route.query).toEqual({ path: dir })
+  } else {
+    expect(portal.activeModalAppPath).toBe('/apps/files')
+  }
+  expect(JSON.stringify(sessionStorage)).not.toContain(dir)
 })

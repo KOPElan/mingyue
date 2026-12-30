@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { currentLocale, t } from '@/i18n'
 import * as dialog from '@/composables/useAppDialog'
 import { apiClient } from '@/api/client'
+import { useAgentTask } from '@/stores/agentTask'
 import { gate, setup } from './pageTestHarness'
 import Files from './FilesPage.vue'
 
@@ -122,6 +123,61 @@ it('switches file views by keyboard and persists the mode', async () => {
     if (original === null) localStorage.removeItem('mingyue.files.viewMode')
     else localStorage.setItem('mingyue.files.viewMode', original)
   }
+})
+
+it.each(['list', 'grid'])('delegates a single file or the whole selection from %s without reading files', async view => {
+  const agent = useAgentTask()
+  const delegate = vi.spyOn(agent, 'openFileTask')
+  const { w, s, get } = await setup(Files, { MyButton: false, MyDataTable: false, MyToolbar: false })
+  const file = { name: 'readme.txt', path: '/docs/readme.txt', size: 7, mode: '-rw-r--r--', is_dir: false, is_symlink: false }
+  const other = { ...file, name: 'ref.zip', path: '/docs/ref.zip' }
+  const invalid = [
+    { ...file, name: 'dir', path: '/docs/dir', is_dir: true, mode: 'drwxr-xr-x' },
+    { ...file, name: 'link', path: '/docs/link', is_symlink: true },
+    { ...file, name: 'pipe', path: '/docs/pipe', mode: 'prw-------' },
+    { ...file, name: 'socket', path: '/docs/socket', mode: 'Srw-------' },
+  ]
+  s.viewMode = view
+  s.currentPath = '/docs'
+  s.errorMsg = ''
+  s.entries = [file, other, ...invalid]
+  await w.vm.$nextTick()
+  const selector = 'button[aria-label="' + t('agents.delegate') + '"]'
+  const singles = w.findAll(selector)
+  expect(singles).toHaveLength(2)
+  const post = vi.spyOn(apiClient, 'POST')
+  const fetch = vi.spyOn(globalThis, 'fetch')
+  get.mockClear()
+  await singles[0].trigger('click')
+  expect(delegate).toHaveBeenCalledWith([file], '/docs')
+  expect(agent.prefill.serverFiles.map(f => f.path)).toEqual([file.path])
+  expect(agent.sourceDir).toBe('/docs')
+  expect(s.previewEntry).toBeNull()
+  agent.close()
+
+  const batch = '.my-toolbar ' + selector
+  s.selectedPaths = new Set([file.path, other.path])
+  s.searchQuery = 'readme'
+  await w.vm.$nextTick()
+  await w.get(batch).trigger('click')
+  expect(delegate).toHaveBeenLastCalledWith([file, other], '/docs')
+  expect(agent.prefill.serverFiles.map(f => f.path)).toEqual([file.path, other.path])
+  agent.close()
+  expect([...s.selectedPaths]).toEqual([file.path, other.path])
+
+  // A hidden non-file or stale path must block the entire selection.
+  for (const path of [...invalid.map(item => item.path), '/docs/gone']) {
+    s.selectedPaths = new Set([file.path, path])
+    await w.vm.$nextTick()
+    expect(w.findAll(selector)).toHaveLength(1)
+    expect(w.get(batch).element.disabled).toBe(true)
+    expect(w.get(batch).attributes('title')).toBe(t('files.agentRegularOnly'))
+    await w.get(batch).trigger('click')
+  }
+  expect(delegate).toHaveBeenCalledTimes(2)
+  expect(get).not.toHaveBeenCalled()
+  expect(post).not.toHaveBeenCalled()
+  expect(fetch).not.toHaveBeenCalled()
 })
 
 it('keeps file commands bound to stable action IDs and ignores input while transferring', async () => {

@@ -363,7 +363,7 @@
             variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('agents.openProjectDir')"
             :aria-label="t('agents.openProjectDir')"
-            @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+            @click="openDirectoryInFiles(activeTaskDetail.task.work_dir)"
           >
             <FolderOpen class="w-4 h-4 text-amber-400" />
           </MyButton>
@@ -476,6 +476,10 @@
                 <span>
                   · {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
                 </span>
+                <MyButton v-if="sourceDir" size="xs" variant="soft" @click="openDirectoryInFiles(sourceDir)">
+                  <FolderInput class="size-3.5" />
+                  {{ t('agents.returnSourceDir') }}
+                </MyButton>
               </div>
               <MyPanel v-if="activeQueue" sub class="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-xs">
                 <div role="status" class="flex-1 min-w-[min(100%,15rem)] space-y-1.5">
@@ -960,7 +964,7 @@
                     type="button"
                     class="w-full text-[11px] font-mono text-zinc-400 hover:text-sky-400 truncate text-left transition-colors cursor-pointer"
                     :title="activeTaskDetail.task.work_dir"
-                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                    @click="openDirectoryInFiles(activeTaskDetail.task.work_dir)"
                   >
                     {{ activeTaskDetail.task.work_dir }}
                   </button>
@@ -1018,7 +1022,7 @@
                   <MyButton
                     v-if="activeTaskDetail.task.work_dir"
                     variant="secondary" size="xs" class="w-full justify-start"
-                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                    @click="openDirectoryInFiles(activeTaskDetail.task.work_dir)"
                   >
                     <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
                     <span>{{ t('agents.openProjectDir') }}</span>
@@ -1318,7 +1322,7 @@
                       type="button"
                       class="text-xs font-mono text-zinc-400 hover:text-sky-400 truncate inline-flex items-center gap-1.5 max-w-full transition-colors cursor-pointer"
                       :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
-                      @click="openProjectInFiles(currentProject.work_dir)"
+                      @click="openDirectoryInFiles(currentProject.work_dir)"
                     >
                       <FolderOpen class="w-3.5 h-3.5 shrink-0 text-amber-400" />
                       <span class="truncate">{{ currentProject.work_dir }}</span>
@@ -1339,7 +1343,7 @@
                     variant="ghost" size="icon-sm"
                     :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
                     :aria-label="t('agents.openProjectDir')"
-                    @click="openProjectInFiles(currentProject.work_dir)"
+                    @click="openDirectoryInFiles(currentProject.work_dir)"
                   >
                     <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
                   </MyButton>
@@ -1814,6 +1818,7 @@ import {
   FileDiff,
   FileText,
   FolderGit2,
+  FolderInput,
   FolderOpen,
   GitPullRequest,
   Info,
@@ -1859,6 +1864,7 @@ import {
   type AgentTaskStatusFilter,
   type AgentWorkspaceView,
 } from '@/stores/agentsWorkspace'
+import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -1895,6 +1901,7 @@ const projectFormId = useId()
 const portal = usePortalStore()
 const session = useSessionStore()
 const workspace = useAgentsWorkspaceStore()
+const launcher = useAgentTask()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 const { inAppModal, readRecord, syncModalRecord } = useAppRecord('/apps/agents', () => {
@@ -1944,6 +1951,11 @@ const activeTaskDetail = ref<{
   sessions: AgentTaskSession[]
   pending_approvals: ApprovalRequest[]
 } | null>(null)
+
+const sourceDir = computed(() => {
+  const origin = launcher.taskOrigin
+  return origin && origin.taskId === activeTaskDetail.value?.task.id ? origin.dir : ''
+})
 
 const prSidebarCollapsed = computed({
   get: () => workspace.isSummaryCollapsed(activeTaskDetail.value?.task.id ?? 0),
@@ -2472,7 +2484,7 @@ function buildFilesReturnContext() {
   }
 }
 
-function openProjectInFiles(workDir?: string) {
+function openDirectoryInFiles(workDir?: string) {
   const dir = workDir?.trim()
   if (!dir) return
   persistCurrentWorkspaceState()
@@ -3011,6 +3023,7 @@ async function confirmDeleteTask(task: AgentTask) {
     return
   }
   if (detailTarget === task.id) closeTaskDetail()
+  if (launcher.taskOrigin?.taskId === task.id) launcher.taskOrigin = undefined
   workspace.clearDraft(task.id)
   workspace.setSummaryCollapsed(task.id, false)
   await Promise.all([loadProjects(), loadTasks()])

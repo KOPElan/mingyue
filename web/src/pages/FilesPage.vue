@@ -149,7 +149,7 @@
         </div>
       </div>
 
-      <!-- 工具栏按实际宽度收纳次要操作，主下载入口始终可见。 -->
+      <!-- 工具栏按实际宽度收纳次要操作，委托和下载入口始终可见。 -->
       <MyToolbar
         v-else class="my-panel rounded-2xl p-1"
         :label="t('files.batchActions')" :more-label="t('files.batchActions')"
@@ -180,6 +180,17 @@
           <component :is="batchIcons.get(item.id)" class="size-3.5" aria-hidden="true" />
         </template>
         <template #end>
+          <MyButton
+            variant="secondary" size="sm" aria-haspopup="dialog"
+            :aria-label="t('agents.delegate')"
+            :title="t(canDelegateSelection ? 'agents.delegate' : 'files.agentRegularOnly')"
+            :disabled="batchBusy || loading || !currentPath || !canDelegateSelection"
+            @click="delegateSelection"
+          >
+            <Bot class="size-4 my-accent-text" />
+            <span class="hidden min-[375px]:inline sm:hidden">Agent</span>
+            <span class="hidden sm:inline">{{ t('agents.delegate') }}</span>
+          </MyButton>
           <MyButton
             :disabled="batchBusy"
             :aria-label="t('files.batchZip')"
@@ -350,9 +361,18 @@
               />
 
               <MyCapsule
-                class="file-tools absolute top-1.5 right-1.5 z-10 h-7 px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
+                class="file-tools order-last z-10 max-w-full flex-wrap justify-center px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
                 @click.stop
               >
+                <MyButton
+                  v-if="!selectedCount && isAgentSourceFile(item)"
+                  variant="ghost" size="icon-xs" aria-haspopup="dialog"
+                  :title="t('agents.delegate')" :aria-label="t('agents.delegate')"
+                  :disabled="batchBusy || loading || !currentPath"
+                  @click="openFileTask([item], currentPath)"
+                >
+                  <Bot class="size-3.5 my-accent-text" />
+                </MyButton>
                 <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
                   :disabled="loading || !currentPath" :title="t('files.extract')"
@@ -493,7 +513,16 @@
           </template>
           <template #cell-actions="{ row: item }">
             <div class="whitespace-nowrap" @click.stop>
-              <div class="inline-flex items-center gap-0.5">
+              <div class="inline-flex max-w-full flex-wrap justify-end items-center gap-0.5">
+                <MyButton
+                  v-if="!selectedCount && isAgentSourceFile(item as FileEntry)"
+                  variant="ghost" size="icon-xs" aria-haspopup="dialog"
+                  :title="t('agents.delegate')" :aria-label="t('agents.delegate')"
+                  :disabled="batchBusy || loading || !currentPath"
+                  @click="openFileTask([item as FileEntry], currentPath)"
+                >
+                  <Bot class="size-3.5 my-accent-text" />
+                </MyButton>
                 <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
                   :disabled="loading || !currentPath" :title="t('files.extract')"
@@ -818,6 +847,7 @@ import {
   ArchiveRestore,
   ArrowLeft,
   ArrowUp,
+  Bot,
   Cloud,
   Copy,
   FolderInput,
@@ -863,12 +893,15 @@ import {
   type WebDAVSettings,
 } from '@/api/client'
 import { useI18n } from '@/i18n'
+import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
+import { isAgentSourceFile } from '@/utils/agentTasks'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
+const { openFileTask } = useAgentTask()
 const batchModalModeFormId = useId()
 const webdavFormId = useId()
 const archiveFormId = useId()
@@ -1101,15 +1134,20 @@ function syncRangeSelection(change: MyTableSelectionChange) {
 
 const selectedCount = computed(() => selectedPaths.value.size)
 
-const selectedFileBytes = computed(() => {
-  let total = 0
-  for (const e of entries.value) {
-    if (!e.is_dir && selectedPaths.value.has(e.path)) {
-      total += e.size
-    }
-  }
-  return total
-})
+// Use the entire directory, including selections hidden by search or pagination.
+const selectedEntries = computed(() => entries.value.filter(e => selectedPaths.value.has(e.path)))
+const selectedFileBytes = computed(() =>
+  selectedEntries.value.reduce((total, e) => total + (e.is_dir ? 0 : e.size), 0),
+)
+const canDelegateSelection = computed(() =>
+  selectedCount.value > 0 && selectedEntries.value.length === selectedCount.value &&
+  selectedEntries.value.every(isAgentSourceFile),
+)
+
+function delegateSelection() {
+  if (batchBusy.value || loading.value || !currentPath.value || !canDelegateSelection.value) return
+  openFileTask(selectedEntries.value, currentPath.value)
+}
 
 const destSuggestions = computed(() => {
   const seen = new Set<string>()
@@ -1615,17 +1653,15 @@ onAppLaunch(loadRoots)
   outline: 2px solid var(--my-accent-top);
   outline-offset: 2px;
 }
-@media (pointer: coarse) {
-  .file-tile .my-checkbox { opacity: 1; }
-  .file-tile .file-tools {
-    position: static;
-    order: 1;
-    opacity: 1;
-    height: auto;
-    max-width: 100%;
-    flex-wrap: wrap;
-    justify-content: center;
+/* Keep the five archive actions clear of the selection box on narrow tiles. */
+.file-tile { container-type: inline-size; }
+@media (pointer: fine) {
+  @container (width >= 11rem) {
+    .file-tools { position: absolute; top: .375rem; right: .375rem; }
   }
+}
+@media (pointer: coarse) {
+  .file-tile .my-checkbox, .file-tile .file-tools { opacity: 1; }
   .file-scroll .my-btn[data-size="icon-xs"] { min-width: 2rem; min-height: 2rem; }
   .file-scroll .my-checkbox { width: 1.25rem; height: 1.25rem; }
 }

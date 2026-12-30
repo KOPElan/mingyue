@@ -40,6 +40,7 @@ type sourceStatus struct {
 	catalogVersion string
 	lastSyncedAt   time.Time
 	cancelSync     context.CancelFunc
+	syncDone       <-chan struct{} // Unique to each download reservation.
 	lastError      string
 }
 
@@ -198,6 +199,87 @@ func (s *Server) saveStoreSources(ctx context.Context, sources []appstore.Source
 		return err
 	}
 	return s.deps.Store.SetSetting(ctx, appStoreSourcesSettingKey, string(raw))
+}
+
+// Local Git and indexing operations can outlive a remote source edit. Apply
+// just their fields to the latest config, without holding sourceMu during I/O.
+// A nil update creates a new local store.
+func (s *Server) saveLocalStoreChange(ctx context.Context, src appstore.Source, update func(*appstore.Source)) error {
+	rt := s.ensureAppStore()
+	rt.sourceMu.Lock()
+	defer rt.sourceMu.Unlock()
+	sources := s.loadStoreConfig(ctx)
+	for i, current := range sources {
+		if current.ID != src.ID {
+			continue
+		}
+		if update == nil {
+			return huma.Error409Conflict("商店标识已存在")
+		}
+		if normalizeSourceAdapter(current.Adapter) != "local" || current.LocalPath != src.LocalPath {
+			return store.ErrNotFound
+		}
+		update(&sources[i])
+		return s.saveStoreSources(ctx, sources)
+	}
+	if update != nil {
+		return store.ErrNotFound
+	}
+	if err := s.saveStoreSources(ctx, append(sources, src)); err != nil {
+		return huma.Error500InternalServerError("保存商店源失败")
+	}
+	return nil
+}
+
+// Caller holds rt.mu. Canceled workers cannot publish or clear a newer reservation.
+func (rt *appStoreRuntime) forgetSourceLocked(id string) {
+	if cancel := rt.sources[id].cancelSync; cancel != nil {
+		cancel()
+	}
+	delete(rt.catalog, id)
+	delete(rt.sources, id)
+}
+
+// The caller holds sourceMu. Serialize the config switch with publication, but
+// never wait for network I/O. Detach the entire old cache before saving the new
+// config so even a restart cannot mistake its catalog timestamp for a fresh one.
+func (s *Server) replaceRemoteStore(ctx context.Context, sources []appstore.Source, id string) error {
+	if !appstore.IsValidSlug(id) {
+		return fmt.Errorf("无效的商店标识")
+	}
+	rt := s.ensureAppStore()
+	live := filepath.Join(rt.baseDir, id)
+	var retired string
+	defer func() {
+		if retired != "" {
+			_ = os.RemoveAll(retired)
+		}
+	}()
+	rt.mu.Lock()
+	defer rt.mu.Unlock()
+	if _, err := os.Lstat(live); err == nil {
+		retired, err = os.MkdirTemp(rt.baseDir, ".retired-")
+		if err != nil {
+			return err
+		}
+		if err := os.Rename(live, filepath.Join(retired, "cache")); err != nil {
+			return err
+		}
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+
+	if err := s.saveStoreSources(ctx, sources); err != nil {
+		if retired != "" {
+			if restoreErr := os.Rename(filepath.Join(retired, "cache"), live); restoreErr != nil {
+				retired = "" // Preserve the detached cache for recovery.
+				return fmt.Errorf("%w; 恢复原缓存失败: %v", err, restoreErr)
+			}
+		}
+		return err
+	}
+	rt.forgetSourceLocked(id)
+	return nil
 }
 
 func (s *Server) refreshLocalStoreCatalog(src appstore.Source) {
@@ -602,12 +684,13 @@ func (s *Server) registerAppStoreRoutes() {
 		rt.sourceMu.Lock()
 		defer rt.sourceMu.Unlock()
 		sources := s.loadStoreSources(ctx)
-		found := false
+		found, replace := false, false
 		for i := range sources {
 			if sources[i].ID != input.ID {
 				continue
 			}
 			found = true
+			previous := sources[i]
 			if input.Body.Name != nil && strings.TrimSpace(*input.Body.Name) != "" {
 				sources[i].Name = strings.TrimSpace(*input.Body.Name)
 			}
@@ -641,18 +724,24 @@ func (s *Server) registerAppStoreRoutes() {
 				} else if input.Body.Branch != nil && strings.TrimSpace(*input.Body.Branch) != "" {
 					sources[i].Branch = strings.TrimSpace(*input.Body.Branch)
 				}
+				replace = previous.RepoURL != sources[i].RepoURL || previous.Branch != sources[i].Branch ||
+					normalizeSourceAdapter(previous.Adapter) != normalizeSourceAdapter(sources[i].Adapter)
 			}
 			break
 		}
 		if !found {
 			return nil, huma.Error404NotFound("未找到指定商店源")
 		}
-		if err := s.saveStoreSources(ctx, sources); err != nil {
+		var err error
+		if replace {
+			err = s.replaceRemoteStore(ctx, sources, input.ID)
+		} else {
+			err = s.saveStoreSources(ctx, sources)
+		}
+		if err != nil {
 			return nil, huma.Error500InternalServerError("保存商店源失败")
 		}
-		out := &AppStoreSourcesOutput{}
-		out.Body.Sources = s.loadStoreSources(ctx)
-		return out, nil
+		return s.storeSourceStatus(ctx), nil
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
@@ -689,11 +778,7 @@ func (s *Server) registerAppStoreRoutes() {
 			return nil, huma.Error500InternalServerError("保存商店源失败")
 		}
 		rt.mu.Lock()
-		if cancel := rt.sources[input.ID].cancelSync; cancel != nil {
-			cancel()
-		}
-		delete(rt.catalog, input.ID)
-		delete(rt.sources, input.ID)
+		rt.forgetSourceLocked(input.ID)
 		rt.mu.Unlock()
 		if normalizeSourceAdapter(removed.Adapter) == "local" {
 			// 仅清理默认托管目录下的商店；用户自定义外部目录仅解除挂载，不删除用户数据。
@@ -744,9 +829,10 @@ func (s *Server) registerAppStoreRoutes() {
 			if st.cancelSync != nil || (input.Body.OnlyIfStale && !st.refreshDue(now)) {
 				continue
 			}
-			// A refresh survives closing the page, but not removing its source.
+			// A refresh survives closing the page, but not removing or replacing its source.
 			downloadCtx, cancel := context.WithCancel(context.Background())
 			st.cancelSync = cancel
+			st.syncDone = downloadCtx.Done()
 			st.lastError = ""
 			rt.sources[src.ID] = st
 			downloads = append(downloads, func() bool {
@@ -820,9 +906,8 @@ func (s *Server) registerAppStoreRoutes() {
 			Enabled:   true,
 			BuiltIn:   false,
 		}
-		sources = append(sources, newSrc)
-		if err := s.saveStoreSources(ctx, sources); err != nil {
-			return nil, huma.Error500InternalServerError("保存商店源失败")
+		if err := s.saveLocalStoreChange(ctx, newSrc, nil); err != nil {
+			return nil, err
 		}
 		s.refreshLocalStoreCatalog(newSrc)
 		out := &AppStoreSourcesOutput{}
@@ -904,9 +989,8 @@ func (s *Server) registerAppStoreRoutes() {
 			Enabled:   true,
 			BuiltIn:   false,
 		}
-		sources = append(sources, newSrc)
-		if err := s.saveStoreSources(ctx, sources); err != nil {
-			return nil, huma.Error500InternalServerError("保存商店源失败")
+		if err := s.saveLocalStoreChange(ctx, newSrc, nil); err != nil {
+			return nil, err
 		}
 		s.refreshLocalStoreCatalog(newSrc)
 		out := &AppStoreSourcesOutput{}
@@ -947,32 +1031,27 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		sources := s.loadStoreSources(ctx)
-		idx := -1
-		for i := range sources {
-			if sources[i].ID == input.StoreID && normalizeSourceAdapter(sources[i].Adapter) == "local" {
-				idx = i
-				break
-			}
-		}
-		if idx < 0 {
+		src, ok := findSourceByID(s.loadStoreSources(ctx), input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
 			return nil, huma.Error404NotFound("未找到该本地私有商店")
 		}
-		if input.Body.Name != nil && strings.TrimSpace(*input.Body.Name) != "" {
-			sources[idx].Name = strings.TrimSpace(*input.Body.Name)
-		}
-		if input.Body.GitRemote != nil {
-			sources[idx].GitRemote = strings.TrimSpace(*input.Body.GitRemote)
-		}
-		if input.Body.GitBranch != nil && strings.TrimSpace(*input.Body.GitBranch) != "" {
-			sources[idx].GitBranch = strings.TrimSpace(*input.Body.GitBranch)
-		}
-		if err := s.saveStoreSources(ctx, sources); err != nil {
+		if err := s.saveLocalStoreChange(ctx, src, func(dst *appstore.Source) {
+			if input.Body.Name != nil && strings.TrimSpace(*input.Body.Name) != "" {
+				dst.Name = strings.TrimSpace(*input.Body.Name)
+			}
+			if input.Body.GitRemote != nil {
+				dst.GitRemote = strings.TrimSpace(*input.Body.GitRemote)
+			}
+			if input.Body.GitBranch != nil && strings.TrimSpace(*input.Body.GitBranch) != "" {
+				dst.GitBranch = strings.TrimSpace(*input.Body.GitBranch)
+			}
+			src.Name, src.GitRemote, src.GitBranch = dst.Name, dst.GitRemote, dst.GitBranch
+		}); err != nil {
 			return nil, huma.Error500InternalServerError("保存配置失败")
 		}
-		dir := s.localStoreDir(sources[idx])
+		dir := s.localStoreDir(src)
 		out := &LocalStoreInfoOutput{}
-		out.Body.Source = sources[idx]
+		out.Body.Source = src
 		out.Body.LocalPath = dir
 		out.Body.Git = appstore.GetGitStatus(ctx, dir)
 		return out, nil
@@ -996,14 +1075,9 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := appstore.RebuildLocalIndex(s.localStoreDir(src), src.Name); err != nil {
 			return nil, huma.Error500InternalServerError("重建索引失败: " + err.Error())
 		}
-		nowStr := time.Now().UTC().Format(time.RFC3339)
-		for i := range sources {
-			if sources[i].ID == src.ID {
-				sources[i].LastIndexedAt = nowStr
-				break
-			}
-		}
-		_ = s.saveStoreSources(ctx, sources)
+		_ = s.saveLocalStoreChange(ctx, src, func(dst *appstore.Source) {
+			dst.LastIndexedAt = time.Now().UTC().Format(time.RFC3339)
+		})
 		s.refreshLocalStoreCatalog(src)
 		items, _ := s.listLocalAppDetails(src)
 		out := &LocalStoreAppsOutput{}
@@ -1023,18 +1097,10 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
-		sources := s.loadStoreSources(ctx)
-		idx := -1
-		for i := range sources {
-			if sources[i].ID == input.StoreID && normalizeSourceAdapter(sources[i].Adapter) == "local" {
-				idx = i
-				break
-			}
-		}
-		if idx < 0 {
+		src, ok := findSourceByID(s.loadStoreSources(ctx), input.StoreID)
+		if !ok || normalizeSourceAdapter(src.Adapter) != "local" {
 			return nil, huma.Error404NotFound("未找到该本地私有商店")
 		}
-		src := sources[idx]
 		remote := strings.TrimSpace(input.Body.GitRemote)
 		if remote == "" {
 			remote = strings.TrimSpace(src.GitRemote)
@@ -1047,16 +1113,17 @@ func (s *Server) registerAppStoreRoutes() {
 			branch = "main"
 		}
 		if remote != src.GitRemote || branch != src.GitBranch {
-			sources[idx].GitRemote = remote
-			sources[idx].GitBranch = branch
-			_ = s.saveStoreSources(ctx, sources)
+			_ = s.saveLocalStoreChange(ctx, src, func(dst *appstore.Source) {
+				dst.GitRemote, dst.GitBranch = remote, branch
+			})
 		}
 		dir := s.localStoreDir(src)
 		if _, err := appstore.RebuildLocalIndex(dir, src.Name); err != nil {
 			return nil, huma.Error500InternalServerError("重建索引失败: " + err.Error())
 		}
-		sources[idx].LastIndexedAt = time.Now().UTC().Format(time.RFC3339)
-		_ = s.saveStoreSources(ctx, sources)
+		_ = s.saveLocalStoreChange(ctx, src, func(dst *appstore.Source) {
+			dst.LastIndexedAt = time.Now().UTC().Format(time.RFC3339)
+		})
 		pubCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		logOut, err := appstore.GitPublishStore(pubCtx, dir, remote, branch, input.Body.Message)
 		cancel()
@@ -1064,9 +1131,9 @@ func (s *Server) registerAppStoreRoutes() {
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
 		nowStr := time.Now().UTC().Format(time.RFC3339)
-		sources[idx].LastPushedAt = nowStr
-		sources[idx].LastPublishedAt = nowStr
-		_ = s.saveStoreSources(ctx, sources)
+		_ = s.saveLocalStoreChange(ctx, src, func(dst *appstore.Source) {
+			dst.LastPushedAt, dst.LastPublishedAt = nowStr, nowStr
+		})
 		out := &LocalStoreGitOutput{}
 		out.Body.Output = logOut
 		out.Body.Git = appstore.GetGitStatus(ctx, dir)
@@ -1095,14 +1162,9 @@ func (s *Server) registerAppStoreRoutes() {
 		if err != nil {
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
-		nowStr := time.Now().UTC().Format(time.RFC3339)
-		for i := range sources {
-			if sources[i].ID == src.ID {
-				sources[i].LastPulledAt = nowStr
-				break
-			}
-		}
-		_ = s.saveStoreSources(ctx, sources)
+		_ = s.saveLocalStoreChange(ctx, src, func(dst *appstore.Source) {
+			dst.LastPulledAt = time.Now().UTC().Format(time.RFC3339)
+		})
 		s.refreshLocalStoreCatalog(src)
 		out := &LocalStoreGitOutput{}
 		out.Body.Output = logOut
@@ -1280,6 +1342,7 @@ func (s *Server) registerAppStoreRoutes() {
 					continue
 				}
 				cp := item
+				cp.SourceName = src.Name
 				cp.Category = normCat
 				matched = append(matched, cp)
 			}
@@ -1343,6 +1406,7 @@ func (s *Server) registerAppStoreRoutes() {
 		for _, item := range rt.catalog[sourceID] {
 			if item.Slug == slug {
 				cp := item
+				cp.SourceName = src.Name
 				found = &cp
 				break
 			}
@@ -1611,10 +1675,11 @@ func (rt *appStoreRuntime) syncSource(parent context.Context, src appstore.Sourc
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
 	st, ok := rt.sources[src.ID]
-	if !ok || parent.Err() != nil {
-		return false // Removed sources, including reused IDs, cannot publish results.
+	if !ok || parent.Err() != nil || st.syncDone != parent.Done() {
+		return false // Revoked or superseded reservations must never publish.
 	}
 	st.cancelSync = nil
+	st.syncDone = nil
 	if err == nil {
 		err = ctx.Err()
 	}
@@ -1906,6 +1971,7 @@ func (s *Server) renderAppStoreCompose(ctx context.Context, id, appID, hostPort,
 	for _, item := range rt.catalog[sourceID] {
 		if item.Slug == slug {
 			cp := item
+			cp.SourceName = src.Name
 			meta = &cp
 			break
 		}

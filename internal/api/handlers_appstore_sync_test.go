@@ -64,6 +64,30 @@ func storeArchive(t *testing.T, version string) []byte {
 	return buf.Bytes()
 }
 
+func appStoreCaller(t *testing.T, server *httptest.Server, session *http.Cookie) func(method, route, body string, out any) {
+	t.Helper()
+	return func(method, route, body string, out any) {
+		t.Helper()
+		req, err := http.NewRequest(method, server.URL+"/api/v1/"+route, strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.AddCookie(session)
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := server.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != 200 {
+			t.Fatalf("%s: HTTP %d", route, resp.StatusCode)
+		}
+		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestAppStoreIndependentRefresh(t *testing.T) {
 	_, server, db, tmp := newMobileAuthTestServer(t)
 	session := setupAdminCookie(t, server.URL)
@@ -111,26 +135,7 @@ func TestAppStoreIndependentRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	call := func(method, route, body string, out any) {
-		t.Helper()
-		req, err := http.NewRequest(method, server.URL+"/api/v1/"+route, strings.NewReader(body))
-		if err != nil {
-			t.Fatal(err)
-		}
-		req.AddCookie(session)
-		req.Header.Set("Content-Type", "application/json")
-		resp, err := server.Client().Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != 200 {
-			t.Fatalf("%s: HTTP %d", route, resp.StatusCode)
-		}
-		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
-			t.Fatal(err)
-		}
-	}
+	call := appStoreCaller(t, server, session)
 	type progress struct {
 		status                   string
 		total, completed, failed int
@@ -263,7 +268,7 @@ func TestAppStoreRemovedSourceCannotReplaceReusedID(t *testing.T) {
 	src := appstore.Source{ID: "custom-1", Enabled: true, Adapter: "native", RepoURL: "https://store.test/old.tgz"}
 	oldCtx, cancelOld := context.WithCancel(ctx)
 	defer cancelOld()
-	rt.sources[src.ID] = sourceStatus{cancelSync: cancelOld}
+	rt.sources[src.ID] = sourceStatus{cancelSync: cancelOld, syncDone: oldCtx.Done()}
 	oldData, newData := bytes.NewReader(storeArchive(t, "old")), bytes.NewReader(storeArchive(t, "new"))
 	started, resume := make(chan struct{}), make(chan struct{})
 	previous := http.DefaultTransport
@@ -296,7 +301,7 @@ func TestAppStoreRemovedSourceCannotReplaceReusedID(t *testing.T) {
 	defer cancelNew()
 	rt.mu.Lock()
 	rt.sources[src.ID].cancelSync()
-	rt.sources[src.ID] = sourceStatus{cancelSync: cancelNew}
+	rt.sources[src.ID] = sourceStatus{cancelSync: cancelNew, syncDone: newCtx.Done()}
 	rt.mu.Unlock()
 	src.RepoURL = "https://store.test/new.tgz"
 	if !rt.syncSource(newCtx, src) {
@@ -338,5 +343,187 @@ func TestAppStorePublishRestoresPreviousCacheOnError(t *testing.T) {
 	}
 	if data, err := os.ReadFile(filepath.Join(live, "catalog.json")); err != nil || string(data) != "old" {
 		t.Fatalf("lost previous catalog: %q, %v", data, err)
+	}
+}
+
+func TestAppStoreReplaceRemoteDuringDownload(t *testing.T) {
+	for _, tc := range []struct{ name, change, path, adapter string }{
+		{"url", `{"repo_url":"https://store.test/new.tgz"}`, "/new.tgz", "native"},
+		{"branch", `{"branch":"next"}`, "/test/store/tar.gz/refs/heads/next", "native"},
+		{"adapter", `{"adapter":"casaos"}`, "/test/store/tar.gz/refs/heads/main", "casaos"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv, server, db, tmp := newMobileAuthTestServer(t)
+			call := appStoreCaller(t, server, setupAdminCookie(t, server.URL))
+			src := appstore.Source{ID: "demo", Enabled: true, Name: "Original", Adapter: "native",
+				RepoURL: "https://github.com/test/store", Branch: "main"}
+			if err := srv.saveStoreSources(t.Context(), []appstore.Source{src}); err != nil {
+				t.Fatal(err)
+			}
+			dir := filepath.Join(tmp, "appstore/cache/demo")
+			adapter, _ := appstore.GetAdapter("native")
+			if _, err := adapter.ExtractTarball(bytes.NewReader(storeArchive(t, "cached")), src, dir); err != nil {
+				t.Fatal(err)
+			}
+			list := func() ListAppStoreAppsOutput {
+				t.Helper()
+				var result ListAppStoreAppsOutput
+				call("GET", "appstore/apps", "", &result.Body)
+				return result
+			}
+			initial := list().Body
+			if initial.RefreshDue || len(initial.Items) != 1 || initial.Items[0].Version != "cached" {
+				t.Fatalf("missing fresh initial cache: %+v", initial)
+			}
+
+			oldData, newData := bytes.NewReader(storeArchive(t, "obsolete")), storeArchive(t, "new")
+			ctx, cancel := context.WithTimeout(t.Context(), 6*time.Second)
+			defer cancel()
+			started := make(chan context.Context, 1)
+			resume := make(chan struct{})
+			var downloads atomic.Int32
+			previous := http.DefaultTransport
+			defer func() { http.DefaultTransport = previous }()
+			http.DefaultTransport = releaseTransport(func(req *http.Request) (*http.Response, error) {
+				var data io.Reader = bytes.NewReader(newData)
+				if downloads.Add(1) == 1 {
+					started <- req.Context()
+					// A buffered response can finish extraction after cancellation.
+					select {
+					case <-resume:
+					case <-ctx.Done():
+						return nil, ctx.Err()
+					}
+					data = oldData
+				} else if req.URL.Path != tc.path {
+					t.Errorf("new download used stale URL: %s", req.URL)
+				}
+				return &http.Response{StatusCode: 200, Body: io.NopCloser(data)}, nil
+			})
+
+			var status AppStoreSourcesOutput
+			call("POST", "appstore/sync", `{}`, &status.Body)
+			var old context.Context
+			select {
+			case old = <-started:
+			case <-ctx.Done():
+				t.Fatal("old download did not start")
+			}
+			call("PUT", "appstore/sources/demo", `{"name":"Renamed"}`, &status.Body)
+			renamed := list().Body
+			if !renamed.Syncing || old.Err() != nil || renamed.Sources[0].CatalogVersion != initial.Sources[0].CatalogVersion ||
+				len(renamed.Items) != 1 || renamed.Items[0].SourceName != "Renamed" {
+				t.Fatalf("rename disturbed cache or active download: %+v", renamed)
+			}
+			call("PUT", "appstore/sources/demo", tc.change, &status.Body)
+			changed := list().Body
+			current := changed.Sources[0]
+			if old.Err() == nil || changed.Syncing || !changed.RefreshDue || len(changed.Items) != 0 ||
+				current.LastSyncedAt != "" || current.CatalogVersion != "" || current.LastError != "" || current.AppCount != 0 {
+				t.Fatalf("source change retained old state: %+v", changed)
+			}
+			if _, err := os.Stat(dir); !os.IsNotExist(err) {
+				t.Fatalf("old assets or Compose files remain live: %v", err)
+			}
+			restarted := &Server{deps: Dependencies{Paths: srv.deps.Paths, Store: db}}
+			if recovered := restarted.loadStoreSources(ctx)[0]; recovered.LastSyncedAt != "" || recovered.AppCount != 0 {
+				t.Fatalf("restart restored unrelated cache: %+v", recovered)
+			}
+
+			call("POST", "appstore/sync", `{"only_if_stale":true}`, &status.Body)
+			for list().Body.Syncing && ctx.Err() == nil {
+				time.Sleep(5 * time.Millisecond)
+			}
+			if got := list().Body; got.RefreshDue || len(got.Items) != 1 || got.Items[0].SourceAdapter != tc.adapter || downloads.Load() != 2 {
+				t.Fatalf("new automatic refresh did not finish independently: %+v", got)
+			}
+			close(resume)
+			for {
+				var jobs BackgroundJobsOutput
+				call("GET", "jobs", "", &jobs.Body)
+				slices.SortFunc(jobs.Body.Items, func(a, b store.BackgroundJob) int { return cmp.Compare(a.ID, b.ID) })
+				if len(jobs.Body.Items) == 2 && jobs.Body.Items[0].Status == "failed" && jobs.Body.Items[1].Status == "success" {
+					break
+				}
+				if ctx.Err() != nil {
+					t.Fatalf("unexpected job results: %+v", jobs.Body.Items)
+				}
+				time.Sleep(5 * time.Millisecond)
+			}
+			disk, err := appstore.LoadCachedCatalog(dir)
+			got := list().Body
+			if err != nil || oldData.Len() == int(oldData.Size()) || len(disk) != 1 || len(got.Items) != 1 ||
+				disk[0].Version == "obsolete" || disk[0].SourceAdapter != tc.adapter || got.Items[0].Version != disk[0].Version ||
+				got.Sources[0].LastError != "" || got.Syncing || got.RefreshDue {
+				t.Fatalf("stale download overwrote replacement: disk=%+v err=%v state=%+v", disk, err, got)
+			}
+		})
+	}
+}
+
+func TestAppStoreReplaceRollback(t *testing.T) {
+	srv, _, _, _ := newMobileAuthTestServer(t)
+	rt := srv.ensureAppStore()
+	src := appstore.DefaultSources()[0]
+	dir := filepath.Join(rt.baseDir, src.ID)
+	adapter, _ := appstore.GetAdapter("native")
+	if _, err := adapter.ExtractTarball(bytes.NewReader(storeArchive(t, "cached")), src, dir); err != nil {
+		t.Fatal(err)
+	}
+	before := srv.loadStoreSources(t.Context())[0]
+	old, stop := context.WithCancel(t.Context())
+	defer stop()
+	st := rt.sources[src.ID]
+	st.cancelSync, st.syncDone = stop, old.Done()
+	rt.sources[src.ID] = st
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel() // Fail the settings write after detaching the old directory.
+	next := src
+	next.Branch = "other"
+	rt.sourceMu.Lock()
+	err := srv.replaceRemoteStore(ctx, []appstore.Source{next}, src.ID)
+	rt.sourceMu.Unlock()
+	if err == nil || old.Err() != nil {
+		t.Fatal("failed settings write should preserve the existing reservation")
+	}
+	after := srv.loadStoreSources(t.Context())[0]
+	disk, err := appstore.LoadCachedCatalog(dir)
+	if err != nil || len(disk) != 1 || disk[0].Version != "cached" || !after.Syncing || after.Branch != src.Branch ||
+		after.LastSyncedAt != before.LastSyncedAt || after.CatalogVersion != before.CatalogVersion || after.AppCount != 1 {
+		t.Fatalf("failed settings write lost old cache: %+v, disk=%+v, %v", after, disk, err)
+	}
+}
+
+func TestAppStoreLocalWritePreservesConcurrentRemoteEdit(t *testing.T) {
+	srv, server, _, tmp := newMobileAuthTestServer(t)
+	call := appStoreCaller(t, server, setupAdminCookie(t, server.URL))
+	local := appstore.Source{ID: "local", Adapter: "local", LocalPath: filepath.Join(tmp, "local"), Enabled: true}
+	if err := srv.saveStoreSources(t.Context(), []appstore.Source{appstore.DefaultSources()[0], local}); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate a Git pull started before two edits and completed after them.
+	snapshot := srv.loadStoreSources(t.Context())[1]
+	release := make(chan struct{})
+	done := make(chan error, 1)
+	go func() {
+		select {
+		case <-t.Context().Done():
+			return
+		case <-release:
+		}
+		done <- srv.saveLocalStoreChange(t.Context(), snapshot, func(src *appstore.Source) {
+			src.LastPulledAt = "2026-01-01T00:00:00Z"
+		})
+	}()
+	var out AppStoreSourcesOutput
+	call("PUT", "appstore/sources/mingyue-official", `{"branch":"next"}`, &out.Body)
+	call("PUT", "appstore/sources/local", `{"name":"Renamed"}`, &out.Body)
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	got := srv.loadStoreSources(t.Context())
+	if got[0].Branch != "next" || got[1].Name != "Renamed" || got[1].LastPulledAt == "" {
+		t.Fatalf("local timestamp update replaced a newer edit: %+v", got)
 	}
 }

@@ -108,6 +108,7 @@
       </template>
 
       <AgentCLIInstaller :agents="detectedAgents" :enabled="featureEnabled" @refresh="refreshDetection" />
+      <JobHistory kind="cli.install" />
 
       <!-- 路径与默认策略表单 -->
       <MyForm native-validation class="my-subpanel rounded-xl p-4 gap-3.5" @submit="saveSettings">
@@ -239,6 +240,7 @@
 </template>
 
 <script setup lang="ts">
+import JobHistory from '@/components/JobHistory.vue'
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { MyBadge, MyButton, MyCard, MyCheckbox, MyForm, MyFormField, MyInput, MyModal, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'

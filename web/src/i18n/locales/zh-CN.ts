@@ -1008,6 +1008,17 @@ const zhCN = {
   'anydrop.goCreatePat': '前往签发 PAT 令牌',
 
   // Notifications, Alerts & Trends
+  'jobs.refreshHistory': '刷新记录',
+  'jobs.installHistory': '安装记录',
+  'jobs.progress': '已处理 {done}/{total} 个源',
+  'jobs.failedSources': '{count} 个失败',
+  'jobs.success': '已完成',
+  'jobs.failed': '失败',
+  'jobs.interrupted': '已中断',
+  'jobs.download': '下载脚本',
+  'jobs.install': '安装',
+  'jobs.verify': '版本验证',
+  'jobs.unavailable': '暂时无法更新记录',
   'jobs.storeFailed': '应用商店刷新失败',
   'jobs.cliFailed': 'Agent CLI 安装失败',
   'jobs.storeInterrupted': '应用商店刷新中断',

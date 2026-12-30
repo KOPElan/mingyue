@@ -1010,6 +1010,17 @@ const zhTW: Record<MessageKey, string> = {
   'anydrop.goCreatePat': '前往簽發 PAT 權杖',
 
   // Notifications, Alerts & Trends
+  'jobs.refreshHistory': '重新整理紀錄',
+  'jobs.installHistory': '安裝紀錄',
+  'jobs.progress': '已處理 {done}/{total} 個來源',
+  'jobs.failedSources': '{count} 個失敗',
+  'jobs.success': '已完成',
+  'jobs.failed': '失敗',
+  'jobs.interrupted': '已中斷',
+  'jobs.download': '下載指令碼',
+  'jobs.install': '安裝',
+  'jobs.verify': '版本驗證',
+  'jobs.unavailable': '暫時無法更新紀錄',
   'jobs.storeFailed': '應用商店重新整理失敗',
   'jobs.cliFailed': 'Agent CLI 安裝失敗',
   'jobs.storeInterrupted': '應用商店重新整理中斷',

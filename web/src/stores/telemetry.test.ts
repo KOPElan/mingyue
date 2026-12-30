@@ -49,6 +49,16 @@ afterEach(() => {
   vi.resetAllMocks()
 })
 
+it('invalidates job snapshots without fetching history for inactive applications', async () => {
+  const client = connect()
+  await flushPromises()
+  GET.mockClear()
+  broadcast('jobs.changed')
+  await flushPromises()
+  expect(client.jobsTick).toBe(1)
+  expect(GET).not.toHaveBeenCalled()
+})
+
 describe('notification inbox sync', () => {
   it('uses one persisted alert across two devices, mutes only the visible topic and syncs reads and clears', async () => {
     const desktop = connect()

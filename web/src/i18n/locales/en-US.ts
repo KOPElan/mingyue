@@ -1010,6 +1010,17 @@ const enUS: Record<MessageKey, string> = {
   'anydrop.goCreatePat': 'Create PAT Token',
 
   // Notifications, Alerts & Trends
+  'jobs.refreshHistory': 'Refresh history',
+  'jobs.installHistory': 'Installation history',
+  'jobs.progress': '{done}/{total} sources processed',
+  'jobs.failedSources': '{count} failed',
+  'jobs.success': 'Completed',
+  'jobs.failed': 'Failed',
+  'jobs.interrupted': 'Interrupted',
+  'jobs.download': 'Script download',
+  'jobs.install': 'Installation',
+  'jobs.verify': 'Version check',
+  'jobs.unavailable': 'Could not update history',
   'jobs.storeFailed': 'App Store refresh failed',
   'jobs.cliFailed': 'Agent CLI installation failed',
   'jobs.storeInterrupted': 'App Store refresh interrupted',

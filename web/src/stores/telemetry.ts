@@ -22,6 +22,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const anydropTick = ref(0)
   const featuresTick = ref(0)
   const cronTick = ref(0)
+  const jobsTick = ref(0)
   const agentsTick = ref(0)
   const history = ref<MetricPoint[]>([])
   const { subscribe, resetInbox, ...inbox } = useNotificationInbox()
@@ -220,6 +221,10 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       anydropTick.value++
     })
 
+    source.addEventListener('jobs.changed', () => {
+      jobsTick.value++
+    })
+
     source.addEventListener('cron.updated', () => {
       cronTick.value++
     })
@@ -280,6 +285,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     ...inbox,
     featuresTick,
     cronTick,
+    jobsTick,
     agentsTick,
     history,
     dockerCounts,

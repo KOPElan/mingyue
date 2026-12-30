@@ -149,6 +149,7 @@
       </div>
     </MyCard>
 
+    <JobHistory kind="store.sync" />
     <MyAlert v-if="catalogFailed || updateAvailable || syncError" :tone="catalogFailed || syncError ? 'warning' : 'info'">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="min-w-0 wrap-anywhere">
@@ -728,6 +729,7 @@
 </template>
 
 <script setup lang="ts">
+import JobHistory from '@/components/JobHistory.vue'
 import { useAppStoreSync } from '@/composables/useAppStoreSync'
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { MyAlert, MyHeaderPortal, useAppHeader, MyButton, MyCard, MyCheckbox, MyChip, MyChipGroup, MyEmptyState, MyInput, MyMenu, MyModal, MyPagination, MyPanel, MySelect, MyTextarea } from '@mingyue-ui/vue'

@@ -39,6 +39,7 @@ it.each(LOCALE_OPTIONS)('distinguishes all card actions in $id', ({ id }) => {
 
 it('offers a separate floating action for every standard and compact preview', async () => {
   const { w, s, portal, update, floating } = await home()
+  portal.customizeMode = true
   const initial = [...portal.settings.widgets]
   expect(new Set(widgetCatalog.map(item => item.type)).size).toBe(23)
   expect(isPortalCardType('unknown')).toBe(false)
@@ -76,11 +77,19 @@ it.each([true, false])('keeps a grid card independent from its floating widget (
   const { w, portal, update, floating } = await home()
   portal.isMobile = mobile
   await flushPromises()
+  expect(w.find('.widget-actions').exists()).toBe(false)
+  expect(w.findComponent({ name: 'AddWidgetButton' }).exists()).toBe(false)
+  portal.customizeMode = true
+  await flushPromises()
   await w.get('.widget-actions button').trigger('click')
   expect(floating.get('cpu_load')).toBeDefined()
   expect(update).not.toHaveBeenCalled()
 
   floating.fold('cpu_load')
+  portal.customizeMode = false
+  await flushPromises()
+  expect(w.find('.widget-actions').exists()).toBe(false)
+  expect(floating.get('cpu_load')?.collapsed).toBe(true)
   portal.customizeMode = true
   await flushPromises()
   expect(w.get('.home-widget-card').attributes('draggable')).toBe(String(!mobile))

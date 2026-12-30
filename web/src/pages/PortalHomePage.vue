@@ -160,7 +160,7 @@
           v-for="w in widgets"
           :key="w.id"
           class="relative min-w-0"
-          :class="[w.span === 2 ? 'col-span-2' : 'col-span-1', { 'widget-hover': !portal.customizeMode && !portal.isMobile }]"
+          :class="w.span === 2 ? 'col-span-2' : 'col-span-1'"
         >
           <MyCard
             as="div"
@@ -182,13 +182,12 @@
           </MyCard>
           <!-- 操作贴在卡片上沿，与可拖拽区域分开，避开卡片标题和图标。 -->
           <div
-            v-if="isPortalCardType(w.type) || portal.customizeMode"
-            class="widget-actions absolute top-3 right-4 z-10 -translate-y-full flex transition-opacity"
+            v-if="portal.customizeMode"
+            class="widget-actions absolute top-3 right-4 z-10 -translate-y-full flex"
           >
             <MyCapsule size="sm" glass>
               <AddWidgetButton v-if="isPortalCardType(w.type)" :kind="w.type" />
               <MyButton
-                v-if="portal.customizeMode"
                 type="button" size="icon-sm" variant="ghost"
                 :title="t('common.delete')" :aria-label="t('common.delete')"
                 @click="removeWidget(w.id)"
@@ -416,7 +415,7 @@
                   <Plus class="size-3.5 shrink-0" />
                   <span>{{ t('home.widgetClickAdd') }}</span>
                 </button>
-                <AddWidgetButton class="relative z-10 shrink-0" :kind="item.type" @activate="openFloatingCard(item.type)" />
+                <AddWidgetButton v-if="portal.customizeMode" class="relative z-10 shrink-0" :kind="item.type" @activate="openFloatingCard(item.type)" />
               </div>
             </MyPanel>
           </div>
@@ -886,11 +885,3 @@ onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer)
 })
 </script>
-
-<style scoped>
-@media (hover: hover) and (pointer: fine) {
-  .widget-hover:not(:hover):not(:focus-within) .widget-actions {
-    opacity: 0;
-  }
-}
-</style>

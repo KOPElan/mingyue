@@ -12,7 +12,7 @@
             </template>
           </MySegmented>
           <MyButton variant="soft" size="icon" :title="t('notes.new')" :aria-label="t('notes.new')"
-            :disabled="busy || uploading" @click="newNote">
+            :disabled="busy || uploading" @click="create">
             <SquarePen class="size-[17px]" />
           </MyButton>
         </div>
@@ -42,12 +42,12 @@
         <p v-else-if="loading || !narrow || query.trim()" class="text-center text-muted text-xs p-6">
           {{ loading ? t('common.loading') : query.trim() ? t('notes.noResults') : archived ? t('notes.noArchived') : t('notes.none') }}
         </p>
-        <div v-else class="welcome h-full"><WelcomeNote :archived="archived" @new="newNote" /></div>
+        <div v-else class="welcome h-full"><WelcomeNote :archived="archived" @new="create" /></div>
       </div>
     </aside>
 
     <section v-if="current" class="relative flex flex-col min-w-0 min-h-0 flex-1"
-      @dragover.prevent @drop.prevent="editor?.drop($event)">
+      @dragover.prevent @drop.prevent="!busy && editor?.drop($event)">
       <div class="note-tools flex gap-1 items-center shrink-0">
         <MyButton v-if="narrow" variant="ghost" size="icon" :aria-label="t('common.back')" :title="t('common.back')"
           :disabled="busy || uploading" @click="open()"><ChevronLeft class="size-5" /></MyButton>
@@ -115,7 +115,7 @@
     </section>
     <section v-else-if="!narrow" class="welcome flex-1 min-w-0 overflow-y-auto">
       <LoaderCircle v-if="loading || busy" class="size-6 text-muted animate-spin" />
-      <WelcomeNote v-else-if="!list.length && !query.trim() && !loadFailed" :archived="archived" @new="newNote" />
+      <WelcomeNote v-else-if="!list.length && !query.trim() && !loadFailed" :archived="archived" @new="create" />
       <div v-else class="flex flex-col items-center gap-3 text-muted text-sm">
         <NotebookPen class="size-8" />
         {{ list.length ? t('notes.select') : loadFailed ? t('notes.loadFailed') : t('notes.noResults') }}
@@ -125,7 +125,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   Archive, ArchiveRestore, Bot, Check, ChevronLeft, ListChecks, LoaderCircle,
   Notebook, NotebookPen, Paperclip, Pin, SquarePen, Trash2,
@@ -136,6 +136,7 @@ import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import NoteEditor from '@/components/notes/NoteEditor.vue'
 import WelcomeNote from '@/components/notes/WelcomeNote.vue'
+import { useAppRecord } from '@/composables/useAppNavigation'
 import { useNotes } from '@/composables/useNotes'
 import { noteName, noteTaskSnapshot } from '@/utils/notes'
 import { useAgentTask } from '@/stores/agentTask'
@@ -147,10 +148,11 @@ const narrow = useBreakpoint('md')
 const floating = useFloatingNoteStore()
 const { openAgentTask } = useAgentTask()
 const editor = ref<InstanceType<typeof NoteEditor>>()
+const { readRecord, syncModalRecord } = useAppRecord('/apps/notes', () => void requestRecord(readRecord()))
 const {
   query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
-  issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload,
-} = useNotes(narrow, index => editor.value?.checkLine(index))
+  issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload, requestRecord,
+} = useNotes(narrow, index => editor.value?.checkLine(index), readRecord)
 const isFloating = computed(() => current.value?.id === floating.id)
 const floatLabel = computed(() => t(isFloating.value ? 'notes.unfloat' : 'notes.float'))
 const titleField = ref<HTMLInputElement>()
@@ -174,11 +176,21 @@ function onSearchFocus() {
   if (narrow.value && current.value) void open()
 }
 
-async function newNote() {
-  await create()
-  await nextTick()
-  if (!current.value?.revision) titleField.value?.focus()
-}
+// On fullscreen handoff an edited draft will be flushed by the closing window.
+// An untouched blank, however, has no server record to request.
+watch([busy, () => current.value?.id, dirty], () => {
+  if (busy.value) return
+  const note = current.value
+  syncModalRecord(!note ? {} : note.revision || dirty.value ? { note: note.id } : { new: '1' })
+})
+
+watch([busy, editorKey], () => {
+  const field = titleField.value
+  if (!field || busy.value || current.value?.revision !== 0 || dirty.value) return
+  // Initial launch keeps the window hidden until the loader resolves.
+  if (field.closest('.app-launch-pending')) requestAnimationFrame(() => field.focus())
+  else field.focus()
+}, { flush: 'post' })
 
 function enterBody(event: KeyboardEvent) {
   if (event.isComposing) return

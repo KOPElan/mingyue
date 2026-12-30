@@ -10,6 +10,7 @@ import { asDraft, noteName, saveIssue, type Draft } from '@/utils/notes'
 
 type Note = Schemas['Note']
 type Summary = Schemas['NoteSummary']
+type NoteRequest = Record<string, string> | null
 
 // A modal may close and reopen as a full page before its last HTTP request completes.
 const closingSaves = new Map<string, Promise<boolean>>()
@@ -19,7 +20,11 @@ function blankNote(): Draft {
   return { id, revision: 0, title: '', blocks: [{ kind: 'text' }], files: [], pinned: false, archived: false, updated_at: 0 }
 }
 
-export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) => void) {
+export function useNotes(
+  narrow: Ref<boolean>,
+  checkInEditor?: (index: number) => void,
+  readRecord: () => NoteRequest = () => ({}),
+) {
   const floating = useFloatingNoteStore()
   let disconnect: (() => void) | undefined
   const toast = useToastStore()
@@ -42,8 +47,11 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
   let request = 0
   let disposed = false
   let pending: Promise<boolean> | undefined
+  let ready = false
+  let reading: AbortController | undefined
+  let queued: NoteRequest | undefined
 
-  async function fetchList() {
+  async function fetchList(signal?: AbortSignal) {
     clearTimeout(searchTimer)
     const token = ++request
     loading.value = true
@@ -51,12 +59,13 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
     try {
       const { data } = await apiClient.GET('/api/v1/notes', {
         params: { query: { archived: archived.value, q: query.value.trim().slice(0, 256) } },
+        signal,
       })
-      if (request !== token) return
+      if (request !== token || signal?.aborted) return
       if (!data) throw new Error()
       list.value = data.notes ?? []
     } catch {
-      if (request === token) loadFailed.value = true
+      if (request === token && !signal?.aborted) loadFailed.value = true
     } finally {
       if (request === token) loading.value = false
     }
@@ -146,42 +155,67 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
     return pending
   }
 
-  async function navigate(action: () => void | Promise<void>) {
-    if (busy.value || uploading.value) return
+  // A newer link may replace a read, never a write or an upload. flush() is shared
+  // across successive requests and only the last reader may unlock the editor.
+  async function navigate(action: (signal?: AbortSignal) => void | Promise<void>, readOnly = false) {
+    if (uploading.value || (busy.value && !(readOnly && reading))) return
+    reading?.abort()
+    reading = readOnly ? new AbortController() : undefined
+    const signal = reading?.signal
     busy.value = true
     try {
-      if (await flush() && !disposed) await action()
+      if (await flush() && !disposed && !signal?.aborted) await action(signal)
     } catch {
-      toast.error(t('notes.loadFailed'))
+      if (!disposed && !signal?.aborted) toast.error(t('notes.loadFailed'))
     } finally {
-      busy.value = false
+      if (!signal?.aborted) {
+        reading = undefined
+        busy.value = false
+      }
     }
   }
 
-  async function load(id?: string) {
+  async function load(id?: string, signal?: AbortSignal, direct = false) {
+    if (disposed || signal?.aborted) return
     if (!id) return setCurrent(null)
     await floating.waitForWrite(id)
-    const { data, response } = await apiClient.GET('/api/v1/notes/{id}', { params: { path: { id } } })
-    if (data) {
+    if (disposed || signal?.aborted) return
+    const result = await apiClient.GET('/api/v1/notes/{id}', { params: { path: { id } }, signal }).catch(() => undefined)
+    if (disposed || signal?.aborted) return
+    // A late editor event (e.g. finishing IME composition) can arrive after the initial flush.
+    if (dirty.value || uploading.value) {
+      if (direct) queued = { note: id }
+      return
+    }
+    const data = result?.data
+    if (data?.id === id) {
+      if (direct) {
+        archived.value = data.archived
+        query.value = ''
+        list.value = []
+        void fetchList()
+      }
       setCurrent(data)
       floating.receive(asDraft(data))
     } else {
-      if (response.status === 404) {
+      const status = result?.response?.status
+      const missing = status === 404 || status === 403
+      if (missing) {
         if (id === floating.id) floating.close()
-        setCurrent(null)
-        await fetchList()
+        if (current.value?.id === id) setCurrent(null)
       }
-      toast.error(t('notes.loadFailed'))
+      if (direct || missing) void fetchList()
+      toast.error(t(missing ? 'notes.unavailable' : 'notes.loadFailed'))
     }
   }
 
-  async function first() {
-    if (!narrow.value && !loadFailed.value) await load(list.value[0]?.id)
+  async function first(signal?: AbortSignal) {
+    if (!narrow.value && !loadFailed.value) await load(list.value[0]?.id, signal)
   }
 
   function open(id?: string) {
     if (id && current.value?.id === id) return
-    return navigate(() => load(id))
+    return navigate(signal => load(id, signal), true)
   }
 
   function showFloating() {
@@ -193,26 +227,42 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
     })
   }
 
-  function openFloating(id: string) {
-    if (current.value?.id === id) return
-    return navigate(async () => {
-      query.value = ''
+  function startBlank(refreshList = false) {
+    if (refreshList || archived.value || query.value) {
       archived.value = false
-      await fetchList()
-      await load(id)
-    })
+      query.value = ''
+      list.value = []
+      void fetchList()
+    }
+    if (current.value?.revision !== 0) setCurrent(blankNote())
   }
 
   function create() {
-    return navigate(() => {
-      if (archived.value || query.value) {
-        archived.value = false
-        query.value = ''
-        void fetchList()
-      }
-      setCurrent(blankNote())
-    })
+    return navigate(() => startBlank())
   }
+
+  function requestRecord(target: NoteRequest) {
+    if (disposed || (target && !target.note && !target.new)) return
+    if (!ready || uploading.value || (busy.value && !reading)) {
+      queued = target
+      return
+    }
+    queued = undefined
+    return navigate(signal => {
+      if (!target) {
+        toast.error(t('notes.unavailable'))
+        void fetchList()
+      } else if (target.new) {
+        startBlank(true)
+      } else {
+        return load(target.note, signal, true)
+      }
+    }, true)
+  }
+
+  watch([busy, uploading], () => {
+    if (ready && !busy.value && !uploading.value && queued !== undefined) void requestRecord(queued)
+  })
 
   function changeTab(value: boolean) {
     if (archived.value === value) return
@@ -226,12 +276,12 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
   }
 
   function refresh() {
-    return navigate(async () => {
-      await fetchList()
-      if (loadFailed.value) return
-      if (current.value?.revision) await load(current.value.id)
-      else if (!current.value) await first()
-    })
+    return navigate(async signal => {
+      await fetchList(signal)
+      if (loadFailed.value || signal?.aborted) return
+      if (current.value?.revision) await load(current.value.id, signal)
+      else if (!current.value) await first(signal)
+    }, true)
   }
 
   function toggleFlag(flag: 'pinned' | 'archived') {
@@ -306,10 +356,14 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
         checkInEditor?.(index)
         void flush()
       },
-      open: openFloating,
+      open: id => { if (id && current.value?.id !== id) void requestRecord({ note: id }) },
       updateList,
     })
-    const requested = floating.takeRequest()
+    ready = true
+    const widget = floating.takeRequest()
+    let target = queued !== undefined ? queued : readRecord()
+    if (widget && target && !target.note && !target.new) target = { note: widget }
+    queued = undefined
     try {
       const saved = sessionStorage.getItem(recoveryKey)
       if (saved) {
@@ -319,15 +373,16 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
         dirty.value = true
         toast.info(t('notes.recovered'))
         void fetchList()
-        void flush()
-        return
+        // Never replace a recovered draft with a fresh blank from a reloaded ?new=1.
+        if (!target?.note || target.note === note.id) return void flush()
       }
     } catch { /* No usable draft. */ }
-    if (requested) await openFloating(requested)
+    if (!target || target.new || target.note) await requestRecord(target)
     else await refresh()
   })
   onBeforeUnmount(() => {
     disposed = true
+    reading?.abort()
     clearTimeout(searchTimer)
     document.removeEventListener('visibilitychange', background)
     window.removeEventListener('beforeunload', leaving)
@@ -347,6 +402,6 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
 
   return {
     query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
-    issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload,
+    issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload, requestRecord,
   }
 }

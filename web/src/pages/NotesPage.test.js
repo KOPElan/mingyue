@@ -1,0 +1,212 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { h } from 'vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils'
+import { apiClient } from '@/api/client'
+import { t } from '@/i18n'
+import AppLaunch from '@/components/AppLaunch.vue'
+import { usePortalStore } from '@/stores/portal'
+import { useToastStore } from '@/stores/toast'
+import { useSessionStore } from '@/stores/session'
+import { useFloatingNoteStore } from '@/stores/floatingNote'
+import NotesPage from './NotesPage.vue'
+
+const path = '/apps/notes'
+const work = { id: 'a'.repeat(32), title: 'Work', archived: false, preview: '', revision: 1, updated_at: 1 }
+const archive = { ...work, id: 'b'.repeat(32), title: 'Archive', archived: true }
+let get, put
+enableAutoUnmount(afterEach)
+beforeEach(() => {
+  setActivePinia(createPinia())
+  useSessionStore().user = { id: 20, created_at: 42 }
+  sessionStorage.clear()
+  localStorage.clear()
+  get = vi.spyOn(apiClient, 'GET').mockImplementation(async (url, { params }) => {
+    if (url === '/api/v1/notes') return { data: { notes: [params.query.archived ? archive : work] } }
+    const note = [work, archive].find(note => note.id === params.path.id)
+    return note ? { data: note } : { response: { status: 404 } }
+  })
+  put = vi.spyOn(apiClient, 'PUT').mockImplementation(async (_, { params, body }) => ({
+    data: { ...body, id: params.path.id, revision: body.revision + 1, updated_at: Date.now(), preview: '' },
+  }))
+})
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+async function render(query, { modal = false, mobile = false, launch = false } = {}) {
+  vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: mobile }))
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:all(.*)*', component: {} }] })
+  const portal = usePortalStore()
+  if (modal) portal.openModalApp(path, query)
+  await router.push(modal ? '/' : { path, query })
+  const page = launch ? { render: () => h(AppLaunch, { path, page: true }, () => h(NotesPage)) } : NotesPage
+  const wrapper = mount(page, {
+    attachTo: document.body,
+    global: {
+      plugins: [router], provide: { inAppModal: modal },
+      stubs: { NoteEditor: true, AppHeaderSearch: true, AddWidgetButton: true },
+    },
+  })
+  await flushPromises()
+  async function visit(query) {
+    if (modal) portal.openModalApp(path, query)
+    else await router.push({ path, query, force: true })
+    await flushPromises()
+  }
+  return { wrapper, portal, visit, title: () => wrapper.get('.note-title') }
+}
+
+it('opens the requested archived note on mobile and returns to the archive list', async () => {
+  const { title, wrapper, visit } = await render({ note: archive.id }, { mobile: true })
+  expect(title().element.value).toBe(archive.title)
+  expect(wrapper.find('aside').exists()).toBe(false)
+  await wrapper.get('.note-tools button').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.note-row').text()).toContain(archive.title)
+  await visit({ note: work.id })
+  expect(title().element.value).toBe(work.title)
+})
+
+it('focuses a new title only after the launch overlay stops hiding the editor', async () => {
+  let onFrame
+  vi.stubGlobal('requestAnimationFrame', callback => { onFrame = callback })
+  const { title } = await render({ new: '1' }, { launch: true })
+  const field = title().element
+  expect(field.closest('.app-launch-pending')).toBeNull()
+  expect(document.activeElement).not.toBe(field)
+  onFrame()
+  expect(document.activeElement).toBe(field)
+})
+
+it('focuses one blank draft and switches the fullscreen target to its ID as soon as it has content', async () => {
+  const { title, portal, visit } = await render({ new: '1' }, { modal: true })
+  const blank = title().element
+  expect(blank.value).toBe('')
+  expect(document.activeElement).toBe(blank)
+  await visit({ new: '1' })
+  expect(title().element).toBe(blank)
+  expect(put).not.toHaveBeenCalled()
+  expect(portal.modalAppQuery).toEqual({ new: '1' })
+  await title().setValue('Draft')
+  const id = portal.modalAppQuery.note
+  expect(id).toMatch(/^[a-f0-9]{32}$/)
+  await visit({ note: archive.id })
+  expect(put).toHaveBeenCalledOnce()
+  expect(put.mock.calls[0][1]).toMatchObject({ params: { path: { id } }, body: { title: 'Draft' } })
+  expect(title().element.value).toBe(archive.title)
+  expect(portal.modalAppQuery).toEqual({ note: archive.id })
+})
+
+it('keeps the unsaved draft, its recovery copy and its fullscreen target on conflict', async () => {
+  const { title, portal, visit, wrapper } = await render({ note: work.id }, { modal: true })
+  put.mockResolvedValueOnce({ response: { status: 409 } })
+  await title().setValue('Keep me')
+  await visit({ note: archive.id })
+  await visit({ new: '1' })
+  expect(wrapper.get('[role="alert"]').text()).toContain(t('notes.conflict'))
+  expect(title().element.value).toBe('Keep me')
+  expect(portal.modalAppQuery).toEqual({ note: work.id })
+  expect(sessionStorage.getItem('mingyue.notes.pending.20.42')).toContain('Keep me')
+  expect(put).toHaveBeenCalledOnce()
+})
+
+it('recovers the last local draft instead of replaying a new command on reload', async () => {
+  sessionStorage.setItem('mingyue.notes.pending.20.42', JSON.stringify({ ...work, title: 'Recovered' }))
+  const { title, portal } = await render({ new: '1' }, { modal: true })
+  expect(title().element.value).toBe('Recovered')
+  expect(portal.modalAppQuery).toEqual({ note: work.id })
+  expect(put).toHaveBeenCalledOnce()
+})
+
+it('ignores stale reads when a second link arrives before the first response', async () => {
+  let finish
+  get.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  const { title, visit, wrapper } = await render({ note: archive.id })
+  await visit({ note: work.id })
+  expect(title().element.value).toBe(work.title)
+  expect(get.mock.calls[0][1].signal.aborted).toBe(true)
+  finish({ data: archive })
+  await flushPromises()
+  expect(title().element.value).toBe(work.title)
+  expect(wrapper.get('.note-row[aria-current="true"]').text()).toContain(work.title)
+})
+
+it.each(['c'.repeat(32), 'invalid'])('reports unavailable target %s without opening an unrelated note', async id => {
+  const error = vi.spyOn(useToastStore(), 'error')
+  const { portal, wrapper } = await render({ note: id }, { modal: true })
+  expect(error).toHaveBeenCalledWith(t('notes.unavailable'))
+  expect(portal.modalAppQuery).toEqual({})
+  expect(wrapper.find('.note-title').exists()).toBe(false)
+  await wrapper.get('.note-row').trigger('click')
+  await flushPromises()
+  expect(portal.modalAppQuery).toEqual({ note: work.id })
+})
+
+it('retains only the latest requested action during an upload and accepts the widget afterward', async () => {
+  const { wrapper, title, visit, portal } = await render({ note: work.id }, { modal: true })
+  const editor = wrapper.getComponent({ name: 'NoteEditor' })
+  editor.vm.$emit('uploading', true)
+  await visit({ new: '1' })
+  await visit({ note: archive.id })
+  expect(title().element.value).toBe(work.title)
+  editor.vm.$emit('uploading', false)
+  await flushPromises()
+  expect(title().element.value).toBe(archive.title)
+  const floating = useFloatingNoteStore()
+  floating.show({ ...work, files: [], blocks: [] })
+  floating.requestOpen()
+  await flushPromises()
+  expect(title().element.value).toBe(work.title)
+  expect(portal.modalAppQuery).toEqual({ note: work.id })
+})
+
+it('keeps the notebook accessible without falling back to the first note on a network error', async () => {
+  const error = vi.spyOn(useToastStore(), 'error')
+  get.mockRejectedValueOnce(new Error('offline'))
+  const { wrapper } = await render({ note: archive.id })
+  expect(error).toHaveBeenCalledWith(t('notes.loadFailed'))
+  expect(wrapper.find('.note-title').exists()).toBe(false)
+  expect(wrapper.get('.note-row').text()).toContain(work.title)
+})
+
+it('shares a pending save between rapid requests and opens only the final destination', async () => {
+  const { title, visit, portal } = await render({ note: work.id }, { modal: true })
+  let finish
+  put.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  await title().setValue('Pending')
+  await visit({ note: archive.id })
+  await visit({ new: '1' })
+  expect(title().element.value).toBe('Pending')
+  finish({ data: { ...work, title: 'Pending', revision: 2 } })
+  await flushPromises()
+  expect(put).toHaveBeenCalledOnce()
+  expect(get.mock.calls.some(([, options]) => options.params.path?.id === archive.id)).toBe(false)
+  expect(title().element.value).toBe('')
+  expect(portal.modalAppQuery).toEqual({ new: '1' })
+})
+
+it('keeps a late edit if saving it fails during a note switch', async () => {
+  const { title, visit, wrapper } = await render({ note: work.id })
+  let finish
+  get.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  await visit({ note: archive.id })
+  put.mockRejectedValueOnce(new Error('offline'))
+  await title().setValue('Late composition')
+  finish({ data: archive })
+  await flushPromises()
+  expect(title().element.value).toBe('Late composition')
+  expect(wrapper.get('[role="alert"]').text()).toContain(t('notes.saveFailed'))
+  expect(put).toHaveBeenCalledOnce()
+})
+
+it('opens the widget target when mobile notes was not mounted yet', async () => {
+  const floating = useFloatingNoteStore()
+  floating.show({ ...work, blocks: [], files: [] })
+  floating.requestOpen()
+  const { title } = await render({}, { mobile: true })
+  expect(title().element.value).toBe(work.title)
+  expect(floating.takeRequest()).toBe('')
+})

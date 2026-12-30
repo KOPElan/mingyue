@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
 	"os"
@@ -140,6 +141,11 @@ type AgentFileImportOutput struct {
 	}
 }
 
+type AgentReferenceDeleteInput struct {
+	ID           int64 `path:"id" minimum:"1"`
+	AttachmentID int64 `path:"attachment_id" minimum:"1"`
+}
+
 type AgentTaskCreateInput struct {
 	Body struct {
 		ProjectID      int64                 `json:"project_id"`
@@ -148,6 +154,7 @@ type AgentTaskCreateInput struct {
 		ApprovalMode   string                `json:"approval_mode,omitempty"`
 		DispatchAgent  string                `json:"dispatch_agent,omitempty"`
 		AttachmentIDs  []int64               `json:"attachment_ids,omitempty"`
+		ServerPaths    []string              `json:"server_paths,omitempty" maxItems:"64"`
 		AttachmentRefs []store.AttachmentRef `json:"attachment_refs,omitempty" maxItems:"64"`
 	}
 }
@@ -155,10 +162,11 @@ type AgentTaskCreateInput struct {
 type AgentTaskUpdateInput struct {
 	ID   int64 `path:"id"`
 	Body struct {
-		Title         string  `json:"title"`
-		Body          string  `json:"body"`
-		ApprovalMode  string  `json:"approval_mode,omitempty"`
-		AttachmentIDs []int64 `json:"attachment_ids,omitempty"`
+		Title         string   `json:"title"`
+		Body          string   `json:"body"`
+		ApprovalMode  string   `json:"approval_mode,omitempty"`
+		AttachmentIDs []int64  `json:"attachment_ids,omitempty"`
+		ServerPaths   []string `json:"server_paths,omitempty" maxItems:"64"`
 	}
 }
 
@@ -194,10 +202,11 @@ type AgentTaskOutput struct {
 type AgentTaskCommentInput struct {
 	ID   int64 `path:"id"`
 	Body struct {
-		Content        string  `json:"content"`
-		MentionedAgent string  `json:"mentioned_agent,omitempty"`
-		ApprovalMode   string  `json:"approval_mode,omitempty"`
-		AttachmentIDs  []int64 `json:"attachment_ids,omitempty"`
+		Content        string   `json:"content"`
+		MentionedAgent string   `json:"mentioned_agent,omitempty"`
+		ApprovalMode   string   `json:"approval_mode,omitempty"`
+		AttachmentIDs  []int64  `json:"attachment_ids,omitempty"`
+		ServerPaths    []string `json:"server_paths,omitempty" maxItems:"64"`
 	}
 }
 
@@ -298,7 +307,24 @@ func (s *Server) requireAgentsFeature() error {
 	return nil
 }
 
+func (s *Server) agentFiles(ctx context.Context, owner int64, uploads []int64, refs []store.AttachmentRef, paths []string) (*store.AttachmentSelection, error) {
+	if err := s.requireAgentsFeature(); err != nil {
+		return nil, err
+	}
+	serverFiles, err := s.deps.AgentManager.ResolveServerFiles(ctx, paths)
+	if err != nil {
+		return nil, huma.Error400BadRequest("服务器文件不可访问，或大小不在 1 字节至 25 MiB 范围内，请重新选择")
+	}
+	if len(serverFiles) > 0 {
+		if err = s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+	}
+	return &store.AttachmentSelection{OwnerID: owner, Uploads: uploads, Refs: refs, ServerFiles: serverFiles}, nil
+}
+
 func (s *Server) registerAgentRoutes() {
+	s.deps.AgentManager.SetReferenceOpener(s.deps.FileManager)
 	s.registerAgentCLIRoutes()
 	s.deps.AgentManager.SetDispatchGuard(func() bool {
 		return bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents")
@@ -675,7 +701,8 @@ func (s *Server) registerAgentRoutes() {
 		if authErr != nil {
 			return nil, authErr
 		}
-		if err := s.requireAgentsFeature(); err != nil {
+		selection, err := s.agentFiles(ctx, u.ID, in.Body.AttachmentIDs, in.Body.AttachmentRefs, in.Body.ServerPaths)
+		if err != nil {
 			return nil, err
 		}
 		task, entry, derr := s.deps.AgentManager.CreateTask(ctx, store.AgentTaskInput{
@@ -683,7 +710,7 @@ func (s *Server) registerAgentRoutes() {
 			Title:        in.Body.Title,
 			Body:         in.Body.Body,
 			ApprovalMode: in.Body.ApprovalMode,
-		}, in.Body.DispatchAgent, &store.AttachmentSelection{OwnerID: u.ID, Uploads: in.Body.AttachmentIDs, Refs: in.Body.AttachmentRefs})
+		}, in.Body.DispatchAgent, selection)
 		if task == nil && derr != nil {
 			return nil, huma.Error400BadRequest(derr.Error())
 		}
@@ -707,10 +734,11 @@ func (s *Server) registerAgentRoutes() {
 		if authErr != nil {
 			return nil, authErr
 		}
-		if err := s.requireAgentsFeature(); err != nil {
+		selection, err := s.agentFiles(ctx, u.ID, in.Body.AttachmentIDs, nil, in.Body.ServerPaths)
+		if err != nil {
 			return nil, err
 		}
-		task, err := s.deps.Store.UpdateAgentTaskWithFiles(ctx, in.ID, in.Body.Title, in.Body.Body, in.Body.ApprovalMode, &store.AttachmentSelection{OwnerID: u.ID, Uploads: in.Body.AttachmentIDs})
+		task, err := s.deps.Store.UpdateAgentTaskWithFiles(ctx, in.ID, in.Body.Title, in.Body.Body, in.Body.ApprovalMode, selection)
 		if err != nil {
 			if errors.Is(err, store.ErrNotFound) {
 				return nil, huma.Error404NotFound("任务不存在")
@@ -816,6 +844,39 @@ func (s *Server) registerAgentRoutes() {
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "removeAgentReference",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/agents/tasks/{id}/references/{attachment_id}",
+		Summary:     "解除任务或评论的服务器文件引用，保留原文件",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentReferenceDeleteInput) (*AgentOKOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		if err := s.deps.Store.RemoveAgentReference(ctx, in.ID, in.AttachmentID); err != nil {
+			switch {
+			case errors.Is(err, store.ErrNotFound):
+				return nil, huma.Error404NotFound("任务或文件引用不存在")
+			case errors.Is(err, store.ErrAgentReferenceBusy):
+				return nil, huma.Error409Conflict(err.Error())
+			default:
+				return nil, huma.Error500InternalServerError("移除文件引用失败")
+			}
+		}
+		if s.deps.EventHub != nil {
+			if task, err := s.deps.Store.GetAgentTask(ctx, in.ID); err == nil {
+				s.deps.EventHub.Publish("agent.task.updated", task)
+			}
+		}
+		out := &AgentOKOutput{}
+		out.Body.OK = true
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "createAgentTaskComment",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/agents/tasks/{id}/comments",
@@ -826,11 +887,12 @@ func (s *Server) registerAgentRoutes() {
 		if authErr != nil {
 			return nil, authErr
 		}
-		if err := s.requireAgentsFeature(); err != nil {
+		selection, err := s.agentFiles(ctx, u.ID, in.Body.AttachmentIDs, nil, in.Body.ServerPaths)
+		if err != nil {
 			return nil, err
 		}
 		userEntry, agentEntry, derr := s.deps.AgentManager.AddComment(
-			ctx, in.ID, in.Body.Content, in.Body.MentionedAgent, in.Body.ApprovalMode, &store.AttachmentSelection{OwnerID: u.ID, Uploads: in.Body.AttachmentIDs},
+			ctx, in.ID, in.Body.Content, in.Body.MentionedAgent, in.Body.ApprovalMode, selection,
 		)
 		if userEntry == nil && derr != nil {
 			if errors.Is(derr, store.ErrNotFound) {
@@ -1112,7 +1174,7 @@ func (s *Server) handleAgentAttachmentRaw(w http.ResponseWriter, r *http.Request
 		http.Error(w, "Forbidden", http.StatusForbidden)
 		return
 	}
-	att, file, err := s.deps.Store.OpenAgentDownload(r.Context(), id, user.ID)
+	att, file, err := s.deps.Store.OpenAgentDownloadWithReferences(r.Context(), id, user.ID, s.deps.AgentManager.OpenAgentReference)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -1127,5 +1189,10 @@ func (s *Server) handleAgentAttachmentRaw(w http.ResponseWriter, r *http.Request
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Type", media)
 	w.Header().Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": att.Filename}))
-	http.ServeContent(w, r, att.Filename, time.Time{}, file)
+	var content io.ReadSeeker = file
+	if att.IsReference {
+		// A live file may grow while it is served. Bound it to the authorized extent.
+		content = io.NewSectionReader(file, 0, att.SizeBytes)
+	}
+	http.ServeContent(w, r, att.Filename, time.Time{}, content)
 }

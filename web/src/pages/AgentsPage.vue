@@ -576,6 +576,8 @@
                         />
                         <AgentMentionEditor
                           v-model="editTaskForm.body"
+                          v-model:references="editTaskReferences"
+                          :disabled="savingTaskEdit"
                           :profiles="profiles"
                           :attachments="editTaskAttachments"
                           :uploading="uploadingEditAtts"
@@ -592,7 +594,7 @@
                             <MyButton variant="ghost" size="xs" @click="editingTaskBody = false">
                               {{ t('common.cancel') }}
                             </MyButton>
-                            <MyButton type="submit" variant="primary" size="xs" :disabled="savingTaskEdit">
+                            <MyButton type="submit" variant="primary" size="xs" :disabled="savingTaskEdit || uploadingEditAtts">
                               {{ savingTaskEdit ? t('common.saving') : t('common.save') }}
                             </MyButton>
                           </div>
@@ -610,8 +612,11 @@
 
                         <div v-if="attachmentsForFloor(0).length > 0" class="flex flex-wrap gap-2.5 pt-1">
                           <template v-for="att in attachmentsForFloor(0)" :key="att.id">
+                            <FileReferenceCard v-if="att.is_reference" class="w-72" :name="att.filename" :size="att.size_bytes"
+                              :url="att.url" removable :disabled="hasPendingRun(activeTaskDetail.task.status)"
+                              @remove="removeReference(att)" />
                             <button
-                              v-if="att.is_image"
+                              v-else-if="att.is_image"
                               type="button"
                               class="group relative rounded-xl overflow-hidden border border-[var(--my-canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
                               @click="lightboxImage = att"
@@ -851,10 +856,16 @@
                           @open-file="openWorkspaceFile"
                         />
 
+                        <p v-else-if="entry.kind === 'user_comment' && !attachmentsForFloor(entry.id).length" class="text-xs text-muted">
+                          {{ t('agents.linkRemoved') }}
+                        </p>
                         <div v-if="attachmentsForFloor(entry.id).length > 0" class="flex flex-wrap gap-2.5 pt-1">
                           <template v-for="att in attachmentsForFloor(entry.id)" :key="att.id">
+                            <FileReferenceCard v-if="att.is_reference" class="w-72" :name="att.filename" :size="att.size_bytes"
+                              :url="att.url" removable :disabled="hasPendingRun(activeTaskDetail.task.status)"
+                              @remove="removeReference(att)" />
                             <button
-                              v-if="att.is_image"
+                              v-else-if="att.is_image"
                               type="button"
                               class="group relative rounded-xl overflow-hidden border border-[var(--my-canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
                               @click="lightboxImage = att"
@@ -895,6 +906,8 @@
                   <MyPanel as="section" sub class="rounded-2xl p-4 space-y-3">
                     <AgentMentionEditor
                       v-model="commentText"
+                      :key="activeTaskDetail.task.id"
+                      v-model:references="commentReferences"
                       :profiles="enabledProfiles"
                       :attachments="commentAttachments"
                       :uploading="uploadingCommentAtts"
@@ -1850,6 +1863,8 @@ import type { components } from '@/api/generated/schema'
 import AgentTaskDialog from '@/components/AgentTaskDialog.vue'
 import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import { engineIssue, taskCreatedMessage, structuredMentionRe, uploadFilesTo, removeAttachmentFrom } from '@/utils/agentTasks'
+import FileReferenceCard from '@/components/FileReferenceCard.vue'
+import type { FileReference } from '@/utils/serverFiles'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
 import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
@@ -1994,6 +2009,7 @@ const editingTaskBody = ref(false)
 const savingTaskEdit = ref(false)
 const uploadingEditAtts = ref(false)
 const editTaskAttachments = ref<AgentAttachment[]>([])
+const editTaskReferences = ref<FileReference[]>([])
 const editTaskForm = reactive({
   title: '',
   body: '',
@@ -2022,6 +2038,7 @@ const filePreviewModal = reactive({
 const commentText = ref('')
 const commentApprovalMode = ref('')
 const commentAttachments = ref<AgentAttachment[]>([])
+const commentReferences = ref<FileReference[]>([])
 const uploadingCommentAtts = ref(false)
 const pendingComments = reactive(new Set<number>())
 let detailRequest = 0
@@ -2132,6 +2149,7 @@ function canAssignEntry(entry: AgentTaskEntry, idx: number): boolean {
   return (
     idx === detail.entries.length - 1 &&
     entry.kind === 'user_comment' &&
+    (!!entry.content || attachmentsForFloor(entry.id).length > 0) &&
     detail.task.status !== 'closed' &&
     !hasPendingRun(detail.task.status) &&
     enabledProfiles.value.length > 0
@@ -2146,7 +2164,7 @@ const commentDetectedMention = computed(() => {
 const canSubmitComment = computed(() => {
   const task = activeTaskDetail.value?.task
   return !!task && !pendingComments.has(task.id) && !uploadingCommentAtts.value &&
-    (!!commentText.value.trim() || commentAttachments.value.length > 0) &&
+    (!!commentText.value.trim() || commentAttachments.value.length > 0 || commentReferences.value.length > 0) &&
     !(commentDetectedMention.value && hasPendingRun(task.status))
 })
 
@@ -2507,6 +2525,7 @@ function saveActiveCommentDraft() {
     text: commentText.value,
     approvalMode: commentApprovalMode.value,
     attachments: commentAttachments.value,
+    references: commentReferences.value,
   })
 }
 
@@ -2652,6 +2671,7 @@ async function openTaskDetail(
     commentText.value = draft?.text ?? ''
     commentApprovalMode.value = draft?.approvalMode ?? ''
     commentAttachments.value = draft ? [...draft.attachments] : []
+    commentReferences.value = [...(draft?.references ?? [])]
   }
 
   const runningEntry = (data.entries ?? []).find(
@@ -2904,11 +2924,12 @@ function startEditTaskBody() {
   editTaskForm.body = activeTaskDetail.value.task.body
   editTaskForm.approval_mode = activeTaskDetail.value.task.approval_mode || 'approval'
   editTaskAttachments.value = []
+  editTaskReferences.value = []
   editingTaskBody.value = true
 }
 
 async function saveTaskBodyEdit() {
-  if (!activeTaskDetail.value) return
+  if (!activeTaskDetail.value || savingTaskEdit.value || uploadingEditAtts.value) return
   const taskId = activeTaskDetail.value.task.id
   savingTaskEdit.value = true
   try {
@@ -2919,6 +2940,7 @@ async function saveTaskBodyEdit() {
         body: editTaskForm.body,
         approval_mode: editTaskForm.approval_mode,
         attachment_ids: editTaskAttachments.value.map((a) => a.id),
+        ...(editTaskReferences.value.length && { server_paths: editTaskReferences.value.map(f => f.path) }),
       },
     })
     if (error) {
@@ -2928,11 +2950,27 @@ async function saveTaskBodyEdit() {
     if (detailTarget !== taskId || activeTaskDetail.value?.task.id !== taskId) return
     editingTaskBody.value = false
     editTaskAttachments.value = []
+    editTaskReferences.value = []
     toast.success(t('agents.taskUpdated'))
     await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
     await loadTasks()
   } finally {
     savingTaskEdit.value = false
+  }
+}
+
+async function removeReference(file: AgentAttachment) {
+  const id = activeTaskDetail.value?.task.id
+  if (!id || !file.is_reference || !(await confirmAction(t('agents.unlinkConfirm', { name: file.filename })))) return
+  if (detailTarget !== id || activeTaskDetail.value?.task.id !== id) return
+  try {
+    const { error } = await apiClient.DELETE('/api/v1/agents/tasks/{id}/references/{attachment_id}', {
+      params: { path: { id, attachment_id: file.id } },
+    })
+    if (error) throw error
+    if (detailTarget === id) await openTaskDetail(id, { keepStream: true, scrollMode: 'preserve' })
+  } catch (error) {
+    toast.error(actionError(error, t('agents.unlinkFailed')))
   }
 }
 
@@ -2942,7 +2980,9 @@ async function submitComment() {
   const text = commentText.value
   const mode = commentApprovalMode.value
   const ids = commentAttachments.value.map((a) => a.id)
-  const unchanged = (draft: string, approval: string, attachments: AgentAttachment[]) =>
+  const paths = commentReferences.value.map(f => f.path)
+  const unchanged = (draft: string, approval: string, attachments: AgentAttachment[], references: FileReference[] = []) =>
+    paths.length === references.length && references.every((f, i) => f.path === paths[i]) &&
     draft === text && approval === mode && ids.length === attachments.length &&
     attachments.every((a, i) => a.id === ids[i])
 
@@ -2950,20 +2990,21 @@ async function submitComment() {
   try {
     const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/comments', {
       params: { path: { id: taskId } },
-      body: { content: text.trim(), approval_mode: mode || undefined, attachment_ids: ids },
+      body: { content: text.trim(), approval_mode: mode || undefined, attachment_ids: ids, ...(paths.length && { server_paths: paths }) },
     })
     if (error || !data) {
       toast.error(actionError(error, t('agents.commentFailed')))
       return
     }
     const stored = workspace.getDraft(taskId)
-    if (stored && unchanged(stored.text, stored.approvalMode, stored.attachments)) workspace.clearDraft(taskId)
+    if (stored && unchanged(stored.text, stored.approvalMode, stored.attachments, stored.references)) workspace.clearDraft(taskId)
     if (data.dispatch_error) toast.error(actionError(data.dispatch_error, t('agents.commentDispatchFailed')))
     else if (data.agent_entry?.run_status === 'queued') toast.success(t('agents.queueAdded'))
     if (activeTaskDetail.value?.task.id === taskId) {
-      if (unchanged(commentText.value, commentApprovalMode.value, commentAttachments.value)) {
+      if (unchanged(commentText.value, commentApprovalMode.value, commentAttachments.value, commentReferences.value)) {
         commentText.value = ''
         commentAttachments.value = []
+        commentReferences.value = []
       }
       if (detailTarget === taskId) await openTaskDetail(taskId, { scrollMode: 'bottom' })
     }

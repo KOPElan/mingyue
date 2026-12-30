@@ -1,5 +1,5 @@
 import { actionError, type Schemas } from '@/api/client'
-import type { ServerFile } from './serverFiles'
+import type { FileReference } from './serverFiles'
 import { t } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 
@@ -14,7 +14,7 @@ export type TaskSourceFile = Schemas['AttachmentRef'] & {
 }
 
 export interface AgentTaskPrefill {
-  serverFiles?: ServerFile[]
+  references?: FileReference[]
   files?: TaskSourceFile[]
   title: string
   content: string

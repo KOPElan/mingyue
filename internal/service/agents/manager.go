@@ -60,6 +60,7 @@ type Manager struct {
 	activeDirs      map[string]int64 // canonical directory -> current task, under dispatchMu
 
 	mu          sync.RWMutex
+	references  ReferenceOpener
 	activeByID  map[int64]*activeRun // taskID -> activeRun
 	subscribers map[int64]map[chan Event]struct{}
 }
@@ -199,7 +200,7 @@ func (m *Manager) DeleteTaskWithCleanup(ctx context.Context, taskID int64) error
 	// Managed objects have no storage_path and are collected by the scheduler.
 	root, _ := filepath.Abs(m.attachmentsDir)
 	for _, a := range legacy {
-		if a.StoragePath != "" && filepath.Dir(a.StoragePath) == root {
+		if !a.IsReference && a.StoragePath != "" && filepath.Dir(a.StoragePath) == root {
 			_ = os.Remove(a.StoragePath)
 		}
 	}
@@ -243,7 +244,7 @@ func (m *Manager) CreateTask(ctx context.Context, in store.AgentTaskInput, dispa
 // AddComment appends a user review comment (with optional attachments) and triggers an agent ONLY when explicitly requested or @{agent:slug} is present.
 func (m *Manager) AddComment(ctx context.Context, taskID int64, content string, explicitAgent string, approvalMode string, files *store.AttachmentSelection) (*store.AgentTaskEntry, *store.AgentTaskEntry, error) {
 	content = strings.TrimSpace(content)
-	if content == "" && (files == nil || len(files.Uploads)+len(files.Refs) == 0) {
+	if content == "" && (files == nil || len(files.Uploads)+len(files.Refs)+len(files.ServerFiles) == 0) {
 		return nil, nil, errors.New("评论内容与附件不能同时为空")
 	}
 	task, err := m.store.GetAgentTask(ctx, taskID)
@@ -788,11 +789,11 @@ func (m *Manager) buildPromptForAgent(ctx context.Context, task *store.AgentTask
 
 		newAtts := make([]store.AgentAttachment, 0)
 		for _, a := range allAtts {
-			if a.EntryID > sess.LastSyncedEntryID && a.EntryID < currentEntryID {
+			if (a.IsReference || a.EntryID > sess.LastSyncedEntryID) && a.EntryID < currentEntryID {
 				newAtts = append(newAtts, a)
 			}
 		}
-		// Working paths change between turns. Resend paths, but only inline new images.
+		// Working paths change between turns. Resend paths and inline new or live images.
 		appendAttachmentNotes(&sb, allAtts)
 		return TurnRequest{Prompt: strings.TrimSpace(sb.String()), ExternalSessionID: sess.ExternalSessionID, Attachments: newAtts, FreshContext: fresh}, sess.LastSyncedEntryID
 	}

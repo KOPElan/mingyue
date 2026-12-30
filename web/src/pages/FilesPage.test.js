@@ -217,7 +217,7 @@ it.each(['list', 'grid'])('delegates a single file or the whole selection from %
   get.mockClear()
   await singles[0].trigger('click')
   expect(delegate).toHaveBeenCalledWith([file], '/docs')
-  expect(agent.prefill.serverFiles.map(f => f.path)).toEqual([file.path])
+  expect(agent.prefill.references.map(f => f.path)).toEqual([file.path])
   expect(agent.sourceDir).toBe('/docs')
   expect(s.previewEntry).toBeNull()
   agent.close()
@@ -228,7 +228,7 @@ it.each(['list', 'grid'])('delegates a single file or the whole selection from %
   await w.vm.$nextTick()
   await w.get(batch).trigger('click')
   expect(delegate).toHaveBeenLastCalledWith([file, other], '/docs')
-  expect(agent.prefill.serverFiles.map(f => f.path)).toEqual([file.path, other.path])
+  expect(agent.prefill.references.map(f => f.path)).toEqual([file.path, other.path])
   agent.close()
   expect([...s.selectedPaths]).toEqual([file.path, other.path])
 

@@ -68,7 +68,7 @@ it('browses from home, preserves the successful directory and opens folders and 
   expect(download.searchParams.get('path')).toBe(note.path)
   expect(download.searchParams.get('download')).toBe('1')
   await w.get('button[aria-haspopup="dialog"]').trigger('click')
-  expect(useAgentTask().prefill.serverFiles[0].path).toBe(note.path)
+  expect(useAgentTask().prefill.references[0].path).toBe(note.path)
   await button('files.parentDir').trigger('click')
   await flushPromises()
   expect(widget.target).toBe('/home')

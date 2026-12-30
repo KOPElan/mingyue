@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, reactive, ref, watch } from 'vue'
 import type { components } from '@/api/generated/schema'
+import type { FileReference } from '@/utils/serverFiles'
 import { useSessionStore } from './session'
 
 type AgentAttachment = components['schemas']['AgentAttachment']
@@ -9,6 +10,7 @@ export interface TaskCommentDraft {
   text: string
   approvalMode: string
   attachments: AgentAttachment[]
+  references?: FileReference[]
 }
 
 const STORAGE_KEY = 'mingyue.agents.workspace.v1'
@@ -62,6 +64,7 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
   const collapsed = reactive(new Set<number>())
 
   watch(summaryKey, key => {
+    for (const id of Object.keys(commentDrafts)) delete commentDrafts[Number(id)]
     collapsed.clear()
     if (!key) return
     try {
@@ -121,7 +124,7 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
 
   function saveDraft(taskId: number, draft: TaskCommentDraft) {
     if (!taskId) return
-    if (!draft.text.trim() && draft.attachments.length === 0 && !draft.approvalMode) {
+    if (!draft.text.trim() && draft.attachments.length === 0 && !draft.references?.length && !draft.approvalMode) {
       delete commentDrafts[taskId]
       return
     }
@@ -129,6 +132,7 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
       text: draft.text,
       approvalMode: draft.approvalMode,
       attachments: [...draft.attachments],
+      ...(draft.references?.length && { references: [...draft.references] }),
     }
   }
 

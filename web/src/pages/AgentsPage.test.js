@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { config, flushPromises } from '@vue/test-utils'
+import * as dialog from '@/composables/useAppDialog'
 import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
@@ -301,4 +302,50 @@ it('adds a single approvals widget from the overview even when nothing is pendin
   expect(widgets.get('approvals').collapsed).toBe(false)
   expect(widgets.items).toHaveLength(1)
   widgets.close('approvals')
+})
+
+it('keeps a link-only draft with its task and sends paths separately from uploads', async () => {
+  const { s, get } = await setup(Agents)
+  get.mockImplementation(async (path, opts) => path.endsWith('{id}')
+    ? { data: { task: { id: opts.params.path.id, project_id: 1, status: 'open', title: 'test' } } }
+    : { data: null })
+  const file = { path: '/docs/a.txt', name: 'a.txt', size: 3 }
+  await s.openTaskDetail(1)
+  s.commentReferences = [file]
+  await s.openTaskDetail(2)
+  expect(s.commentReferences).toEqual([])
+  await s.openTaskDetail(1)
+  expect(s.commentReferences).toEqual([file])
+  const slow = gate()
+  const post = vi.spyOn(apiClient, 'POST').mockReturnValueOnce(slow.promise).mockResolvedValue({ data: {} })
+  const pending = s.submitComment()
+  expect(post.mock.calls[0][1].body).toMatchObject({ content: '', attachment_ids: [], server_paths: [file.path] })
+  s.commentReferences = [{ ...file, path: '/next/a.txt' }]
+  slow.resolve({ data: {} })
+  await pending
+  expect(s.commentReferences[0].path).toBe('/next/a.txt')
+  await s.submitComment()
+  expect(s.commentReferences).toEqual([])
+})
+
+it('removes a posted reference only after confirmation and leaves the comment in place', async () => {
+  const { s, get, w } = await setup(Agents)
+  const file = { id: 18, entry_id: 5, filename: 'file.txt', size_bytes: 5, is_reference: true }
+  const detail = { task: { id: 4, status: 'open', title: 'test' },
+    entries: [{ id: 5, kind: 'user_comment', content: '' }], attachments: [file] }
+  get.mockResolvedValue({ data: detail })
+  await s.openTaskDetail(4)
+  const confirm = vi.spyOn(dialog, 'confirmAction').mockResolvedValueOnce(false).mockResolvedValue(true)
+  const remove = vi.spyOn(apiClient, 'DELETE').mockResolvedValue({ data: { ok: true } })
+  await s.removeReference(file)
+  expect(confirm).toHaveBeenCalledWith(t('agents.unlinkConfirm', { name: file.filename }))
+  expect(remove).not.toHaveBeenCalled()
+  get.mockResolvedValue({ data: { ...detail, attachments: [] } })
+  await s.removeReference(file)
+  expect(remove).toHaveBeenCalledWith('/api/v1/agents/tasks/{id}/references/{attachment_id}', {
+    params: { path: { id: 4, attachment_id: 18 } },
+  })
+  expect(s.activeTaskDetail.entries).toHaveLength(1)
+  expect(s.activeTaskDetail.attachments).toEqual([])
+  expect(w.text()).toContain(t('agents.linkRemoved'))
 })

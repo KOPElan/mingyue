@@ -185,17 +185,19 @@ type AgentProfileInput struct {
 
 // AgentAttachment stores metadata for an image or file attached to a task or timeline comment.
 type AgentAttachment struct {
-	objectKey   string
-	ID          int64  `json:"id"`
-	TaskID      int64  `json:"task_id"`
-	EntryID     int64  `json:"entry_id"` // 0 means attached to task floor #1
-	Filename    string `json:"filename"`
-	MimeType    string `json:"mime_type"`
-	SizeBytes   int64  `json:"size_bytes"`
-	StoragePath string `json:"-"`
-	IsImage     bool   `json:"is_image"`
-	URL         string `json:"url"`
-	CreatedAt   string `json:"created_at"`
+	objectKey     string
+	ID            int64  `json:"id"`
+	TaskID        int64  `json:"task_id"`
+	EntryID       int64  `json:"entry_id"` // 0 means attached to task floor #1
+	Filename      string `json:"filename"`
+	MimeType      string `json:"mime_type"`
+	SizeBytes     int64  `json:"size_bytes"`
+	StoragePath   string `json:"-"`
+	ReferencePath string `json:"-"`
+	IsReference   bool   `json:"is_reference"`
+	IsImage       bool   `json:"is_image"`
+	URL           string `json:"url"`
+	CreatedAt     string `json:"created_at"`
 }
 
 const agentSettingsKey = "agents.config"

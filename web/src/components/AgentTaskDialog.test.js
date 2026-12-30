@@ -117,67 +117,45 @@ it('previews imported files and binds only those kept, without re-uploading', as
 const serverFile = (name, size = 76) => ({
   name, path: '/docs/' + name, size, mod_time: '2026-01-02T01:02:03.123456789Z', version: 'dev-ino-ctime',
 })
-const staged = (id, filename) => ({ data: { attachment: {
-  id, filename, is_image: true, url: '/api/v1/agents/attachments/' + id + '/raw',
-} } })
 const button = (w, text) => w.findAll('button').find(b => b.text() === text)
-const importButton = (w, count = 1) => button(w, t('agents.importConfirm', { count }))
 
-it('waits for explicit snapshot import, preserves precision and submits only IDs once', async () => {
+it('keeps live references local until explicit creation, separate from attachment IDs and task text', async () => {
   const file = serverFile('report.png')
-  const w = open({ prefill: { ...prefill, serverFiles: [file] } })
+  const w = open({ prefill: { ...prefill, references: [file], files: [
+    { source: 'note', id: 7, name: 'upload.png', size: 3, media_type: 'image/png' },
+  ] } })
+  expect(w.text()).toContain(t('files.reference'))
+  expect(w.text()).toContain(t('agents.referenceHint'))
+  expect(w.find('img[alt="report.png"]').exists()).toBe(false)
   const [project, recipient] = w.findAll('select')
   await project.setValue('2')
   await recipient.setValue(':draft')
-  await w.get('form').trigger('submit')
   expect(post).not.toHaveBeenCalled()
-  expect(w.find('img[alt="report.png"]').exists()).toBe(false)
-  let finish
-  post.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
-  const trigger = importButton(w)
-  await trigger.trigger('click')
-  await trigger.trigger('click')
   await w.get('form').trigger('submit')
+  await flushPromises()
   expect(post).toHaveBeenCalledTimes(1)
-  expect(post.mock.calls[0][0]).toBe('/api/v1/agents/attachments/import')
-  const { path, size, mod_time, version } = file
-  expect(post.mock.calls[0][1].body).toEqual({ path, size, mod_time, version })
-  finish(staged(7, file.name))
-  await flushPromises()
-  expect(w.get('img[alt="report.png"]').attributes('src')).toBe('/api/v1/agents/attachments/7/raw')
-  await w.get('form').trigger('submit')
-  await flushPromises()
-  expect(post.mock.calls[1][0]).toBe('/api/v1/agents/tasks')
-  const body = post.mock.calls[1][1].body
-  expect(body.attachment_ids).toEqual([7])
-  expect(body.dispatch_agent).toBeUndefined()
-  expect(JSON.stringify(body)).not.toContain('/docs/')
+  const [path, { body }] = post.mock.calls[0]
+  expect(path).toBe('/api/v1/agents/tasks')
+  expect(body).toMatchObject({ server_paths: [file.path], attachment_ids: [], attachment_refs: [{ source: 'note', id: 7 }] })
+  expect(body.body).not.toContain(file.path)
+  expect(JSON.stringify(body)).not.toContain(file.version)
 })
 
-it('keeps edited text and completed snapshots after a partial failure and can exclude a stale file', async () => {
-  const w = open({ prefill: { ...prefill, serverFiles: [serverFile('ready.png'), serverFile('stale.txt'), serverFile('retry.txt')] } })
+it('keeps edits and allows removing a broken link after a failed submit', async () => {
+  const w = open({ initialProject: 2, prefill: { ...prefill, references: [serverFile('lost.txt')] } })
   const [project, recipient] = w.findAll('select')
   await project.setValue('2')
-  await recipient.setValue('coder')
-  await w.get('input[type=text]').setValue('Updated')
-  post.mockResolvedValueOnce(staged(9, 'ready.png')).mockResolvedValueOnce({ response: { status: 409 } })
-    .mockRejectedValueOnce(new Error('offline'))
-  await importButton(w, 3).trigger('click')
-  await flushPromises()
-  expect(w.findAll('[role=alert]')).toHaveLength(2)
-  await w.get('form').trigger('submit')
-  expect(post).toHaveBeenCalledTimes(3)
-  await w.get('button[aria-label*="stale.txt"]').trigger('click')
-  post.mockResolvedValueOnce(staged(10, 'retry.txt'))
-  await importButton(w).trigger('click')
-  await flushPromises()
-  expect(post.mock.calls[3][1].body.path).toBe('/docs/retry.txt')
-  expect(w.findAll('[role=alert]')).toHaveLength(0)
+  await recipient.setValue(':draft')
+  await w.get('input[type=text]').setValue('Edited')
+  post.mockResolvedValueOnce({ error: {} })
   await w.get('form').trigger('submit')
   await flushPromises()
-  expect(post.mock.calls[4][1].body).toMatchObject({
-    title: 'Updated', attachment_ids: [9, 10], dispatch_agent: 'coder',
-  })
+  expect(w.text()).toContain('lost.txt')
+  await w.get('button[aria-label*="lost.txt"]').trigger('click')
+  await w.get('form').trigger('submit')
+  await flushPromises()
+  expect(post.mock.calls[1][1].body).not.toHaveProperty('server_paths')
+  expect(post.mock.calls[1][1].body.title).toBe('Edited')
 })
 
 it('can mix picked files and note references, remove either and cancel without creating anything', async () => {
@@ -187,54 +165,27 @@ it('can mix picked files and note references, remove either and cancel without c
   ] } })
   vi.spyOn(apiClient, 'GET').mockResolvedValueOnce({ data: { default_home: '/docs', quick_roots: [] } })
     .mockResolvedValueOnce({ data: { path: '/docs', entries: [{ ...file, mode: '-rw-------' }] } })
-  await button(w, t('files.pickServerFiles')).trigger('click')
+  await button(w, t('files.referenceServer')).trigger('click')
   await flushPromises()
   await w.get('input[type=checkbox]').setValue(true)
   const picker = w.findAll('[role=dialog]').at(-1)
   await picker.get('button[data-variant=primary]').trigger('click')
   expect(w.findAll('[role=dialog]')).toHaveLength(1)
   expect(post).not.toHaveBeenCalled()
-  post.mockResolvedValueOnce(staged(7, file.name))
-  await importButton(w).trigger('click')
-  await flushPromises()
+  expect(w.text()).toContain(file.path)
   expect(w.get('img[alt="note.png"]').attributes('src')).toBe('/api/v1/notes/files/7?preview=1')
   await w.get('button[aria-label*="copy.png"]').trigger('click')
-  expect(w.find('img[alt="copy.png"]').exists()).toBe(false)
+  expect(w.text()).not.toContain(file.path)
   expect(w.find('img[alt="note.png"]').exists()).toBe(true)
   await button(w, t('common.cancel')).trigger('click')
   expect(w.emitted('close')).toHaveLength(1)
-  expect(post).toHaveBeenCalledTimes(1)
+  expect(post).not.toHaveBeenCalled()
 })
 
-it('can stop a batch without losing confirmed snapshots, then import only the remaining files', async () => {
-  const files = ['one.txt', 'two.txt', 'three.txt'].map(name => serverFile(name))
-  const w = open({ prefill: { ...prefill, serverFiles: files } })
-  expect(w.text()).toContain(t('agents.awaitingImport', { count: 3 }))
-  expect(w.text()).not.toContain(t('agents.includedFiles', { count: 3 }))
-  post.mockResolvedValueOnce(staged(1, 'one.txt')).mockImplementationOnce((_, { signal }) =>
-    new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))))
-  await importButton(w, 3).trigger('click')
-  await flushPromises()
-  await button(w, t('agents.stopImport')).trigger('click')
-  await flushPromises()
-  expect(w.emitted('close')).toBeUndefined()
-  expect(w.findAll('[role=alert]')).toHaveLength(0)
-  expect(w.text()).toContain(t('agents.includedFiles', { count: 1 }))
-  expect(w.text()).toContain(t('agents.awaitingImport', { count: 2 }))
-  expect(post).toHaveBeenCalledTimes(2)
-  post.mockResolvedValueOnce(staged(2, 'two.txt')).mockResolvedValueOnce(staged(3, 'three.txt'))
-  await importButton(w, 2).trigger('click')
-  await flushPromises()
-  expect(post.mock.calls.map(([, options]) => options.body.path)).toEqual([
-    '/docs/one.txt', '/docs/two.txt', '/docs/two.txt', '/docs/three.txt',
-  ])
-  expect(w.text()).toContain(t('agents.includedFiles', { count: 3 }))
-})
-
-it('distinguishes identically named files from different directories before import', async () => {
+it('distinguishes identically named files from different directories before linking', async () => {
   const one = serverFile('report.txt')
   const two = { ...one, path: '/archive/report.txt' }
-  const w = open({ prefill: { ...prefill, serverFiles: [one, two] } })
+  const w = open({ prefill: { ...prefill, references: [one, two] } })
   expect(w.text()).toContain('/docs')
   expect(w.text()).toContain('/archive')
   expect(post).not.toHaveBeenCalled()

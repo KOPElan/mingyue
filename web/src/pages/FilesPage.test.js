@@ -3,6 +3,7 @@ import { currentLocale, t } from '@/i18n'
 import * as dialog from '@/composables/useAppDialog'
 import { apiClient } from '@/api/client'
 import { useAgentTask } from '@/stores/agentTask'
+import { useSessionStore } from '@/stores/session'
 import { gate, setup } from './pageTestHarness'
 import Files from './FilesPage.vue'
 
@@ -29,7 +30,9 @@ it('only opens a matching absolute path from the newest directory response', asy
     .mockResolvedValueOnce(listing('C:/new'))
     .mockResolvedValueOnce({ data: { content: 'new' } })
   const first = s.applyLaunchTarget('/old', '/old/a.txt')
+  const pending = get.mock.calls.at(-1)[1].signal
   await s.applyLaunchTarget('C:/new', 'C:\\new\\a.txt')
+  expect(pending.aborted).toBe(true)
   slow.resolve(listing('/old'))
   await first
   expect(s.previewEntry.path).toBe('C:/new/a.txt')
@@ -37,6 +40,49 @@ it('only opens a matching absolute path from the newest directory response', asy
   get.mockResolvedValueOnce(listing('/other'))
   await s.applyLaunchTarget('/other', '/new/a.txt')
   expect(s.previewEntry).toBeNull()
+})
+
+it('keeps the last successful listing while navigating and cancels the read on unmount', async () => {
+  const { w, s, get } = await setup(Files, { MyDataTable: false, FileEntryIcon: false })
+  const item = { name: 'photo.jpg', category: 'image', path: '/docs/photo.jpg' }
+  const pending = gate()
+  get.mockResolvedValueOnce({ data: { path: '/docs', parent: '/', entries: [item] } })
+    .mockReturnValueOnce(pending.promise)
+  s.viewMode = 'list'
+  await s.loadDir('/docs')
+  const result = s.loadDir('/elsewhere')
+  const { signal, cache } = get.mock.calls.at(-1)[1]
+  expect(cache).toBe('no-store')
+  expect(s.loading).toBe(true)
+  expect(s.currentPath).toBe('/docs')
+  expect(w.get('tbody .file-open').text()).toBe(item.name)
+  expect(w.getComponent({ name: 'FileEntryIcon' }).props('item').category).toBe('image')
+  w.unmount()
+  expect(signal.aborted).toBe(true)
+  pending.resolve({ data: { path: '/elsewhere', parent: '/', entries: [] } })
+  expect(await result).toBeUndefined()
+  expect(s.currentPath).toBe('/docs')
+})
+
+it('cancels a text preview and clears the listing on account change', async () => {
+  const session = useSessionStore()
+  session.user = { id: 1, created_at: 'old' }
+  const { s, get } = await setup(Files)
+  const item = { name: 'note', category: 'text', path: '/docs/note' }
+  const pending = gate()
+  get.mockResolvedValueOnce({ data: { path: '/docs', parent: '/', entries: [item] } })
+    .mockReturnValueOnce(pending.promise)
+  await s.loadDir('/docs')
+  const reading = s.openEntry(item)
+  const { signal } = get.mock.calls.at(-1)[1]
+  session.user = { id: 1, created_at: 'new' }
+  expect(signal.aborted).toBe(true)
+  pending.resolve({ data: { content: 'private' } })
+  await reading
+  expect(s.entries).toEqual([])
+  expect(s.currentPath).toBe('')
+  expect(s.previewEntry).toBeNull()
+  expect(s.editorContent).toBe('')
 })
 
 it('offers a file widget for the current directory only after navigation settles', async () => {

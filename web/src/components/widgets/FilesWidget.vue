@@ -1,8 +1,8 @@
 <template>
-  <WidgetFrame :widget="widget" :title="t('app.files.title')" :icon="FolderOpen" @open="openFolder()">
+  <WidgetFrame :widget="widget" @open="openFolder()">
     <div class="flex min-w-0 shrink-0 items-center gap-1 border-b border-[var(--my-canvas-border)] px-2 py-1">
       <MyButton size="icon-sm" variant="ghost" :title="t('files.parentDir')" :aria-label="t('files.parentDir')"
-        :disabled="!listing?.parent" @click="listing?.parent && browse(listing.parent)">
+        :disabled="!parentPath" @click="parentPath && browse(parentPath)">
         <ArrowUp class="size-4" />
       </MyButton>
       <code class="min-w-0 flex-1 truncate text-left text-xs" dir="rtl" :title="current">
@@ -31,8 +31,7 @@
           <button type="button" class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left disabled:text-muted"
             :title="item.name" :disabled="!item.is_dir && !isAgentSourceFile(item)"
             @click="item.is_dir ? browse(item.path) : openFile(item)">
-            <Folder v-if="item.is_dir" class="size-4 shrink-0 fill-amber-400/25 text-amber-400" />
-            <FileText v-else class="size-4 shrink-0 text-muted" />
+            <FileEntryIcon :item="item" :size="16" />
             <span class="min-w-0 truncate" dir="auto">{{ item.name }}</span>
             <span v-if="item.is_symlink" class="shrink-0 text-muted">{{ t('files.symlink') }}</span>
           </button>
@@ -47,7 +46,7 @@
               <Bot class="size-4" />
             </MyButton>
             <a class="my-btn" data-size="icon-sm" data-variant="ghost"
-              :href="'/api/v1/files/raw?download=1&path=' + encodeURIComponent(item.path)"
+              :href="rawUrl(item.path, true)"
               :title="t('files.downloadOriginal')" :aria-label="t('common.download') + ' · ' + item.name">
               <Download class="size-3.5" />
             </a>
@@ -61,15 +60,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MyButton, MyPagination } from '@mingyue-ui/vue'
-import { ArrowUp, Bot, Download, ExternalLink, FileText, Folder, FolderOpen, House, RefreshCw } from 'lucide-vue-next'
-import { actionError, apiClient, type FileEntry, type Schemas } from '@/api/client'
+import { ArrowUp, Bot, Download, ExternalLink, House, RefreshCw } from 'lucide-vue-next'
+import type { FileEntry } from '@/api/client'
+import FileEntryIcon from '@/components/FileEntryIcon.vue'
+import { rawUrl, useFileDirectory } from '@/composables/useFileDirectory'
 import { useI18n } from '@/i18n'
 import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
-import { useWidgetStore, type WidgetInstance } from '@/stores/widgets'
+import type { WidgetInstance } from '@/stores/widgets'
+import { useWidget } from '@/widgets/useWidget'
 import { isAgentSourceFile } from '@/utils/agentTasks'
 import WidgetFrame from './WidgetFrame.vue'
 
@@ -77,18 +79,15 @@ const props = defineProps<{ widget: WidgetInstance }>()
 const { t } = useI18n()
 const router = useRouter()
 const portal = usePortalStore()
-const widgets = useWidgetStore()
+const { setTarget } = useWidget('files')
 const { openFileTask } = useAgentTask()
 
 const current = ref(props.widget.target)
-const listing = shallowRef<Schemas['FileListOutputBody']>()
-const error = ref('')
-const loading = computed(() => !listing.value && !error.value)
-const entries = computed(() => listing.value?.entries ?? [])
+const listing = useFileDirectory()
+const { currentPath, parentPath, entries, errorMsg: error, loading } = listing
 const page = ref(1)
 const pageSize = 20
 const visible = computed(() => entries.value.slice((page.value - 1) * pageSize, page.value * pageSize))
-let request: AbortController | undefined
 
 function openFolder(dir = props.widget.target || '~') {
   portal.openFilesAt({ dir }, router)
@@ -99,30 +98,17 @@ function openFile(file: FileEntry) {
 }
 
 async function browse(path: string) {
-  request?.abort()
-  request = new AbortController()
-  const { signal } = request
-  const owner = widgets.account
   current.value = path
-  listing.value = undefined
-  error.value = ''
   page.value = 1
-  try {
-    const result = await apiClient.GET('/api/v1/files/list', { params: { query: { path } }, signal, cache: 'no-store' })
-    if (signal.aborted || widgets.account !== owner) return
-    if (!result.data) throw result.error
-    listing.value = result.data
-    current.value = result.data.path
-    // Persist only a successfully opened directory, never an inaccessible child.
-    if (props.widget.target !== current.value) widgets.setTarget('files', current.value)
-  } catch (reason) {
-    if (!signal.aborted && widgets.account === owner) error.value = actionError(reason, t('files.readFailed'))
-  }
+  const result = await listing.load(path)
+  if (!result || result.signal.aborted) return
+  current.value = result.path
+  // Persist only a successfully opened directory, never an inaccessible child.
+  if (props.widget.target !== result.path) setTarget(result.path)
 }
 
-watch([() => props.widget.target, () => props.widget.collapsed], ([target, collapsed]) => {
-  if (collapsed) request?.abort()
-  else if (listing.value?.path !== target) void browse(target)
+watch([() => props.widget.target, () => props.widget.collapsed, () => props.widget], ([target, collapsed]) => {
+  if (collapsed) listing.cancel()
+  else if (!currentPath.value || currentPath.value !== target) void browse(target)
 }, { immediate: true, flush: 'sync' })
-onBeforeUnmount(() => request?.abort())
 </script>

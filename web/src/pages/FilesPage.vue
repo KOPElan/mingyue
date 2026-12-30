@@ -485,14 +485,7 @@
         >
           <template #cell-name="{ row: item }">
             <div class="flex items-center gap-2.5 min-w-0">
-              <Folder v-if="item.is_dir" class="w-[18px] h-[18px] text-amber-400 fill-amber-400/25 shrink-0" />
-              <ImageIcon v-else-if="item.category === 'image'" class="w-[17px] h-[17px] text-pink-400 fill-pink-400/15 shrink-0" />
-              <Film v-else-if="item.category === 'video'" class="w-[17px] h-[17px] text-violet-400 fill-violet-400/15 shrink-0" />
-              <Music v-else-if="item.category === 'audio'" class="w-[17px] h-[17px] text-emerald-400 fill-emerald-400/15 shrink-0" />
-              <FileCode v-else-if="item.category === 'text'" class="w-[17px] h-[17px] text-sky-400 fill-sky-400/15 shrink-0" />
-              <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
-              <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
-
+              <FileEntryIcon :item="item as FileEntry" />
               <button type="button" class="file-open min-w-0 text-left text-[13px] text-zinc-100 truncate font-medium"
                 :title="item.name" @click.stop="openEntry(item as FileEntry)">{{ item.name }}</button>
               <span
@@ -864,7 +857,6 @@ import {
   FolderRoot,
   HardDrive,
   Home,
-  Image as ImageIcon,
   LayoutGrid,
   List,
   Music,
@@ -878,6 +870,8 @@ import {
   Upload,
   X,
 } from 'lucide-vue-next'
+import FileEntryIcon from '@/components/FileEntryIcon.vue'
+import { rawUrl, useFileDirectory } from '@/composables/useFileDirectory'
 import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
@@ -1015,9 +1009,8 @@ function handleReturnToSource() {
   portal.returnFromFiles(router, inAppModal)
 }
 
-const currentPath = ref('')
-const parentPath = ref('')
-const entries = ref<FileEntry[]>([])
+const listing = useFileDirectory({ keepPrevious: true })
+const { currentPath, parentPath, entries, loading, errorMsg } = listing
 const quickRoots = ref<QuickRoot[]>([])
 const bookmarks = ref<FileBookmark[]>([])
 const rootNav = computed(() => quickRoots.value.map(root => ({
@@ -1028,8 +1021,6 @@ const bookmarkNav = computed(() => bookmarks.value.map(bookmark => ({
   icon: Star, iconClass: 'text-amber-400 fill-amber-400/25', iconWrapClass: 'bg-amber-500/15',
 })))
 const webdav = ref<WebDAVSettings>({ enabled: false, root_dir: '' })
-const loading = ref(false)
-const errorMsg = ref('')
 const searchQuery = ref('')
 
 // 视图模式（列表 / 网格），记忆在浏览器本地
@@ -1270,7 +1261,7 @@ async function runBatchDelete() {
   const paths = Array.from(selectedPaths.value)
   if (batchBusy.value || !paths.length) return
   const directory = currentPath.value
-  const request = directoryRequest
+  const request = listing.signal
   if (!(await confirmAction(t('files.batchDeleteConfirm', { count: paths.length })))) return
   if (batchBusy.value || directoryChanged(directory, request)) return
   batchBusy.value = true
@@ -1283,18 +1274,12 @@ async function runBatchDelete() {
       return
     }
     showBatchResult(t('files.deletedCount', { count: data.succeeded }), data.failed)
-    if (request === directoryRequest) await loadDir(directory)
+    if (request === listing.signal) await loadDir(directory)
   } catch {
     toast.error(t('files.deleteFailed'))
   } finally {
     batchBusy.value = false
   }
-}
-
-function rawUrl(filePath: string, download: boolean): string {
-  const q = new URLSearchParams({ path: filePath })
-  if (download) q.set('download', '1')
-  return `/api/v1/files/raw?${q.toString()}`
 }
 
 function formatTime(iso: string): string {
@@ -1305,7 +1290,6 @@ function formatTime(iso: string): string {
   }
 }
 
-let directoryRequest = 0
 let previewRequest = 0
 
 function normalizeFilePath(path: string) {
@@ -1317,7 +1301,7 @@ async function applyLaunchTarget(dir?: string, filePath?: string): Promise<boole
   if (!cleanDir) return false
   previewEntry.value = null
   const result = await loadDir(cleanDir)
-  if (filePath && result && result.id === directoryRequest) {
+  if (filePath && result && !result.signal.aborted) {
     const target = normalizeFilePath(filePath)
     const item = result.entries.find((e) => !e.is_dir && normalizeFilePath(e.path) === target)
     if (item) await openEntry(item)
@@ -1350,31 +1334,13 @@ async function loadRoots() {
 }
 
 async function loadDir(dirPath: string) {
-  const id = ++directoryRequest
   ++previewRequest
-  loading.value = true
-  errorMsg.value = ''
   clearSelection()
-  try {
-    const { data, error } = await apiClient.GET('/api/v1/files/list', {
-      params: { query: { path: dirPath } },
-    })
-    if (id !== directoryRequest) return
-    if (error || !data) {
-      errorMsg.value = actionError(error, t('files.readFailed'))
-      return
-    }
-    currentPath.value = data.path
-    portal.lastOpenedFilesDir = data.path
-    parentPath.value = data.parent
-    entries.value = data.entries ?? []
-    searchQuery.value = ''
-    return { id, entries: entries.value }
-  } catch {
-    if (id === directoryRequest) errorMsg.value = t('files.readFailed')
-  } finally {
-    if (id === directoryRequest) loading.value = false
-  }
+  const result = await listing.load(dirPath)
+  if (!result || result.signal.aborted) return
+  portal.lastOpenedFilesDir = result.path
+  searchQuery.value = ''
+  return result
 }
 
 async function openEntry(item: FileEntry) {
@@ -1384,15 +1350,18 @@ async function openEntry(item: FileEntry) {
   }
   const id = ++previewRequest
   if (item.category === 'text') {
-    const { data, error } = await apiClient.GET('/api/v1/files/text', {
-      params: { query: { path: item.path } },
-    })
-    if (id !== previewRequest) return
-    if (error || !data) {
-      toast.error(actionError(error, t('files.openFailed')))
+    const signal = listing.signal
+    try {
+      const { data, error } = await apiClient.GET('/api/v1/files/text', {
+        params: { query: { path: item.path } }, signal,
+      })
+      if (signal?.aborted || id !== previewRequest) return
+      if (error || !data) throw error
+      editorContent.value = data.content
+    } catch (error) {
+      if (!signal?.aborted && id === previewRequest) toast.error(actionError(error, t('files.openFailed')))
       return
     }
-    editorContent.value = data.content
   }
   previewEntry.value = item
 }
@@ -1449,8 +1418,8 @@ function handleDropFiles(e: DragEvent) {
   }
 }
 
-function directoryChanged(path: string, request: number) {
-  if (directoryRequest === request && currentPath.value === path) return false
+function directoryChanged(path: string, request: AbortSignal | undefined) {
+  if (listing.signal === request && currentPath.value === path) return false
   toast.info(t('files.directoryChanged'))
   return true
 }
@@ -1458,7 +1427,7 @@ function directoryChanged(path: string, request: number) {
 async function promptMkdir() {
   if (loading.value || !currentPath.value) return
   const directory = currentPath.value
-  const request = directoryRequest
+  const request = listing.signal
   const name = await promptText(t('files.folderName'))
   if (!name || !name.trim()) return
   if (directoryChanged(directory, request)) return
@@ -1473,7 +1442,7 @@ async function promptMkdir() {
     return
   }
   toast.success(t('files.folderCreated'))
-  if (request === directoryRequest) await loadDir(directory)
+  if (request === listing.signal) await loadDir(directory)
 }
 
 async function promptRename(item: FileEntry) {
@@ -1492,7 +1461,7 @@ async function promptRename(item: FileEntry) {
 
 async function removeEntry(item: FileEntry) {
   const directory = currentPath.value
-  const request = directoryRequest
+  const request = listing.signal
   const warn = t(item.is_dir ? 'files.deleteFolderConfirm' : 'files.deleteFileConfirm', { name: item.name })
   if (!(await confirmAction(warn)) || directoryChanged(directory, request)) return
 
@@ -1505,7 +1474,7 @@ async function removeEntry(item: FileEntry) {
       return
     }
     toast.success(t('files.deleted', { name: item.name }))
-    if (request === directoryRequest) await loadDir(directory)
+    if (request === listing.signal) await loadDir(directory)
   } catch {
     toast.error(t('files.deleteFailed'))
   }
@@ -1616,7 +1585,7 @@ async function confirmCreateArchive() {
 async function extractArchiveFile(item: FileEntry) {
   if (loading.value || !currentPath.value) return
   const directory = currentPath.value
-  const request = directoryRequest
+  const request = listing.signal
   if (!(await confirmAction(t('files.extractConfirm', { name: item.name }), 'primary'))) return
   if (directoryChanged(directory, request)) return
   const { data, error } = await apiClient.POST('/api/v1/files/extract', {
@@ -1630,7 +1599,7 @@ async function extractArchiveFile(item: FileEntry) {
     return
   }
   toast.success(t('files.extractSuccess', { count: data.entry_count }))
-  if (request === directoryRequest) await loadDir(directory)
+  if (request === listing.signal) await loadDir(directory)
 }
 
 useAppHeader({ refresh: { handler: async () => { await loadDir(currentPath.value) }, loading } })

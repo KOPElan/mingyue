@@ -28,7 +28,9 @@ export function useNotes(
   const floating = useFloatingNoteStore()
   let disconnect: (() => void) | undefined
   const toast = useToastStore()
-  const user = useSessionStore().user
+  const session = useSessionStore()
+  const user = session.user
+  const sameAccount = () => user?.id === session.user?.id && user?.created_at === session.user?.created_at
   const recoveryKey = 'mingyue.notes.pending.' + user?.id + '.' + user?.created_at
   const query = ref('')
   const archived = ref(false)
@@ -38,6 +40,7 @@ export function useNotes(
   const loading = ref(false)
   const loadFailed = ref(false)
   const busy = ref(false)
+  const opening = ref('')
   const uploading = ref(false)
   const dirty = ref(false)
   const saving = ref(false)
@@ -122,11 +125,13 @@ export function useNotes(
   // Serialize writes. A reply updates the revision, never the text typed while the request was in flight.
   async function drain() {
     while (dirty.value && current.value) {
+      if (!sameAccount()) return false
       const snapshot = current.value
       const { id, revision, title, blocks, pinned, archived } = snapshot
       const { data, response } = await apiClient.PUT('/api/v1/notes/{id}', {
         params: { path: { id } }, body: { revision, title, blocks, pinned, archived },
       })
+      if (!sameAccount()) return false
       if (!data) {
         issue.value = saveIssue(response.status)
         return false
@@ -174,6 +179,7 @@ export function useNotes(
     } finally {
       if (!signal?.aborted) {
         reading = undefined
+        opening.value = ''
         busy.value = false
       }
     }
@@ -182,10 +188,13 @@ export function useNotes(
   async function load(id?: string, signal?: AbortSignal, direct = false) {
     if (disposed || signal?.aborted) return
     if (!id) return setCurrent(null)
+    // Lock only the target sticky while transitioning to the editor. A new
+    // toggle between waiting for its writer and loading it would race the GET.
+    opening.value = id
     await floating.waitForWrite(id)
-    if (disposed || signal?.aborted) return
+    if (disposed || signal?.aborted || !sameAccount()) return
     const result = await apiClient.GET('/api/v1/notes/{id}', { params: { path: { id } }, signal }).catch(() => undefined)
-    if (disposed || signal?.aborted) return
+    if (disposed || signal?.aborted || !sameAccount()) return
     // A late editor event (e.g. finishing IME composition) can arrive after the initial flush.
     if (dirty.value || uploading.value) {
       if (direct) queued = { note: id }
@@ -205,7 +214,7 @@ export function useNotes(
       const status = result?.response?.status
       const missing = status === 404 || status === 403
       if (missing) {
-        if (id === floating.id) floating.close()
+        floating.close(id)
         if (current.value?.id === id) setCurrent(null)
       }
       if (direct || missing) void fetchList()
@@ -223,12 +232,15 @@ export function useNotes(
   }
 
   function showFloating() {
-    if (floating.id === current.value?.id) return floating.close()
-    return navigate(() => {
-      if (!current.value?.revision || current.value.archived) return
-      floating.show(current.value)
-      if (!floating.above) toast.info(t('notes.onDesktop'))
-    })
+    const id = current.value?.id
+    if (!id) return
+    function show() {
+      if (!sameAccount() || !current.value || current.value.id !== id) return
+      const instance = floating.show(current.value)
+      if (instance && !instance.above) toast.info(t('notes.onDesktop'))
+    }
+    if (floating.has(id)) return show()
+    return navigate(show)
   }
 
   function startBlank(refreshList = false) {
@@ -311,7 +323,7 @@ export function useNotes(
         })
         if (response.status === 409) issue.value = 'conflict'
         if (!response.ok) return void toast.error(t('notes.deleteFailed'))
-        if (floating.id === note.id) floating.close()
+        if (sameAccount()) floating.close(note.id)
       }
       setCurrent(null)
       await fetchList()
@@ -353,20 +365,19 @@ export function useNotes(
       busy.value = false
       if (disposed) return
     }
+    if (!sameAccount()) return
     disconnect = floating.connect({
       current: () => current.value,
+      opening: () => opening.value,
       locked: () => busy.value || !!issue.value || uploading.value,
       toggle(index) {
         checkInEditor?.(index)
         void flush()
       },
-      open: id => { if (id && current.value?.id !== id) void requestRecord({ note: id }) },
       updateList,
     })
     ready = true
-    const widget = floating.takeRequest()
-    let target = queued !== undefined ? queued : readRecord()
-    if (widget && target && !target.note && !target.new) target = { note: widget }
+    const target = queued !== undefined ? queued : readRecord()
     queued = undefined
     try {
       const saved = sessionStorage.getItem(recoveryKey)

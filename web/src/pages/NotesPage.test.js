@@ -10,8 +10,11 @@ import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
 import { useSessionStore } from '@/stores/session'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
+import { useWidgetStore, widgetKey } from '@/stores/widgets'
 import { useAgentTask } from '@/stores/agentTask'
 import ServerFilePicker from '@/components/ServerFilePicker.vue'
+import FloatingNote from '@/components/notes/FloatingNote.vue'
+import * as dialog from '@/composables/useAppDialog'
 import NotesPage from './NotesPage.vue'
 
 const path = '/apps/notes'
@@ -49,7 +52,7 @@ async function render(query, { modal = false, mobile = false, launch = false, ed
     attachTo: document.body,
     global: {
       plugins: [router], provide: { inAppModal: modal },
-      stubs: { NoteEditor: !editor, ServerFilePicker: true, AppHeaderSearch: true, AddWidgetButton: true },
+      stubs: { NoteEditor: !editor, ServerFilePicker: true, AppHeaderSearch: true },
     },
   })
   await flushPromises()
@@ -58,7 +61,17 @@ async function render(query, { modal = false, mobile = false, launch = false, ed
     else await router.push({ path, query, force: true })
     await flushPromises()
   }
-  return { wrapper, portal, visit, title: () => wrapper.get('.note-title') }
+  return { wrapper, router, portal, visit, title: () => wrapper.get('.note-title') }
+}
+
+function renderSticky(id, router) {
+  return mount(FloatingNote, {
+    props: { widget: useWidgetStore().get('note', id) },
+    global: {
+      plugins: [router],
+      stubs: { WidgetFrame: { emits: ['open'], template: '<div><button data-open @click="$emit(\'open\')" /><slot /></div>' } },
+    },
+  })
 }
 
 it('saves and delegates a server reference alone, then detaches it without a file operation', async () => {
@@ -181,7 +194,7 @@ it.each(['c'.repeat(32), 'invalid'])('reports unavailable target %s without open
 })
 
 it('retains only the latest requested action during an upload and accepts the widget afterward', async () => {
-  const { wrapper, title, visit, portal } = await render({ note: work.id }, { modal: true })
+  const { wrapper, title, visit, portal, router } = await render({ note: work.id }, { modal: true })
   const editor = wrapper.getComponent({ name: 'NoteEditor' })
   editor.vm.$emit('uploading', true)
   await visit({ new: '1' })
@@ -192,7 +205,7 @@ it('retains only the latest requested action during an upload and accepts the wi
   expect(title().element.value).toBe(archive.title)
   const floating = useFloatingNoteStore()
   floating.show({ ...work, files: [], blocks: [] })
-  floating.requestOpen()
+  await renderSticky(work.id, router).get('[data-open]').trigger('click')
   await flushPromises()
   expect(title().element.value).toBe(work.title)
   expect(portal.modalAppQuery).toEqual({ note: work.id })
@@ -240,8 +253,95 @@ it('keeps a late edit if saving it fails during a note switch', async () => {
 it('opens the widget target when mobile notes was not mounted yet', async () => {
   const floating = useFloatingNoteStore()
   floating.show({ ...work, blocks: [], files: [] })
-  floating.requestOpen()
-  const { title } = await render({}, { mobile: true })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:all(.*)*', component: {} }] })
+  await router.push('/')
+  usePortalStore().isMobile = true
+  await renderSticky(work.id, router).get('[data-open]').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.fullPath).toBe('/apps/notes?note=' + work.id)
+  const { title } = await render(router.currentRoute.value.query, { mobile: true })
   expect(title().element.value).toBe(work.title)
-  expect(floating.takeRequest()).toBe('')
+})
+
+it('reuses each own sticky, brings it forward, and archives or deletes only the active note', async () => {
+  const second = { ...work, title: 'Second', id: 'd'.repeat(32) }
+  const rows = [work, second].map(note => ({ ...note, blocks: [{ kind: 'check', text: note.title }], files: [] }))
+  get.mockImplementation(async (url, { params }) => url === '/api/v1/notes'
+    ? { data: { notes: [] } } : { data: rows.find(row => row.id === params.path.id) })
+  put.mockImplementation(async (_, { params, body }) => {
+    const row = rows.find(row => row.id === params.path.id)
+    Object.assign(row, body, { revision: body.revision + 1 })
+    return { data: row }
+  })
+  const { wrapper, router, title, visit } = await render({ note: work.id }, { modal: true })
+  const widgets = useWidgetStore()
+  const store = useFloatingNoteStore()
+  const click = async key => {
+    await wrapper.get('button[aria-label="' + t(key) + '"]').trigger('click')
+    await flushPromises()
+  }
+  await click('notes.float')
+  const firstSticky = renderSticky(work.id, router)
+  await visit({ note: second.id })
+  await click('notes.float')
+  const otherSticky = renderSticky(second.id, router)
+  expect(firstSticky.get('[role=checkbox]').text()).toBe('Work')
+  expect(otherSticky.get('[role=checkbox]').text()).toBe('Second')
+  await title().setValue('Editing the second')
+  expect(store.get(work.id).note.title).toBe('Work')
+  expect(store.get(second.id).note.title).toBe('Editing the second')
+  await firstSticky.get('[data-open]').trigger('click')
+  await flushPromises()
+  expect(title().element.value).toBe('Work')
+  expect(store.get(second.id).note.title).toBe('Editing the second')
+  widgets.fold('note', work.id)
+  await click('widget.show')
+  expect(widgets.get('note', work.id).collapsed).toBe(false)
+  expect(widgets.stack.at(-1)).toBe(widgetKey(widgets.get('note', work.id)))
+  expect(widgets.items).toHaveLength(2)
+  await click('notes.archive')
+  expect(store.get(work.id)).toBeUndefined()
+  expect(store.get(second.id).note.title).toBe('Editing the second')
+  await visit({ note: work.id })
+  await click('notes.restore')
+  expect(store.get(work.id)).toBeUndefined()
+  await visit({ note: work.id })
+  await click('notes.float')
+  await otherSticky.get('[data-open]').trigger('click')
+  await flushPromises()
+  expect(title().element.value).toBe('Editing the second')
+  vi.spyOn(dialog, 'confirmAction').mockResolvedValue(true)
+  const remove = vi.spyOn(apiClient, 'DELETE').mockResolvedValue({ response: { ok: true, status: 200 } })
+  await click('notes.remove')
+  expect(remove.mock.calls[0][1].params.path.id).toBe(second.id)
+  expect(store.get(second.id)).toBeUndefined()
+  expect(store.get(work.id).note.title).toBe('Work')
+})
+
+it('locks the destination during a sticky-to-editor handoff without blocking unrelated notes', async () => {
+  const { visit, title } = await render({ new: '1' }, { modal: true })
+  const row = { ...work, blocks: [{ kind: 'check', text: 'Ship' }], files: [] }
+  const other = { ...row, id: 'f'.repeat(32), title: 'Other' }
+  const store = useFloatingNoteStore()
+  store.show(row)
+  store.show(other)
+  let finishWrite, finishRead
+  put.mockImplementationOnce(() => new Promise(resolve => { finishWrite = resolve }))
+  get.mockImplementationOnce(() => new Promise(resolve => { finishRead = resolve }))
+  const saving = store.toggle(row.id, 0)
+  await visit({ note: row.id })
+  expect(finishRead).toBeUndefined()
+  const updated = { ...row, revision: 2, blocks: [{ ...row.blocks[0], checked: true }] }
+  finishWrite({ data: updated })
+  await saving
+  await flushPromises()
+  expect(store.get(row.id).locked).toBe(true)
+  expect(store.get(other.id).locked).toBe(false)
+  await store.toggle(row.id, 0)
+  expect(put).toHaveBeenCalledOnce()
+  finishRead({ data: updated })
+  await flushPromises()
+  expect(store.get(row.id).locked).toBe(false)
+  expect(store.get(row.id).note.blocks[0].checked).toBe(true)
+  expect(title().element.value).toBe(work.title)
 })

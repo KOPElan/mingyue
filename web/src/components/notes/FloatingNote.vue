@@ -1,16 +1,16 @@
 <template>
   <WidgetFrame :widget="widget" :title="note ? noteName(note) : t('notes.sticky')"
     :open-label="t('notes.open')" @open="openOriginal">
-    <div v-if="floating.issue" class="flex gap-2 px-4 py-2 items-center text-warning text-xs" role="alert">
+    <div v-if="floating?.issue" class="flex gap-2 px-4 py-2 items-center text-warning text-xs" role="alert">
       <span>{{ t(`notes.${floating.issue}`) }}</span>
       <MyButton variant="ghost" size="icon-sm" :title="t('common.refresh')" :aria-label="t('common.refresh')"
-        :disabled="floating.loading" @click="floating.refresh()"><RefreshCw class="size-4" /></MyButton>
+        :disabled="floating.loading" @click="store.refresh(widget.target)"><RefreshCw class="size-4" /></MyButton>
     </div>
     <div v-if="note && lines.length" :key="note.id" class="sticky-lines">
       <template v-for="{ block, index } in lines" :key="index">
         <button v-if="block.kind === 'check'" type="button" class="sticky-check"
           role="checkbox" :aria-checked="!!block.checked" :aria-label="block.text || t('notes.check')"
-          :disabled="floating.locked" @click="floating.toggle(index)">
+          :disabled="!floating || floating.locked" @click="store.toggle(widget.target, index)">
           <CircleCheck v-if="block.checked" class="my-accent-text" />
           <Circle v-else class="text-muted" />
           <span>{{ block.text }}</span>
@@ -21,11 +21,11 @@
         </a>
         <FileReferenceCard v-else-if="block.kind === 'reference' && block.reference" :name="block.reference.name"
           :size="block.reference.size" :path="block.reference.path"
-          :url="floating.referenceURLs.get(block.reference.path)" class="my-1" />
+          :url="floating?.referenceURLs.get(block.reference.path)" class="my-1" />
         <p v-else>{{ block.text }}</p>
       </template>
     </div>
-    <p v-else-if="!note && floating.loading" class="text-sm p-3 text-muted">{{ t('common.loading') }}</p>
+    <p v-else-if="!note && floating?.loading" class="text-sm p-3 text-muted">{{ t('common.loading') }}</p>
     <div v-if="checks.length" class="sticky-progress">
       <ListChecks class="size-4" /><span>{{ completed }}/{{ checks.length }}</span>
       <span class="progress-track"><span :style="{ width: (100 * completed / checks.length) + '%' }" /></span>
@@ -35,25 +35,23 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { MyButton } from '@mingyue-ui/vue'
 import { Circle, CircleCheck, ListChecks, Paperclip, RefreshCw } from 'lucide-vue-next'
 import { useI18n } from '@/i18n'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
 import type { WidgetInstance } from '@/stores/widgets'
-import { usePortalStore } from '@/stores/portal'
+import { useAppNavigation } from '@/composables/useAppNavigation'
 import { noteName } from '@/utils/notes'
 import FileReferenceCard from '@/components/FileReferenceCard.vue'
 import WidgetFrame from '@/components/widgets/WidgetFrame.vue'
 
-defineProps<{ widget: WidgetInstance }>()
+const props = defineProps<{ widget: WidgetInstance }>()
 
-const floating = useFloatingNoteStore()
-const portal = usePortalStore()
-const route = useRoute()
-const router = useRouter()
+const store = useFloatingNoteStore()
+const floating = computed(() => store.get(props.widget.target))
+const { openAppTarget } = useAppNavigation()
 const { t } = useI18n()
-const note = computed(() => floating.note)
+const note = computed(() => floating.value?.note)
 const files = computed(() => new Map(note.value?.files.map(file => [file.id, file.name])))
 const lines = computed(() => {
   const draft = note.value
@@ -70,16 +68,11 @@ const checks = computed(() => note.value?.blocks.filter(block => block.kind === 
 const completed = computed(() => checks.value.filter(block => block.checked).length)
 
 function openOriginal() {
-  const path = '/apps/notes'
-  floating.requestOpen()
-  if (portal.activeModalAppPath === path) return
-  if (route.path === path) portal.closeModalApp()
-  else if (!portal.isMobile && portal.settings.app_launch_mode !== 'fullscreen') portal.openModalApp(path)
-  else void router.push(path)
+  if (floating.value) openAppTarget('/apps/notes?note=' + props.widget.target)
 }
 
 function refreshWhenVisible() {
-  if (!document.hidden) void floating.refresh()
+  if (!document.hidden) void store.refresh(props.widget.target)
 }
 onMounted(() => window.addEventListener('focus', refreshWhenVisible))
 onBeforeUnmount(() => window.removeEventListener('focus', refreshWhenVisible))

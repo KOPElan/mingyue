@@ -4,7 +4,7 @@ import { defineWidget } from './defineWidget'
 
 export const appWidgets = [
   defineWidget({
-    id: 'note', title: 'notes.sticky', icon: StickyNote, corner: 'bottom-right',
+    id: 'note', instances: 'per-target', title: 'notes.sticky', icon: StickyNote, corner: 'bottom-right',
     component: defineAsyncComponent(() => import('@/components/notes/FloatingNote.vue')),
     customFrame: true, accent: 'var(--my-warning-text)',
     validateTarget: id => /^[a-f0-9]{32}$/.test(id),

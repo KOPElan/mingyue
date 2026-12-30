@@ -157,8 +157,8 @@ const {
   query, archived, list, current, referenceURLs, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
   issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload, requestRecord,
 } = useNotes(narrow, index => editor.value?.checkLine(index), readRecord)
-const isFloating = computed(() => current.value?.id === floating.id)
-const floatLabel = computed(() => t(isFloating.value ? 'notes.unfloat' : 'notes.float'))
+const isFloating = computed(() => !!current.value && floating.has(current.value.id))
+const floatLabel = computed(() => t(isFloating.value ? 'widget.show' : 'notes.float'))
 const titleField = ref<HTMLInputElement>()
 const pinLabel = computed(() => t(current.value?.pinned ? 'notes.unpin' : 'notes.pin'))
 const archiveLabel = computed(() => t(current.value?.archived ? 'notes.restore' : 'notes.archive'))

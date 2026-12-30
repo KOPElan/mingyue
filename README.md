@@ -39,7 +39,9 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 [全部应用](docs/screenshots/all-apps.png) · [Anydrop 快传](docs/screenshots/anydrop.png)
 
-## 开发预览 · 全局搜索、快捷动作和后台作业
+## 开发预览 · 多个浮窗、服务器文件引用和系统任务
+
+### 全局搜索、快捷动作和后台作业
 
 - 按 **Ctrl + K** 或 **⌘ + K**，也可以点门户或 Dock 的搜索图标。输入关键词，直接打开匹配的备忘录、Agent 项目和任务。归档记录带有标记。Agent Hub 关闭时不会返回项目和任务。
 - 搜索框留空时，可新建备忘录、新建 Agent 任务、打开终端或文件管理器。新建任务会先打开表单，由你选择项目和接收方并确认。
@@ -62,7 +64,7 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 在「计划任务 → 系统任务」可立即执行「附件清理」或查看历史。明月每天按服务器当地时间 03:17 自动检查一次，只清理已超过 24 小时的暂存文件和无人引用的受管文件。手动执行沿用相同的保护规则，不改变下次调度时间。旧备忘录首次委托时按需接入，原有 Agent 附件继续使用旧路径。
 
-[试用 v1.3.0-dev.3](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.3) · [系统能力与迭代建议](docs/system-capabilities.md)
+[试用 v1.3.0-dev.4](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.4) · [系统能力与迭代建议](docs/system-capabilities.md)
 
 **请用独立实例试用。** 升级前先停服备份整个数据和配置目录。回退时恢复匹配的旧版备份。设置导出的 JSON 不含附件。
 

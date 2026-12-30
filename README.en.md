@@ -39,7 +39,9 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
-## Development preview · Global search, quick actions and background jobs
+## Development preview · Multiple widgets, server file links and system jobs
+
+### Global search, quick actions and background jobs
 
 - Press **Ctrl + K** or **⌘ + K**, or select the search icon on the desktop or Dock. Open matching notes, Agent projects and tasks directly. Archived results are labeled. Projects and tasks appear only when Agent Hub is enabled.
 - Leave the search field empty to start a note or an Agent task, or to open Terminal or Files. A new task opens a form where you choose the project and recipient before submitting.
@@ -62,7 +64,7 @@ Choose the robot icon (**Delegate this work to an Agent**) in Notes to review or
 
 Under Scheduled Jobs, filter for system jobs to run attachment cleanup or view its history. MingYue checks daily at 03:17 server local time for temporary uploads and unreferenced managed files past the 24-hour grace period. Manual runs follow the same rules and leave the next scheduled run unchanged. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
 
-[Try v1.3.0-dev.3](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.3) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
+[Try v1.3.0-dev.4](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.4) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
 
 **Test on an isolated instance.** Stop the service and back up the full data and configuration directories before upgrading. Restore the matching backup to roll back. The settings JSON does not include attachments.
 

@@ -2,17 +2,20 @@ package agents
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
 var safeInputExt = regexp.MustCompile(`^\.[a-zA-Z0-9]{1,12}$`)
+var runInputName = regexp.MustCompile(`^\.inputs-([1-9][0-9]*)-[0-9]+$`)
 
 // ReferenceOpener applies the same current access policy as File Manager.
 type ReferenceOpener interface {
@@ -111,7 +114,7 @@ func (m *Manager) copyReference(ctx context.Context, a *store.AgentAttachment, d
 
 // Materialize a private, short-lived working set outside the project. A new
 // directory for each run keeps changes by a CLI out of other tasks and notes.
-func (m *Manager) prepareInputs(ctx context.Context, inputs []store.AgentAttachment) (func(), error) {
+func (m *Manager) prepareInputs(ctx context.Context, entryID int64, inputs []store.AgentAttachment) (func(), error) {
 	noop := func() {}
 	if len(inputs) == 0 {
 		return noop, nil
@@ -120,7 +123,7 @@ func (m *Manager) prepareInputs(ctx context.Context, inputs []store.AgentAttachm
 	if err != nil {
 		return noop, err
 	}
-	dir, err := os.MkdirTemp(root, ".inputs-")
+	dir, err := os.MkdirTemp(root, fmt.Sprintf(".inputs-%d-", entryID))
 	if err != nil {
 		return noop, err
 	}
@@ -150,4 +153,44 @@ func (m *Manager) prepareInputs(ctx context.Context, inputs []store.AgentAttachm
 		inputs[i].StoragePath = dest
 	}
 	return cleanup, nil
+}
+
+// Called only during recovery, under the server's exclusive data directory
+// lock. A name alone is not proof of ownership. Ignore legacy, unrelated and
+// symlink entries and require an interrupted Agent reply in the database.
+func (m *Manager) cleanInterruptedInputs(ctx context.Context) error {
+	dirs, err := os.ReadDir(m.runsDir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var failures []error
+	for _, dir := range dirs {
+		if !dir.IsDir() {
+			continue
+		}
+		match := runInputName.FindStringSubmatch(dir.Name())
+		if match == nil {
+			continue
+		}
+		id, err := strconv.ParseInt(match[1], 10, 64)
+		if err != nil {
+			continue
+		}
+		entry, err := m.store.GetAgentTaskEntry(ctx, id)
+		if errors.Is(err, store.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		if entry.Kind == store.AgentEntryKindAgentReply && entry.RunStatus == store.AgentRunStatusInterrupted {
+			if err := os.RemoveAll(filepath.Join(m.runsDir, dir.Name())); err != nil {
+				failures = append(failures, err)
+			}
+		}
+	}
+	return errors.Join(failures...)
 }

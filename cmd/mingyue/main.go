@@ -138,15 +138,18 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			appSrv.StartBackgroundPublisher(ctx)
+			backgroundDone := appSrv.StartBackgroundPublisher(ctx)
 
 			httpSrv := &http.Server{
 				Addr:              listenAddr,
+				BaseContext:       func(net.Listener) context.Context { return ctx },
 				Handler:           appSrv.Router,
 				ReadHeaderTimeout: 10 * time.Second,
 			}
 
+			httpDone := make(chan struct{})
 			go func() {
+				defer close(httpDone)
 				<-ctx.Done()
 				shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 				defer cancel()
@@ -155,7 +158,13 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 
 			fmt.Printf(cli.T("🌙 MingYue Server (%s) 已启动，监听地址: http://%s\n"), config.Version, displayListenAddr(listenAddr))
 			fmt.Printf(cli.T("   数据目录: %s | 特权锁: %s\n"), paths.DataDir, paths.FeaturesFile)
-			if err := httpSrv.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			err = httpSrv.Serve(listener)
+			// Serve returns as soon as the listener closes. Keep the database
+			// and the directory lock alive while handlers and Agent runs exit.
+			stop()
+			<-httpDone
+			<-backgroundDone
+			if err != nil && !errors.Is(err, http.ErrServerClosed) {
 				return err
 			}
 			return nil

@@ -175,7 +175,10 @@ func (m *Manager) advanceLocked(dir string, resumeID int64) (*store.AgentTaskEnt
 	m.mu.Lock()
 	m.activeByID[task.ID] = run
 	m.mu.Unlock()
-	go m.executeRun(runCtx, run, m.adapters[profile.CLIType], profile, task, entry, inputs, d.TriggerEntryID, task.ApprovalMode, settings, logPath)
+	adapter := m.adapters[profile.CLIType]
+	m.runs.Go(func() {
+		m.executeRun(runCtx, run, adapter, profile, task, entry, inputs, d.TriggerEntryID, task.ApprovalMode, settings, logPath)
+	})
 	m.broadcastTaskSummary(ctx, task.ID)
 	return entry, nil
 }

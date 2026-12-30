@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"log"
 	"mime"
 	"net/http"
 	"net/url"
@@ -46,12 +47,12 @@ const (
 
 // Dependencies bundles all runtime services required by the HTTP server.
 type Dependencies struct {
-	Paths          config.Paths
-	Store          *store.Store
-	Monitor        *platform.Monitor
-	HelperClient   *helper.Client
-	AuditLogger    audit.Logger
-	EventHub       *events.Hub
+	Paths           config.Paths
+	Store           *store.Store
+	Monitor         *platform.Monitor
+	HelperClient    *helper.Client
+	AuditLogger     audit.Logger
+	EventHub        *events.Hub
 	FileManager     *files.Manager
 	AnydropService  *anydrop.Service
 	TerminalManager *terminal.Manager
@@ -212,16 +213,21 @@ func NewServer(deps Dependencies) (*Server, error) {
 
 // StartBackgroundPublisher broadcasts live system metrics and watches features.json changes
 // strictly while >= 1 SSE browser tab is connected (zero idle CPU overhead).
-func (s *Server) StartBackgroundPublisher(ctx context.Context) {
+// The returned channel closes once the Agent manager has drained on shutdown.
+func (s *Server) StartBackgroundPublisher(ctx context.Context) <-chan struct{} {
 	s.jobs.Recover(ctx)
 	if s.deps.AgentManager != nil {
-		_, _ = s.deps.AgentManager.RecoverInterrupted(ctx)
+		if _, err := s.deps.AgentManager.RecoverInterrupted(ctx); err != nil {
+			log.Printf("recover interrupted Agent runs: %v", err)
+		}
 	}
 	if s.deps.CronScheduler != nil {
 		s.deps.CronScheduler.Start(ctx)
 	}
 	ticker := time.NewTicker(2 * time.Second)
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		defer ticker.Stop()
 		defer func() {
 			if s.deps.AgentManager != nil {
@@ -266,6 +272,7 @@ func (s *Server) StartBackgroundPublisher(ctx context.Context) {
 			}
 		}
 	}()
+	return done
 }
 
 func userFromContext(ctx context.Context) *store.User {

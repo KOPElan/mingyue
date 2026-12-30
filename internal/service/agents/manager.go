@@ -55,6 +55,7 @@ type Manager struct {
 
 	// Serialize queue changes and handoffs, never the CLI execution itself.
 	dispatchMu      sync.Mutex
+	runs            sync.WaitGroup
 	stopping        bool
 	dispatchAllowed func() bool
 	activeDirs      map[string]int64 // canonical directory -> current task, under dispatchMu
@@ -105,7 +106,16 @@ func (m *Manager) RecoverInterrupted(ctx context.Context) (int64, error) {
 	if m.store == nil {
 		return 0, nil
 	}
-	return m.store.RecoverInterruptedAgentRuns(ctx)
+	m.dispatchMu.Lock()
+	defer m.dispatchMu.Unlock()
+	if len(m.activeDirs) != 0 {
+		return 0, errors.New("cannot recover while Agent runs are active")
+	}
+	n, err := m.store.RecoverInterruptedAgentRuns(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return n, m.cleanInterruptedInputs(ctx)
 }
 
 // Shutdown cancels all currently running agent subprocesses cleanly.
@@ -123,6 +133,9 @@ func (m *Manager) Shutdown() {
 	for _, cancel := range cancels {
 		cancel()
 	}
+	// No new runs can start after stopping is set under dispatchMu.
+	// Wait outside the locks needed for the final transition and cleanup.
+	m.runs.Wait()
 }
 
 // DetectAgents probes all registered and planned CLIs on the host.
@@ -583,8 +596,7 @@ func (m *Manager) executeRun(
 		}
 	}
 
-	cleanup, err := m.prepareInputs(runCtx, inputs)
-	defer cleanup()
+	cleanup, err := m.prepareInputs(runCtx, entry.ID, inputs)
 	req, lastSyncedID := m.buildPromptForAgent(runCtx, task, profile, entry.ID, triggerID, inputs)
 	req.TaskID, req.EntryID, req.WorkDir = task.ID, entry.ID, task.WorkDir
 	req.ApprovalMode, req.Model, req.ReasoningEffort = approvalMode, profile.Model, profile.ReasoningEffort
@@ -593,6 +605,9 @@ func (m *Manager) executeRun(
 	if err == nil {
 		res, err = adapter.RunTurn(runCtx, req, emit)
 	}
+	// Remove inputs before publishing a terminal status. If the process dies
+	// before cleanup, the entry is still recoverable as an interrupted run.
+	cleanup()
 
 	bgCtx := context.Background()
 	durationMs := time.Since(startedAt).Milliseconds()

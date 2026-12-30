@@ -86,8 +86,8 @@ it('cancels a text preview and clears the listing on account change', async () =
 })
 
 it('offers a file widget for the current directory only after navigation settles', async () => {
-  const { w, s, get } = await setup(Files)
-  const button = w.getComponent({ name: 'AddWidgetButton' })
+  const { w, s, get } = await setup(Files, { MyHeaderPortal: { template: '<div><slot /></div>' } })
+  const button = w.getComponent({ name: 'AppWidgetButton' })
   expect(button.props('kind')).toBe('files')
   expect(button.props('disabled')).toBe(true)
   s.currentPath = '/old'
@@ -104,6 +104,10 @@ it('offers a file widget for the current directory only after navigation settles
   await w.vm.$nextTick()
   expect(button.props('disabled')).toBe(false)
   expect(button.props('target')).toBe('/new')
+  get.mockResolvedValueOnce({ error: { detail: 'gone' } })
+  await s.loadDir('/missing')
+  await w.vm.$nextTick()
+  expect(button.props('disabled')).toBe(true)
 })
 
 it('shows upload progress only while uploading', async () => {

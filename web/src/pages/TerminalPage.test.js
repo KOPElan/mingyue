@@ -115,26 +115,28 @@ it('uses only the newest ticket when a reconnect overtakes the initial request',
   expect(sockets[0].url).toContain('ticket=demo')
 })
 
-async function mountWidget(page) {
+async function mountWidget(page, target) {
   const widget = mount(TerminalWidget, {
-    props: { widget: useWidgetStore().get('terminal') },
+    props: { widget: useWidgetStore().get('terminal', target) },
     global: { plugins: [page.vm.$router], stubs: { teleport: true } },
   })
   await flushPromises()
   return widget
 }
 
-it('moves one terminal into a widget and back without affecting other tabs or requesting another ticket', async () => {
+it('moves the selected terminal to a widget and back without requesting another ticket', async () => {
   const { s, w } = await mountTerminal()
   await s.createTab()
   sockets[1].onopen()
   const host = open.mock.calls[1][0]
-  s.detachActiveTab()
-  const widget = await mountWidget(w)
+  const target = s.activeTab.widgetTarget
+  expect(s.detachTab(target)).toBe(false) // another tab keeps the app open
+  const widget = await mountWidget(w, target)
   expect(s.activeTabId).toBe(1)
+  expect(s.sessionCount).toBe(2)
   expect(widget.get('.terminal-viewport').element).toBe(host.parentElement)
-  s.detachActiveTab() // an existing detached session must never be overwritten
-  expect(s.tabs.map(tab => tab.id)).toEqual([1])
+  s.detachTab(target)
+  expect(s.tabs).toHaveLength(1)
   await widget.get(`[aria-label="${t('widget.fold')}"]`).trigger('click')
   sockets[1].onmessage({ data: new Uint8Array([65]).buffer })
   expect(write).toHaveBeenCalledWith(new Uint8Array([65]))
@@ -153,9 +155,82 @@ it('moves one terminal into a widget and back without affecting other tabs or re
   expect(sockets[1].close).not.toHaveBeenCalled()
 })
 
+it('moves the clicked background tab, keeps the selected tab active, and leaves only after the last move', async () => {
+  const { w, s } = await setup(TerminalPage, {
+    TerminalViewport: false, AppWidgetButton: false, AddWidgetButton: false, MyButton: false,
+  })
+  const router = w.vm.$router
+  await router.push('/apps/terminal')
+  await s.createTab()
+  await s.createTab()
+  const move = id => w.get('[aria-label="' + t('widget.terminalMove') + ' · ' + t('term.tabTitle', { number: id }) + '"]')
+  const [first, second, third] = s.tabs.map(tab => tab.widgetTarget)
+  expect(first).toMatch(/^term-[a-f0-9]{32}$/)
+  expect(new Set([first, second, third]).size).toBe(3)
+  expect(move(2).attributes('title')).toBe(move(2).attributes('aria-label'))
+  expect(move(2).element.parentElement.closest('button')).toBeNull()
+  await move(2).trigger('click')
+  expect(s.activeTabId).toBe(3)
+  expect(s.tabs.map(t => t.id)).toEqual([1, 3])
+  expect(useTerminalSessions().floating.get(second).id).toBe(2)
+  await move(3).trigger('click')
+  expect(s.activeTabId).toBe(1)
+  expect(router.currentRoute.value.path).toBe('/apps/terminal')
+  await move(1).trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/')
+  expect(useTerminalSessions().floating.size).toBe(3)
+  w.unmount()
+  for (const socket of sockets) expect(socket.close).not.toHaveBeenCalled()
+  expect(localStorage.getItem('mingyue.widgets.terminal.1.test')).not.toContain('demo')
+})
+
+it('returns, detaches and closes just the requested session while other windows remain usable', async () => {
+  vi.spyOn(dialog, 'confirmAction').mockResolvedValue(true)
+  const { s, w } = await mountTerminal()
+  const first = s.activeTab.widgetTarget
+  s.detachTab(first)
+  await s.createTab()
+  const second = s.activeTab.widgetTarget
+  s.detachTab(second)
+  const a = await mountWidget(w, first)
+  const b = await mountWidget(w, second)
+  await a.get('[aria-label="' + t('widget.terminalReturn') + '"]').trigger('click')
+  await flushPromises()
+  expect(s.activeTab.id).toBe(1)
+  expect(useTerminalSessions().floating.get(second).id).toBe(2)
+  expect(useWidgetStore().get('terminal', first)).toBeUndefined()
+  expect(s.activeTab.widgetTarget).toBe(first)
+  s.detachTab(first)
+  await b.get('[aria-label="' + t('widget.close') + '"]').trigger('click')
+  expect(sockets[1].close).toHaveBeenCalledOnce()
+  expect(sockets[0].close).not.toHaveBeenCalled()
+  expect(useTerminalSessions().floating.get(first).id).toBe(1)
+  expect(post).toHaveBeenCalledTimes(2)
+})
+
+it('restores multiple returns requested before the page mounts without losing either tab', async () => {
+  const { w, s } = await mountTerminal()
+  const sessions = useTerminalSessions()
+  await s.createTab()
+  const [first, second] = s.tabs.map(tab => tab.widgetTarget)
+  s.detachTab(first)
+  s.detachTab(second)
+  w.unmount()
+  sessions.requestReturn(first)
+  sessions.requestReturn(second)
+  sessions.requestReturn(first)
+  const other = await mountTerminal()
+  expect(other.s.tabs.map(t => t.id)).toEqual([1, 2])
+  expect(other.s.activeTabId).toBe(2)
+  expect(sessions.returns).toHaveLength(0)
+  expect(sessions.floating.size).toBe(0)
+  expect(post).toHaveBeenCalledTimes(2)
+})
+
 it('keeps the detached terminal alive after leaving and returns it to a newly mounted page', async () => {
   const { s, w } = await mountTerminal()
-  s.detachActiveTab()
+  s.detachTab(s.activeTab.widgetTarget)
   const widget = await mountWidget(w)
   w.unmount()
   sockets[0].onopen()
@@ -187,13 +262,13 @@ it('restores only the layout and checks terminal permissions before a manual rec
   expect(sockets).toHaveLength(1)
   useTelemetryStore().features = [{ id: 'terminal', enabled: false }]
   expect(sockets[0].close).toHaveBeenCalledOnce()
-  expect(useTerminalSessions().floating).toBeNull()
+  expect(useTerminalSessions().floating.size).toBe(0)
 })
 
 it('asks before disconnecting and honors cancel', async () => {
   const confirm = vi.spyOn(dialog, 'confirmAction').mockResolvedValueOnce(false).mockResolvedValueOnce(true)
   const { w, s } = await mountTerminal()
-  s.detachActiveTab()
+  s.detachTab(s.activeTab.widgetTarget)
   const widget = await mountWidget(w)
   const close = widget.get(`[aria-label="${t('widget.close')}"]`)
   await close.trigger('click')
@@ -208,13 +283,13 @@ it('discards an outstanding ticket on account change, even after detaching', asy
   const pending = gate()
   post.mockReturnValueOnce(pending.promise)
   const { s } = await mountTerminal()
-  s.detachActiveTab()
-  expect(useTerminalSessions().floating).not.toBeNull()
+  s.detachTab(s.activeTab.widgetTarget)
+  expect(useTerminalSessions().floating.size).toBe(1)
   useSessionStore().user = { id: 2, created_at: 'new' }
   pending.resolve({ data: { ticket: 'late' } })
   await flushPromises()
   expect(sockets).toHaveLength(0)
-  expect(useTerminalSessions().floating).toBeNull()
+  expect(useTerminalSessions().floating.size).toBe(0)
 })
 
 it('returns a restored layout as a disconnected tab until reconnect is requested', async () => {
@@ -240,15 +315,15 @@ it('does not start a terminal after dismissing a pending reconnect', async () =>
   pending.resolve({ data: { enabled: true, supported: true } })
   await flushPromises()
   expect(post).not.toHaveBeenCalled()
-  expect(useTerminalSessions().floating).toBeNull()
+  expect(useTerminalSessions().floating.size).toBe(0)
 })
 
 it('disconnects both page and detached sockets immediately on logout', async () => {
   const { s } = await mountTerminal()
   await s.createTab()
-  s.detachActiveTab()
+  s.detachTab(s.activeTab.widgetTarget)
   useSessionStore().authenticated = false
   for (const socket of sockets) expect(socket.close).toHaveBeenCalledOnce()
-  expect(useTerminalSessions().floating).toBeNull()
+  expect(useTerminalSessions().floating.size).toBe(0)
   expect(s.activeTab).toBeNull()
 })

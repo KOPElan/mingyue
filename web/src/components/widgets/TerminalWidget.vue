@@ -38,48 +38,55 @@ import { t } from '@/i18n'
 import TerminalViewport from '@/components/TerminalViewport.vue'
 import WidgetFrame from './WidgetFrame.vue'
 
-defineProps<{ widget: WidgetInstance }>()
+const props = defineProps<{ widget: WidgetInstance }>()
 const sessions = useTerminalSessions()
 const telemetry = useTelemetryStore()
 const widgets = useWidgetStore()
 const { openAppTarget } = useAppNavigation()
-const tab = computed(() => sessions.floating)
-const title = computed(() => tab.value ? t('term.tabTitle', { number: tab.value.id }) : t('app.terminal.title'))
+const target = props.widget.target
+const active = computed(() => !!sessions.account && widgets.get('terminal', target) === props.widget)
+const tab = computed(() => active.value ? sessions.floating.get(target) : undefined)
+const title = computed(() => {
+  if (tab.value) return t('term.tabTitle', { number: tab.value.id })
+  const layouts = widgets.items.filter(item => item.kind === 'terminal')
+  const suffix = layouts.length > 1 ? ' #' + (layouts.indexOf(props.widget) + 1) : ''
+  return t('app.terminal.title') + suffix
+})
 const live = computed(() => tab.value?.state === 'connected' || tab.value?.state === 'connecting')
 const checking = ref(false)
 const issue = ref('')
 let pending: AbortController | undefined
 
 function returnToApp() {
-  if (!sessions.account) return
-  sessions.returnRequested = true
+  if (!active.value || !sessions.requestReturn(target)) return
   openAppTarget('/apps/terminal')
 }
 
 async function dismiss() {
   const current = tab.value
+  const window = props.widget
   if (live.value && !await confirmAction(t('widget.terminalClose'))) return
-  if (current === tab.value) widgets.close('terminal')
+  if (active.value && window === props.widget && current === tab.value) widgets.close('terminal', target)
 }
 
 // A saved widget is presentation only. Never fetch a ticket until an explicit
 // reconnect and a fresh capability check for this account.
 async function reconnect() {
-  if (!sessions.account || live.value || checking.value) return
+  if (!active.value || live.value || checking.value) return
   const request = new AbortController()
   pending = request
   checking.value = true
   issue.value = ''
   try {
     const { data, error } = await apiClient.GET('/api/v1/terminal/status', { signal: request.signal, cache: 'no-store' })
-    if (request.signal.aborted || !widgets.get('terminal') || sessions.returnRequested) return
+    if (request.signal.aborted || !active.value || sessions.returns.includes(target)) return
     if (error || !data) issue.value = extractApiError(error, t('term.statusError'))
     else if (!data.enabled) issue.value = t('gate.lockedTitle', { name: t('feat.terminal.title') })
     else if (!data.supported) issue.value = t('term.linuxOnlyTitle')
     else if (data.active_sessions >= data.max_sessions) issue.value = t('term.limit', { max: data.max_sessions })
     else {
-      const current = sessions.floating ?? sessions.create(14)
-      sessions.floating = current
+      const current = sessions.reconnectTarget(target, 14)
+      if (!current) return
       await nextTick()
       if (!request.signal.aborted && current === tab.value) await current.connect(true)
     }
@@ -96,12 +103,9 @@ function cancelPending() {
   checking.value = false
   issue.value = ''
 }
-watch([() => sessions.account, () => widgets.get('terminal')], cancelPending, { flush: 'sync' })
+watch([() => sessions.account, () => widgets.get('terminal', target)], cancelPending, { flush: 'sync' })
 watch(() => telemetry.features.find((f) => f.id === 'terminal')?.enabled, enabled => {
   if (enabled === false) cancelPending()
 }, { flush: 'sync' })
-onBeforeUnmount(() => {
-  cancelPending()
-  sessions.disconnect()
-})
+onBeforeUnmount(cancelPending)
 </script>

@@ -13,7 +13,7 @@ export type TerminalSession = ReturnType<typeof createTerminalSession>
 
 // The xterm DOM, parser, buffer and socket have a single owner. Moving the host
 // between containers must never call open() again or request another ticket.
-export function createTerminalSession(id: number, fontSize: number) {
+export function createTerminalSession(id: number, fontSize: number, target?: string) {
   const toast = useToastStore()
   const host = document.createElement('div')
   host.className = 'h-full w-full'
@@ -77,10 +77,12 @@ export function createTerminalSession(id: number, fontSize: number) {
   })
 
   const session = shallowReactive({
-    id, state: 'closed' as State, closeReason: '',
+    // Independent of both the display number (reused after reload) and the WebSocket ticket.
+    widgetTarget: target || 'term-' + Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join(''),
+    id, fontSize, state: 'closed' as State, closeReason: '',
     attach, fit, connect, dispose,
     clear() { term.clear(); term.focus() },
-    setFontSize(value: number) { term.options.fontSize = value; fit() },
+    setFontSize(value: number) { session.fontSize = value; term.options.fontSize = value; fit() },
   })
 
   function attach(container: HTMLElement) {

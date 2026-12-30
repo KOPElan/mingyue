@@ -75,6 +75,11 @@
                 }"
               />
               <span>{{ t('term.tabTitle', { number: tab.id }) }}</span>
+              <span class="inline-flex -my-1 -mx-1" @click.stop>
+                <AppWidgetButton kind="terminal" :target="tab.widgetTarget"
+                  :label="t('widget.terminalMove') + ' · ' + t('term.tabTitle', { number: tab.id })"
+                  :handoff="detachTab" />
+              </span>
               <button
                 type="button"
                 :title="t('term.closeTab')" :aria-label="t('term.closeTab')"
@@ -121,11 +126,10 @@
               {{ status.os_user }} · {{ status.shell }}
             </span>
 
-            <MyButton v-if="hasWidget && activeTab" variant="secondary" size="sm" @click="takeBack">
+            <MyButton v-for="item in floating" :key="item.target" variant="secondary" size="sm" @click="takeBack(item.target)">
               <PanelBottomOpen class="size-3.5" />{{ t('widget.terminalReturn') }}
+              <span v-if="floating.length > 1">· {{ item.label }}</span>
             </MyButton>
-            <AddWidgetButton v-else-if="activeTab" kind="terminal"
-              :label="t('widget.terminalMove')" @activate="detachActiveTab" />
 
             <!-- 字体大小调节 -->
             <div class="inline-flex items-center gap-0.5 rounded-full bg-[var(--my-ctrl-bg)] border border-[var(--my-ctrl-border)] p-0.5">
@@ -194,12 +198,9 @@
         >
           <TerminalIcon class="w-10 h-10 text-zinc-600" />
           <p class="text-sm text-zinc-400">
-            {{ t(!hasWidget ? 'term.noTabs' : sessions.floating ? 'widget.terminalFloating' : 'widget.terminalRestore') }}
+            {{ t(!hasWidget ? 'term.noTabs' : sessions.floating.size ? 'widget.terminalFloating' : 'widget.terminalRestore') }}
           </p>
-          <MyButton v-if="hasWidget" variant="primary" @click="takeBack">
-            <PanelBottomOpen class="size-4" />{{ t('widget.terminalReturn') }}
-          </MyButton>
-          <MyButton v-else
+          <MyButton :disabled="sessionCount >= status.max_sessions"
             variant="primary"
             @click="createTab"
           >
@@ -256,7 +257,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import TerminalViewport from '@/components/TerminalViewport.vue'
-import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
+import AppWidgetButton from '@/components/AppWidgetButton.vue'
 import { useWidgetStore } from '@/stores/widgets'
 import { useTerminalSessions } from '@/stores/terminalSessions'
 import type { TerminalSession } from '@/utils/terminalSession'
@@ -273,7 +274,11 @@ const { t } = useI18n()
 
 const sessions = useTerminalSessions()
 const widgets = useWidgetStore()
-const hasWidget = computed(() => !!widgets.get('terminal'))
+const floating = computed(() => widgets.items.filter(item => item.kind === 'terminal').map(({ target }, i) => {
+  const tab = sessions.floating.get(target)
+  return { target, label: tab ? t('term.tabTitle', { number: tab.id }) : '#' + (i + 1) }
+}))
+const hasWidget = computed(() => floating.value.length > 0)
 const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -309,7 +314,7 @@ const expanded = ref(false)
 const terminalHeight = computed(() => (expanded.value ? 'calc(100dvh - 185px)' : 'calc(100dvh - 245px)'))
 
 const tabs = ref<TerminalSession[]>([])
-const sessionCount = computed(() => tabs.value.length + Number(!!sessions.floating))
+const sessionCount = computed(() => tabs.value.length + sessions.floating.size)
 const activeTabId = ref<number | null>(null)
 const activeTab = computed(() => tabs.value.find((t) => t.id === activeTabId.value) ?? null)
 
@@ -342,8 +347,8 @@ async function loadStatus() {
   if (!status.enabled || !status.supported) {
     disposeAllTabs()
     sessions.disconnect()
-  } else if (sessions.returnRequested) {
-    takeBack()
+  } else if (sessions.returns.length) {
+    sessions.returns.forEach(takeBack)
   } else if (autoStart && !tabs.value.length && !hasWidget.value) {
     await createTab()
   }
@@ -389,15 +394,22 @@ function closeTab(id: number) {
   removeTab(id)?.dispose()
 }
 
-function detachActiveTab() {
-  const tab = activeTab.value
-  if (tab && sessions.detach(tab)) removeTab(tab.id)
+// Return true only when the window itself can close. Moving a background tab
+// must neither select it nor dispose the rest of the page's sessions.
+function detachTab(target: string) {
+  const tab = tabs.value.find(item => item.widgetTarget === target)
+  if (!tab || !status.enabled || !status.supported || terminalFeature.value?.enabled === false) return false
+  if (!sessions.detach(tab)) return false
+  removeTab(tab.id)
+  return !tabs.value.length
 }
 
-function takeBack() {
+function takeBack(target: string) {
   if (!initialized.value || !status.enabled || !status.supported) return
-  const tab = sessions.takeBack(fontSize.value)
+  const tab = sessions.takeBack(target, fontSize.value)
   if (!tab) return
+  if (!tabs.value.length) fontSize.value = tab.fontSize
+  else if (tab.fontSize !== fontSize.value) tab.setFontSize(fontSize.value)
   tabs.value.push(tab)
   selectTab(tab.id)
 }
@@ -419,9 +431,7 @@ function toggleExpanded() {
   nextTick(() => activeTab.value?.fit(true))
 }
 
-watch(() => sessions.returnRequested, requested => {
-  if (requested) takeBack()
-})
+watch(() => sessions.returns, requested => requested.forEach(takeBack))
 watch(() => sessions.account, () => {
   ++statusRequest
   disposeAllTabs()

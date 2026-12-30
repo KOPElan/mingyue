@@ -22,9 +22,12 @@ export const appWidgets = [
     validateTarget: path => !path || (path.startsWith('/') && path.length <= 4096 && !path.includes('\0')),
   }),
   defineWidget({
-    id: 'terminal', title: 'app.terminal.title', icon: Terminal, corner: 'bottom-left',
+    id: 'terminal', instances: 'per-target', transientTarget: true,
+    title: 'app.terminal.title', icon: Terminal, corner: 'bottom-left',
     component: defineAsyncComponent(() => import('@/components/widgets/TerminalWidget.vue')),
     customFrame: true, accent: 'var(--my-success-text)', darkSurface: true,
+    // Legacy widgets have no ID and start disconnected, like a restored tab.
+    validateTarget: id => /^(?:term-[0-9a-f]{32})?$/.test(id),
     defaultSize: { width: 576, height: 368 }, minSize: { width: 280, height: 176 },
   }),
 ] as const

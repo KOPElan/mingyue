@@ -10,6 +10,10 @@
       v-model="searchQuery"
       :placeholder="t('files.filterPlaceholder')"
     />
+    <MyHeaderPortal>
+      <AppWidgetButton kind="files" :target="currentPath"
+        :disabled="!currentPath || loading || !!errorMsg || uploading || batchBusy" />
+    </MyHeaderPortal>
 
     <!-- 拖拽上传高亮遮罩 -->
     <div
@@ -92,7 +96,6 @@
           >
             <Star class="w-3.5 h-3.5 text-amber-400" />
           </MyButton>
-          <AddWidgetButton kind="files" :target="currentPath" :disabled="!currentPath || loading" />
         </MyCapsule>
 
         <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
@@ -813,7 +816,7 @@
 <script setup lang="ts">
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { useAppHeader, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyPagination, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn, type MyTableSelectionChange } from '@mingyue-ui/vue'
+import { useAppHeader, MyHeaderPortal, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyPagination, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn, type MyTableSelectionChange } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -850,7 +853,7 @@ import {
 } from 'lucide-vue-next'
 import FileEntryIcon from '@/components/FileEntryIcon.vue'
 import { rawUrl, useFileDirectory } from '@/composables/useFileDirectory'
-import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
+import AppWidgetButton from '@/components/AppWidgetButton.vue'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'

@@ -50,3 +50,28 @@ it('releases owned resources on close, sign-out or scope disposal, without doubl
   scope.stop()
   expect(onClose.mock.calls.map(([value]) => value.id)).toEqual([1, 2, 4])
 })
+
+it('keeps ownership and queued returns separate by target, including the legacy empty target', () => {
+  const onClose = vi.fn()
+  const scope = effectScope()
+  const owner = scope.run(() => useWidgetSession('terminal', { onClose }))!
+  const first = 'term-' + '1'.repeat(32)
+  const second = 'term-' + '2'.repeat(32)
+  const a = { id: 1 }, b = { id: 2 }
+  const widgets = useWidgetStore()
+  widgets.add('terminal', '')
+  expect(owner.detach(a, first)).toBe(true)
+  expect(owner.detach(b, second)).toBe(true)
+  expect(owner.detach({ id: 3 }, first)).toBe(false)
+  expect(owner.requestReturn('missing')).toBe(false)
+  for (const target of ['', first, first, second]) expect(owner.requestReturn(target)).toBe(true)
+  expect(owner.returns.value).toEqual(['', first, second])
+  widgets.close('terminal', second)
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(b)
+  expect(owner.returns.value).toEqual(['', first])
+  expect(owner.restore('')).toBeNull()
+  expect(owner.restore(first)).toBe(a)
+  expect(owner.returns.value).toEqual([])
+  scope.stop()
+  expect(onClose).toHaveBeenCalledTimes(1)
+})

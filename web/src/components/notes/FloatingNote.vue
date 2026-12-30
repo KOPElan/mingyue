@@ -111,6 +111,7 @@ onBeforeUnmount(() => window.removeEventListener('focus', refreshWhenVisible))
 .sticky-check:hover { background: var(--my-canvas-surface-hover); }
 .sticky-check[aria-checked=true] span { text-decoration: line-through; color: var(--my-fg-muted); }
 .sticky-progress {
+  margin-top: auto;
   display: flex;
   align-items: center;
   gap: .5rem;

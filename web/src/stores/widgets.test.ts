@@ -1,9 +1,10 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useSessionStore } from './session'
-import { useWidgetStore } from './widgets'
+import { useWidgetStore, type WidgetSize } from './widgets'
 
 const alice = { id: 4, created_at: '2026-01-01', updated_at: '2026-01-01', username: 'alice', display_name: 'Alice' }
+const size: WidgetSize = { width: 460.5, height: 270 }
 function signIn() {
   setActivePinia(createPinia())
   const session = useSessionStore()
@@ -43,21 +44,71 @@ it('restores each layout, raises existing widgets and leaves the other types ind
   expect(signIn().widgets.get('files')).toBeUndefined()
 })
 
-it('never transfers an instance or its layer between accounts, even for a reused user ID', () => {
+it('saves size and anchor together, retaining the geometry across folding, reopening and reloading', () => {
+  const { widgets } = signIn()
+  widgets.add('terminal')
+  widgets.add('files', '/first')
+  const write = vi.spyOn(Storage.prototype, 'setItem')
+  const position = { x: 60, y: 28 }
+  widgets.resize('files', size, position)
+  expect(write).toHaveBeenCalledOnce()
+  expect(JSON.parse(write.mock.calls[0]![1])).toEqual({ id: '/first', position, size, collapsed: false })
+  expect(widgets.get('terminal')?.size).toBeNull()
+  widgets.fold('files')
+  const restored = signIn().widgets
+  expect(restored.get('files')).toMatchObject({ position, size, collapsed: true })
+  restored.add('files', '/next')
+  expect(restored.get('files')).toMatchObject({ target: '/next', position, size, collapsed: false })
+  restored.resize('files', { width: 300, height: 240 })
+  expect(restored.get('files')?.position).toEqual(position)
+  restored.resize('files', null, { x: 0, y: 0 })
+  expect(signIn().widgets.get('files')).toMatchObject({ position, size: null })
+})
+
+it('rejects invalid resize operations without applying a partial move or writing storage', () => {
+  const { widgets } = signIn()
+  widgets.add('terminal')
+  widgets.resize('terminal', size)
+  const write = vi.spyOn(Storage.prototype, 'setItem')
+  for (const value of [0, -1, NaN, Infinity]) {
+    widgets.resize('terminal', { ...size, width: value }, { x: 1, y: 2 })
+    widgets.resize('terminal', { ...size, height: value }, { x: 1, y: 2 })
+  }
+  widgets.resize('terminal', { width: 200, height: 250 }, { x: Infinity, y: 0 })
+  widgets.resize('files', size)
+  expect(widgets.get('terminal')).toMatchObject({ size, position: null })
+  expect(write).not.toHaveBeenCalled()
+})
+
+it('uses automatic size for legacy or invalid preferences and restores only known size fields', () => {
+  localStorage.setItem('mingyue.sticky.4.2026-01-01', JSON.stringify({ id: 'a'.repeat(32), position: { x: 4, y: 5 } }))
+  localStorage.setItem('mingyue.widgets.files.4.2026-01-01', '{"id":"/docs","size":{"width":"460","height":270}}')
+  localStorage.setItem('mingyue.widgets.terminal.4.2026-01-01', '{"id":"","size":{"width":300,"height":0}}')
+  localStorage.setItem('mingyue.widgets.approvals.4.2026-01-01', JSON.stringify({ id: '', size: { ...size, extra: 'ignored' } }))
+  const { widgets } = signIn()
+  expect(widgets.get('note')).toMatchObject({ position: { x: 4, y: 5 }, size: null })
+  expect(widgets.get('files')?.size).toBeNull()
+  expect(widgets.get('terminal')?.size).toBeNull()
+  expect(widgets.get('approvals')?.size).toEqual(size)
+})
+
+it('never transfers an instance or its layout between accounts, even for a reused user ID', () => {
   const { session, widgets } = signIn()
   widgets.add('files', '/personal')
   widgets.toggleLayer('files')
+  widgets.resize('files', size)
   const old = widgets.get('files')
   session.user = { ...alice, created_at: '2026-11-01' }
   expect(widgets.items).toEqual([])
   widgets.add('files', '/new')
-  expect(widgets.get('files')?.above).toBe(false)
+  expect(widgets.get('files')).toMatchObject({ above: false, size: null })
+  widgets.resize('files', { width: 200, height: 150 })
   session.user = null
   widgets.add('files', '/unowned')
   expect(widgets.stack).toEqual([])
   session.user = alice
   expect(widgets.get('files')).not.toBe(old)
-  expect(widgets.get('files')).toMatchObject({ target: '/personal', above: true })
+  expect(widgets.get('files')).toMatchObject({ target: '/personal', above: true, size })
 })
 
 it('restores only allowlisted targets and ignores corrupt entries without losing valid widgets', () => {
@@ -76,15 +127,16 @@ it('restores only allowlisted targets and ignores corrupt entries without losing
   expect(widgets.get('files')?.target).toBe('/docs')
 })
 
-it('supports dragging, pinning and closing when device storage is blocked', () => {
+it('supports dragging, resizing, pinning and closing when device storage is blocked', () => {
   for (const key of ['getItem', 'setItem', 'removeItem'] as const) {
     vi.spyOn(Storage.prototype, key).mockImplementation(() => { throw new Error('blocked') })
   }
   const { widgets } = signIn()
   widgets.add('terminal')
   widgets.move('terminal', { x: 5, y: 6 })
+  widgets.resize('terminal', size)
   widgets.toggleLayer('terminal')
-  expect(widgets.get('terminal')).toMatchObject({ above: true, position: { x: 5, y: 6 } })
+  expect(widgets.get('terminal')).toMatchObject({ above: true, position: { x: 5, y: 6 }, size })
   widgets.close('terminal')
   expect(widgets.items).toEqual([])
 })

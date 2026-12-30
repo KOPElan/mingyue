@@ -47,6 +47,7 @@ const zhTW: Record<MessageKey, string> = {
   'widget.onDesktop': '已放到入口桌面，可點圖釘保持置頂',
   'widget.onTop': '浮窗已顯示在最上層',
   'widget.move': '拖曳浮窗，或用方向鍵移動',
+  'widget.resize': '拖曳或用方向鍵調整大小，按兩下或按 Enter 鍵還原預設大小',
   'widget.open': '開啟{name}',
   'widget.fold': '收合浮窗',
   'widget.expand': '展開浮窗',

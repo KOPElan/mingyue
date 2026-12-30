@@ -13,13 +13,27 @@ export const widgetNames = {
   terminal: 'app.terminal.title',
 } as const
 export type WidgetKind = keyof typeof widgetNames
+export type WidgetSize = { width: number; height: number }
 type Point = { x: number; y: number }
 export interface WidgetInstance {
   kind: WidgetKind
   target: string
   position: Point | null
+  size: WidgetSize | null
   collapsed: boolean
   above: boolean
+}
+
+function readPosition(point?: Point | null): Point | null {
+  return point && Number.isFinite(point.x) && Number.isFinite(point.y)
+    ? { x: point.x, y: point.y } : null
+}
+
+function readSize(size?: WidgetSize | null): WidgetSize | null {
+  if (!size) return null
+  const { width, height } = size
+  return Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0
+    ? { width, height } : null
 }
 
 function validTarget(kind: WidgetKind, target: unknown): target is string {
@@ -54,9 +68,10 @@ export const useWidgetStore = defineStore('widgets', () => {
         if (!raw) continue
         const prefs = JSON.parse(raw)
         if (!validTarget(kind, prefs.id)) continue
-        const p = prefs.position
-        const position = Number.isFinite(p?.x) && Number.isFinite(p?.y) ? { x: p.x, y: p.y } : null
-        restored.push({ kind, target: prefs.id, above, position, collapsed: prefs.collapsed === true })
+        restored.push({
+          kind, target: prefs.id, above, collapsed: prefs.collapsed === true,
+          position: readPosition(prefs.position), size: readSize(prefs.size),
+        })
       } catch { /* One unreadable preference should not prevent other widgets. */ }
     }
     items.value = restored
@@ -70,8 +85,8 @@ export const useWidgetStore = defineStore('widgets', () => {
   function save(item: WidgetInstance) {
     if (!account.value) return
     try {
-      const { target: id, position, collapsed } = item
-      localStorage.setItem(key(item.kind), JSON.stringify({ id, position, collapsed }))
+      const { target: id, position, size, collapsed } = item
+      localStorage.setItem(key(item.kind), JSON.stringify({ id, position, collapsed, size: size ?? undefined }))
     } catch { /* Remain usable with storage disabled. */ }
   }
 
@@ -83,7 +98,7 @@ export const useWidgetStore = defineStore('widgets', () => {
 
   function add(kind: WidgetKind, target = '') {
     if (!account.value || !validTarget(kind, target)) return
-    const item = get(kind) ?? { kind, above: pinned.value.has(kind), collapsed: false, target, position: null }
+    const item = get(kind) ?? { kind, above: pinned.value.has(kind), collapsed: false, target, position: null, size: null }
     item.target = target
     item.collapsed = false
     if (!get(kind)) items.value.push(item)
@@ -101,8 +116,24 @@ export const useWidgetStore = defineStore('widgets', () => {
 
   function move(kind: WidgetKind, point: Point) {
     const item = get(kind)
-    if (!item || !Number.isFinite(point.x) || !Number.isFinite(point.y)) return
-    item.position = { x: point.x, y: point.y }
+    const position = readPosition(point)
+    if (!item || !position) return
+    item.position = position
+    save(item)
+  }
+
+  function resize(kind: WidgetKind, size: WidgetSize | null, position?: Point) {
+    const item = get(kind)
+    if (!item) return
+    const next = readSize(size)
+    if (size !== null && !next) return
+    // Freeze an automatically placed card at its current top left on first resize.
+    if (next && position !== undefined) {
+      const anchor = readPosition(position)
+      if (!anchor) return
+      item.position = anchor
+    }
+    item.size = next
     save(item)
   }
 
@@ -134,5 +165,5 @@ export const useWidgetStore = defineStore('widgets', () => {
     try { localStorage.removeItem(key(kind)) } catch { /* Best effort. */ }
   }
 
-  return { account, items, pinned, stack, get, add, raise, close, move, fold, toggleLayer, setTarget }
+  return { account, items, pinned, stack, get, add, raise, close, move, resize, fold, toggleLayer, setTarget }
 })

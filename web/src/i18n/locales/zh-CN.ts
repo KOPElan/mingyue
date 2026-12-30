@@ -45,6 +45,7 @@ const zhCN = {
   'widget.onDesktop': '已放到门户桌面，可点图钉始终置顶',
   'widget.onTop': '浮窗已显示在最上层',
   'widget.move': '拖动浮窗，或用方向键移动',
+  'widget.resize': '拖动或用方向键调整大小，双击或按回车键恢复默认大小',
   'widget.open': '打开{name}',
   'widget.fold': '收起浮窗',
   'widget.expand': '展开浮窗',

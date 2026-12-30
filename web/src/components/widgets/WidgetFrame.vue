@@ -1,10 +1,14 @@
 <template>
   <Teleport to="body">
-    <div ref="bounds" v-show="visible" class="widget-bounds" :data-layer="widget.above ? 'pinned' : 'desktop'"
+    <div ref="bounds" v-show="visible" class="widget-bounds" :class="{ docked: reserveDock }" :data-layer="widget.above ? 'pinned' : 'desktop'"
       :style="{ zIndex }" :inert="(!widget.above && !!portal.activeModalAppPath) || undefined">
       <aside ref="card" class="floating-widget my-glass my-glass-popover" :class="{ folded: widget.collapsed }"
         :data-widget="widget.kind" :aria-label="name" v-bind="$attrs"
-        :style="{ left: point.x + 'px', top: point.y + 'px', visibility: ready ? 'visible' : 'hidden' }"
+        :style="{
+          left: point.x + 'px', top: point.y + 'px', visibility: ready ? 'visible' : 'hidden',
+          width: size ? size.width + 'px' : undefined, height: size ? size.height + 'px' : undefined,
+          maxHeight: size ? '100%' : undefined,
+        }"
         @pointerdown.capture="widgets.raise(widget.kind)" @focusin="widgets.raise(widget.kind)" @keydown.esc.stop>
         <header class="flex items-center px-2 gap-0.5">
           <div class="drag-handle flex items-center gap-1.5 min-w-0 flex-1" tabindex="0"
@@ -32,6 +36,16 @@
         </header>
         <!-- Folding must not unmount live terminal sessions. -->
         <div v-show="!widget.collapsed" class="flex flex-col flex-1 min-h-0"><slot /></div>
+        <div v-if="!widget.collapsed" class="resize-handle" role="group" tabindex="0"
+          :title="t('widget.resize')" :aria-label="t('widget.resize')"
+          @pointerdown="start($event, 'resize')" @pointermove="move" @pointerup="finish"
+          @pointercancel="finish" @lostpointercapture="finish" @keydown="nudge($event, 'resize')"
+          @dblclick="resetSize" @keydown.enter.stop.prevent="resetSize">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+            stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+            <path d="M2 14 14 2M8 14l6-6" />
+          </svg>
+        </div>
       </aside>
     </div>
   </Teleport>
@@ -66,6 +80,8 @@ const toast = useToastStore()
 const widgets = useWidgetStore()
 const name = computed(() => t(widgetNames[props.widget.kind]))
 const visible = computed(() => props.widget.above || route.name === 'portal-home')
+const reserveDock = computed(() => portal.customizeMode || (!portal.effectiveDockAutoHide &&
+  !route.path.startsWith('/apps/') && !(portal.activeModalAppPath && portal.modalMaximized)))
 const zIndex = computed(() => {
   const base = props.widget.above ? portalLayers.pinnedWidget : portalLayers.widget
   return base + Math.max(0, widgets.stack.indexOf(props.widget.kind))
@@ -75,23 +91,31 @@ const foldLabel = computed(() => t(props.widget.collapsed ? 'widget.expand' : 'w
 const launchLabel = computed(() => props.openLabel || t('widget.open', { name: name.value }))
 const card = ref<HTMLElement>()
 const bounds = ref<HTMLElement>()
-const { point, ready, start, move, finish, nudge } = useFloatingPosition(
-  bounds, card, () => props.widget.position, point => widgets.move(props.widget.kind, point),
-  ({ x, y }, width) => {
+const { point, size, ready, start, move, finish, nudge } = useFloatingPosition(bounds, card, {
+  widget: () => props.widget,
+  minimum: { width: 280, height: ['terminal', 'files'].includes(props.widget.kind) ? 176 : 112 },
+  move: position => widgets.move(props.widget.kind, position),
+  resize: (size, anchor) => widgets.resize(props.widget.kind, size, anchor),
+  initial: ({ x, y }, width) => {
     // On small screens cascade in mount order. Raising a card must not move
     // it or make another card's handle jump out from under the pointer.
     if (width < 960 && widgets.items.length > 1) {
       const index = widgets.items.findIndex(item => item.kind === props.widget.kind)
       return { x: Math.round(x / 2), y: (width < 640 ? 100 : 72) + Math.max(0, index) * 52 }
     }
+    const bottom = y - (reserveDock.value ? 6 : 86)
     switch (props.widget.kind) {
       case 'approvals': return { x: x - 12, y: 72 }
       case 'files': return { x: 12, y: 72 }
-      case 'terminal': return { x: 12, y: y - 86 }
-      case 'note': return { x: x - 12, y: y - 86 }
+      case 'terminal': return { x: 12, y: bottom }
+      case 'note': return { x: x - 12, y: bottom }
     }
   },
-)
+})
+
+function resetSize() {
+  widgets.resize(props.widget.kind, null)
+}
 
 function changeLayer() {
   widgets.toggleLayer(props.widget.kind)
@@ -111,6 +135,7 @@ function dismiss() {
     calc(var(--my-safe-bottom) + .5rem) calc(var(--my-safe-left) + .5rem);
   pointer-events: none;
 }
+.widget-bounds.docked { bottom: calc(var(--my-safe-bottom) + 5.5rem); }
 html[data-keyboard] .widget-bounds {
   top: calc(var(--keyboard-top) + .5rem);
   bottom: auto;
@@ -153,4 +178,26 @@ header {
 }
 .drag-handle:active { cursor: grabbing; }
 .drag-handle:focus-visible { outline: 2px solid var(--my-accent-top); outline-offset: -2px; }
+.resize-handle {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  display: grid;
+  place-items: center;
+  clip-path: polygon(75% 0, 100% 0, 100% 100%, 0 100%, 0 75%);
+  cursor: nwse-resize;
+  touch-action: none;
+  user-select: none;
+  color: var(--my-fg-muted);
+}
+:where(.floating-widget[data-widget=terminal]) .resize-handle { color: var(--color-zinc-400); }
+.resize-handle:is(:hover, :focus-visible, :active) {
+  background: color-mix(in srgb, var(--my-accent-top) 18%, transparent);
+  color: var(--my-accent-top);
+}
+@media (pointer: coarse) {
+  .resize-handle { width: 2.25rem; height: 2.25rem; }
+}
 </style>

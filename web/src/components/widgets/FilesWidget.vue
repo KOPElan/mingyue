@@ -56,7 +56,7 @@
       </ul>
     </div>
     <MyPagination v-if="entries.length > pageSize" v-model:page="page" :page-size="pageSize" :total="entries.length"
-      :sibling-count="0" :show-total="false" :aria-label="t('files.pagination')" class="shrink-0 justify-center pb-1.5" />
+      :sibling-count="0" :show-total="false" :aria-label="t('files.pagination')" class="mt-auto shrink-0 justify-center pb-1.5" />
   </WidgetFrame>
 </template>
 

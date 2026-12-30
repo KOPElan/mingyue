@@ -47,6 +47,7 @@ const enUS: Record<MessageKey, string> = {
   'widget.onDesktop': 'On your desktop. Pin the widget to keep it on top.',
   'widget.onTop': 'Widget shown on top',
   'widget.move': 'Drag widget or move with arrow keys',
+  'widget.resize': 'Drag or use the arrow keys to resize. Double-click or press Enter to restore the default size.',
   'widget.open': 'Open {name}',
   'widget.fold': 'Collapse widget',
   'widget.expand': 'Expand widget',

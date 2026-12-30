@@ -1008,6 +1008,13 @@ const zhCN = {
   'anydrop.goCreatePat': '前往签发 PAT 令牌',
 
   // Notifications, Alerts & Trends
+  'jobs.storeFailed': '应用商店刷新失败',
+  'jobs.cliFailed': 'Agent CLI 安装失败',
+  'jobs.storeInterrupted': '应用商店刷新中断',
+  'jobs.cliInterrupted': 'Agent CLI 安装中断',
+  'jobs.failureHint': '请打开应用查看状态。',
+  'jobs.interruptHint': '服务已重启，请先检查当前状态。',
+
   'notify.title': '通知中心',
   'notify.updateFailed': '更新通知失败，请重试',
   'notify.anydropMessage': '收到新消息',

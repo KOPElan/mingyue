@@ -37,6 +37,7 @@ import { MyNotificationBell, type MyNotificationItem, type MyNotificationLevel }
 import type { NotificationItem } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { parseAppTarget, useAppNavigation } from '@/composables/useAppNavigation'
+import { usePortalStore } from '@/stores/portal'
 import { useTelemetryStore } from '@/stores/telemetry'
 
 withDefaults(
@@ -50,6 +51,7 @@ withDefaults(
 const { t } = useI18n()
 const { openAppTarget } = useAppNavigation()
 const router = useRouter()
+const portal = usePortalStore()
 const telemetry = useTelemetryStore()
 
 function mapLevel(level: string): MyNotificationLevel {
@@ -71,7 +73,22 @@ function formatShortTime(iso: string): string {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
-function resolveNotificationLink(item: NotificationItem): string {
+function jobNotice(item: NotificationItem) {
+  if (item.category !== 'jobs' || (item.level !== 'error' && item.level !== 'warning')) return
+  const interrupted = item.level === 'warning'
+  if (item.source === 'cli.install') {
+    return { path: '/system/agents', title: interrupted ? 'jobs.cliInterrupted' : 'jobs.cliFailed' } as const
+  }
+  if (item.source === 'store.sync') {
+    return { path: '/apps/store', title: interrupted ? 'jobs.storeInterrupted' : 'jobs.storeFailed' } as const
+  }
+}
+
+function resolveNotificationLink(item: NotificationItem, job = jobNotice(item)): string {
+  // Job destinations are fixed per source. Never normalize or fall back to another app.
+  if (item.category === 'jobs' || item.source === 'cli.install' || item.source === 'store.sync') {
+    return job && item.link === job.path ? job.path : ''
+  }
   const direct = item.link?.trim()
   if (direct) return parseAppTarget(direct) ? direct : ''
   const cat = (item.category || '').toLowerCase()
@@ -94,15 +111,21 @@ const rawMap = computed(() => {
 })
 
 const mappedItems = computed<MyNotificationItem[]>(() =>
-  telemetry.notifications.map((item) => ({
-    id: `${item.source}-${item.id}`,
-    title: item.title,
-    message: item.source === 'anydrop' ? t('notify.anydropMessage') : item.message,
-    time: formatShortTime(item.created_at),
-    level: mapLevel(item.level),
-    read: item.read,
-    clickable: Boolean(resolveNotificationLink(item)),
-  })),
+  telemetry.notifications.map((item) => {
+    const job = jobNotice(item)
+    let message = item.message
+    if (job) message = t(item.level === 'warning' ? 'jobs.interruptHint' : 'jobs.failureHint')
+    else if (item.source === 'anydrop') message = t('notify.anydropMessage')
+    return {
+      id: `${item.source}-${item.id}`,
+      title: job ? t(job.title) : item.title,
+      message,
+      time: formatShortTime(item.created_at),
+      level: mapLevel(item.level),
+      read: item.read,
+      clickable: Boolean(resolveNotificationLink(item, job)),
+    }
+  }),
 )
 
 function onOpenChange(isOpen: boolean) {
@@ -116,7 +139,12 @@ function onSelectItem(mapped: MyNotificationItem) {
   if (!item) return
   void telemetry.markNotificationRead(item)
   const target = resolveNotificationLink(item)
-  if (target) openAppTarget(target)
+  if (target === '/system/agents') {
+    if (portal.activeModalAppPath) portal.closeModalApp()
+    void router.push(target)
+  } else if (target) {
+    openAppTarget(target)
+  }
 }
 
 function openAlertSettings(close: () => void) {

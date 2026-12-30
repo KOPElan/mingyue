@@ -8,26 +8,7 @@ import (
 	"time"
 )
 
-const AttachmentCleanupKey = "attachments.cleanup"
-
 var ErrSystemTask = errors.New("系统任务只读")
-
-// Register by stable key, preserving the task ID and run history across upgrades.
-// Only server code can set a system key. User tasks may have the same display name.
-func (s *Store) registerSystemTasks(ctx context.Context) error {
-	if err := s.ensureColumn(ctx, "cron_tasks", "system_key", "TEXT NOT NULL DEFAULT ''"); err != nil {
-		return err
-	}
-	if _, err := s.db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS cron_system_key ON cron_tasks(system_key) WHERE system_key<>''`); err != nil {
-		return err
-	}
-	now := time.Now().UTC().Format(time.RFC3339)
-	_, err := s.db.ExecContext(ctx, `INSERT INTO cron_tasks (system_key,name,schedule,kind,timeout_sec,enabled,created_at,updated_at)
-		SELECT ?, '附件清理', '17 * * * *', 'internal', 120, 1, ?, ?
-		WHERE NOT EXISTS (SELECT 1 FROM cron_tasks WHERE system_key=?)
-		ON CONFLICT DO NOTHING`, AttachmentCleanupKey, now, now, AttachmentCleanupKey)
-	return err
-}
 
 // CronTask represents a scheduled job executed under the regular MingYue user.
 type CronTask struct {

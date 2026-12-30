@@ -3,6 +3,8 @@ package cron
 import (
 	"database/sql"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -66,5 +68,43 @@ func TestCronCleanupAndHistory(t *testing.T) {
 	history, err := other.ListCronRuns(ctx, task.ID, 30)
 	if err != nil || len(history) != 2 || history[1].Status != "success" {
 		t.Fatal("missing history", history, err)
+	}
+}
+
+func TestCronSystemTaskRejectsInvalidBindings(t *testing.T) {
+	ctx := t.Context()
+	st, err := store.Open(":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	tasks, err := st.ListCronTasks(ctx)
+	if err != nil || len(tasks) == 0 {
+		t.Fatal("missing system tasks", err)
+	}
+	s := NewScheduler(st, nil)
+	for _, task := range tasks {
+		if _, err := ParseSchedule(task.Schedule); err != nil {
+			t.Fatalf("invalid built-in schedule for %s: %v", task.SystemKey, err)
+		}
+	}
+	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("invalid system task reached webhook")
+	}))
+	defer hook.Close()
+	for name, task := range map[string]store.CronTask{
+		"unknown":         {SystemKey: "unknown", Kind: "internal"},
+		"missing":         {Kind: "internal"},
+		"command":         {SystemKey: store.AttachmentCleanupKey, Kind: "internal", Command: "echo unexpected"},
+		"webhook":         {SystemKey: store.AttachmentCleanupKey, Kind: "webhook", WebhookURL: hook.URL, WebhookMethod: "POST"},
+		"unknown webhook": {SystemKey: "unknown", Kind: "webhook", WebhookURL: hook.URL, WebhookMethod: "POST"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			task.ID = tasks[0].ID
+			run, err := s.ExecuteTask(ctx, task)
+			if err != nil || run.Status != "failed" || run.ExitCode != 1 {
+				t.Fatalf("invalid system job did not fail safely: %+v, %v", run, err)
+			}
+		})
 	}
 }

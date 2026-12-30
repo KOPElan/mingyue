@@ -335,17 +335,14 @@ func (s *Scheduler) ExecuteTask(ctx context.Context, task store.CronTask) (*stor
 
 	// Never interpret a system task or an unknown kind as a command.
 	switch {
-	case task.SystemKey == store.AttachmentCleanupKey && task.Kind == "internal":
-		var result store.CleanupResult
-		result, runErr = s.store.CleanAttachments(runCtx, started)
-		output = fmt.Sprintf("expired_refs=%d removed_objects=%d freed_bytes=%d", result.Expired, result.Removed, result.Bytes)
+	case task.SystemKey != "" || task.Kind == "internal":
+		output, runErr = s.store.RunSystemTask(runCtx, task, started)
 		if runErr != nil {
 			exitCode = 1
-			output += " (cleanup incomplete, retry next hour)"
 		}
-	case task.SystemKey == "" && task.Kind == "webhook":
+	case task.Kind == "webhook":
 		exitCode, output, runErr = s.runWebhook(runCtx, task)
-	case task.SystemKey == "" && task.Kind == "shell":
+	case task.Kind == "shell":
 		exitCode, output, runErr = s.runShell(runCtx, task)
 	default:
 		exitCode, runErr = 1, errors.New("未知计划任务类型")

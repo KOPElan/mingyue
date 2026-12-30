@@ -2,6 +2,9 @@ import { expect, it, vi } from 'vitest'
 import { config, flushPromises } from '@vue/test-utils'
 import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
+import { useSessionStore } from '@/stores/session'
+import { useWidgetStore } from '@/stores/widgets'
+import { t } from '@/i18n'
 import { apiClient } from '@/api/client'
 import Agents from './AgentsPage.vue'
 import { setup, gate } from './pageTestHarness'
@@ -154,4 +157,18 @@ it.each(['modal', 'page', 'mobile'])('returns only the delegated task to its fil
     expect(portal.activeModalAppPath).toBe('/apps/files')
   }
   expect(JSON.stringify(sessionStorage)).not.toContain(dir)
+})
+
+it('adds a single approvals widget from the overview even when nothing is pending', async () => {
+  useSessionStore().user = { id: 1, created_at: 'test' }
+  const widgets = useWidgetStore()
+  const { w } = await setup(Agents, { AddWidgetButton: false, MyButton: false })
+  const button = action => w.get('button[aria-label="' + t(action) + ' · ' + t('widget.approvalsTitle') + '"]')
+  await button('widget.add').trigger('click')
+  expect(widgets.get('approvals')).toMatchObject({ target: '', above: false, collapsed: false })
+  widgets.fold('approvals')
+  await button('widget.show').trigger('click')
+  expect(widgets.get('approvals').collapsed).toBe(false)
+  expect(widgets.items).toHaveLength(1)
+  widgets.close('approvals')
 })

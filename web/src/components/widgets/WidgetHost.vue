@@ -11,5 +11,6 @@ const widgets = useWidgetStore()
 // Only mount requested widgets. In particular, the portal does not eagerly load xterm.
 const registry: Partial<Record<WidgetKind, Component>> = {
   note: defineAsyncComponent(() => import('@/components/notes/FloatingNote.vue')),
+  approvals: defineAsyncComponent(() => import('./ApprovalsWidget.vue')),
 }
 </script>

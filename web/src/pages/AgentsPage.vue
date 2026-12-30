@@ -1139,7 +1139,7 @@
 
               <!-- 下半部分 1：最新待审批事项 -->
               <section class="space-y-3">
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
                     <ShieldAlert class="w-4 h-4 text-amber-400" />
                     <h3 class="text-sm font-semibold text-white">{{ t('agents.pendingApprovalsTitle') }}</h3>
@@ -1150,6 +1150,7 @@
                       {{ waitingApprovalTasks.length }}
                     </span>
                   </div>
+                  <AddWidgetButton kind="approvals" />
                 </div>
 
                 <MyPanel sub
@@ -1846,6 +1847,7 @@ import {
 import { apiClient, actionError } from '@/api/client'
 import type { components } from '@/api/generated/schema'
 import AgentTaskDialog from '@/components/AgentTaskDialog.vue'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import { engineIssue, taskCreatedMessage, structuredMentionRe, uploadFilesTo, removeAttachmentFrom } from '@/utils/agentTasks'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'

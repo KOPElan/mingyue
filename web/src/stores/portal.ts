@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { Router } from 'vue-router'
+import { usePortalCardSource } from '@/composables/usePortalCardSource'
 import {
   apiClient,
   extractApiError,
@@ -90,8 +91,6 @@ export const usePortalStore = defineStore('portal', () => {
     updated_at?: string
     error?: string
   } | null>(null)
-  let weatherLastFetchedAt = 0
-  let weatherInFlight: Promise<void> | null = null
   const paletteOpen = ref(false)
   const customizeMode = ref(false)
   const activeModalAppPath = ref<string | null>(null)
@@ -200,29 +199,18 @@ export const usePortalStore = defineStore('portal', () => {
     }
   }
 
-  async function fetchWeather(force = false) {
-    if (!settings.value.weather_city) {
-      weather.value = null
-      return
-    }
-    const now = Date.now()
-    if (!force && weather.value?.available && now - weatherLastFetchedAt < 5 * 60_000) return
-    if (weatherInFlight) return weatherInFlight
-    weatherInFlight = (async () => {
-      try {
-        const { data } = await apiClient.GET('/api/v1/weather/current')
-        if (data) {
-          weather.value = data
-          weatherLastFetchedAt = Date.now()
-        }
-      } catch {
-        // leave previous weather data intact on transient failure
-      } finally {
-        weatherInFlight = null
-      }
-    })()
-    return weatherInFlight
-  }
+  const { refresh: fetchWeather, subscribe: subscribeWeather } = usePortalCardSource(weather, {
+    intervalMs: 15 * 60_000, freshMs: 5 * 60_000,
+    key: () => {
+      const { weather_city, weather_lat, weather_lon } = settings.value
+      return weather_city && JSON.stringify([weather_city, weather_lat, weather_lon])
+    },
+    cacheable: value => Boolean(value?.available),
+    async read(signal) {
+      const { data } = await apiClient.GET('/api/v1/weather/current', { signal })
+      return data
+    },
+  })
 
   async function fetchAppStackStatuses() {
     const hasTracked = apps.value.some((a) => Boolean(a.compose_stack))
@@ -610,6 +598,7 @@ export const usePortalStore = defineStore('portal', () => {
     getAppStackState,
     clearPendingStoreApp,
     fetchWeather,
+    subscribeWeather,
     saveSettings,
     updateWidgets,
     toggleQuickTheme,

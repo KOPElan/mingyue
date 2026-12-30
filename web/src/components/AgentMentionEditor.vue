@@ -128,7 +128,7 @@
         </MyButton>
         <MyButton v-if="references" type="button" variant="ghost" size="xs"
           :disabled="disabled || uploading || excluded.length >= serverFileLimit" @click="pickerOpen = true">
-          <Link2 class="size-3.5 my-accent-text" />
+          <FolderOpen class="size-3.5 my-accent-text" />
           <span>{{ t('files.referenceServer') }}</span>
         </MyButton>
         <MyButton
@@ -150,7 +150,7 @@
 <script setup lang="ts">
 import { MyButton, MySuggestionList } from '@mingyue-ui/vue'
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import { AtSign, Link2, Loader2, Paperclip, X } from 'lucide-vue-next'
+import { AtSign, FolderOpen, Loader2, Paperclip, X } from 'lucide-vue-next'
 import ServerFilePicker from './ServerFilePicker.vue'
 import FileReferenceCard from './FileReferenceCard.vue'
 import { serverFileLimit, type FileReference } from '@/utils/serverFiles'

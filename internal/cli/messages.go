@@ -62,9 +62,9 @@ var messages = map[string]struct{ traditional, english string }{
 		"全面體檢宿主機發行版、特權 Helper 通道與各模組相依套件",
 		"Check the host, helper connection and module dependencies",
 	},
-	"🌙 MingYue Doctor 环境体检 (%s)\n": {
-		"🌙 MingYue Doctor 環境體檢 (%s)\n",
-		"🌙 MingYue Doctor (%s)\n",
+	"🌙 MingYue Doctor 环境体检": {
+		"🌙 MingYue Doctor 環境體檢",
+		"🌙 MingYue Doctor",
 	},
 	"系统环境    : %s (包管理器: %s, systemd: %v)\n": {
 		"系統環境    : %s (套件管理器: %s, systemd: %v)\n",
@@ -190,9 +190,9 @@ var messages = map[string]struct{ traditional, english string }{
 		"systemctl %v 失敗: %v\n%s",
 		"systemctl %v failed: %v\n%s",
 	},
-	"✔ MingYue 安装成功！(双进程特权分离架构已就绪)": {
-		"✔ MingYue 安裝成功！(雙程序特權分離架構已就緒)",
-		"✔ MingYue installed with separate web and helper services.",
+	"✔ %s 安装成功！(双进程特权分离架构已就绪)\n": {
+		"✔ %s 安裝成功！(雙程序特權分離架構已就緒)\n",
+		"✔ %s installed with separate web and helper services.\n",
 	},
 	"  • Web 主服务运行身份 : %s:%s\n": {
 		"  • Web 主服務執行身份 : %s:%s\n",

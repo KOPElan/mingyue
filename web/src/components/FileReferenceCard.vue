@@ -1,6 +1,6 @@
 <template>
   <div class="my-panel flex min-w-0 max-w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs">
-    <Link2 class="size-4 shrink-0 my-accent-text" />
+    <FolderOpen class="size-4 shrink-0 my-accent-text" />
     <div class="min-w-0 flex-1">
       <button v-if="url" type="button" class="block max-w-full truncate hover:underline"
         :title="name" :disabled="busy" @click="download">{{ name }}</button>
@@ -28,7 +28,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { MyButton } from '@mingyue-ui/vue'
-import { Download, Link2, Loader2, X } from 'lucide-vue-next'
+import { Download, FolderOpen, Loader2, X } from 'lucide-vue-next'
 import { useI18n } from '@/i18n'
 import { formatBytes } from '@/utils/format'
 

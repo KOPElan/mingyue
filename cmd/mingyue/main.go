@@ -232,8 +232,11 @@ func newDoctorCmd(gf *globalFlags) *cobra.Command {
 				})
 			}
 
-			printMoon(cmd.OutOrStdout())
-			fmt.Printf(cli.T("🌙 MingYue Doctor 环境体检 (%s)\n"), config.Version)
+			heading := cli.T("🌙 MingYue Doctor 环境体检")
+			if !printMoon(cmd.OutOrStdout(), productName()) {
+				heading += " (" + config.Version + ")"
+			}
+			fmt.Println(heading)
 			fmt.Println("────────────────────────────────────────────────────────────")
 			fmt.Printf(cli.T("系统环境    : %s (包管理器: %s, systemd: %v)\n"), distro.PrettyName, distro.PackageManager, distro.HasSystemd)
 			fmt.Printf(cli.T("特权锁文件  : %s\n"), paths.FeaturesFile)

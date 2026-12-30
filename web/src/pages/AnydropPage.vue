@@ -712,7 +712,7 @@
               variant="ghost" size="icon-sm" class="hover:!text-sky-400"
               @click="referenceTopic = activeTopicId"
             >
-              <Link2 class="w-4 h-4" />
+              <FolderOpen class="w-4 h-4" />
             </MyButton>
           </div>
 
@@ -956,7 +956,6 @@ import {
   FolderOpen,
   Home,
   Image as ImageIcon,
-  Link2,
   Menu,
   MessageSquare,
   MoreVertical,

@@ -92,6 +92,7 @@
           >
             <Star class="w-3.5 h-3.5 text-amber-400" />
           </MyButton>
+          <AddWidgetButton kind="files" :target="currentPath" :disabled="!currentPath || loading" />
         </MyCapsule>
 
         <!-- 右侧：视图切换胶囊 + 操作胶囊 + 主上传胶囊 -->
@@ -877,6 +878,7 @@ import {
   Upload,
   X,
 } from 'lucide-vue-next'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'

@@ -12,5 +12,6 @@ const widgets = useWidgetStore()
 const registry: Partial<Record<WidgetKind, Component>> = {
   note: defineAsyncComponent(() => import('@/components/notes/FloatingNote.vue')),
   approvals: defineAsyncComponent(() => import('./ApprovalsWidget.vue')),
+  files: defineAsyncComponent(() => import('./FilesWidget.vue')),
 }
 </script>

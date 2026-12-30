@@ -39,6 +39,27 @@ it('only opens a matching absolute path from the newest directory response', asy
   expect(s.previewEntry).toBeNull()
 })
 
+it('offers a file widget for the current directory only after navigation settles', async () => {
+  const { w, s, get } = await setup(Files)
+  const button = w.getComponent({ name: 'AddWidgetButton' })
+  expect(button.props('kind')).toBe('files')
+  expect(button.props('disabled')).toBe(true)
+  s.currentPath = '/old'
+  await w.vm.$nextTick()
+  expect(button.props('target')).toBe('/old')
+  expect(button.props('disabled')).toBe(false)
+  const next = gate()
+  get.mockReturnValueOnce(next.promise)
+  const loading = s.loadDir('/new')
+  await w.vm.$nextTick()
+  expect(button.props('disabled')).toBe(true)
+  next.resolve({ data: { path: '/new', parent: '/', entries: [] } })
+  await loading
+  await w.vm.$nextTick()
+  expect(button.props('disabled')).toBe(false)
+  expect(button.props('target')).toBe('/new')
+})
+
 it('shows upload progress only while uploading', async () => {
   const { w, s } = await setup(Files, { MyProgress: false })
   s.uploading = true

@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"syscall"
 	"time"
 )
 
@@ -17,6 +16,6 @@ func readSnapshot(context.Context, string, int64, time.Time, string) ([]byte, er
 	return nil, errors.ErrUnsupported
 }
 
-func openRegular(string) (*os.File, syscall.Stat_t, error) {
-	return nil, syscall.Stat_t{}, errors.ErrUnsupported
+func openReferenceFile(string) (*os.File, error) {
+	return nil, errors.ErrUnsupported
 }

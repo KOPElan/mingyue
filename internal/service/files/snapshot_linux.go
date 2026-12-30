@@ -80,6 +80,11 @@ func openRegular(path string) (*os.File, syscall.Stat_t, error) {
 	return f, before, err
 }
 
+func openReferenceFile(path string) (*os.File, error) {
+	f, _, err := openRegular(path)
+	return f, err
+}
+
 func readSnapshot(ctx context.Context, path string, size int64, modified time.Time, version string) ([]byte, error) {
 	f, before, err := openRegular(path)
 	if err != nil {

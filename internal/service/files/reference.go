@@ -27,7 +27,7 @@ func (m *Manager) OpenReference(ctx context.Context, path string) (*os.File, os.
 	if target != path {
 		return nil, nil, os.ErrInvalid
 	}
-	f, _, err := openRegular(path)
+	f, err := openReferenceFile(path)
 	if err != nil {
 		if errors.Is(err, ErrSnapshotChanged) {
 			err = os.ErrNotExist

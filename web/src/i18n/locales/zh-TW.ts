@@ -1439,7 +1439,7 @@ const zhTW: Record<MessageKey, string> = {
   'agents.editorHelp': '輸入 @ 選擇 Agent · 支援貼上截圖或拖曳檔案',
   'agents.loadOptionsFailed': '無法載入專案和 Agent，請重試。',
   'agents.openHub': '開啟 Agent Hub',
-  'agents.delegate': '委託給 Agent',
+  'agents.delegate': '委託給 Agent 處理',
   'agents.newTask': '新增任務',
   'agents.envTitle': 'CLI 執行環境',
   'agents.settings': '環境設定',

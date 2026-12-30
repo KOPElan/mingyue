@@ -1437,7 +1437,7 @@ const zhCN = {
   'agents.editorHelp': '输入 @ 选择 Agent · 支持粘贴截图或拖拽文件',
   'agents.loadOptionsFailed': '未能加载项目和 Agent，请重试。',
   'agents.openHub': '打开 Agent Hub',
-  'agents.delegate': '委托给 Agent',
+  'agents.delegate': '委托给 Agent 处理',
   'agents.newTask': '新建任务',
   'agents.envTitle': 'CLI 运行环境',
   'agents.settings': '环境设置',

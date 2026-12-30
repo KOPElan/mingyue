@@ -181,17 +181,10 @@
           <component :is="batchIcons.get(item.id)" class="size-3.5" aria-hidden="true" />
         </template>
         <template #end>
-          <MyButton
-            variant="secondary" size="sm" aria-haspopup="dialog"
-            :aria-label="t('agents.delegate')"
-            :title="t(canDelegateSelection ? 'agents.delegate' : 'files.agentRegularOnly')"
+          <DelegateAgentButton variant="secondary"
+            :reason="canDelegateSelection ? undefined : t('files.agentRegularOnly')"
             :disabled="batchBusy || loading || !currentPath || !canDelegateSelection"
-            @click="delegateSelection"
-          >
-            <Bot class="size-4 my-accent-text" />
-            <span class="hidden min-[375px]:inline sm:hidden">Agent</span>
-            <span class="hidden sm:inline">{{ t('agents.delegate') }}</span>
-          </MyButton>
+            @click="delegateSelection" />
           <MyButton
             :disabled="batchBusy"
             :aria-label="t('files.batchZip')"
@@ -365,15 +358,8 @@
                 class="file-tools order-last z-10 max-w-full flex-wrap justify-center px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
                 @click.stop
               >
-                <MyButton
-                  v-if="!selectedCount && isRegularServerFile(item)"
-                  variant="ghost" size="icon-xs" aria-haspopup="dialog"
-                  :title="t('agents.delegate')" :aria-label="t('agents.delegate')"
-                  :disabled="batchBusy || loading || !currentPath"
-                  @click="openFileTask([item], currentPath)"
-                >
-                  <Bot class="size-3.5 my-accent-text" />
-                </MyButton>
+                <DelegateAgentButton v-if="!selectedCount && isRegularServerFile(item)" size="icon-xs"
+                  :disabled="batchBusy || loading || !currentPath" @click="openFileTask([item], currentPath)" />
                 <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
                   :disabled="loading || !currentPath" :title="t('files.extract')"
@@ -508,15 +494,8 @@
           <template #cell-actions="{ row: item }">
             <div class="whitespace-nowrap" @click.stop>
               <div class="inline-flex max-w-full flex-wrap justify-end items-center gap-0.5">
-                <MyButton
-                  v-if="!selectedCount && isRegularServerFile(item as FileEntry)"
-                  variant="ghost" size="icon-xs" aria-haspopup="dialog"
-                  :title="t('agents.delegate')" :aria-label="t('agents.delegate')"
-                  :disabled="batchBusy || loading || !currentPath"
-                  @click="openFileTask([item as FileEntry], currentPath)"
-                >
-                  <Bot class="size-3.5 my-accent-text" />
-                </MyButton>
+                <DelegateAgentButton v-if="!selectedCount && isRegularServerFile(item as FileEntry)" size="icon-xs"
+                  :disabled="batchBusy || loading || !currentPath" @click="openFileTask([item as FileEntry], currentPath)" />
                 <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
                   :disabled="loading || !currentPath" :title="t('files.extract')"
@@ -841,7 +820,6 @@ import {
   ArchiveRestore,
   ArrowLeft,
   ArrowUp,
-  Bot,
   Cloud,
   Copy,
   FolderInput,
@@ -889,6 +867,7 @@ import {
   type WebDAVSettings,
 } from '@/api/client'
 import { useI18n } from '@/i18n'
+import DelegateAgentButton from '@/components/DelegateAgentButton.vue'
 import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'

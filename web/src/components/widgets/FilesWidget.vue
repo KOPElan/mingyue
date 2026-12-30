@@ -41,10 +41,7 @@
             <ExternalLink class="size-3.5 text-muted" />
           </MyButton>
           <template v-else-if="isRegularServerFile(item)">
-            <MyButton size="icon-sm" variant="ghost" :title="t('agents.delegate')" aria-haspopup="dialog"
-              :aria-label="t('agents.delegate') + ' · ' + item.name" @click="openFileTask([item], current)">
-              <Bot class="size-4" />
-            </MyButton>
+            <DelegateAgentButton :file-name="item.name" @click="openFileTask([item], current)" />
             <a class="my-btn" data-size="icon-sm" data-variant="ghost"
               :href="rawUrl(item.path, true)"
               :title="t('files.downloadOriginal')" :aria-label="t('common.download') + ' · ' + item.name">
@@ -63,11 +60,12 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { MyButton, MyPagination } from '@mingyue-ui/vue'
-import { ArrowUp, Bot, Download, ExternalLink, House, RefreshCw } from 'lucide-vue-next'
+import { ArrowUp, Download, ExternalLink, House, RefreshCw } from 'lucide-vue-next'
 import type { FileEntry } from '@/api/client'
 import FileEntryIcon from '@/components/FileEntryIcon.vue'
 import { rawUrl, useFileDirectory } from '@/composables/useFileDirectory'
 import { useI18n } from '@/i18n'
+import DelegateAgentButton from '@/components/DelegateAgentButton.vue'
 import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import type { WidgetInstance } from '@/stores/widgets'

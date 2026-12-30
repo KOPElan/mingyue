@@ -64,11 +64,7 @@
           aria-haspopup="dialog" :disabled="busy || uploading" @mousedown.prevent @click="editor?.reference()">
           <Link2 class="size-[18px]" />
         </MyButton>
-        <MyButton variant="ghost" :size="narrow ? 'icon' : 'sm'" :title="t('agents.delegate')"
-          :aria-label="t('agents.delegate')" aria-haspopup="dialog" :disabled="busy || uploading || !hasTaskContent"
-          @click="delegate">
-          <Bot class="size-[18px]" /><span class="agent-label">Agent</span>
-        </MyButton>
+        <DelegateAgentButton size="icon" :disabled="busy || uploading || !hasTaskContent" @click="delegate" />
         <span class="flex-1" />
         <span v-if="!issue" role="status" :title="statusText" :aria-label="statusText"
           class="flex items-center text-xs text-muted gap-1 mr-2">
@@ -134,7 +130,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-  Archive, ArchiveRestore, Bot, Check, ChevronLeft, Link2, ListChecks, LoaderCircle,
+  Archive, ArchiveRestore, Check, ChevronLeft, Link2, ListChecks, LoaderCircle,
   Notebook, NotebookPen, Paperclip, Pin, SquarePen, Trash2,
 } from 'lucide-vue-next'
 import { MyButton, MyPanel, MySegmented, useAppHeader, useBreakpoint } from '@mingyue-ui/vue'
@@ -146,6 +142,7 @@ import WelcomeNote from '@/components/notes/WelcomeNote.vue'
 import { useAppRecord } from '@/composables/useAppNavigation'
 import { useNotes } from '@/composables/useNotes'
 import { noteName, noteTaskSnapshot } from '@/utils/notes'
+import DelegateAgentButton from '@/components/DelegateAgentButton.vue'
 import { useAgentTask } from '@/stores/agentTask'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
 import { useI18n } from '@/i18n'
@@ -251,10 +248,6 @@ function date(timestamp: number, full = false) {
 }
 .note-alert .my-btn { flex-shrink: 0; }
 .note-tools { container-type: inline-size; padding: .875rem 1rem; border-bottom: 1px solid var(--my-canvas-border); }
-.agent-label { display: none; }
-@container (min-width: 42rem) {
-  .agent-label { display: inline; }
-}
 @container (max-width: 26rem) {
   .note-tools .my-btn { flex: 0 1 2.25rem; min-width: 0; padding-inline: 0; }
   .note-tools .my-btn span { display: none; }

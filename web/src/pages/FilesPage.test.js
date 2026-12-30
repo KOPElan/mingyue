@@ -195,7 +195,7 @@ it('switches file views by keyboard and persists the mode', async () => {
 it.each(['list', 'grid'])('delegates a single file or the whole selection from %s without reading files', async view => {
   const agent = useAgentTask()
   const delegate = vi.spyOn(agent, 'openFileTask')
-  const { w, s, get } = await setup(Files, { MyButton: false, MyDataTable: false, MyToolbar: false })
+  const { w, s, get } = await setup(Files, { MyButton: false, MyDataTable: false, MyToolbar: false, DelegateAgentButton: false, MyTooltip: false })
   const file = { name: 'readme.txt', path: '/docs/readme.txt', size: 7, mode: '-rw-r--r--', is_dir: false, is_symlink: false }
   const other = { ...file, name: 'ref.zip', path: '/docs/ref.zip' }
   const invalid = [
@@ -212,6 +212,7 @@ it.each(['list', 'grid'])('delegates a single file or the whole selection from %
   const selector = 'button[aria-label="' + t('agents.delegate') + '"]'
   const singles = w.findAll(selector)
   expect(singles).toHaveLength(2)
+  expect(singles[0].text()).toBe('')
   const post = vi.spyOn(apiClient, 'POST')
   const fetch = vi.spyOn(globalThis, 'fetch')
   get.mockClear()
@@ -226,6 +227,7 @@ it.each(['list', 'grid'])('delegates a single file or the whole selection from %
   s.selectedPaths = new Set([file.path, other.path])
   s.searchQuery = 'readme'
   await w.vm.$nextTick()
+  expect(w.get(batch).text()).toBe('')
   await w.get(batch).trigger('click')
   expect(delegate).toHaveBeenLastCalledWith([file, other], '/docs')
   expect(agent.prefill.references.map(f => f.path)).toEqual([file.path, other.path])
@@ -238,7 +240,7 @@ it.each(['list', 'grid'])('delegates a single file or the whole selection from %
     await w.vm.$nextTick()
     expect(w.findAll(selector)).toHaveLength(1)
     expect(w.get(batch).element.disabled).toBe(true)
-    expect(w.get(batch).attributes('title')).toBe(t('files.agentRegularOnly'))
+    expect(w.get(batch).attributes('aria-description')).toBe(t('files.agentRegularOnly'))
     await w.get(batch).trigger('click')
   }
   expect(delegate).toHaveBeenCalledTimes(2)

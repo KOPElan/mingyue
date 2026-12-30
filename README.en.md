@@ -58,9 +58,9 @@ Write a checklist in Notes, link files on your server and select the robot icon 
 
 ### Linked server files and uploaded attachments
 
-Use **Link server files** in Notes, Anydrop, Agent tasks or comments. Each download reads the latest file at that path, including any replacement. Moving or deleting the file or revoking access makes the link unavailable. Removing a link, deleting its record or running attachment cleanup leaves the source file intact.
+In Notes, Anydrop, Agent tasks or comments, choose the folder icon (**Link server files**). Each download reads the latest file at that path, including any replacement. Moving or deleting the file or revoking access makes the link unavailable. Removing a link, deleting its record or running attachment cleanup leaves the source file intact.
 
-To keep a specific version, upload it as an attachment. Anydrop still manages its uploads. Tokens restricted to Anydrop cannot create or download server file links.
+To keep a specific version, choose the paperclip icon to upload it as an attachment. Anydrop still manages its uploads. Tokens restricted to Anydrop cannot create or download server file links.
 
 Choose the robot icon (**Delegate this work to an Agent**) in Notes to review or remove attachments and links, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
 

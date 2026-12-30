@@ -62,7 +62,7 @@
         </MyButton>
         <MyButton variant="ghost" size="icon" :title="t('files.referenceServer')" :aria-label="t('files.referenceServer')"
           aria-haspopup="dialog" :disabled="busy || uploading" @mousedown.prevent @click="editor?.reference()">
-          <Link2 class="size-[18px]" />
+          <FolderOpen class="size-[18px]" />
         </MyButton>
         <DelegateAgentButton size="icon" :disabled="busy || uploading || !hasTaskContent" @click="delegate" />
         <span class="flex-1" />
@@ -103,7 +103,7 @@
               <Paperclip class="size-3" />{{ current.files.length }}
             </span>
             <span v-if="referenceCount" class="inline-flex items-center gap-1">
-              <Link2 class="size-3" />{{ referenceCount }}
+              <FolderOpen class="size-3" />{{ referenceCount }}
             </span>
           </div>
           <NoteEditor ref="editor" :blocks="current.blocks" :files="current.files" :reference-urls="referenceURLs" @uploading="uploading = $event"
@@ -130,7 +130,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-  Archive, ArchiveRestore, Check, ChevronLeft, Link2, ListChecks, LoaderCircle,
+  Archive, ArchiveRestore, Check, ChevronLeft, FolderOpen, ListChecks, LoaderCircle,
   Notebook, NotebookPen, Paperclip, Pin, SquarePen, Trash2,
 } from 'lucide-vue-next'
 import { MyButton, MyPanel, MySegmented, useAppHeader, useBreakpoint } from '@mingyue-ui/vue'

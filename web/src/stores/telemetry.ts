@@ -1,11 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { useNotificationInbox } from '@/composables/useNotificationInbox'
 import {
   apiClient,
   type DistroInfo,
   type FeatureStatus,
   type MetricPoint,
-  type NotificationItem,
   type SystemSnapshot,
 } from '@/api/client'
 
@@ -19,14 +19,11 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const helperEuid = ref(-1)
   const sseConnected = ref(false)
   const anydropTick = ref(0)
-  const anydropOpen = ref(false)
-  const anydropUnread = ref(0)
   const featuresTick = ref(0)
   const cronTick = ref(0)
   const agentsTick = ref(0)
   const history = ref<MetricPoint[]>([])
-  const notifications = ref<NotificationItem[]>([])
-  const unreadNotifications = ref(0)
+  const { subscribe, resetInbox, ...inbox } = useNotificationInbox()
   const dockerCounts = ref({
     loaded: false,
     enabled: false,
@@ -81,65 +78,6 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     }
     if (hist.data?.points) {
       history.value = hist.data.points
-    }
-  }
-
-  async function fetchNotifications() {
-    const { data } = await apiClient.GET('/api/v1/notifications', {
-      params: { query: { limit: 40 } },
-    })
-    if (data) {
-      const localAnydrop = notifications.value.filter((n) => n.source === 'anydrop')
-      const merged = [...localAnydrop, ...(data.items ?? [])]
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 50)
-      notifications.value = merged
-      const localUnread = localAnydrop.filter((n) => !n.read).length
-      unreadNotifications.value = (data.unread_count ?? 0) + localUnread
-    }
-  }
-
-  async function markNotificationRead(item: NotificationItem) {
-    if (item.read) return
-    const target = notifications.value.find((n) => n.id === item.id && n.source === item.source)
-    if (target) {
-      target.read = true
-    } else {
-      item.read = true
-    }
-    unreadNotifications.value = Math.max(0, unreadNotifications.value - 1)
-    if (item.source === 'anydrop') {
-      anydropUnread.value = Math.max(0, anydropUnread.value - 1)
-      return
-    }
-    await apiClient.POST('/api/v1/notifications/read', {
-      body: { ids: [item.id], all: false },
-    })
-  }
-
-  async function markAllNotificationsRead() {
-    const { error } = await apiClient.POST('/api/v1/notifications/read', {
-      body: { all: true },
-    })
-    if (!error) {
-      unreadNotifications.value = 0
-      anydropUnread.value = 0
-      notifications.value = notifications.value.map((n) => ({ ...n, read: true }))
-    }
-  }
-
-  async function clearNotifications(readOnly = false) {
-    const { error } = await apiClient.DELETE('/api/v1/notifications', {
-      params: { query: { read_only: readOnly } },
-    })
-    if (!error) {
-      if (readOnly) {
-        notifications.value = notifications.value.filter((n) => n.source !== 'anydrop' || !n.read)
-      } else {
-        notifications.value = notifications.value.filter((n) => n.source !== 'anydrop')
-        anydropUnread.value = 0
-      }
-      await fetchNotifications()
     }
   }
 
@@ -337,42 +275,8 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       }
     })
 
-    source.addEventListener('anydrop.created', (ev) => {
+    source.addEventListener('anydrop.created', () => {
       anydropTick.value++
-      if (anydropOpen.value) return
-      try {
-        const msg = JSON.parse((ev as MessageEvent).data) as {
-          id?: number
-          kind?: string
-          content?: string
-          file_name?: string
-          device_label?: string
-          created_at?: string
-        }
-        const preview =
-          msg.kind === 'text' || msg.kind === 'link'
-            ? (msg.content || '').slice(0, 80)
-            : msg.file_name || msg.content || ''
-        const body = msg.device_label ? `${msg.device_label}: ${preview}` : preview
-        notifications.value = [
-          {
-            id: Date.now(),
-            level: 'info',
-            category: 'anydrop',
-            source: 'anydrop',
-            title: 'Anydrop',
-            message: body || 'New message received',
-            link: '/apps/anydrop',
-            read: false,
-            created_at: msg.created_at || new Date().toISOString(),
-          },
-          ...notifications.value,
-        ].slice(0, 50)
-        unreadNotifications.value++
-        anydropUnread.value++
-      } catch {
-        // ignore malformed frame
-      }
     })
 
     source.addEventListener('anydrop.deleted', () => {
@@ -414,21 +318,11 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       agentsTick.value++
     })
 
-    source.addEventListener('notification.created', (ev) => {
-      try {
-        const parsed = JSON.parse((ev as MessageEvent).data) as NotificationItem
-        notifications.value = [parsed, ...notifications.value].slice(0, 50)
-        unreadNotifications.value++
-        if (parsed.source === 'anydrop') {
-          anydropUnread.value++
-        }
-      } catch {
-        void fetchNotifications()
-      }
-    })
+    subscribe(source)
   }
 
   function disconnectSSE() {
+    resetInbox()
     if (source) {
       source.close()
       source = null
@@ -446,14 +340,11 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     helperEuid,
     sseConnected,
     anydropTick,
-    anydropOpen,
-    anydropUnread,
+    ...inbox,
     featuresTick,
     cronTick,
     agentsTick,
     history,
-    notifications,
-    unreadNotifications,
     dockerCounts,
     agentsSummary,
     servicesCounts,
@@ -464,10 +355,6 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     fetchAgentsSummary,
     fetchServicesCounts,
     fetchTopProcesses,
-    fetchNotifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-    clearNotifications,
     connectSSE,
     disconnectSSE,
   }

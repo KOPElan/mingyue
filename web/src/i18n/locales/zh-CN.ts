@@ -585,6 +585,8 @@ const zhCN = {
   'anydrop.defaultTopicDesc': '跨设备快传默认主题',
   'anydrop.batchDelete': '批量删除 ({count})',
   'anydrop.returnLatest': '回到最新消息',
+  'anydrop.topicMissing': '无法打开指定主题，链接无效或主题已删除',
+  'anydrop.messageMissing': '未找到该消息，可能已被删除',
   'anydrop.loadingMsgs': '正在加载主题记录...',
   'anydrop.emptyTopic': '「{topic}」还没有任何消息',
   'anydrop.emptyTopicHint': '在下方输入文字/链接，直接 Ctrl+V 粘贴截图，或将任意文件拖入聊天窗开始传输',
@@ -980,10 +982,12 @@ const zhCN = {
 
   // Notifications, Alerts & Trends
   'notify.title': '通知中心',
+  'notify.updateFailed': '更新通知失败，请重试',
+  'notify.anydropMessage': '收到新消息',
   'notify.markAllRead': '全部已读',
   'notify.clearAll': '清空',
   'notify.empty': '暂无系统通知或告警记录',
-  'notify.footerHint': '实时接收任务异常与资源告警',
+  'notify.footerHint': '接收应用消息、计划任务和主机告警',
   'notify.configAlerts': '告警设置',
   'trends.title': '实时资源趋势（近 2 分钟）',
   'trends.cpu': 'CPU 趋势',

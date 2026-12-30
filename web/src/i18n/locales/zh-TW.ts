@@ -587,6 +587,8 @@ const zhTW: Record<MessageKey, string> = {
   'anydrop.defaultTopicDesc': '跨裝置快傳預設主題',
   'anydrop.batchDelete': '批次刪除 ({count})',
   'anydrop.returnLatest': '回到最新訊息',
+  'anydrop.topicMissing': '無法開啟指定主題，連結無效或主題已刪除',
+  'anydrop.messageMissing': '找不到該訊息，可能已被刪除',
   'anydrop.loadingMsgs': '正在載入主題紀錄...',
   'anydrop.emptyTopic': '「{topic}」還沒有任何訊息',
   'anydrop.emptyTopicHint': '在下方輸入文字/連結，直接 Ctrl+V 貼上截圖，或將任意檔案拖入聊天視窗開始傳輸',
@@ -982,10 +984,12 @@ const zhTW: Record<MessageKey, string> = {
 
   // Notifications, Alerts & Trends
   'notify.title': '通知中心',
+  'notify.updateFailed': '更新通知失敗，請重試',
+  'notify.anydropMessage': '收到新訊息',
   'notify.markAllRead': '全部已讀',
   'notify.clearAll': '清空',
   'notify.empty': '暫無系統通知或告警紀錄',
-  'notify.footerHint': '即時接收任務異常與資源告警',
+  'notify.footerHint': '接收應用程式訊息、排程任務和主機警示',
   'notify.configAlerts': '告警設定',
   'trends.title': '即時資源趨勢（近 2 分鐘）',
   'trends.cpu': 'CPU 趨勢',

@@ -587,6 +587,8 @@ const enUS: Record<MessageKey, string> = {
   'anydrop.defaultTopicDesc': 'Default topic for cross-device quick drops',
   'anydrop.batchDelete': 'Delete ({count})',
   'anydrop.returnLatest': 'Back to latest messages',
+  'anydrop.topicMissing': 'This topic link is invalid or the topic was deleted.',
+  'anydrop.messageMissing': 'Message not found. It may have been deleted.',
   'anydrop.loadingMsgs': 'Loading topic history...',
   'anydrop.emptyTopic': 'No messages in "{topic}" yet',
   'anydrop.emptyTopicHint': 'Type text or a link below, paste screenshots (Ctrl+V), or drag files into the chat',
@@ -982,10 +984,12 @@ const enUS: Record<MessageKey, string> = {
 
   // Notifications, Alerts & Trends
   'notify.title': 'Notifications',
+  'notify.updateFailed': 'Could not update notifications. Please try again.',
+  'notify.anydropMessage': 'New message received',
   'notify.markAllRead': 'Mark All Read',
   'notify.clearAll': 'Clear',
   'notify.empty': 'No notifications or alerts yet',
-  'notify.footerHint': 'Live cron & host resource alerts',
+  'notify.footerHint': 'App notifications, scheduled jobs and host alerts',
   'notify.configAlerts': 'Alert Settings',
   'trends.title': 'Live Resource Trends (Last 2 min)',
   'trends.cpu': 'CPU Trend',

@@ -28,6 +28,7 @@ import (
 	"github.com/KOPElan/mingyue/internal/service/anydrop"
 	"github.com/KOPElan/mingyue/internal/service/cron"
 	"github.com/KOPElan/mingyue/internal/service/files"
+	"github.com/KOPElan/mingyue/internal/service/jobs"
 	"github.com/KOPElan/mingyue/internal/service/notify"
 	"github.com/KOPElan/mingyue/internal/service/terminal"
 	"github.com/KOPElan/mingyue/internal/store"
@@ -67,6 +68,7 @@ type Server struct {
 	iconLib      *iconLibraryState
 	weatherCache *weatherCache
 	appStore     *appStoreRuntime
+	jobs         *jobs.Service
 	mobileAuth   *mobileAuthState
 }
 
@@ -135,6 +137,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 		HumaAPI:    humaAPI,
 		deps:       deps,
 		mobileAuth: mobileAuth,
+		jobs:       jobs.New(deps.Store, deps.EventHub, deps.Notifier),
 	}
 
 	s.registerHealthRoutes()
@@ -144,6 +147,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerPortalRoutes()
 	s.registerSystemRoutes()
 	s.registerNotificationRoutes()
+	s.registerJobRoutes()
 	s.registerFileRoutes()
 	s.registerAnydropRoutes()
 	s.registerNoteRoutes()
@@ -204,6 +208,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 // StartBackgroundPublisher broadcasts live system metrics and watches features.json changes
 // strictly while >= 1 SSE browser tab is connected (zero idle CPU overhead).
 func (s *Server) StartBackgroundPublisher(ctx context.Context) {
+	s.jobs.Recover(ctx)
 	if s.deps.AgentManager != nil {
 		_, _ = s.deps.AgentManager.RecoverInterrupted(ctx)
 	}

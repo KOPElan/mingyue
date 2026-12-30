@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -84,6 +85,14 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 		Use:   "server",
 		Short: "启动非特权 Web 门户与 API 服务 (日常宿主用户运行)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			// A second launch on an occupied port must not interrupt the live
+			// server's jobs, replace its helper socket or start another scheduler.
+			listener, err := net.Listen("tcp", listenAddr)
+			if err != nil {
+				return err
+			}
+			defer listener.Close()
+
 			paths := gf.resolvePaths()
 			st, err := store.Open(paths.DBPath)
 			if err != nil {
@@ -134,7 +143,7 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 
 			fmt.Printf(cli.T("🌙 MingYue Server (%s) 已启动，监听地址: http://%s\n"), config.Version, displayListenAddr(listenAddr))
 			fmt.Printf(cli.T("   数据目录: %s | 特权锁: %s\n"), paths.DataDir, paths.FeaturesFile)
-			if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			if err := httpSrv.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				return err
 			}
 			return nil

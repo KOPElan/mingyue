@@ -1553,6 +1553,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** 查看当前账号的进行中作业和最近 30 条结果 */
+        get: operations["listBackgroundJobs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/notes": {
         parameters: {
             query?: never;
@@ -3358,6 +3375,31 @@ export interface components {
             authenticated: boolean;
             initialized: boolean;
             user?: components["schemas"]["User"];
+        };
+        BackgroundJob: {
+            /** Format: int64 */
+            completed: number;
+            created_at: string;
+            /** Format: int64 */
+            failed: number;
+            /** Format: int64 */
+            id: number;
+            kind: string;
+            stage: string;
+            status: string;
+            target: string;
+            /** Format: int64 */
+            total: number;
+            updated_at: string;
+        };
+        BackgroundJobsOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/BackgroundJobsOutputBody.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["BackgroundJob"][] | null;
         };
         BackupRestoreOutputBody: {
             /**
@@ -8936,6 +8978,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IconStatusOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listBackgroundJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BackgroundJobsOutputBody"];
                 };
             };
             /** @description Error */

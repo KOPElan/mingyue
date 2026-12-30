@@ -39,7 +39,9 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
-## Development preview · Multiple widgets, server file links and system jobs
+## v1.3.0 · App handoffs, desktop widgets and global search
+
+Write a checklist in Notes, link files on your server and select the robot icon to hand the work to an Agent. Pin the task to your desktop to follow its progress while you work in other apps. When a command needs approval, select the notification to return to the task.
 
 ### Global search, quick actions and background jobs
 
@@ -64,9 +66,16 @@ Choose the robot icon (**Delegate this work to an Agent**) in Notes to review or
 
 Under Scheduled Jobs, filter for system jobs to run attachment cleanup or view its history. MingYue checks daily at 03:17 server local time for temporary uploads and unreferenced managed files past the 24-hour grace period. Manual runs follow the same rules and leave the next scheduled run unchanged. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
 
-[Try v1.3.0-dev.4](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.4) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
+### Upgrade and rollback
 
-**Test on an isolated instance.** Stop the service and back up the full data and configuration directories before upgrading. Restore the matching backup to roll back. The settings JSON does not include attachments.
+- Save drafts and let terminal commands and Agent tasks finish. Stop the services and back up the entire data and configuration directories (by default, `/var/lib/mingyue` and `/etc/mingyue`). Back up Anydrop storage, app data and linked source files separately. The settings JSON excludes attachments.
+- Upgrade Web and Helper together. Keep existing attachment directories in place. A second server can no longer take over the same data directory, even on another port. Older versions lack this protection, so use a separate copy for trials.
+- To roll back, save any new data separately, stop the services and restore the matching binary, data and configuration from the same backup.
+
+[Download v1.3.0](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0) · [All changes since v1.2.8](https://github.com/KOPElan/mingyue/compare/v1.2.8...v1.3.0) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
+
+<details>
+<summary>Changes in v1.2.0 through v1.2.8</summary>
 
 ## v1.2.8 · Automatic App Store refresh
 
@@ -75,9 +84,6 @@ Under Scheduled Jobs, filter for system jobs to run attachment cleanup or view i
 - **When the catalog changes**, select **Reload** to see the new content with your filters intact. If you close the store, the refresh continues and the next visit shows the latest cache. A failed refresh leaves cached apps available.
 
 [Download v1.2.8](https://github.com/KOPElan/mingyue/releases/tag/v1.2.8) · [All changes since v1.2.7](https://github.com/KOPElan/mingyue/compare/v1.2.7...v1.2.8)
-
-<details>
-<summary>Changes in v1.2.0 through v1.2.7</summary>
 
 ## v1.2.7 · Notes, sticky notes and Agent delegation
 
@@ -169,7 +175,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   ```bash
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
-> - Pin a specific release tag: `--version v1.2.0`
+> - Pin a specific release tag: `--version v1.3.0`
 > - Installing directly as `root` for the first time? Specify the unprivileged web service user: `--user <your-username>`
 
 <details>

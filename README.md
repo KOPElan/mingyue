@@ -39,7 +39,9 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 [全部应用](docs/screenshots/all-apps.png) · [Anydrop 快传](docs/screenshots/anydrop.png)
 
-## 开发预览 · 多个浮窗、服务器文件引用和系统任务
+## v1.3.0 · 跨应用协作、桌面浮窗与全局搜索
+
+在备忘录写好清单，附上服务器里的文件，点机器人图标就能交给 Agent。把任务贴在桌面上，切到其他应用时也能跟进进度。需要审批时，点通知就能回到任务。
 
 ### 全局搜索、快捷动作和后台作业
 
@@ -64,9 +66,16 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 在「计划任务 → 系统任务」可立即执行「附件清理」或查看历史。明月每天按服务器当地时间 03:17 自动检查一次，只清理已超过 24 小时的暂存文件和无人引用的受管文件。手动执行沿用相同的保护规则，不改变下次调度时间。旧备忘录首次委托时按需接入，原有 Agent 附件继续使用旧路径。
 
-[试用 v1.3.0-dev.4](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.4) · [系统能力与迭代建议](docs/system-capabilities.md)
+### 升级与回退
 
-**请用独立实例试用。** 升级前先停服备份整个数据和配置目录。回退时恢复匹配的旧版备份。设置导出的 JSON 不含附件。
+- 先保存草稿，等终端命令和 Agent 任务结束，再停服备份完整数据目录和配置目录（默认 `/var/lib/mingyue` 和 `/etc/mingyue`）。另外备份 Anydrop 文件库、应用数据和引用的原文件。设置导出的 JSON 不含附件。
+- 将 Web 和 Helper 一起升级到同一版本。保留原有附件目录。新版会阻止第二个服务接管同一数据目录，即使端口不同。旧版没有这项保护，试运行请使用独立副本。
+- 如需回退，先另存升级后新增的数据，停服后恢复同一时间点的旧程序、数据和配置。
+
+[下载 v1.3.0](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0) · [完整变更](https://github.com/KOPElan/mingyue/compare/v1.2.8...v1.3.0) · [系统能力与迭代计划](docs/system-capabilities.md)
+
+<details>
+<summary>查看 v1.2.0 至 v1.2.8 更新记录</summary>
 
 ## v1.2.8 · 应用商店自动刷新
 
@@ -75,9 +84,6 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 - **目录有变化**时，点「重新载入」即可查看新内容，当前筛选条件会保留。关闭商店后后台更新会继续，下次打开直接读取最新缓存。刷新失败时仍可浏览已有应用。
 
 [下载 v1.2.8](https://github.com/KOPElan/mingyue/releases/tag/v1.2.8) · [查看自 v1.2.7 以来的全部变更](https://github.com/KOPElan/mingyue/compare/v1.2.7...v1.2.8)
-
-<details>
-<summary>查看 v1.2.0 至 v1.2.7 更新记录</summary>
 
 ## v1.2.7 · 备忘录、浮动便签与 Agent 委托
 
@@ -169,7 +175,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   ```bash
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
-> - 指定版本安装：追加 `--version v1.2.0`
+> - 指定版本安装：追加 `--version v1.3.0`
 > - 首次安装时如果直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：追加 `--user <你的用户名>`
 
 <details>

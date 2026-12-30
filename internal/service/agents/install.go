@@ -89,6 +89,12 @@ func installBlock(spec cliSpec, cfg store.AgentSettings) string {
 }
 
 func (m *Manager) StartCLIInstall(ctx context.Context, cli string) (CLIInstallStatus, error) {
+	return m.StartCLIInstallWithProgress(ctx, cli, nil)
+}
+
+// StartCLIInstallWithProgress reports stage names only, never installer output.
+// The callback runs on the installation goroutine outside both manager locks.
+func (m *Manager) StartCLIInstallWithProgress(ctx context.Context, cli string, report func(string)) (CLIInstallStatus, error) {
 	spec, ok := cliSpecs[cli]
 	if !ok {
 		return CLIInstallStatus{}, errors.New("未知的 CLI")
@@ -119,10 +125,18 @@ func (m *Manager) StartCLIInstall(ctx context.Context, cli string) (CLIInstallSt
 	i.status = CLIInstallStatus{CLI: cli, Stage: "downloading"}
 	go func() {
 		defer cancel()
-		stage := func(s string) { i.mu.Lock(); i.status.Stage = s; i.mu.Unlock() }
+		if report == nil {
+			report = func(string) {}
+		}
+		report("downloading")
+		stage := func(s string) {
+			i.mu.Lock()
+			i.status.Stage = s
+			i.mu.Unlock()
+			report(s)
+		}
 		reason, version := m.runInstaller(runCtx, cli, spec, stage)
 		i.mu.Lock()
-		defer i.mu.Unlock()
 		i.cancel = nil
 		i.status.Stage = "success"
 		i.status.Version = version
@@ -133,6 +147,9 @@ func (m *Manager) StartCLIInstall(ctx context.Context, cli string) (CLIInstallSt
 			i.status.Stage = "failed"
 			i.status.Reason = reason
 		}
+		final := i.status.Stage
+		i.mu.Unlock()
+		report(final)
 	}()
 	return i.status, nil
 }
@@ -166,6 +183,12 @@ func (i *cliInstaller) download(ctx context.Context, spec cliSpec) ([]byte, erro
 	return b, nil
 }
 
+func (m *Manager) installerAllowed() bool {
+	m.dispatchMu.Lock()
+	defer m.dispatchMu.Unlock()
+	return !m.stopping && (m.dispatchAllowed == nil || m.dispatchAllowed())
+}
+
 func (m *Manager) runInstaller(ctx context.Context, cli string, spec cliSpec, stage func(string)) (string, string) {
 	home, _ := os.UserHomeDir()
 	dir, err := os.MkdirTemp(home, ".mingyue-install-")
@@ -177,13 +200,12 @@ func (m *Manager) runInstaller(ctx context.Context, cli string, spec cliSpec, st
 	if err != nil {
 		return "download", ""
 	}
-	// Recheck the feature lock and destination after the download.
-	m.dispatchMu.Lock()
-	allowed := !m.stopping && (m.dispatchAllowed == nil || m.dispatchAllowed())
-	m.dispatchMu.Unlock()
-	if !allowed {
+	if !m.installerAllowed() {
 		return "disabled", ""
 	}
+	// Recording progress can block. Recheck the destination afterwards and
+	// check the live feature guard immediately before each process launch.
+	stage("installing")
 	cfg, err := m.store.GetAgentSettings(ctx)
 	if err != nil {
 		return "settings", ""
@@ -191,10 +213,13 @@ func (m *Manager) runInstaller(ctx context.Context, cli string, spec cliSpec, st
 	if reason := installBlock(spec, cfg); reason != "" {
 		return reason, ""
 	}
+	// Resolving the binary can itself launch a login shell to inspect PATH.
+	if !m.installerAllowed() {
+		return "disabled", ""
+	}
 	if _, found := ResolveBinary(spec.binary, "", cfg); found {
 		return "exists", ""
 	}
-	stage("installing")
 	cmd := exec.CommandContext(ctx, "/bin/"+spec.shell)
 	cmd.Dir = dir
 	cmd.Stdin = bytes.NewReader(script)
@@ -207,10 +232,16 @@ func (m *Manager) runInstaller(ctx context.Context, cli string, spec cliSpec, st
 	}
 	cmd.WaitDelay = 2 * time.Second
 	isolateInstaller(cmd)
+	if !m.installerAllowed() {
+		return "disabled", ""
+	}
 	if err := cmd.Run(); err != nil {
 		return "script", ""
 	}
 	stage("verifying")
+	if !m.installerAllowed() {
+		return "disabled", ""
+	}
 	info := m.adapters[cli].Detect(ctx, cfg)
 	if !info.Installed || info.Error != "" || info.Version == "" {
 		return "verify", ""

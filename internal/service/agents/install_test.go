@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -54,6 +55,27 @@ func TestCLIInstallerRejectsUnsafeScript(t *testing.T) {
 	}
 }
 
+func expectInstallStages(t *testing.T, stages <-chan string, want ...string) {
+	t.Helper()
+	timeout := time.NewTimer(5 * time.Second)
+	defer timeout.Stop()
+	for _, expected := range want {
+		select {
+		case got := <-stages:
+			if got != expected {
+				t.Fatalf("expected stage %q, got %q", expected, got)
+			}
+		case <-timeout.C:
+			t.Fatalf("timed out waiting for stage %q", expected)
+		}
+	}
+	select {
+	case got := <-stages:
+		t.Fatalf("unexpected stage %q", got)
+	default:
+	}
+}
+
 func TestCLIInstallerLifecycle(t *testing.T) {
 	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
 		t.Skip("unprivileged Linux only")
@@ -88,20 +110,19 @@ printf '#!/bin/sh\necho agy-test\n' > "$HOME/.local/bin/agy"
 chmod +x "$HOME/.local/bin/agy"
 `), nil
 	})
-	status, err := m.StartCLIInstall(ctx, "antigravity")
+	stages := make(chan string, 8)
+	status, err := m.StartCLIInstallWithProgress(ctx, "antigravity", func(stage string) { stages <- stage })
 	if err != nil || status.Stage != "downloading" {
 		t.Fatalf("start %+v %v", status, err)
 	}
-	if _, err := m.StartCLIInstall(ctx, "antigravity"); err == nil {
+	expectInstallStages(t, stages, "downloading")
+	if _, err := m.StartCLIInstallWithProgress(ctx, "antigravity", func(string) { stages <- "duplicate" }); err == nil {
 		t.Fatal("duplicate accepted")
 	}
+	expectInstallStages(t, stages) // A rejected duplicate must never report progress.
 	close(paused)
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
-		status = m.InstallStatus()
-		if status.Stage == "success" || status.Stage == "failed" {
-			break
-		}
-	}
+	expectInstallStages(t, stages, "installing", "verifying", "success")
+	status = m.InstallStatus()
 	if status.Stage != "success" || status.Version != "agy-test" {
 		t.Fatalf("install %+v", status)
 	}
@@ -119,5 +140,51 @@ chmod +x "$HOME/.local/bin/agy"
 	}
 	if result, _ := m.StartCLIInstall(ctx, "antigravity"); result.Reason != "exists" {
 		t.Errorf("overwrite: %+v", result)
+	}
+}
+
+func TestCLIInstallerRevokedDuringProgress(t *testing.T) {
+	if runtime.GOOS != "linux" || os.Geteuid() == 0 {
+		t.Skip("unprivileged Linux only")
+	}
+	m, _, _ := serialSetup(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("PATH", "/usr/bin:/bin")
+	t.Setenv("SHELL", "/bin/false")
+	var enabled atomic.Bool
+	enabled.Store(true)
+	m.SetDispatchGuard(enabled.Load)
+	m.installer.transport = fakeHTTP(func(*http.Request) (*http.Response, error) {
+		return testResponse(200, `#!/bin/bash
+echo ran > "$HOME/script-ran"
+`), nil
+	})
+
+	stages := make(chan string, 8)
+	resume := make(chan struct{})
+	ctx := t.Context()
+	status, err := m.StartCLIInstallWithProgress(ctx, "antigravity", func(stage string) {
+		stages <- stage
+		if stage == "installing" {
+			// Simulate a synchronous progress write waiting for the database.
+			select {
+			case <-resume:
+			case <-ctx.Done():
+			}
+		}
+	})
+	if err != nil || status.Stage != "downloading" {
+		t.Fatalf("start %+v %v", status, err)
+	}
+	expectInstallStages(t, stages, "downloading", "installing")
+	enabled.Store(false)
+	close(resume)
+	expectInstallStages(t, stages, "failed")
+	if status := m.InstallStatus(); status.Reason != "disabled" {
+		t.Fatalf("expected disabled installer, got %+v", status)
+	}
+	if _, err := os.Stat(filepath.Join(home, "script-ran")); !os.IsNotExist(err) {
+		t.Fatalf("installer ran after module revocation: %v", err)
 	}
 }

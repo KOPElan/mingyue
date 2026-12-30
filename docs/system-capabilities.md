@@ -2,7 +2,7 @@
 
 开发一个明月应用时，哪些事情交给系统做，应用只需调用一次？这份文档从这个问题出发，供新应用接入和现有应用改造时查阅。
 
-**进度**　[v1.3.0-dev.1](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.1) 已有跨应用附件和只读系统任务。前三个阶段已在 `dev` 分支完成首轮验证，涵盖通知同步与记录定位、文件委托和四种桌面浮窗，尚未随开发包发布。下一步是第四阶段的系统任务登记和后台作业进度。下文的「现有入口」以 `dev` 为准。规划面向明月内置应用，外部网址不会因为添加了门户快捷方式就获得系统权限。
+**进度**　[v1.3.0-dev.1](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.1) 已有跨应用附件和只读系统任务。前三个阶段已在 `dev` 分支完成首轮验证，涵盖通知同步与记录定位、文件委托和桌面浮窗（4 种应用浮窗、23 种信息卡片），尚未随开发包发布。下一步是第四阶段的系统任务登记和后台作业进度。下文的「现有入口」以 `dev` 为准。规划面向明月内置应用，外部网址不会因为添加了门户快捷方式就获得系统权限。
 
 ## 五阶段路线图
 
@@ -12,7 +12,7 @@
 | --- | --- | --- | --- |
 | 1 · P0 · dev 已验证 | 通知与多端提醒、实时订阅、应用窗口与全屏定位 | 统一服务端发送和事件去重 → 同步收件箱 → 从通知直达 Agent 任务或 Anydrop 消息 | 两端各有一条记录，一端读完或清空，另一端同步。重连能恢复保留的记录。窗口转全屏仍定位原记录 |
 | 2 · P1 · dev 已验证 | 附件流转、跨应用选取和发送、文件预览与打开方式、委托 Agent、模块可用性和操作确认 | 选文件 → 确认导入快照 → 保存草稿或派发 → 查看任务并返回目录。备忘录委托也能补选服务器文件 | 文件无需下载再上传。用户确认后才派发。取消不建任务，权限变化可见，原文件改名后任务材料仍可读 |
-| 3 · P1 · dev 已验证 | 浮动 Widget、应用设置和显示偏好 | 统一桌面浮窗 → 接入便签、Agent 待审批、文件管理器和终端 → 按账号在本机恢复布局 | 四种浮窗可共存，切换账号互不串用。审批在 Agent Hub 确认，终端可原样放回，刷新后须手动重连 |
+| 3 · P1 · dev 已验证 | 浮动 Widget、应用设置和显示偏好 | 共用浮窗注册表 → 接入 4 种应用浮窗和 23 种信息卡片 → 按账号在本机恢复布局 | 网格和浮窗独立，同一数据源共享订阅。切换账号互不串用。审批在 Agent Hub 确认，终端可原样放回，刷新后须手动重连 |
 | 4 · P2 · 下一步 | 定时任务、后台作业和进度 | 沿用附件清理和阶段 1 的通知。统一内置任务登记 → 接入商店刷新和 CLI 安装进度 → 按需求补一次性预约 | 重启不重复登记。离开页面后可查进度和结果。只有执行方明确支持的操作可以取消或重试 |
 | 5 · P2 · 计划中 | 全局搜索和快捷动作 | 复用阶段 1 的记录定位和阶段 2 的权限检查。先查备忘录、Agent 任务，再接入新建和发送动作 | 搜索只返回可见内容，点击直达目标。权限撤回后不能打开记录。快捷动作不绕过确认 |
 
@@ -30,7 +30,7 @@
 | 把同一份附件交给另一个应用 | 统一受管存储和业务引用，已贯通备忘录 → Agent Hub | 增加来源时仍要补授权、引用绑定和解除逻辑 |
 | 打开应用窗口或全屏页面 | `launchApp`、`openAppTarget`、`AppWindowModal`、`AppPageLayout` | 登记允许的定位参数，读取记录，处理记录失效和返回来源 |
 | 让服务器按时处理工作 | 计划任务调度器、受保护的系统任务、运行历史 | 内置处理函数的登记和执行分散在两处，缺少按记录预约的入口 |
-| 把内容贴到桌面 | `AddWidgetButton` 统一入口，`WidgetHost` 按需挂载，`WidgetFrame` 负责交互，`useWidgetStore` 管理实例和布局 | 登记类型和允许的目标，读取业务数据，处理打开、失效和关闭时的资源释放 |
+| 把内容贴到桌面 | [`defineWidget` 注册与接入](widgets.md)，`AddWidgetButton` 提供入口，`useWidget` 控制实例 | 登记类型和允许的目标，读取业务数据，处理打开、失效和关闭时的资源释放 |
 | 请 Agent 处理当前内容 | `openAgentTask(...)` 和 `openFileTask(...)` 打开统一委托窗口 | 目前可返回本次委托的文件目录，跨会话关联和结果回填待补 |
 
 ## 六项能力怎么用
@@ -121,12 +121,13 @@ openAppTarget('/apps/agents?task=42')
 
 ### 5. 浮动 Widget
 
-**现有入口**　四种浮窗独立于门户网格，不占用桌面卡片的位置。普通浮窗在门户桌面上方、应用窗口下方。点击图钉开启「始终置顶」后，切换到其他应用或全屏页面仍可见，Dock 和对话框仍可操作。
+**现有入口**　4 种应用浮窗和 23 种信息卡片共用同一套桌面操作。浮窗独立于门户网格，不占用桌面卡片的位置。普通浮窗在门户桌面上方、应用窗口下方。点击图钉开启「始终置顶」后，切换到其他应用或全屏页面仍可见，Dock 和对话框仍可操作。
 
 **移动和调整大小**　用鼠标或手指拖动标题栏可移动浮窗。展开后，拖动右下角手柄可调整宽度和高度，双击手柄恢复默认大小。使用键盘时，按 Tab 将焦点移到标题栏或手柄，分别用方向键移动或调整大小。按住 Shift 可加快调整，在手柄上按 Enter 可恢复默认大小。
 
 | 浮窗 | 从哪里添加 | 操作和边界 |
 | --- | --- | --- |
+| [门户信息卡片](../web/src/pages/PortalHomePage.vue) | 悬停或用键盘聚焦已放置的卡片，手机和定制模式下直接点卡片上沿的浮窗图标。也可从「添加信息卡片」点预览右下角的浮窗图标 | 8 种标准卡片和 15 种紧凑卡片都可单独浮动。点击预览添加到主页，点击浮窗图标只打开浮窗。移除网格卡片或关闭浮窗不影响另一处 |
 | [浮动便签](../web/src/components/notes/FloatingNote.vue) | 在未归档的备忘录中点「贴为浮动便签」 | 可直接勾选清单，与编辑器共享同一条记录。关闭便签保留原文，归档或删除记录后移除便签。浮窗置顶与列表置顶互相独立 |
 | [Agent 待审批](../web/src/components/widgets/ApprovalsWidget.vue) | Agent Hub 概览的「最新待审批事项」右侧，即使暂无任务也可添加 | 显示待审批任务总数和最近更新的一项。点击「查看任务」进入详情，用户在 Agent Hub 核对命令和工作目录后决定是否批准。浮窗不能提交审批 |
 | [文件管理器](../web/src/components/widgets/FilesWidget.vue) | 在目录工具栏点「添加到桌面浮窗」 | 浏览目录、打开文件管理器、下载普通文件，或将文件带入委托表单。只记住最近成功打开的目录，导入和派发仍须确认 |
@@ -139,17 +140,14 @@ openAppTarget('/apps/agents?task=42')
 
 浮窗配置只用于恢复显示。刷新后重新检查目标访问权限。便签正文、待审批任务详情、终端输出和连接票据均不写入浮窗配置。切换账号会卸载旧实例。退出登录或停用终端模块时，活动连接会断开。刷新页面只恢复终端外观，即使先放回应用也保持断开。点击「重连」后按当前权限建立**新会话**，不能恢复原来的 Shell 进程和上下文。
 
-**开发接入**　普通入口只需声明类型和可选目标。下面是概览页和目录工具栏各自的用法。
+**开发接入**　[桌面浮窗接入指南](widgets.md)提供展示已有组件、共享交互逻辑、移交活动会话三种模板。应用在 [appWidgets.ts](../web/src/widgets/appWidgets.ts) 登记，门户卡片从[卡片目录](../web/src/widgets/portalCards.ts)批量生成。统一入口只需声明类型和可选目标。
 
 ```vue
 <AddWidgetButton kind="approvals" />
 <AddWidgetButton kind="files" :target="currentPath" :disabled="!currentPath || loading" />
 ```
 
-1. 在 [实例管理](../web/src/stores/widgets.ts) 的 `widgetNames` 登记名称，在 `validTarget` 限定可以保存的目标。无目标的类型使用空字符串。审批任务 ID 由服务端实时提供，终端会话仅存于内存。
-2. 在 [WidgetHost](../web/src/components/widgets/WidgetHost.vue) 的 `registry` 登记异步内容组件。组件接收 `WidgetInstance`，用 [WidgetFrame](../web/src/components/widgets/WidgetFrame.vue) 提供标题、图标和 `@open` 动作。外壳统一处理[拖动与边界限制](../web/src/composables/useFloatingPosition.ts)、调整大小、[层级](../web/src/utils/portalLayers.ts)、折叠和关闭。
-3. 在应用中放置 [AddWidgetButton](../web/src/components/widgets/AddWidgetButton.vue)。默认调用 `useWidgetStore().add(kind, target)`。需要先保存记录或移交活动会话时，用 `@activate` 接管添加流程。关闭前需要确认时，在 `WidgetFrame` 上传入 `onDismiss`，确认后再调用 `widgets.close(kind)`。
-4. 由应用读取数据并处理错误。待审批浮窗通过 `GET /api/v1/agents/summary?include_latest=true` 获取数量、任务 ID、项目名、任务序号和标题，无需加载正文或命令。合并相邻的任务更新事件，SSE 重连或页面恢复可见后重新查询。点击时复用 `openAppTarget`。涉及活动连接的应用可参考[终端会话管理](../web/src/stores/terminalSessions.ts)的分离、放回和销毁流程。
+**数据边界**　门户网格、选择器预览与浮窗共享监控事件和[按需订阅](../web/src/composables/usePortalCardSource.ts)。审批浮窗单独请求 `GET /api/v1/agents/summary?include_latest=true`，获取数量和最近任务的 ID、项目名、任务序号与标题。普通统计卡片只需数量。文件管理器与文件浮窗共享[读取目录的逻辑](../web/src/composables/useFileDirectory.ts)，各自维护当前位置和请求。终端通过[会话移交](../web/src/widgets/useWidgetSession.ts)保留同一条连接。
 
 ### 6. 委托 Agent 处理
 
@@ -190,7 +188,7 @@ function explainLog(selectedText: string) {
 | 文件预览与打开方式 | [图片预览](../web/src/components/AppImagePreview.vue)、[文件接口](../internal/api/handlers_files.go) | 在备忘录和任务中点开同一张图，使用相同的预览和下载操作。各自的读取权限仍由服务端判断 |
 | 后台作业与进度 | [商店同步](../internal/api/handlers_appstore.go)、[CLI 安装](../internal/service/agents/install.go) 都有进度和结果 | 离开应用后仍能查进度，完成或失败时可点通知返回。是否允许取消和重试由执行方声明 |
 | 实时订阅 | [事件服务](../internal/events/hub.go) 和 [前端状态](../web/src/stores/telemetry.ts) 已连接监控、任务、通知 | Agent Hub 和待审批浮窗已共用状态事件。后续统一处理重连和请求合并，应用提供各自的查询方法 |
-| 应用设置和显示偏好 | [门户偏好](../web/src/stores/portal.ts)、[应用设置](../internal/store/app_settings.go) 和[浮窗布局](../web/src/stores/widgets.ts) | 四种浮窗已按账号在本机保存布局。下一步区分应用内需要跨端同步的选项和仅适合本机的显示偏好 |
+| 应用设置和显示偏好 | [门户偏好](../web/src/stores/portal.ts)、[应用设置](../internal/store/app_settings.go) 和[浮窗布局](../web/src/stores/widgets.ts) | 各类浮窗已按账号在本机保存布局。下一步区分应用内需要跨端同步的选项和仅适合本机的显示偏好 |
 | 模块可用性和操作确认 | [功能启用提示](../web/src/components/AppFeatureGate.vue)、[确认和输入](../web/src/composables/useAppDialog.ts) 已可复用 | 从不同应用发起委托时，统一显示模块未启用、缺少项目或无权访问的处理入口。服务端仍须执行授权检查 |
 
 基础控件和材质继续由 [MingYue UI](mingyue-ui.md) 提供。打开哪条记录、通知谁、附件能否分享、任务如何执行等规则留在明月。新应用按需使用公共入口，无需先建设一套插件框架。
@@ -213,16 +211,18 @@ function explainLog(selectedText: string) {
 
 自动回归覆盖 [读取与版本校验](../internal/service/files/snapshot_linux_test.go)、[导入、绑定与模拟执行](../internal/api/agent_file_import_test.go)、[列表和网格](../web/src/pages/FilesPage.test.js)、[跨目录选择](../web/src/components/ServerFilePicker.test.js) 和 [停止、重试及防重复提交](../web/src/components/AgentTaskDialog.test.js)。
 
-### 第三阶段 · 四种桌面浮窗一起使用
+### 第三阶段 · 应用浮窗与门户信息卡片
 
-1. **共存和层级**　添加四种浮窗，把其中一个设为始终置顶。打开应用再切换全屏，检查只有置顶浮窗仍可操作。重复添加待审批浮窗应展开已有实例。
+1. **共存和层级**　同时添加便签、待审批、文件管理器、终端和一张信息卡片，把其中一个设为始终置顶。打开应用再切换全屏，检查只有置顶浮窗仍可操作。重复添加待审批浮窗应展开已有实例。
 2. **移动和调整大小**　分别用鼠标和触控拖动标题栏、右下角手柄，检查其他浮窗不受影响。用 Tab 聚焦标题栏和手柄，核对方向键及 Shift 加速。双击手柄、再次调整后按 Enter，两次都应恢复默认大小。
-3. **布局恢复**　给四种浮窗设置不同的位置和尺寸。收起再展开、刷新页面，核对各自布局。缩窄窗口，检查标题栏和手柄仍可触达。再拉宽窗口，确认临时适配没有覆盖原布局。切换账号，检查不会出现上一账号的布局和内容。
+3. **布局恢复**　给多个浮窗设置不同的位置和尺寸。收起再展开、刷新页面，核对各自布局。缩窄窗口，检查标题栏和手柄仍可触达。再拉宽窗口，确认临时适配没有覆盖原布局。切换账号，检查不会出现上一账号的布局和内容。
 4. **便签和文件**　在浮窗中勾选一项，再打开原备忘录核对结果。关闭浮窗后原文仍在。从文件浮窗进入子目录，尝试访问无权读取的目录，确认可回到可读目录。对普通文件点「委托给 Agent」，在确认导入前取消，检查没有导入文件或创建任务。
 5. **审批**　先核对空列表，再用测试任务产生待审批请求。浮窗只显示数量和最近任务，点开后核对项目与任务序号。仅打开或关闭浮窗不能改变审批状态。在另一端处理任务，断线重连后核对数量。模块停用时应显示未启用提示。
 6. **终端**　在测试会话中输出一行可识别文字，移到浮窗后折叠再展开，点「放回终端」确认原输出和会话仍在。再次移出，尝试关闭并取消，确认仍可操作。刷新测试页面后检查不会自动申请连接票据，手动重连后应是新会话。
+7. **网格与浮窗**　从选择器分别打开标准卡和紧凑卡的浮窗，检查选择器已关闭、网格未改变。再点击预览添加到主页，移除网格卡片后确认浮窗仍在。手机和定制模式下核对按钮不遮挡图标，桌面仍能拖动排序。
+8. **订阅与隔离**　让同一张容器统计卡同时出现在网格、预览和浮窗中，检查每轮只有一次同源请求。关闭最后一处后停止刷新。在文件浮窗中切换目录，确认应用本身的目录和选择保持不变。
 
-自动回归覆盖 [实例与账号隔离](../web/src/stores/widgets.test.ts)、[层级与拖动](../web/src/components/widgets/WidgetFrame.test.js)、[便签同步](../web/src/stores/floatingNote.test.js)、[审批状态](../web/src/components/widgets/ApprovalsWidget.test.js)、[目录浏览](../web/src/components/widgets/FilesWidget.test.js) 和 [终端会话](../web/src/pages/TerminalPage.test.js)。
+自动回归覆盖 [门户入口](../web/src/pages/PortalHomePage.test.js)、[卡片订阅](../web/src/components/PortalWidgetCard.test.js)、[实例与账号隔离](../web/src/stores/widgets.test.ts)、[层级与拖动](../web/src/components/widgets/WidgetFrame.test.js)、[便签同步](../web/src/stores/floatingNote.test.js)、[审批状态](../web/src/components/widgets/ApprovalsWidget.test.js)、[目录浏览](../web/src/components/widgets/FilesWidget.test.js) 和 [终端会话](../web/src/pages/TerminalPage.test.js)。
 
 ### 后续的取舍
 

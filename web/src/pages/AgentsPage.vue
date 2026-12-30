@@ -555,7 +555,7 @@
                           @assign="dispatchLatestToAgent"
                         />
                         <MyButton
-                          v-if="!editingTaskBody && !activeQueue"
+                          v-if="!editTaskForm && !activeQueue"
                           variant="ghost" size="xs"
                           @click="startEditTaskBody"
                         >
@@ -567,9 +567,10 @@
 
                     <div class="p-4 sm:p-5 space-y-3">
                       <!-- 1 楼编辑态 -->
-                      <MyForm native-validation v-if="editingTaskBody" class="gap-3" @submit="saveTaskBodyEdit">
+                      <MyForm native-validation v-if="editTaskForm && !activeQueue" :key="activeTaskDetail.task.id" class="gap-3" @submit="saveTaskBodyEdit">
                         <MyInput
                           v-model="editTaskForm.title"
+                          :disabled="editTaskForm.saving"
                           type="text"
                           required
                           class="w-full text-sm font-medium"
@@ -577,26 +578,26 @@
                         />
                         <AgentMentionEditor
                           v-model="editTaskForm.body"
-                          v-model:references="editTaskReferences"
-                          :disabled="savingTaskEdit"
+                          v-model:references="editTaskForm.references"
+                          :disabled="editTaskForm.saving"
                           :profiles="profiles"
-                          :attachments="editTaskAttachments"
-                          :uploading="uploadingEditAtts"
+                          :attachments="editTaskForm.attachments"
+                          :uploading="editTaskForm.uploads > 0"
                           :placeholder="t('agents.editPrompt')"
-                          @upload-files="uploadFilesTo($event, editTaskAttachments, (v) => (uploadingEditAtts = v))"
-                          @remove-attachment="removeAttachmentFrom(editTaskAttachments, $event)"
+                          @upload-files="uploadDraftFiles($event, editTaskForm)"
+                          @remove-attachment="removeAttachmentFrom(editTaskForm.attachments, $event)"
                         />
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                          <MySelect v-model="editTaskForm.approval_mode" data-size="sm" class="!w-auto">
+                          <MySelect v-model="editTaskForm.approval_mode" :disabled="editTaskForm.saving" data-size="sm" class="!w-auto">
                             <option value="approval">{{ t('agents.modeApproval') }}</option>
                             <option value="unattended">{{ t('agents.modeUnattended') }}</option>
                           </MySelect>
                           <div class="flex items-center gap-2">
-                            <MyButton variant="ghost" size="xs" @click="editingTaskBody = false">
+                            <MyButton variant="ghost" size="xs" :disabled="editTaskForm.saving" @click="draft.edit = null">
                               {{ t('common.cancel') }}
                             </MyButton>
-                            <MyButton type="submit" variant="primary" size="xs" :disabled="savingTaskEdit || uploadingEditAtts">
-                              {{ savingTaskEdit ? t('common.saving') : t('common.save') }}
+                            <MyButton type="submit" variant="primary" size="xs" :disabled="editTaskForm.saving || editTaskForm.uploads > 0">
+                              {{ editTaskForm.saving ? t('common.saving') : t('common.save') }}
                             </MyButton>
                           </div>
                         </div>
@@ -911,10 +912,10 @@
                       v-model:references="commentReferences"
                       :profiles="enabledProfiles"
                       :attachments="commentAttachments"
-                      :uploading="uploadingCommentAtts"
+                      :uploading="draft.uploads > 0"
                       :placeholder="t('agents.commentPlaceholder')"
                       @submit="submitComment()"
-                      @upload-files="uploadFilesTo($event, commentAttachments, (v) => (uploadingCommentAtts = v))"
+                      @upload-files="uploadDraftFiles($event, draft)"
                       @remove-attachment="removeAttachmentFrom(commentAttachments, $event)"
                     />
 
@@ -1865,7 +1866,6 @@ import AgentTaskDialog from '@/components/AgentTaskDialog.vue'
 import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import { engineIssue, taskCreatedMessage, structuredMentionRe, uploadFilesTo, removeAttachmentFrom } from '@/utils/agentTasks'
 import FileReferenceCard from '@/components/FileReferenceCard.vue'
-import type { FileReference } from '@/utils/serverFiles'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
 import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
@@ -1879,6 +1879,8 @@ import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { useI18n } from '@/i18n'
 import {
+  draftFiles,
+  newTaskDraft,
   useAgentsWorkspaceStore,
   type AgentTaskStatusFilter,
   type AgentWorkspaceView,
@@ -2009,16 +2011,8 @@ const projectForm = reactive({
 })
 
 const taskModalOpen = ref(false)
-const editingTaskBody = ref(false)
-const savingTaskEdit = ref(false)
-const uploadingEditAtts = ref(false)
-const editTaskAttachments = ref<AgentAttachment[]>([])
-const editTaskReferences = ref<FileReference[]>([])
-const editTaskForm = reactive({
-  title: '',
-  body: '',
-  approval_mode: 'approval',
-})
+const draft = computed(() => workspace.getDraft(activeTaskDetail.value?.task.id ?? 0) ?? newTaskDraft())
+const editTaskForm = computed(() => draft.value.edit)
 
 const diffModalOpen = ref(false)
 const loadingDiff = ref(false)
@@ -2039,12 +2033,16 @@ const filePreviewModal = reactive({
   error: '',
 })
 
-const commentText = ref('')
-const commentApprovalMode = ref('')
-const commentAttachments = ref<AgentAttachment[]>([])
-const commentReferences = ref<FileReference[]>([])
-const uploadingCommentAtts = ref(false)
-const pendingComments = reactive(new Set<number>())
+function commentField<K extends 'text' | 'approvalMode' | 'attachments' | 'references'>(key: K) {
+  return computed({
+    get: () => draft.value[key],
+    set: (value) => { draft.value[key] = value },
+  })
+}
+const commentText = commentField('text')
+const commentApprovalMode = commentField('approvalMode')
+const commentAttachments = commentField('attachments')
+const commentReferences = commentField('references')
 let detailRequest = 0
 let detailTarget = 0
 let tasksRequest = 0
@@ -2153,7 +2151,7 @@ const commentDetectedMention = computed(() => {
 
 const canSubmitComment = computed(() => {
   const task = activeTaskDetail.value?.task
-  return !!task && !pendingComments.has(task.id) && !uploadingCommentAtts.value &&
+  return !!task && !draft.value.sending && !draft.value.uploads &&
     (!!commentText.value.trim() || commentAttachments.value.length > 0 || commentReferences.value.length > 0) &&
     !(commentDetectedMention.value && hasPendingRun(task.status))
 })
@@ -2321,18 +2319,21 @@ function attachmentsForFloor(entryId: number) {
 
 async function loadStatus() {
   const request = ++statusRequest
-  const { data } = await apiClient.GET('/api/v1/agents/status')
+  const { data, error, response } = await apiClient.GET('/api/v1/agents/status')
   if (request !== statusRequest) return
-  if (!data) return false
-  featureEnabled.value = Boolean(data.enabled)
+  const status = response?.status ?? error?.status
+  if (!data && status !== 401 && status !== 403) return false
+  featureEnabled.value = Boolean(data?.enabled)
   if (!featureEnabled.value) {
     ++projectsRequest
     projects.value = []
     closeTaskDetail()
+    workspace.drafts.clear()
     setScope('overview', 0)
     // The gate may unlock without reloading the page.
     syncModalRecord(readRecord() ?? {})
   }
+  if (!data) return false
   enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
   profiles.value = data.profiles ?? []
   engines.value = data.agents ?? []
@@ -2508,15 +2509,9 @@ function setStatusFilter(val: AgentTaskStatusFilter) {
   workspace.setStatusFilter(val)
 }
 
-function saveActiveCommentDraft() {
-  const currentTaskId = activeTaskDetail.value?.task.id
-  if (!currentTaskId) return
-  workspace.saveDraft(currentTaskId, {
-    text: commentText.value,
-    approvalMode: commentApprovalMode.value,
-    attachments: commentAttachments.value,
-    references: commentReferences.value,
-  })
+function uploadDraftFiles(files: File[], target: ReturnType<typeof draftFiles>) {
+  // Keep the original array and counter when the user switches tasks mid-upload.
+  return uploadFilesTo(files, target.attachments, busy => { target.uploads += busy ? 1 : -1 })
 }
 
 function persistCurrentWorkspaceState() {
@@ -2527,7 +2522,6 @@ function persistCurrentWorkspaceState() {
   if (taskPaneRef.value) {
     workspace.setScrollTop(taskPaneRef.value.scrollTop)
   }
-  saveActiveCommentDraft()
 }
 
 function getParentDir(filePath: string): string {
@@ -2618,12 +2612,8 @@ async function openTaskDetail(
 
   assignTarget.value = null
   if (!keepStream) {
-    saveActiveCommentDraft()
     disconnectTaskStream()
     resetLiveState()
-    if (!isSameTask) {
-      editingTaskBody.value = false
-    }
     if (scrollMode === 'top') {
       if (taskPaneRef.value) {
         taskPaneRef.value.scrollTop = 0
@@ -2631,12 +2621,17 @@ async function openTaskDetail(
       taskPaneScrolled.value = false
     }
   }
-  const { data, error } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
+  const { data, error, response } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
     params: { path: { id: taskId } },
-  }).catch(() => ({ data: undefined, error: true }))
+  }).catch(() => ({ data: undefined, error: true, response: undefined }))
   if (request !== detailRequest) return
   openingRecord.value = false
   if (error || data?.task?.id !== taskId) {
+    const status = response?.status ?? (typeof error === 'object' ? error?.status : undefined)
+    if (status === 401 || status === 403 || status === 404) {
+      if (isSameTask) closeTaskDetail()
+      workspace.clearDraft(taskId)
+    }
     detailTarget = activeTaskDetail.value?.task.id ?? 0
     syncModalRecord(detailTarget ? { task: String(detailTarget) } : scopeRecord())
     if (scrollMode === 'restore') {
@@ -2646,7 +2641,6 @@ async function openTaskDetail(
     }
     return
   }
-  if (!isSameTask) saveActiveCommentDraft()
   activeTaskDetail.value = {
     task: data.task,
     entries: data.entries ?? [],
@@ -2655,14 +2649,6 @@ async function openTaskDetail(
     pending_approvals: data.pending_approvals ?? [],
   }
   workspace.setActiveTask(taskId)
-
-  if (!keepStream && !isSameTask) {
-    const draft = workspace.getDraft(taskId)
-    commentText.value = draft?.text ?? ''
-    commentApprovalMode.value = draft?.approvalMode ?? ''
-    commentAttachments.value = draft ? [...draft.attachments] : []
-    commentReferences.value = [...(draft?.references ?? [])]
-  }
 
   const runningEntry = (data.entries ?? []).find(
     (e) => e.kind === 'agent_reply' && isEntryRunning(e),
@@ -2701,10 +2687,8 @@ function closeTaskDetail() {
   ++detailRequest
   detailTarget = 0
   assignTarget.value = null
-  saveActiveCommentDraft()
   disconnectTaskStream()
   resetLiveState()
-  editingTaskBody.value = false
   activeTaskDetail.value = null
   workspace.setActiveTask(0)
   if (taskPaneRef.value) {
@@ -2899,43 +2883,47 @@ async function onTaskCreated(result: components['schemas']['AgentTaskCreateOutpu
 }
 
 function startEditTaskBody() {
-  if (!activeTaskDetail.value) return
-  editTaskForm.title = activeTaskDetail.value.task.title
-  editTaskForm.body = activeTaskDetail.value.task.body
-  editTaskForm.approval_mode = activeTaskDetail.value.task.approval_mode || 'approval'
-  editTaskAttachments.value = []
-  editTaskReferences.value = []
-  editingTaskBody.value = true
+  const task = activeTaskDetail.value?.task
+  if (!task || task.id !== detailTarget || task.queue || editTaskForm.value) return
+  draft.value.edit = {
+    ...draftFiles(),
+    title: task.title,
+    body: task.body ?? '',
+    approval_mode: task.approval_mode || 'approval',
+    saving: false,
+  }
 }
 
 async function saveTaskBodyEdit() {
-  if (!activeTaskDetail.value || savingTaskEdit.value || uploadingEditAtts.value) return
-  const taskId = activeTaskDetail.value.task.id
-  savingTaskEdit.value = true
+  const taskId = activeTaskDetail.value?.task.id
+  const edit = editTaskForm.value
+  if (!taskId || taskId !== detailTarget || activeQueue.value || !edit || edit.saving || edit.uploads) return
+  edit.saving = true
   try {
     const { error } = await apiClient.PUT('/api/v1/agents/tasks/{id}', {
-      params: { path: { id: activeTaskDetail.value.task.id } },
+      params: { path: { id: taskId } },
       body: {
-        title: editTaskForm.title,
-        body: editTaskForm.body,
-        approval_mode: editTaskForm.approval_mode,
-        attachment_ids: editTaskAttachments.value.map((a) => a.id),
-        ...(editTaskReferences.value.length && { server_paths: editTaskReferences.value.map(f => f.path) }),
+        title: edit.title,
+        body: edit.body,
+        approval_mode: edit.approval_mode,
+        attachment_ids: edit.attachments.map((a) => a.id),
+        ...(edit.references.length && { server_paths: edit.references.map(f => f.path) }),
       },
-    })
+    }).catch(error => ({ error }))
+    const stored = workspace.getDraft(taskId)
+    if (stored?.edit !== edit) return
     if (error) {
       toast.error(actionError(error, t('agents.updateTaskFailed')))
       return
     }
+    stored.edit = null
+    workspace.releaseDraft(taskId)
     if (detailTarget !== taskId || activeTaskDetail.value?.task.id !== taskId) return
-    editingTaskBody.value = false
-    editTaskAttachments.value = []
-    editTaskReferences.value = []
     toast.success(t('agents.taskUpdated'))
-    await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
+    await openTaskDetail(taskId, { keepStream: true, scrollMode: 'preserve' })
     await loadTasks()
   } finally {
-    savingTaskEdit.value = false
+    edit.saving = false
   }
 }
 
@@ -2957,40 +2945,36 @@ async function removeReference(file: AgentAttachment) {
 async function submitComment() {
   const taskId = activeTaskDetail.value?.task.id
   if (!taskId || taskId !== detailTarget || !canSubmitComment.value || !canDispatch(commentDetectedMention.value)) return
-  const text = commentText.value
-  const mode = commentApprovalMode.value
-  const ids = commentAttachments.value.map((a) => a.id)
-  const paths = commentReferences.value.map(f => f.path)
-  const unchanged = (draft: string, approval: string, attachments: AgentAttachment[], references: FileReference[] = []) =>
-    paths.length === references.length && references.every((f, i) => f.path === paths[i]) &&
-    draft === text && approval === mode && ids.length === attachments.length &&
-    attachments.every((a, i) => a.id === ids[i])
-
-  pendingComments.add(taskId)
+  const sent = draft.value
+  const { text, approvalMode } = sent
+  const ids = sent.attachments.map(a => a.id)
+  const references = new Set(sent.references)
+  const paths = sent.references.map(f => f.path)
+  sent.sending = true
   try {
     const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/comments', {
       params: { path: { id: taskId } },
-      body: { content: text.trim(), approval_mode: mode || undefined, attachment_ids: ids, ...(paths.length && { server_paths: paths }) },
-    })
+      body: { content: text.trim(), approval_mode: approvalMode || undefined, attachment_ids: ids, ...(paths.length && { server_paths: paths }) },
+    }).catch(error => ({ data: undefined, error }))
+    if (workspace.getDraft(taskId) !== sent) return
     if (error || !data) {
       toast.error(actionError(error, t('agents.commentFailed')))
       return
     }
-    const stored = workspace.getDraft(taskId)
-    if (stored && unchanged(stored.text, stored.approvalMode, stored.attachments, stored.references)) workspace.clearDraft(taskId)
+    // Upload IDs are now bound to the posted comment. Keep the array alive for
+    // uploads still appending to it; a path explicitly picked again is a new reference.
+    if (sent.text === text) sent.text = ''
+    for (const id of ids) removeAttachmentFrom(sent.attachments, id)
+    sent.references = sent.references.filter(f => !references.has(f))
     if (data.dispatch_error) toast.error(actionError(data.dispatch_error, t('agents.commentDispatchFailed')))
     else if (data.agent_entry?.run_status === 'queued') toast.success(t('agents.queueAdded'))
-    if (activeTaskDetail.value?.task.id === taskId) {
-      if (unchanged(commentText.value, commentApprovalMode.value, commentAttachments.value, commentReferences.value)) {
-        commentText.value = ''
-        commentAttachments.value = []
-        commentReferences.value = []
-      }
-      if (detailTarget === taskId) await openTaskDetail(taskId, { scrollMode: 'bottom' })
+    if (detailTarget === taskId && activeTaskDetail.value?.task.id === taskId) {
+      await openTaskDetail(taskId, { scrollMode: 'bottom' })
     }
-    await loadTasks()
+    if (workspace.getDraft(taskId) === sent) await loadTasks()
   } finally {
-    pendingComments.delete(taskId)
+    sent.sending = false
+    if (workspace.getDraft(taskId) === sent) workspace.releaseDraft(taskId)
   }
 }
 
@@ -3333,6 +3317,14 @@ function handleTaskPaneScroll() {
 watch(searchQuery, (val) => {
   workspace.searchQuery = val
 })
+
+watch(() => workspace.owner, () => {
+  ++statusRequest
+  ++projectsRequest
+  closeTaskDetail()
+  projects.value = []
+  setScope('overview', 0)
+}, { flush: 'sync' })
 
 onAppLaunch(() => loadAll(true))
 

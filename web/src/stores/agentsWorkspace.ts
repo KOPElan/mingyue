@@ -6,12 +6,32 @@ import { useSessionStore } from './session'
 
 type AgentAttachment = components['schemas']['AgentAttachment']
 
-export interface TaskCommentDraft {
-  text: string
-  approvalMode: string
-  attachments: AgentAttachment[]
-  references?: FileReference[]
+export function draftFiles() {
+  return {
+    attachments: [] as AgentAttachment[],
+    references: [] as FileReference[],
+    uploads: 0,
+  }
 }
+
+interface TaskBodyDraft extends ReturnType<typeof draftFiles> {
+  title: string
+  body: string
+  approval_mode: string
+  saving: boolean
+}
+
+export function newTaskDraft() {
+  return {
+    ...draftFiles(),
+    text: '',
+    approvalMode: '',
+    sending: false,
+    edit: null as TaskBodyDraft | null,
+  }
+}
+
+type TaskDraft = ReturnType<typeof newTaskDraft>
 
 const STORAGE_KEY = 'mingyue.agents.workspace.v1'
 
@@ -57,14 +77,16 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
   const searchQuery = ref<string>('')
   const activeTaskId = ref<number>(init.activeTaskId ?? 0)
   const taskPaneScrollTop = ref<number>(0)
-  const commentDrafts = reactive<Record<number, TaskCommentDraft>>({})
+  // One live object per task, including while an upload or submit is in flight.
+  // Never put drafts, attachment URLs or server paths in browser storage.
+  const drafts = reactive(new Map<number, TaskDraft>())
   const session = useSessionStore()
-  const summaryKey = computed(() => session.user &&
-    'mingyue.agents.collapsed.' + session.user.id + '.' + session.user.created_at)
+  const owner = computed(() => session.user && session.user.id + '.' + session.user.created_at)
+  const summaryKey = computed(() => owner.value && 'mingyue.agents.collapsed.' + owner.value)
   const collapsed = reactive(new Set<number>())
 
   watch(summaryKey, key => {
-    for (const id of Object.keys(commentDrafts)) delete commentDrafts[Number(id)]
+    drafts.clear()
     collapsed.clear()
     if (!key) return
     try {
@@ -111,10 +133,13 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
   }
 
   function setActiveTask(taskId: number) {
+    const previous = activeTaskId.value
     if (activeTaskId.value !== taskId) {
       taskPaneScrollTop.value = 0
     }
+    if (taskId && !drafts.has(taskId)) drafts.set(taskId, newTaskDraft())
     activeTaskId.value = taskId
+    releaseDraft(previous)
     persist()
   }
 
@@ -122,26 +147,20 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
     taskPaneScrollTop.value = Math.max(0, Math.round(top))
   }
 
-  function saveDraft(taskId: number, draft: TaskCommentDraft) {
-    if (!taskId) return
-    if (!draft.text.trim() && draft.attachments.length === 0 && !draft.references?.length && !draft.approvalMode) {
-      delete commentDrafts[taskId]
-      return
-    }
-    commentDrafts[taskId] = {
-      text: draft.text,
-      approvalMode: draft.approvalMode,
-      attachments: [...draft.attachments],
-      ...(draft.references?.length && { references: [...draft.references] }),
+  function releaseDraft(taskId: number) {
+    const draft = drafts.get(taskId)
+    if (taskId !== activeTaskId.value && draft && !draft.edit && !draft.sending && !draft.uploads &&
+        !draft.text.trim() && !draft.approvalMode && !draft.attachments.length && !draft.references.length) {
+      drafts.delete(taskId)
     }
   }
 
-  function getDraft(taskId: number): TaskCommentDraft | null {
-    return commentDrafts[taskId] ?? null
+  function getDraft(taskId: number) {
+    return drafts.get(taskId) ?? null
   }
 
   function clearDraft(taskId: number) {
-    delete commentDrafts[taskId]
+    drafts.delete(taskId)
   }
 
   return {
@@ -151,14 +170,15 @@ export const useAgentsWorkspaceStore = defineStore('agentsWorkspace', () => {
     searchQuery,
     activeTaskId,
     taskPaneScrollTop,
-    commentDrafts,
+    owner,
+    drafts,
     isSummaryCollapsed,
     setSummaryCollapsed,
     setScope,
     setStatusFilter,
     setActiveTask,
     setScrollTop,
-    saveDraft,
+    releaseDraft,
     getDraft,
     clearDraft,
   }

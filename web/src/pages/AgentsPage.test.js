@@ -131,6 +131,173 @@ function agentData(path, options) {
   throw new Error('Unexpected request ' + path)
 }
 
+it('keeps the task body editor across repeated links and independent project and task selections', async () => {
+  const { w, s, get } = await setup(Agents)
+  get.mockImplementation(async (...args) => agentData(...args))
+  await s.openTaskDetail(9)
+  s.startEditTaskBody()
+  const edit = s.editTaskForm
+  Object.assign(edit, {
+    title: 'new title', body: 'private draft', approval_mode: 'unattended',
+    attachments: [{ id: 51 }], references: [{ path: '/tmp/new', name: 'new', size: 8 }],
+  })
+  const visit = async query => {
+    await w.vm.$router.push('/apps/agents?' + query)
+    await flushPromises()
+  }
+  await visit('task=9')
+  expect(s.editTaskForm).toBe(edit)
+  expect(w.findAllComponents({ name: 'AgentMentionEditor' })[0].props('modelValue')).toBe('private draft')
+  await visit('project=1')
+  expect(s.editTaskForm).toBeNull()
+  await visit('task=10')
+  expect(s.editTaskForm).toBeNull()
+  s.startEditTaskBody()
+  s.editTaskForm.title = 'task 10'
+  await visit('task=9')
+  expect(s.editTaskForm).toBe(edit)
+  expect(JSON.stringify(sessionStorage)).not.toContain('private draft')
+  const slow = gate()
+  const put = vi.spyOn(apiClient, 'PUT').mockResolvedValueOnce({ error: {} }).mockReturnValueOnce(slow.promise)
+  await s.saveTaskBodyEdit()
+  expect(s.editTaskForm).toBe(edit)
+  const pending = s.saveTaskBodyEdit()
+  expect(put.mock.calls[1][1].body).toEqual({
+    title: 'new title', body: 'private draft', approval_mode: 'unattended',
+    attachment_ids: [51], server_paths: ['/tmp/new'],
+  })
+  await visit('task=10')
+  slow.resolve({ data: {} })
+  await pending
+  expect(s.activeTaskDetail.task.id).toBe(10)
+  expect(s.editTaskForm.title).toBe('task 10')
+  await visit('task=9')
+  expect(s.editTaskForm).toBeNull()
+})
+
+it('evicts denied drafts and does not resurrect old account data from a delayed response', async () => {
+  const session = useSessionStore()
+  session.user = { id: 2, created_at: 'a' }
+  const { w, s, get } = await setup(Agents)
+  get.mockImplementation(async (...args) => agentData(...args))
+  await s.openTaskDetail(9)
+  s.startEditTaskBody()
+  s.editTaskForm.body = 'private draft'
+  s.commentText = 'private comment'
+  get.mockImplementation(async (path, options) => path.endsWith('/tasks/{id}')
+    ? { error: {}, response: { status: 403 } } : agentData(path, options))
+  await w.vm.$router.push('/apps/agents?task=9')
+  await flushPromises()
+  expect(s.activeTaskDetail).toBeNull()
+  expect(s.workspace.getDraft(9)).toBeNull()
+  get.mockImplementation(async (...args) => agentData(...args))
+  await s.openTaskDetail(9)
+  expect(s.editTaskForm).toBeNull()
+  const slow = gate()
+  vi.spyOn(apiClient, 'POST').mockReturnValueOnce(slow.promise)
+  s.commentText = 'identical'
+  s.commentAttachments = [{ id: 17 }]
+  const send = s.submitComment()
+  s.startEditTaskBody()
+  session.user = { id: 2, created_at: 'b' }
+  expect(s.activeTaskDetail).toBeNull()
+  await s.openTaskDetail(9)
+  expect(s.editTaskForm).toBeNull()
+  expect(s.commentText).toBe('')
+  s.commentText = 'identical'
+  s.commentAttachments = [{ id: 17 }]
+  slow.resolve({ data: {} })
+  await send
+  expect(s.commentText).toBe('identical')
+  expect(s.commentAttachments).toEqual([{ id: 17 }])
+})
+
+it('retains drafts on transient errors but drops them when module access is revoked', async () => {
+  const { s, get } = await setup(Agents)
+  get.mockImplementation(async (...args) => agentData(...args))
+  await s.openTaskDetail(1)
+  s.startEditTaskBody()
+  s.editTaskForm.body = 'private draft'
+  await s.openTaskDetail(2)
+  s.commentText = 'private comment'
+  get.mockResolvedValueOnce({ error: { status: 503 } })
+  await s.loadStatus()
+  expect(s.workspace.getDraft(1).edit.body).toBe('private draft')
+  expect(s.commentText).toBe('private comment')
+  get.mockResolvedValueOnce({ error: { status: 403 } })
+  await s.loadStatus()
+  expect(s.activeTaskDetail).toBeNull()
+  expect(s.featureEnabled).toBe(false)
+  expect(s.workspace.drafts.size).toBe(0)
+})
+
+it.each([false, true])('consumes only posted uploads and references on success, switched=%s', async switched => {
+  const { s, get } = await setup(Agents)
+  get.mockImplementation(async (...args) => agentData(...args))
+  await s.openTaskDetail(9)
+  const slow = gate()
+  const post = vi.spyOn(apiClient, 'POST').mockResolvedValueOnce({ error: {} })
+    .mockReturnValueOnce(slow.promise).mockResolvedValue({ data: {} })
+  const file = { path: '/old', name: 'old', size: 1 }
+  const next = { path: '/next', name: 'next', size: 2 }
+  s.commentText = 'first'
+  s.commentAttachments = [{ id: 17 }]
+  s.commentReferences = [file]
+  await s.submitComment()
+  expect(s.commentAttachments).toEqual([{ id: 17 }])
+  expect(s.commentReferences).toEqual([file])
+  const pending = s.submitComment()
+  s.commentText = 'next'
+  s.commentAttachments.push({ id: 18 })
+  s.commentReferences.push(next)
+  if (switched) {
+    await s.openTaskDetail(10)
+    s.commentText = 'task 10'
+  }
+  slow.resolve({ data: {} })
+  await pending
+  expect(s.workspace.getDraft(9)).toMatchObject({
+    text: 'next', attachments: [{ id: 18 }], references: [next],
+  })
+  if (switched) {
+    expect(s.commentText).toBe('task 10')
+    await s.openTaskDetail(9)
+  }
+  await s.submitComment()
+  expect(post.mock.calls[2][1].body).toMatchObject({ content: 'next', attachment_ids: [18], server_paths: ['/next'] })
+})
+
+it('keeps files uploading during a send and an explicitly re-selected path after reopening', async () => {
+  const { s, get } = await setup(Agents)
+  get.mockImplementation(async (...args) => agentData(...args))
+  await s.openTaskDetail(9)
+  const sending = gate()
+  const uploading = gate()
+  const fetch = vi.spyOn(globalThis, 'fetch').mockReturnValueOnce(uploading.promise)
+  vi.spyOn(apiClient, 'POST').mockReturnValueOnce(sending.promise)
+  const file = { path: '/same', name: 'same', size: 1 }
+  s.commentAttachments = [{ id: 19 }]
+  s.commentReferences = [file]
+  s.commentText = 'sent text'
+  const send = s.submitComment()
+  s.commentReferences = [{ ...file }]
+  const upload = s.uploadDraftFiles([new File(['a'], 'later.txt')], s.draft)
+  expect(fetch).toHaveBeenCalledTimes(1)
+  await s.openTaskDetail(10)
+  expect(s.draft.uploads).toBe(0)
+  await s.openTaskDetail(9)
+  expect(s.canSubmitComment).toBe(false)
+  sending.resolve({ data: {} })
+  await send
+  expect(s.canSubmitComment).toBe(false)
+  uploading.resolve({ ok: true, json: () => ({ id: 20 }) })
+  await upload
+  expect(s.commentText).toBe('')
+  expect(s.commentReferences).toEqual([file])
+  expect(s.commentAttachments).toEqual([{ id: 20 }])
+  expect(s.canSubmitComment).toBe(true)
+})
+
 it('loads the requested task on each in-page navigation and ignores stale task responses', async () => {
   const { w, s, get } = await setup(Agents)
   const slow = gate()

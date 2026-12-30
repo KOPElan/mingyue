@@ -1,8 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 import { apiClient } from '@/api/client'
-import { currentLocale } from '@/i18n'
+import { currentLocale, t } from '@/i18n'
+import { useSessionStore } from '@/stores/session'
+import { useTerminalSessions } from '@/stores/terminalSessions'
+import { useWidgetStore } from '@/stores/widgets'
+import { useTelemetryStore } from '@/stores/telemetry'
+import * as dialog from '@/composables/useAppDialog'
+import TerminalWidget from '@/components/widgets/TerminalWidget.vue'
 import TerminalPage from './TerminalPage.vue'
 import { gate, setup } from './pageTestHarness'
 
@@ -19,7 +25,7 @@ vi.mock('@xterm/xterm', () => ({
     dispose() {}
     loadAddon() {}
     attachCustomKeyEventHandler() {}
-    onData() {}
+    onData(callback) { inputs.push(callback) }
     onResize() {}
   },
 }))
@@ -27,13 +33,22 @@ vi.mock('@xterm/addon-fit', () => ({ FitAddon: class { fit() {} } }))
 vi.mock('@xterm/addon-web-links', () => ({ WebLinksAddon: class {} }))
 
 const sockets = []
+const inputs = []
 const locale = currentLocale.value
 let post
 beforeEach(() => {
+  localStorage.clear()
+  const session = useSessionStore()
+  session.authenticated = true
+  session.user = { id: 1, created_at: 'test' }
   sockets.length = 0
+  inputs.length = 0
   open.mockClear()
   write.mockClear()
+  vi.stubGlobal('ResizeObserver', class { observe() {}; disconnect() {} })
   vi.stubGlobal('WebSocket', class {
+    static OPEN = 1
+    readyState = 1
     constructor(url) {
       this.url = url
       sockets.push(this)
@@ -94,4 +109,142 @@ it('uses only the newest ticket when a reconnect overtakes the initial request',
   await flushPromises()
   expect(sockets).toHaveLength(1)
   expect(sockets[0].url).toContain('ticket=demo')
+})
+
+async function mountWidget(page) {
+  const widget = mount(TerminalWidget, {
+    props: { widget: useWidgetStore().get('terminal') },
+    global: { plugins: [page.vm.$router], stubs: { teleport: true } },
+  })
+  await flushPromises()
+  return widget
+}
+
+it('moves one terminal into a widget and back without affecting other tabs or requesting another ticket', async () => {
+  const { s, w } = await setup(TerminalPage)
+  await s.createTab()
+  sockets[1].onopen()
+  const host = open.mock.calls[1][0]
+  s.detachActiveTab()
+  const widget = await mountWidget(w)
+  expect(s.activeTabId).toBe(1)
+  expect(widget.element.contains(host)).toBe(true)
+  s.detachActiveTab() // an existing detached session must never be overwritten
+  expect(s.tabs.map(tab => tab.id)).toEqual([1])
+  await widget.get(`[aria-label="${t('widget.fold')}"]`).trigger('click')
+  sockets[1].onmessage({ data: new Uint8Array([65]).buffer })
+  expect(write).toHaveBeenCalledWith(new Uint8Array([65]))
+  await widget.get(`[aria-label="${t('widget.expand')}"]`).trigger('click')
+  inputs[1]('x')
+  expect(sockets[1].send).toHaveBeenCalledWith(new TextEncoder().encode('x'))
+  expect(sockets[0].send).not.toHaveBeenCalled()
+  await widget.get(`[aria-label="${t('widget.terminalReturn')}"]`).trigger('click')
+  await flushPromises()
+  expect(s.tabs.map(tab => tab.id)).toEqual([1, 2])
+  expect(s.activeTabId).toBe(2)
+  expect(w.element.contains(host)).toBe(true)
+  expect(useWidgetStore().get('terminal')).toBeUndefined()
+  expect(post).toHaveBeenCalledTimes(2)
+  expect(open).toHaveBeenCalledTimes(2)
+  expect(sockets[1].close).not.toHaveBeenCalled()
+})
+
+it('keeps the detached terminal alive after leaving and returns it to a newly mounted page', async () => {
+  const { s, w } = await setup(TerminalPage)
+  s.detachActiveTab()
+  const widget = await mountWidget(w)
+  w.unmount()
+  sockets[0].onopen()
+  expect(sockets[0].close).not.toHaveBeenCalled()
+  await widget.get(`[aria-label="${t('widget.terminalReturn')}"]`).trigger('click')
+  const other = await setup(TerminalPage)
+  expect(other.w.element.contains(open.mock.calls[0][0])).toBe(true)
+  expect(other.s.activeTab.state).toBe('connected')
+  expect(post).toHaveBeenCalledOnce()
+  expect(open).toHaveBeenCalledOnce()
+})
+
+it('restores only the layout and checks terminal permissions before a manual reconnect', async () => {
+  localStorage.setItem('mingyue.widgets.terminal.1.test', JSON.stringify({ id: '' }))
+  const { w, get } = await setup(TerminalPage)
+  const widget = await mountWidget(w)
+  expect(widget.text()).toContain(t('widget.terminalRestore'))
+  expect(open).not.toHaveBeenCalled()
+  expect(post).not.toHaveBeenCalled()
+  const reconnect = () => widget.findAll('button').find(button => button.text() === t('term.reconnect'))
+  get.mockResolvedValueOnce({ data: { enabled: false } })
+  await reconnect().trigger('click')
+  await flushPromises()
+  expect(post).not.toHaveBeenCalled()
+  get.mockResolvedValueOnce({ data: { enabled: true, supported: true, active_sessions: 0, max_sessions: 4 } })
+  await reconnect().trigger('click')
+  await flushPromises()
+  expect(post).toHaveBeenCalledOnce()
+  expect(sockets).toHaveLength(1)
+  useTelemetryStore().features = [{ id: 'terminal', enabled: false }]
+  expect(sockets[0].close).toHaveBeenCalledOnce()
+  expect(useTerminalSessions().floating).toBeNull()
+})
+
+it('asks before disconnecting and honors cancel', async () => {
+  const confirm = vi.spyOn(dialog, 'confirmAction').mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  const { w, s } = await setup(TerminalPage)
+  s.detachActiveTab()
+  const widget = await mountWidget(w)
+  const close = widget.get(`[aria-label="${t('widget.close')}"]`)
+  await close.trigger('click')
+  expect(confirm).toHaveBeenCalledWith(t('widget.terminalClose'))
+  expect(sockets[0].close).not.toHaveBeenCalled()
+  await close.trigger('click')
+  expect(sockets[0].close).toHaveBeenCalledOnce()
+  expect(useWidgetStore().get('terminal')).toBeUndefined()
+})
+
+it('discards an outstanding ticket on account change, even after detaching', async () => {
+  const pending = gate()
+  post.mockReturnValueOnce(pending.promise)
+  const { s } = await setup(TerminalPage)
+  s.detachActiveTab()
+  expect(useTerminalSessions().floating).not.toBeNull()
+  useSessionStore().user = { id: 2, created_at: 'new' }
+  pending.resolve({ data: { ticket: 'late' } })
+  await flushPromises()
+  expect(sockets).toHaveLength(0)
+  expect(useTerminalSessions().floating).toBeNull()
+})
+
+it('returns a restored layout as a disconnected tab until reconnect is requested', async () => {
+  localStorage.setItem('mingyue.widgets.terminal.1.test', JSON.stringify({ id: '', collapsed: true }))
+  const { s, w } = await setup(TerminalPage)
+  const widget = await mountWidget(w)
+  await widget.get(`[aria-label="${t('widget.terminalReturn')}"]`).trigger('click')
+  await flushPromises()
+  expect(s.activeTab.state).toBe('closed')
+  expect(post).not.toHaveBeenCalled()
+  await s.reconnectActiveTab()
+  expect(post).toHaveBeenCalledOnce()
+})
+
+it('does not start a terminal after dismissing a pending reconnect', async () => {
+  localStorage.setItem('mingyue.widgets.terminal.1.test', JSON.stringify({ id: '' }))
+  const { w, get } = await setup(TerminalPage)
+  const widget = await mountWidget(w)
+  const pending = gate()
+  get.mockReturnValueOnce(pending.promise)
+  await widget.findAll('button').find(button => button.text() === t('term.reconnect')).trigger('click')
+  await widget.get(`[aria-label="${t('widget.close')}"]`).trigger('click')
+  pending.resolve({ data: { enabled: true, supported: true } })
+  await flushPromises()
+  expect(post).not.toHaveBeenCalled()
+  expect(useTerminalSessions().floating).toBeNull()
+})
+
+it('disconnects both page and detached sockets immediately on logout', async () => {
+  const { s } = await setup(TerminalPage)
+  await s.createTab()
+  s.detachActiveTab()
+  useSessionStore().authenticated = false
+  for (const socket of sockets) expect(socket.close).toHaveBeenCalledOnce()
+  expect(useTerminalSessions().floating).toBeNull()
+  expect(s.activeTab).toBeNull()
 })

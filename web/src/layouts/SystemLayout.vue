@@ -99,11 +99,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { ArrowLeft, Bot, DatabaseBackup, House, Image, LayoutGrid, Menu, ShieldCheck, ShoppingBag, SlidersHorizontal, UserCog } from 'lucide-vue-next'
+import { ArrowLeft, House, Menu, type LucideIcon } from 'lucide-vue-next'
+import { systemNavigation as navItems } from '@/utils/systemNavigation'
 import { MyBadge, MyCapsule, MyPanel, MyResponsiveNav, MySplitLayout, useBreakpoint, type MyNavListGroup } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
-import { useI18n, type MessageKey } from '@/i18n'
+import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 
 const { t } = useI18n()
@@ -119,17 +120,6 @@ onMounted(async () => {
   }
 })
 
-const navItems: { to: string; labelKey: MessageKey; icon: typeof ShieldCheck }[] = [
-  { to: '/system/features', labelKey: 'layout.navFeatures', icon: ShieldCheck },
-  { to: '/system/portal', labelKey: 'layout.navPortal', icon: LayoutGrid },
-  { to: '/system/account', labelKey: 'layout.navAccount', icon: UserCog },
-  { to: '/system/apps', labelKey: 'layout.navApps', icon: SlidersHorizontal },
-  { to: '/system/agents', labelKey: 'layout.navAgents', icon: Bot },
-  { to: '/system/icons', labelKey: 'layout.navIcons', icon: Image },
-  { to: '/system/store', labelKey: 'layout.navStore', icon: ShoppingBag },
-  { to: '/system/maintenance', labelKey: 'layout.navMaintenance', icon: DatabaseBackup },
-]
-
 const currentItem = computed(() => navItems.find(item =>
   route.path === item.to || route.path.startsWith(item.to + '/'),
 ) ?? navItems[0]!)
@@ -143,7 +133,7 @@ function navigate(path: string) {
   if (path !== route.path) void router.push(path)
 }
 
-const navIconMap: Record<string, typeof ShieldCheck> = Object.fromEntries(
+const navIconMap: Record<string, LucideIcon> = Object.fromEntries(
   navItems.map((item) => [item.to, item.icon]),
 )
 

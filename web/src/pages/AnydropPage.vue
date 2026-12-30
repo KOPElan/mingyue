@@ -818,13 +818,14 @@
 
     <!-- 删除主题二次确认弹窗 -->
     <MyModal
-      v-if="activeTopic"
-      v-model:open="deleteTopicModal.open"
-      :close-disabled="deleteTopicModal.busy"
-      :title="t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(activeTopic.name) })"
+      v-if="deleteTarget"
+      :open="true"
+      :close-disabled="deletingTopic"
+      :title="t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(deleteTarget.name) })"
       :close-label="t('common.close')"
       width="28rem"
       :z-index="50"
+      @update:open="deleteTarget = undefined"
     >
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
@@ -832,25 +833,25 @@
         </div>
         <div class="space-y-1">
           <p class="text-xs text-zinc-300 leading-relaxed">
-            {{ t('anydrop.deleteConfirmBody', { count: messages.length }) }}
+            {{ t('anydrop.deleteConfirmBody', { count: deleteTarget.message_count }) }}
           </p>
         </div>
       </div>
 
       <template #footer>
         <MyButton
-          :disabled="deleteTopicModal.busy"
+          :disabled="deletingTopic"
           variant="ghost"
-          @click="deleteTopicModal.open = false"
+          @click="deleteTarget = undefined"
         >
           {{ t('common.cancel') }}
         </MyButton>
         <MyButton
-          :disabled="deleteTopicModal.busy"
+          :disabled="deletingTopic"
           variant="danger-solid" class="px-5"
           @click="confirmDeleteTopic"
         >
-          {{ deleteTopicModal.busy ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
+          {{ deletingTopic ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
         </MyButton>
       </template>
     </MyModal>
@@ -1043,6 +1044,7 @@ const pendingTopics = reactive(new Set<number>())
 const sending = computed(() => pendingTopics.has(activeTopicId.value))
 const loadedTopic = ref(0)
 const openingRecord = ref(false)
+const deferredChanges = new Set<number>()
 let recordRequest = 0
 let listRequest = 0
 let topicsRequest = 0
@@ -1077,10 +1079,8 @@ const datePresets = computed<{ value: typeof drawerDatePreset.value; label: stri
 ])
 
 // 删除主题二次确认弹窗
-const deleteTopicModal = reactive({
-  open: false,
-  busy: false,
-})
+const deleteTarget = ref<Pick<AnydropTopic, 'id' | 'name' | 'message_count'>>()
+const deletingTopic = ref(false)
 
 const filterTabs = computed<{ value: typeof drawerFilter.value; label: string }[]>(() => [
   { value: 'all', label: t('anydrop.filterAll') },
@@ -1306,6 +1306,11 @@ async function jumpToMessage(msgId: number, fromSearch = true) {
 }
 
 async function loadTopics(selectFallback = true) {
+  // A delayed mutation or toolbar refresh must not replace the link's lookup.
+  if (selectFallback && openingRecord.value) {
+    deferredChanges.add(activeTopicId.value)
+    return
+  }
   const request = ++topicsRequest
   const { data, error } = await apiClient.GET('/api/v1/anydrop/topics')
   if (request !== topicsRequest) return
@@ -1321,7 +1326,11 @@ async function loadTopics(selectFallback = true) {
   return true
 }
 
-async function loadTopicMessages(autoScrollBottom = false, throughId?: number) {
+async function loadTopicMessages(autoScrollBottom = false, throughId?: number, navigation?: number) {
+  if (openingRecord.value && navigation !== recordRequest) {
+    deferredChanges.add(activeTopicId.value)
+    return
+  }
   const request = ++listRequest
   const topic = activeTopicId.value
   loadingMessages.value = true
@@ -1402,7 +1411,7 @@ async function showTopic(id: number, request: number, messageId?: number) {
   selectedIds.value = new Set()
   drawerQuery.value = ''
   clearDateFilter()
-  const loaded = await loadTopicMessages(!messageId)
+  const loaded = await loadTopicMessages(!messageId, undefined, request)
   if (loaded && messageId && request === recordRequest) await jumpToMessage(messageId, false)
 }
 
@@ -1506,6 +1515,16 @@ function onComposerEnter(event: KeyboardEvent) {
   void sendText()
 }
 
+// A link owns both requests until the requested message is located. Defer
+// refreshes from earlier writes so they can't supersede either request.
+async function refreshAfterSend(topic: number) {
+  if (openingRecord.value) {
+    deferredChanges.add(topic)
+    return
+  }
+  await Promise.all([loadTopics(), topic === activeTopicId.value && loadTopicMessages(true)])
+}
+
 async function sendText() {
   const topic = activeTopicId.value
   const draft = draftText.value
@@ -1520,7 +1539,7 @@ async function sendText() {
       return
     }
     if (drafts.get(topic) === draft) drafts.delete(topic)
-    await Promise.all([loadTopics(), topic === activeTopicId.value && loadTopicMessages(true)])
+    await refreshAfterSend(topic)
   } finally {
     pendingTopics.delete(topic)
   }
@@ -1544,8 +1563,7 @@ async function sendReferences(files: FileEntry[]) {
       return
     }
     sent = true
-    if (openingRecord.value) return
-    await Promise.all([loadTopics(), topic === activeTopicId.value && loadTopicMessages(true)])
+    await refreshAfterSend(topic)
   } catch {
     toast.error(t(sent ? 'window.loadFailed' : 'anydrop.referenceFailed'))
   } finally {
@@ -1555,15 +1573,17 @@ async function sendReferences(files: FileEntry[]) {
 
 async function uploadAttachments(files: FileList | File[]) {
   if (!files || files.length === 0) return
+  const topic = activeTopicId.value
+  const name = activeTopic.value?.name
   uploading.value = true
   uploadPercent.value = 0
   try {
-    const url = `/api/v1/anydrop/upload?topic_id=${activeTopicId.value}`
+    const url = `/api/v1/anydrop/upload?topic_id=${topic}`
     await uploadMultipartWithProgress(url, files, (pct) => {
       uploadPercent.value = pct
     })
-    toast.success(`已发送 ${files.length} 个文件到「${activeTopic.value?.name}」`)
-    await Promise.all([loadTopics(), loadTopicMessages(true)])
+    toast.success(`已发送 ${files.length} 个文件到「${name}」`)
+    await refreshAfterSend(topic)
   } catch (err) {
     toast.error(err instanceof Error ? err.message : '附件发送失败')
   } finally {
@@ -1639,6 +1659,7 @@ function openEditTopicModal() {
 
 async function saveTopic() {
   if (!topicForm.name.trim()) return
+  const navigation = recordRequest
   savingTopic.value = true
   try {
     if (editingTopic.value) {
@@ -1670,7 +1691,7 @@ async function saveTopic() {
       }
       toast.success(`已创建主题「${data.name}」`)
       await loadTopics()
-      await selectTopic(data.id)
+      if (navigation === recordRequest && !openingRecord.value) await selectTopic(data.id)
     }
     topicModalOpen.value = false
   } finally {
@@ -1694,31 +1715,43 @@ async function toggleArchiveTopic() {
   await loadTopics()
 }
 
+function canDeleteTopic(target: typeof deleteTarget.value) {
+  const current = activeTopic.value
+  return !!target && !openingRecord.value && activeTopicId.value === target.id &&
+    current?.id === target.id && current.name === target.name && !current.is_default
+}
+
+watch(() => canDeleteTopic(deleteTarget.value), valid => {
+  if (!valid) deleteTarget.value = undefined
+}, { flush: 'sync' })
+
 function openDeleteTopicConfirm() {
   topicMenuOpen.value = false
-  if (!activeTopic.value || activeTopic.value.is_default) return
-  deleteTopicModal.open = true
+  const topic = activeTopic.value
+  if (deletingTopic.value || !topic || !canDeleteTopic(topic)) return
+  deleteTarget.value = { id: topic.id, name: topic.name, message_count: topic.message_count }
 }
 
 async function confirmDeleteTopic() {
-  if (!activeTopic.value || activeTopic.value.is_default) return
-  const targetName = activeTopic.value.name
-  deleteTopicModal.busy = true
+  const target = deleteTarget.value
+  if (deletingTopic.value || !target || !canDeleteTopic(target)) return
+  deletingTopic.value = true
   try {
     const { error } = await apiClient.DELETE('/api/v1/anydrop/topics/{id}', {
-      params: { path: { id: activeTopic.value.id }, query: { delete_files: true } },
+      params: { path: { id: target.id }, query: { delete_files: true } },
     })
     if (error) {
       toast.error(extractApiError(error, '删除主题失败'))
       return
     }
-    toast.success(`已永久删除主题「${targetName}」及全部历史记录`)
-    deleteTopicModal.open = false
-    clearDateFilter()
-    await loadTopics()
-    await loadTopicMessages(true)
+    toast.success(`已永久删除主题「${target.name}」及全部历史记录`)
+    deleteTarget.value = undefined
+    if (target.id === activeTopicId.value && !openingRecord.value) clearDateFilter()
+    // loadTopics selects and loads a fallback only if this was still the active topic.
+    if (openingRecord.value) deferredChanges.add(target.id)
+    else await loadTopics()
   } finally {
-    deleteTopicModal.busy = false
+    deletingTopic.value = false
   }
 }
 
@@ -1760,9 +1793,11 @@ let lastTick = telemetry.anydropTick
 watch(
   [() => telemetry.anydropTick, openingRecord],
   async ([tick, opening]) => {
-    if (opening || tick === lastTick) return
+    if (opening || (tick === lastTick && !deferredChanges.size)) return
+    const reloadMessages = tick !== lastTick || deferredChanges.has(activeTopicId.value)
+    deferredChanges.clear()
     lastTick = tick
-    await Promise.all([loadTopics(), loadTopicMessages(!historyEnd.value && !highlightedId.value, historyEnd.value)])
+    await Promise.all([loadTopics(), reloadMessages && loadTopicMessages(!historyEnd.value && !highlightedId.value, historyEnd.value)])
   },
 )
 

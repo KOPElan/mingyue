@@ -308,6 +308,141 @@ it('preserves default topic protections in the shared menu', async () => {
   expect(s.topicMenuItems.at(-1)).toMatchObject({ id: 'delete', disabled: true, tone: 'danger' })
 })
 
+const topicPair = [{ id: 2, name: 'Project A', message_count: 18 }, { id: 3, name: 'Project B', message_count: 9 }]
+const topicResponse = () => ({ data: { topics: topicPair.map(topic => ({ ...topic })) } })
+function topicRequests(path, opts) {
+  if (path.endsWith('/topics')) return topicResponse()
+  const id = opts.params.query.topic_id
+  return { data: { messages: [{
+    id: opts.params.query.through_id ?? 120, topic_id: id, kind: 'text', content: 'Topic ' + id, created_at: new Date().toISOString(),
+  }] } }
+}
+
+it('dismisses a real delete dialog on browser back and never redirects confirmation to the new topic', async () => {
+  const { s, w, get } = await setup(Any, { MyModal: false, MyButton: false })
+  const del = vi.spyOn(client.apiClient, 'DELETE').mockResolvedValue({ data: { ok: true } })
+  get.mockImplementation(topicRequests)
+  const router = w.vm.$router
+  await router.push('/apps/anydrop?topic=3')
+  await flushPromises()
+  await router.push('/apps/anydrop?topic=2')
+  await flushPromises()
+  s.openDeleteTopicConfirm()
+  await flushPromises()
+  const dialog = w.get('[role=dialog]')
+  expect(dialog.text()).toContain('Project A')
+  const staleConfirm = dialog.get('button[data-variant="danger-solid"]')
+  const back = gate()
+  get.mockReturnValueOnce(back.promise)
+  router.back()
+  await flushPromises()
+  expect(s.openingRecord).toBe(true)
+  expect(w.find('[role=dialog]').exists()).toBe(false)
+  back.resolve(topicResponse())
+  await flushPromises()
+  expect(s.activeTopicId).toBe(3)
+  expect(w.find('[role=dialog]').exists()).toBe(false)
+  await staleConfirm.trigger('click')
+  await s.confirmDeleteTopic()
+  expect(del).not.toHaveBeenCalled()
+})
+
+it('invalidates a pending delete on a rename and only submits a newly confirmed target once', async () => {
+  const { s, w, get } = await setup(Any, { MyModal: false, MyButton: false })
+  const deletion = gate()
+  const del = vi.spyOn(client.apiClient, 'DELETE').mockReturnValue(deletion.promise)
+  get.mockImplementation(topicRequests)
+  await w.vm.$router.push('/apps/anydrop?topic=2')
+  await flushPromises()
+  s.openDeleteTopicConfirm()
+  await flushPromises()
+  expect(w.get('[role=dialog]').text()).toContain('Project A')
+  s.activeTopic.name = 'Renamed project'
+  void s.confirmDeleteTopic()
+  await flushPromises()
+  expect(del).not.toHaveBeenCalled()
+  expect(w.find('[role=dialog]').exists()).toBe(false)
+  s.openDeleteTopicConfirm()
+  await flushPromises()
+  const dialog = w.get('[role=dialog]')
+  expect(dialog.text()).toContain('Renamed project')
+  await dialog.get('button[data-variant="danger-solid"]').trigger('click')
+  void s.confirmDeleteTopic()
+  expect(del).toHaveBeenCalledExactlyOnceWith('/api/v1/anydrop/topics/{id}', {
+    params: { path: { id: 2 }, query: { delete_files: true } },
+  })
+  deletion.resolve({ data: { ok: true } })
+  await flushPromises()
+})
+
+it('drops delete confirmation if a topic disappears, even while a fallback topic is shown', async () => {
+  const { s, w, get } = await setup(Any, { MyModal: false, MyButton: false })
+  const del = vi.spyOn(client.apiClient, 'DELETE')
+  get.mockImplementation(topicRequests)
+  await w.vm.$router.push('/apps/anydrop?topic=2')
+  await flushPromises()
+  s.openDeleteTopicConfirm()
+  await flushPromises()
+  expect(w.get('[role=dialog]').text()).toContain('Project A')
+  s.topics = s.topics.filter(topic => topic.id !== 2)
+  await s.confirmDeleteTopic()
+  expect(del).not.toHaveBeenCalled()
+  expect(w.find('[role=dialog]').exists()).toBe(false)
+})
+
+it.each(['text', 'reference', 'upload'])('finishes a pending %s send without interrupting notification navigation to another topic', async kind => {
+  const { s, w, get } = await setup(Any)
+  HTMLElement.prototype.scrollIntoView = vi.fn()
+  const post = gate(), topics = gate()
+  const send = kind === 'upload'
+    ? vi.spyOn(client, 'uploadMultipartWithProgress')
+    : vi.spyOn(client.apiClient, 'POST')
+  send.mockReturnValueOnce(post.promise)
+  get.mockImplementation(topicRequests)
+  await w.vm.$router.push('/apps/anydrop?topic=2')
+  await flushPromises()
+  s.draftText = 'hello'
+  let sending
+  if (kind === 'reference') {
+    s.referenceTopic = 2
+    sending = s.sendReferences([{ path: '/sample' }])
+  } else if (kind === 'upload') {
+    sending = s.uploadAttachments([new File(['hello'], 'sample.txt')])
+  } else {
+    sending = s.sendText()
+  }
+  expect(send).toHaveBeenCalledOnce()
+  get.mockClear().mockReturnValueOnce(topics.promise)
+  await w.vm.$router.push('/apps/anydrop?topic=3&message=17')
+  await flushPromises()
+  expect(s.openingRecord).toBe(true)
+  post.resolve({ data: {} })
+  await flushPromises()
+  expect(get).toHaveBeenCalledOnce()
+  topics.resolve(topicResponse())
+  await sending
+  await flushPromises()
+  expect(get.mock.calls.filter(([url]) => url.endsWith('/topics'))).toHaveLength(2)
+  expect(s.drafts.get(2)).toBe(kind === 'text' ? undefined : 'hello')
+  expect([s.activeTopicId, s.historyEnd, s.highlightedId]).toEqual([3, 17, 17])
+  expect(s.messages.map(m => [m.topic_id, m.id])).toEqual([[3, 17]])
+})
+
+it('does not let a concurrent list refresh supersede a pending notification jump', async () => {
+  const { w, s, get } = await setup(Any)
+  HTMLElement.prototype.scrollIntoView = vi.fn()
+  const lookup = gate()
+  get.mockImplementation(topicRequests).mockReturnValueOnce(lookup.promise)
+  await w.vm.$router.push('/apps/anydrop?topic=3&message=17')
+  await flushPromises()
+  expect(s.openingRecord).toBe(true)
+  await Promise.all([s.loadTopics(), s.loadTopicMessages(false)])
+  lookup.resolve(topicResponse())
+  await flushPromises()
+  expect([s.activeTopicId, s.historyEnd, s.highlightedId]).toEqual([3, 17, 17])
+  expect(s.messages.map(m => m.id)).toEqual([17])
+})
+
 it('opens an exact message from a link, reports the visible topic and locates older records', async () => {
   const { w, s, get } = await setup(Any)
   HTMLElement.prototype.scrollIntoView = vi.fn()

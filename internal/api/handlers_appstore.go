@@ -25,6 +25,8 @@ import (
 const appStoreSourcesSettingKey = "appstore.sources"
 
 type appStoreRuntime struct {
+	// Order remote source edits with refresh reservations, never with downloads.
+	sourceMu      sync.Mutex
 	mu            sync.RWMutex
 	baseDir       string // <dataDir>/appstore/cache
 	localDir      string // <dataDir>/appstore/local
@@ -37,7 +39,7 @@ type appStoreRuntime struct {
 type sourceStatus struct {
 	catalogVersion string
 	lastSyncedAt   time.Time
-	syncing        bool
+	cancelSync     context.CancelFunc
 	lastError      string
 }
 
@@ -144,7 +146,7 @@ func catalogVersion(items []appstore.AppSummary, dir string) string {
 }
 
 func (st sourceStatus) refreshDue(now time.Time) bool {
-	return !st.syncing && (st.lastSyncedAt.IsZero() || now.Sub(st.lastSyncedAt) > 24*time.Hour)
+	return st.cancelSync == nil && (st.lastSyncedAt.IsZero() || now.Sub(st.lastSyncedAt) > 24*time.Hour)
 }
 
 // Read the source counts and versions under the same lock as the app list.
@@ -157,7 +159,7 @@ func (rt *appStoreRuntime) fillStatusLocked(sources []appstore.Source) {
 		if !st.lastSyncedAt.IsZero() {
 			src.LastSyncedAt = st.lastSyncedAt.UTC().Format(time.RFC3339)
 		}
-		src.Syncing = st.syncing
+		src.Syncing = st.cancelSync != nil
 		src.LastError = st.lastError
 	}
 }
@@ -564,8 +566,11 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := appstore.BuildTarballURL(repoURL, branch); err != nil {
 			return nil, huma.Error400BadRequest(err.Error())
 		}
+		rt := s.ensureAppStore()
+		rt.sourceMu.Lock()
+		defer rt.sourceMu.Unlock()
 		sources := s.loadStoreSources(ctx)
-		id := fmt.Sprintf("custom-%d", time.Now().Unix())
+		id := fmt.Sprintf("custom-%d", time.Now().UnixNano())
 		sources = append(sources, appstore.Source{
 			ID:      id,
 			Name:    strings.TrimSpace(input.Body.Name),
@@ -593,6 +598,9 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
+		rt := s.ensureAppStore()
+		rt.sourceMu.Lock()
+		defer rt.sourceMu.Unlock()
 		sources := s.loadStoreSources(ctx)
 		found := false
 		for i := range sources {
@@ -657,6 +665,9 @@ func (s *Server) registerAppStoreRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
+		rt := s.ensureAppStore()
+		rt.sourceMu.Lock()
+		defer rt.sourceMu.Unlock()
 		sources := s.loadStoreSources(ctx)
 		var removed *appstore.Source
 		next := make([]appstore.Source, 0, len(sources))
@@ -671,15 +682,20 @@ func (s *Server) registerAppStoreRoutes() {
 			}
 			next = append(next, src)
 		}
+		if removed == nil {
+			return nil, huma.Error404NotFound("未找到指定商店源")
+		}
 		if err := s.saveStoreSources(ctx, next); err != nil {
 			return nil, huma.Error500InternalServerError("保存商店源失败")
 		}
-		rt := s.ensureAppStore()
 		rt.mu.Lock()
+		if cancel := rt.sources[input.ID].cancelSync; cancel != nil {
+			cancel()
+		}
 		delete(rt.catalog, input.ID)
 		delete(rt.sources, input.ID)
 		rt.mu.Unlock()
-		if removed != nil && normalizeSourceAdapter(removed.Adapter) == "local" {
+		if normalizeSourceAdapter(removed.Adapter) == "local" {
 			// 仅清理默认托管目录下的商店；用户自定义外部目录仅解除挂载，不删除用户数据。
 			dir := s.localStoreDir(*removed)
 			if rel, err := filepath.Rel(rt.localDir, dir); err == nil && !strings.HasPrefix(rel, "..") && rel != "." {
@@ -701,30 +717,54 @@ func (s *Server) registerAppStoreRoutes() {
 		Summary:     "异步拉取/更新远程应用商店仓库（本地商店自动刷新索引）",
 		Tags:        []string{"AppStore"},
 	}, func(ctx context.Context, input *SyncAppStoreInput) (*AppStoreSourcesOutput, error) {
-		if _, err := requireAuth(ctx); err != nil {
+		user, err := requireAuth(ctx)
+		if err != nil {
 			return nil, err
 		}
-		sources := s.loadStoreConfig(ctx)
 		rt := s.ensureAppStore()
+		rt.sourceMu.Lock()
+		sources := s.loadStoreConfig(ctx)
+		var local []appstore.Source
+		var downloads []func() bool
+		// Reserve the whole batch under one lock. Concurrent refresh requests
+		// must not split one batch or create jobs for already active sources.
+		rt.mu.Lock()
+		now := time.Now()
 		for _, src := range sources {
 			if !src.Enabled || (input.Body.SourceID != "" && src.ID != input.Body.SourceID) {
 				continue
 			}
 			if normalizeSourceAdapter(src.Adapter) == "local" {
 				if !input.Body.OnlyIfStale {
-					s.refreshLocalStoreCatalog(src)
+					local = append(local, src)
 				}
 				continue
 			}
-			rt.mu.Lock()
 			st := rt.sources[src.ID]
-			if !st.syncing && (!input.Body.OnlyIfStale || st.refreshDue(time.Now())) {
-				st.syncing = true
-				st.lastError = ""
-				rt.sources[src.ID] = st
-				go rt.syncSource(src)
+			if st.cancelSync != nil || (input.Body.OnlyIfStale && !st.refreshDue(now)) {
+				continue
 			}
-			rt.mu.Unlock()
+			// A refresh survives closing the page, but not removing its source.
+			downloadCtx, cancel := context.WithCancel(context.Background())
+			st.cancelSync = cancel
+			st.lastError = ""
+			rt.sources[src.ID] = st
+			downloads = append(downloads, func() bool {
+				defer cancel()
+				return rt.syncSource(downloadCtx, src)
+			})
+		}
+		rt.mu.Unlock()
+		rt.sourceMu.Unlock()
+
+		if len(downloads) > 0 {
+			run := s.jobs.StartStoreSync(user.ID, len(downloads))
+			for _, download := range downloads {
+				go func() { run.SourceDone(download()) }()
+			}
+		}
+		for _, src := range local {
+			s.refreshLocalStoreCatalog(src)
 		}
 		return s.storeSourceStatus(ctx), nil
 	})
@@ -1534,25 +1574,53 @@ func (s *Server) registerAppStoreRoutes() {
 
 // Downloads outlive the store page. Limit concurrent transfers without making
 // the official catalog wait for a slow community source (or vice versa).
-func (rt *appStoreRuntime) syncSource(src appstore.Source) {
-	rt.downloadSlots <- struct{}{}
-	defer func() { <-rt.downloadSlots }()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+func (rt *appStoreRuntime) syncSource(parent context.Context, src appstore.Source) bool {
+	select {
+	case rt.downloadSlots <- struct{}{}:
+		defer func() { <-rt.downloadSlots }()
+	case <-parent.Done():
+		return false
+	}
+	ctx, cancel := context.WithTimeout(parent, 3*time.Minute)
 	defer cancel()
-	dir := filepath.Join(rt.baseDir, src.ID)
-	items, err := appstore.SyncSource(ctx, src, dir)
-	var version string
+	// Adapters finish extracting even if the request was canceled after the
+	// last network read. Give each worker its own staging area and publish only
+	// if the source is still current, so a reused ID never shares scratch files.
+	var work, incoming, version string
+	var items []appstore.AppSummary
+	err := os.MkdirAll(rt.baseDir, 0o755)
 	if err == nil {
-		version = catalogVersion(items, dir)
+		work, err = os.MkdirTemp(rt.baseDir, ".sync-")
+	}
+	if err == nil {
+		defer func() {
+			// A failed rollback leaves the previous cache outside the scratch
+			// directory so it can still be recovered.
+			_ = os.RemoveAll(work)
+			if err == nil {
+				_ = os.RemoveAll(work + ".old")
+			}
+		}()
+		incoming = filepath.Join(work, "incoming")
+		items, err = appstore.SyncSource(ctx, src, incoming)
+		if err == nil {
+			version = catalogVersion(items, incoming)
+		}
 	}
 
 	rt.mu.Lock()
 	defer rt.mu.Unlock()
 	st, ok := rt.sources[src.ID]
-	if !ok {
-		return // Source removed while downloading.
+	if !ok || parent.Err() != nil {
+		return false // Removed sources, including reused IDs, cannot publish results.
 	}
-	st.syncing = false
+	st.cancelSync = nil
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err == nil {
+		err = publishStoreCache(incoming, filepath.Join(rt.baseDir, src.ID), work+".old")
+	}
 	if err != nil {
 		st.lastError = err.Error()
 	} else {
@@ -1562,6 +1630,25 @@ func (rt *appStoreRuntime) syncSource(src appstore.Source) {
 		st.lastError = ""
 	}
 	rt.sources[src.ID] = st
+	return err == nil
+}
+
+// Both renames are on the same filesystem under rt.mu. The caller removes
+// the old catalog together with the staging area after releasing the lock.
+func publishStoreCache(incoming, live, previous string) error {
+	if err := os.Rename(live, previous); err != nil {
+		if !os.IsNotExist(err) {
+			return err
+		}
+		return os.Rename(incoming, live)
+	}
+	if err := os.Rename(incoming, live); err != nil {
+		if restoreErr := os.Rename(previous, live); restoreErr != nil {
+			return fmt.Errorf("%w; 恢复原缓存失败: %v", err, restoreErr)
+		}
+		return err
+	}
+	return nil
 }
 
 func (s *Server) handleLocalStoreExport(w http.ResponseWriter, r *http.Request) {

@@ -3,13 +3,16 @@ package api
 import (
 	"archive/tar"
 	"bytes"
+	"cmp"
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -17,6 +20,7 @@ import (
 	"time"
 
 	"github.com/KOPElan/mingyue/internal/appstore"
+	"github.com/KOPElan/mingyue/internal/store"
 )
 
 func TestAppStoreRefreshDue(t *testing.T) {
@@ -30,7 +34,7 @@ func TestAppStoreRefreshDue(t *testing.T) {
 			t.Errorf("age %s: expected due=%t", tc.age, tc.due)
 		}
 	}
-	if !(sourceStatus{}).refreshDue(now) || (sourceStatus{syncing: true}).refreshDue(now) {
+	if !(sourceStatus{}).refreshDue(now) || (sourceStatus{cancelSync: func() {}}).refreshDue(now) {
 		t.Fatal("missing cache should trigger exactly one download")
 	}
 }
@@ -73,6 +77,11 @@ func TestAppStoreIndependentRefresh(t *testing.T) {
 			slowDownloads.Add(1)
 			<-slow
 			http.Error(w, "offline", http.StatusServiceUnavailable)
+		case "/removed.tgz":
+			select {
+			case <-r.Context().Done():
+			case <-slow: // Allow cleanup if cancellation regresses.
+			}
 		case "/official.tgz":
 			switch downloads.Add(1) {
 			case 1, 2:
@@ -95,19 +104,16 @@ func TestAppStoreIndependentRefresh(t *testing.T) {
 		{ID: "official", Enabled: true, Adapter: "native", RepoURL: upstream.URL + "/official.tgz"},
 		{ID: "off", Enabled: false, Adapter: "native", RepoURL: upstream.URL + "/disabled.tgz"},
 		{ID: "local", Enabled: true, Adapter: "local", LocalPath: filepath.Join(tmp, "local")},
+		{ID: "removed", Enabled: true, Adapter: "native", RepoURL: upstream.URL + "/removed.tgz"},
 	}
 	raw, _ := json.Marshal(sources)
 	if err := db.SetSetting(t.Context(), appStoreSourcesSettingKey, string(raw)); err != nil {
 		t.Fatal(err)
 	}
 
-	call := func(route, body string, out any) {
+	call := func(method, route, body string, out any) {
 		t.Helper()
-		method := http.MethodGet
-		if body != "" {
-			method = http.MethodPost
-		}
-		req, err := http.NewRequest(method, server.URL+"/api/v1/appstore/"+route, strings.NewReader(body))
+		req, err := http.NewRequest(method, server.URL+"/api/v1/"+route, strings.NewReader(body))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,9 +131,38 @@ func TestAppStoreIndependentRefresh(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	type progress struct {
+		status                   string
+		total, completed, failed int
+	}
+	// The catalog becomes readable before the background job writes progress.
+	waitJobs := func(want ...progress) {
+		t.Helper()
+		deadline := time.Now().Add(3 * time.Second)
+		for {
+			var out BackgroundJobsOutput
+			call(http.MethodGet, "jobs", "", &out.Body)
+			items := out.Body.Items
+			slices.SortFunc(items, func(a, b store.BackgroundJob) int { return cmp.Compare(a.ID, b.ID) })
+			var got []progress
+			for _, job := range items {
+				if job.Kind != "store.sync" || job.Target != "" {
+					t.Fatalf("unexpected store job: %+v", job)
+				}
+				got = append(got, progress{job.Status, job.Total, job.Completed, job.Failed})
+			}
+			if slices.Equal(got, want) {
+				return
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("got jobs %+v, want %+v", got, want)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
 	list := func() ListAppStoreAppsOutput {
 		var out ListAppStoreAppsOutput
-		call("apps", "", &out.Body)
+		call(http.MethodGet, "appstore/apps", "", &out.Body)
 		return out
 	}
 	wait := func() ListAppStoreAppsOutput {
@@ -149,7 +184,13 @@ func TestAppStoreIndependentRefresh(t *testing.T) {
 		t.Fatal("first visit should refresh")
 	}
 	var status AppStoreSourcesOutput
-	call("sync", auto, &status.Body)
+	refresh := func(body string) {
+		call(http.MethodPost, "appstore/sync", body, &status.Body)
+	}
+	refresh(`{"source_id":"local"}`)
+	refresh(`{"source_id":"off"}`)
+	waitJobs()
+	refresh(auto)
 	first := wait().Body
 	if !first.Syncing || first.RefreshDue || len(first.Items) != 1 || first.Items[0].Version != "1" || first.Sources[1].AppCount != 1 {
 		t.Fatalf("expected official result during other download: %+v", first)
@@ -158,29 +199,31 @@ func TestAppStoreIndependentRefresh(t *testing.T) {
 	if v == "" {
 		t.Fatal("catalog has no version")
 	}
-	call("sync", auto, &status.Body)
+	refresh(auto)
 	if !status.Body.Syncing || status.Body.Sources[1].Syncing || status.Body.Sources[3].LastError != "" {
 		t.Fatal("duplicate automatic request must observe ongoing sync and skip fresh and local sources")
 	}
-	call("sync", manual, &status.Body)
+	refresh(`{"source_id":"slow"}`)
+	waitJobs(progress{"running", 3, 1, 0})
+	call(http.MethodDelete, "appstore/sources/removed", "", &status.Body)
+	waitJobs(progress{"running", 3, 2, 1})
+	refresh(manual)
 	if wait().Body.Sources[1].CatalogVersion != v {
 		t.Fatal("identical refresh changed version")
 	}
-	call("sync", manual, &status.Body)
+	refresh(manual)
 	next := wait().Body
 	if len(next.Items) != 1 || next.Items[0].Version != "2" || next.Sources[1].CatalogVersion == v {
 		t.Fatal("same-size catalog update undetected")
 	}
-	call("sync", manual, &status.Body)
+	refresh(manual)
 	failed := wait().Body
 	if len(failed.Items) != 1 || failed.Items[0].Version != "2" || failed.Sources[1].LastError == "" || failed.Sources[1].CatalogVersion != next.Sources[1].CatalogVersion || failed.Sources[1].LastSyncedAt != next.Sources[1].LastSyncedAt {
 		t.Fatal("failed sync replaced the last good catalog")
 	}
 	unblock()
-	deadline := time.Now().Add(3 * time.Second)
-	for list().Body.Syncing && time.Now().Before(deadline) {
-		time.Sleep(10 * time.Millisecond)
-	}
+	waitJobs(progress{"failed", 3, 3, 2}, progress{"success", 1, 1, 0},
+		progress{"success", 1, 1, 0}, progress{"failed", 1, 1, 1})
 	if out := list().Body; out.Syncing || len(out.Items) != 1 || out.Sources[0].LastError == "" || slowDownloads.Load() != 1 || downloads.Load() != 4 {
 		t.Fatalf("unexpected final state: %+v", out)
 	}
@@ -208,5 +251,92 @@ func TestAppStoreFreshnessSurvivesRestart(t *testing.T) {
 		if sources[0].AppCount != 1 || sources[0].CatalogVersion == "" || s.appStore.sources[sources[0].ID].refreshDue(time.Now()) != (age > 24*time.Hour) {
 			t.Fatalf("cache age not respected: %v", age)
 		}
+	}
+}
+
+func TestAppStoreRemovedSourceCannotReplaceReusedID(t *testing.T) {
+	ctx, stop := context.WithTimeout(t.Context(), 5*time.Second)
+	defer stop()
+	s := &Server{}
+	rt := s.ensureAppStore()
+	rt.baseDir = t.TempDir()
+	src := appstore.Source{ID: "custom-1", Enabled: true, Adapter: "native", RepoURL: "https://store.test/old.tgz"}
+	oldCtx, cancelOld := context.WithCancel(ctx)
+	defer cancelOld()
+	rt.sources[src.ID] = sourceStatus{cancelSync: cancelOld}
+	oldData, newData := bytes.NewReader(storeArchive(t, "old")), bytes.NewReader(storeArchive(t, "new"))
+	started, resume := make(chan struct{}), make(chan struct{})
+	previous := http.DefaultTransport
+	defer func() { http.DefaultTransport = previous }()
+	http.DefaultTransport = releaseTransport(func(req *http.Request) (*http.Response, error) {
+		data := newData
+		if req.URL.Path == "/old.tgz" {
+			close(started)
+			// Simulate a buffered download that can still be extracted after
+			// cancellation. Do not let a blocked handler hang this test.
+			select {
+			case <-resume:
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			}
+			data = oldData
+		}
+		return &http.Response{StatusCode: 200, Body: io.NopCloser(data)}, nil
+	})
+	done := make(chan bool, 1)
+	go func(old appstore.Source) { done <- rt.syncSource(oldCtx, old) }(src)
+	select {
+	case <-started:
+	case <-ctx.Done():
+		t.Fatal("old download never started")
+	}
+
+	// Replace the removed source while its old worker is still unwinding.
+	newCtx, cancelNew := context.WithCancel(ctx)
+	defer cancelNew()
+	rt.mu.Lock()
+	rt.sources[src.ID].cancelSync()
+	rt.sources[src.ID] = sourceStatus{cancelSync: cancelNew}
+	rt.mu.Unlock()
+	src.RepoURL = "https://store.test/new.tgz"
+	if !rt.syncSource(newCtx, src) {
+		t.Fatal("replacement download failed")
+	}
+	close(resume)
+	select {
+	case ok := <-done:
+		if ok {
+			t.Fatal("removed worker reported success")
+		}
+	case <-ctx.Done():
+		t.Fatal("removed worker did not terminate")
+	}
+	if oldData.Len() == int(oldData.Size()) {
+		t.Fatal("old worker never exercised late extraction")
+	}
+	disk, err := appstore.LoadCachedCatalog(filepath.Join(rt.baseDir, src.ID))
+	memory := rt.catalog[src.ID]
+	if err != nil || len(disk) != 1 || disk[0].Version != "new" || len(memory) != 1 || memory[0].Version != "new" {
+		t.Fatalf("stale worker replaced catalog: disk=%+v memory=%+v err=%v", disk, memory, err)
+	}
+	if files, err := os.ReadDir(rt.baseDir); err != nil || len(files) != 1 || files[0].Name() != src.ID {
+		t.Fatalf("staging files left behind: %+v, %v", files, err)
+	}
+}
+
+func TestAppStorePublishRestoresPreviousCacheOnError(t *testing.T) {
+	base := t.TempDir()
+	live := filepath.Join(base, "official")
+	if err := os.Mkdir(live, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(live, "catalog.json"), []byte("old"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if err := publishStoreCache(filepath.Join(base, "missing"), live, filepath.Join(base, "previous")); err == nil {
+		t.Fatal("published a missing download")
+	}
+	if data, err := os.ReadFile(filepath.Join(live, "catalog.json")); err != nil || string(data) != "old" {
+		t.Fatalf("lost previous catalog: %q, %v", data, err)
 	}
 }

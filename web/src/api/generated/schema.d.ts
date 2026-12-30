@@ -3010,6 +3010,7 @@ export interface components {
              */
             readonly $schema?: string;
             enabled: boolean;
+            latest_waiting?: components["schemas"]["WaitingTask"];
             summary: components["schemas"]["AgentSummary"];
         };
         AlertSettings: {
@@ -5322,6 +5323,14 @@ export interface components {
             releases_url: string;
             repo_url: string;
         };
+        WaitingTask: {
+            /** Format: int64 */
+            id: number;
+            project_name: string;
+            /** Format: int64 */
+            seq_no: number;
+            title: string;
+        };
         WeatherCurrentData: {
             /**
              * Format: uri
@@ -5923,7 +5932,10 @@ export interface operations {
     };
     getAgentsSummary: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 在 Agent Hub 启用时附上最近更新的待审批任务标题和定位信息 */
+                include_latest?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

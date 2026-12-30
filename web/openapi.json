@@ -1505,6 +1505,9 @@
           "enabled": {
             "type": "boolean"
           },
+          "latest_waiting": {
+            "$ref": "#/components/schemas/WaitingTask"
+          },
           "summary": {
             "$ref": "#/components/schemas/AgentSummary"
           }
@@ -8364,6 +8367,32 @@
         ],
         "type": "object"
       },
+      "WaitingTask": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "project_name": {
+            "type": "string"
+          },
+          "seq_no": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "seq_no",
+          "project_name",
+          "title"
+        ],
+        "type": "object"
+      },
       "WeatherCurrentData": {
         "additionalProperties": false,
         "properties": {
@@ -9249,6 +9278,18 @@
     "/api/v1/agents/summary": {
       "get": {
         "operationId": "getAgentsSummary",
+        "parameters": [
+          {
+            "description": "在 Agent Hub 启用时附上最近更新的待审批任务标题和定位信息",
+            "explode": false,
+            "in": "query",
+            "name": "include_latest",
+            "schema": {
+              "description": "在 Agent Hub 启用时附上最近更新的待审批任务标题和定位信息",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

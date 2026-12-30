@@ -68,10 +68,15 @@ type AgentSettingsInput struct {
 	Body AgentSettingsUpdate
 }
 
+type AgentsSummaryInput struct {
+	IncludeLatest bool `query:"include_latest" doc:"在 Agent Hub 启用时附上最近更新的待审批任务标题和定位信息"`
+}
+
 type AgentsSummaryOutput struct {
 	Body struct {
-		Enabled bool               `json:"enabled"`
-		Summary store.AgentSummary `json:"summary"`
+		LatestWaiting *store.WaitingTask `json:"latest_waiting,omitempty"`
+		Enabled       bool               `json:"enabled"`
+		Summary       store.AgentSummary `json:"summary"`
 	}
 }
 
@@ -463,14 +468,20 @@ func (s *Server) registerAgentRoutes() {
 		Path:        "/api/v1/agents/summary",
 		Summary:     "获取 AI Agents 轻量级任务状态统计（用于门户首页卡片）",
 		Tags:        []string{"Agents"},
-	}, func(ctx context.Context, _ *struct{}) (*AgentsSummaryOutput, error) {
+	}, func(ctx context.Context, in *AgentsSummaryInput) (*AgentsSummaryOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
 		out := &AgentsSummaryOutput{}
 		out.Body.Enabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents")
-		if sum, err := s.deps.Store.GetAgentSummary(ctx); err == nil {
-			out.Body.Summary = sum
+		var err error
+		if in.IncludeLatest && out.Body.Enabled {
+			out.Body.Summary, out.Body.LatestWaiting, err = s.deps.Store.GetAgentInboxSummary(ctx)
+		} else {
+			out.Body.Summary, err = s.deps.Store.GetAgentSummary(ctx)
+		}
+		if err != nil {
+			return nil, huma.Error500InternalServerError("读取任务统计失败")
 		}
 		return out, nil
 	})

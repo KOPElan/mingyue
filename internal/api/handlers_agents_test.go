@@ -353,3 +353,79 @@ func TestAgentsQueueAPI(t *testing.T) {
 	request("POST", retry, resume, 200)
 	wait("in_review", "")
 }
+
+func TestAgentsWidgetSummary(t *testing.T) {
+	srv, ts, st, home := newMobileAuthTestServer(t)
+	cookie := setupAdminCookie(t, ts.URL)
+	ctx := t.Context()
+	get := func(latest, auth bool, code int) AgentsSummaryOutput {
+		t.Helper()
+		req, err := http.NewRequest("GET", fmt.Sprintf("%s/api/v1/agents/summary?include_latest=%t", ts.URL, latest), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if auth {
+			req.AddCookie(cookie)
+		}
+		resp, err := ts.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != code {
+			t.Fatalf("unexpected response %d", resp.StatusCode)
+		}
+		var out AgentsSummaryOutput
+		if code == 200 {
+			var raw json.RawMessage
+			if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(raw, []byte("PRIVATE")) || bytes.Contains(raw, []byte("work_dir")) {
+				t.Fatalf("unnecessary task fields: %s", raw)
+			}
+			if err := json.Unmarshal(raw, &out.Body); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return out
+	}
+	get(true, false, 401)
+	project, err := st.CreateAgentProject(ctx, store.AgentProjectInput{Name: "Demo", WorkDir: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	for _, title := range []string{"First", "Latest"} {
+		task, err := st.CreateAgentTask(ctx, store.AgentTaskInput{ProjectID: project.ID, Title: title, Body: "PRIVATE"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = st.UpdateAgentTaskStatus(ctx, task.ID, store.AgentTaskStatusWaitingApproval, "codex", ""); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, task.ID)
+	}
+	if out := get(true, true, 200).Body; out.Enabled || out.LatestWaiting != nil {
+		t.Fatal("disabled module exposed task")
+	}
+	if err := bootstrap.SetFeatureEnabled(srv.deps.Paths.FeaturesFile, "agents", true, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if out := get(false, true, 200).Body; out.LatestWaiting != nil || out.Summary.WaitingApprovalCount != 2 {
+		t.Fatal("unexpected default summary")
+	}
+	for i := 1; i >= 0; i-- {
+		out := get(true, true, 200).Body
+		task := out.LatestWaiting
+		if task == nil || task.ID != ids[i] || task.SeqNo != int64(i+1) || task.ProjectName != "Demo" || task.Title == "" || out.Summary.WaitingApprovalCount != i+1 {
+			t.Fatalf("unexpected summary: %+v / %+v", out, task)
+		}
+		if _, err = st.UpdateAgentTaskStatus(ctx, ids[i], store.AgentTaskStatusRunning, "codex", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out := get(true, true, 200).Body; out.Summary.WaitingApprovalCount != 0 || out.LatestWaiting != nil {
+		t.Fatal("stale approval")
+	}
+}

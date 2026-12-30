@@ -788,11 +788,48 @@ func (s *Store) DeleteAgentTask(ctx context.Context, id int64) error {
 
 // GetAgentSummary aggregates global task counts for the portal widget and sidebar badges.
 func (s *Store) GetAgentSummary(ctx context.Context) (AgentSummary, error) {
+	return agentCounts(ctx, s.db)
+}
+
+// WaitingTask is intentionally narrower than AgentTask. Only a user opening
+// the detail view needs the prompt, working directory or approval command.
+type WaitingTask struct {
+	ID          int64  `json:"id"`
+	SeqNo       int64  `json:"seq_no"`
+	ProjectName string `json:"project_name"`
+	Title       string `json:"title"`
+}
+
+// GetAgentInboxSummary reads the counts and matching task in the same snapshot.
+func (s *Store) GetAgentInboxSummary(ctx context.Context) (AgentSummary, *WaitingTask, error) {
+	tx, err := s.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return AgentSummary{}, nil, err
+	}
+	defer tx.Rollback()
+	sum, err := agentCounts(ctx, tx)
+	if err != nil || sum.WaitingApprovalCount == 0 {
+		return sum, nil, err
+	}
+	var latest WaitingTask
+	err = tx.QueryRowContext(ctx, `SELECT t.id,t.seq_no,p.name,t.title FROM agent_tasks t
+ JOIN agent_projects p ON p.id=t.project_id WHERE t.status=? ORDER BY t.updated_at DESC,t.id DESC LIMIT 1`,
+		AgentTaskStatusWaitingApproval).Scan(&latest.ID, &latest.SeqNo, &latest.ProjectName, &latest.Title)
+	if err != nil {
+		return sum, nil, err
+	}
+	return sum, &latest, nil
+}
+
+func agentCounts(ctx context.Context, db interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
+}) (AgentSummary, error) {
 	var sum AgentSummary
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM agent_projects`).Scan(&sum.ProjectCount); err != nil {
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(1) FROM agent_projects`).Scan(&sum.ProjectCount); err != nil {
 		return sum, err
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT status, COUNT(1) FROM agent_tasks GROUP BY status`)
+	rows, err := db.QueryContext(ctx, `SELECT status, COUNT(1) FROM agent_tasks GROUP BY status`)
 	if err != nil {
 		return sum, err
 	}

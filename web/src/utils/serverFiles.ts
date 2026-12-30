@@ -1,6 +1,6 @@
 import type { FileEntry } from '@/api/client'
 
-export type ServerFile = Pick<FileEntry, 'path' | 'name' | 'size' | 'mod_time' | 'version'>
+export type FileReference = Pick<FileEntry, 'path' | 'name' | 'size'>
 
 export const serverFileLimit = 64
 

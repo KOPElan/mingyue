@@ -352,6 +352,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/agents/tasks/{id}/references/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** 解除任务或评论的服务器文件引用，保留原文件 */
+        delete: operations["removeAgentReference"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/tasks/{id}/status": {
         parameters: {
             query?: never;
@@ -449,6 +466,23 @@ export interface paths {
         /** 置顶或取消置顶 Anydrop 消息 */
         put: operations["pinAnydropMessage"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/anydrop/references": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 发送服务器文件实时引用，删除消息不会删除源文件 */
+        post: operations["sendAnydropReferences"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2621,6 +2655,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             is_image: boolean;
+            is_reference: boolean;
             mime_type: string;
             /** Format: int64 */
             size_bytes: number;
@@ -2892,6 +2927,7 @@ export interface components {
             attachment_ids?: number[] | null;
             content: string;
             mentioned_agent?: string;
+            server_paths?: string[] | null;
         };
         AgentTaskCommentOutputBody: {
             /**
@@ -2918,6 +2954,7 @@ export interface components {
             dispatch_agent?: string;
             /** Format: int64 */
             project_id: number;
+            server_paths?: string[] | null;
             title: string;
         };
         AgentTaskCreateOutputBody: {
@@ -3009,6 +3046,7 @@ export interface components {
             approval_mode?: string;
             attachment_ids?: number[] | null;
             body: string;
+            server_paths?: string[] | null;
             title: string;
         };
         AgentTasksListOutputBody: {
@@ -3133,6 +3171,7 @@ export interface components {
             file_size: number;
             /** Format: int64 */
             id: number;
+            is_reference?: boolean;
             kind: string;
             link_desc: string;
             link_title: string;
@@ -3149,6 +3188,26 @@ export interface components {
              */
             readonly $schema?: string;
             pinned: boolean;
+        };
+        AnydropReferencesInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AnydropReferencesInputBody.json
+             */
+            readonly $schema?: string;
+            paths: string[] | null;
+            /** Format: int64 */
+            topic_id: number;
+        };
+        AnydropReferencesOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AnydropReferencesOutputBody.json
+             */
+            readonly $schema?: string;
+            messages: components["schemas"]["AnydropMessage"][] | null;
         };
         AnydropSendTextInputBody: {
             /**
@@ -4052,6 +4111,12 @@ export interface components {
             readonly $schema?: string;
             path: string;
         };
+        FileReference: {
+            name: string;
+            path: string;
+            /** Format: int64 */
+            size: number;
+        };
         FileRootsOutputBody: {
             /**
              * Format: uri
@@ -4526,7 +4591,8 @@ export interface components {
             /** Format: int64 */
             file_id?: number;
             /** @enum {string} */
-            kind: "text" | "check" | "file";
+            kind: "text" | "check" | "file" | "reference";
+            reference?: components["schemas"]["FileReference"];
             text?: string;
         };
         NoteFile: {
@@ -6415,6 +6481,38 @@ export interface operations {
             };
         };
     };
+    removeAgentReference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                attachment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentOKOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     setAgentTaskStatus: {
         parameters: {
             query?: never;
@@ -6647,6 +6745,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AnydropMessage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    sendAnydropReferences: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnydropReferencesInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnydropReferencesOutputBody"];
                 };
             };
             /** @description Error */

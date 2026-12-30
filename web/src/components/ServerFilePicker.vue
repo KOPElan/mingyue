@@ -51,6 +51,7 @@
       </div>
       <MyPagination v-if="filtered.length > pageSize" v-model:page="page" :page-size="pageSize" :total="filtered.length"
         :sibling-count="0" :show-total="false" :aria-label="t('files.pagination')" />
+      <p v-if="hint" class="text-xs text-muted leading-relaxed">{{ hint }}</p>
       <div class="flex items-center gap-2 text-xs text-muted">
         <span role="status">{{ t('files.selectedCount', { count: selected.size }) }} / {{ limit }}</span>
         <MyButton v-if="selected.size" type="button" size="xs" variant="ghost" @click="selected.clear()">
@@ -61,7 +62,7 @@
     <template #footer>
       <MyButton type="button" variant="secondary" size="sm" @click="emit('close')">{{ t('common.cancel') }}</MyButton>
       <MyButton type="button" variant="primary" size="sm" :disabled="!canAdd" @click="add">
-        {{ t('files.addSelection', { count: selected.size }) }}
+        {{ confirmLabel || t('files.addSelection', { count: selected.size }) }}
       </MyButton>
     </template>
   </MyModal>
@@ -76,7 +77,7 @@ import { useI18n } from '@/i18n'
 import { isRegularServerFile } from '@/utils/serverFiles'
 import { formatBytes } from '@/utils/format'
 
-const props = defineProps<{ initialDir?: string; excluded: string[]; limit: number }>()
+const props = defineProps<{ initialDir?: string; excluded: string[]; limit: number; hint?: string; confirmLabel?: string }>()
 const emit = defineEmits<{ select: [files: FileEntry[]]; close: [] }>()
 const { t } = useI18n()
 const home = ref('')

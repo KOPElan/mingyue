@@ -236,6 +236,9 @@
           "is_image": {
             "type": "boolean"
           },
+          "is_reference": {
+            "type": "boolean"
+          },
           "mime_type": {
             "type": "string"
           },
@@ -258,6 +261,7 @@
           "filename",
           "mime_type",
           "size_bytes",
+          "is_reference",
           "is_image",
           "url",
           "created_at"
@@ -1030,6 +1034,16 @@
           },
           "mentioned_agent": {
             "type": "string"
+          },
+          "server_paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -1108,6 +1122,16 @@
           "project_id": {
             "format": "int64",
             "type": "integer"
+          },
+          "server_paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "title": {
             "type": "string"
@@ -1391,6 +1415,16 @@
           },
           "body": {
             "type": "string"
+          },
+          "server_paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "title": {
             "type": "string"
@@ -1745,6 +1779,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "is_reference": {
+            "type": "boolean"
+          },
           "kind": {
             "type": "string"
           },
@@ -1800,6 +1837,68 @@
         },
         "required": [
           "pinned"
+        ],
+        "type": "object"
+      },
+      "AnydropReferencesInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AnydropReferencesInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "topic_id": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "topic_id",
+          "paths"
+        ],
+        "type": "object"
+      },
+      "AnydropReferencesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AnydropReferencesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/AnydropMessage"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "messages"
         ],
         "type": "object"
       },
@@ -4511,6 +4610,27 @@
         ],
         "type": "object"
       },
+      "FileReference": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "size"
+        ],
+        "type": "object"
+      },
       "FileRootsOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5927,9 +6047,13 @@
             "enum": [
               "text",
               "check",
-              "file"
+              "file",
+              "reference"
             ],
             "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/FileReference"
           },
           "text": {
             "type": "string"
@@ -10014,6 +10138,59 @@
         ]
       }
     },
+    "/api/v1/agents/tasks/{id}/references/{attachment_id}": {
+      "delete": {
+        "operationId": "removeAgentReference",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "解除任务或评论的服务器文件引用，保留原文件",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
     "/api/v1/agents/tasks/{id}/status": {
       "post": {
         "operationId": "setAgentTaskStatus",
@@ -10404,6 +10581,56 @@
           }
         },
         "summary": "置顶或取消置顶 Anydrop 消息",
+        "tags": [
+          "Anydrop"
+        ]
+      }
+    },
+    "/api/v1/anydrop/references": {
+      "post": {
+        "operationId": "sendAnydropReferences",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "User-Agent",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnydropReferencesInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnydropReferencesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "发送服务器文件实时引用，删除消息不会删除源文件",
         "tags": [
           "Anydrop"
         ]

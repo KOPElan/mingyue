@@ -104,9 +104,20 @@ func (s *Server) registerNotificationRoutes() {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
+		if !in.Body.All {
+			if len(in.Body.IDs) == 0 || len(in.Body.IDs) > 200 {
+				return nil, huma.Error400BadRequest("请选择 1 到 200 条通知")
+			}
+			for _, id := range in.Body.IDs {
+				if id <= 0 {
+					return nil, huma.Error400BadRequest("无效的通知 ID")
+				}
+			}
+		}
 		if err := s.deps.Store.MarkNotificationsRead(ctx, in.Body.IDs, in.Body.All); err != nil {
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
+		s.deps.EventHub.Publish("notification.changed", struct{}{})
 		out := &SimpleOKOutput{}
 		out.Body.OK = true
 		return out, nil
@@ -125,6 +136,7 @@ func (s *Server) registerNotificationRoutes() {
 		if err := s.deps.Store.ClearNotifications(ctx, in.ReadOnly); err != nil {
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
+		s.deps.EventHub.Publish("notification.changed", struct{}{})
 		out := &SimpleOKOutput{}
 		out.Body.OK = true
 		return out, nil

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync"
 
 	_ "modernc.org/sqlite"
 )
@@ -21,7 +22,10 @@ var (
 
 // Store wraps the pure-Go SQLite database connection pool.
 type Store struct {
-	db *sql.DB
+	db         *sql.DB
+	attachMu   sync.Mutex
+	objectDir  string
+	tmpObjects bool
 }
 
 // Open opens (or creates) the SQLite database at dbPath and applies schema migrations.
@@ -39,7 +43,10 @@ func Open(dbPath string) (*Store, error) {
 	// SQLite handles concurrent reads well in WAL mode; keep single writer safety via busy_timeout.
 	db.SetMaxOpenConns(1)
 
-	s := &Store{db: db}
+	s := &Store{db: db, tmpObjects: dbPath == ":memory:"}
+	if !s.tmpObjects {
+		s.objectDir = filepath.Join(filepath.Dir(dbPath), "attachments", "objects")
+	}
 	if err := s.migrate(context.Background()); err != nil {
 		_ = db.Close()
 		return nil, err
@@ -51,6 +58,9 @@ func Open(dbPath string) (*Store, error) {
 func (s *Store) Close() error {
 	if s == nil || s.db == nil {
 		return nil
+	}
+	if s.tmpObjects && s.objectDir != "" {
+		defer os.RemoveAll(s.objectDir)
 	}
 	return s.db.Close()
 }
@@ -179,6 +189,21 @@ CREATE TABLE IF NOT EXISTS cron_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_cron_runs_task_id ON cron_runs(task_id, id DESC);
 
+CREATE TABLE IF NOT EXISTS background_jobs (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	owner_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	kind       TEXT NOT NULL,
+	target     TEXT NOT NULL DEFAULT '',
+	status     TEXT NOT NULL CHECK(status IN ('running', 'success', 'failed', 'interrupted')),
+	stage      TEXT NOT NULL,
+	total      INTEGER NOT NULL CHECK(total > 0),
+	completed  INTEGER NOT NULL CHECK(completed BETWEEN 0 AND total),
+	failed     INTEGER NOT NULL CHECK(failed BETWEEN 0 AND completed),
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_background_jobs_owner ON background_jobs(owner_id, updated_at DESC, id DESC);
+
 CREATE TABLE IF NOT EXISTS api_tokens (
 	id           INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -200,6 +225,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 	message    TEXT NOT NULL DEFAULT '',
 	source     TEXT NOT NULL DEFAULT '',
 	link       TEXT NOT NULL DEFAULT '',
+	event_key  TEXT,
 	read       INTEGER NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL
 );
@@ -305,6 +331,18 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 		return fmt.Errorf("migrate schema: %w", err)
 	}
 
+	// Reference paths are never passed to the uploaded-file cleanup code.
+	for _, table := range []string{"agent_attachments", "anydrop_messages"} {
+		if err := s.ensureColumn(ctx, table, "reference_path", "TEXT NOT NULL DEFAULT ''"); err != nil {
+			return fmt.Errorf("migrate %s.reference_path: %w", table, err)
+		}
+	}
+	if err := s.migrateAttachments(ctx); err != nil {
+		return fmt.Errorf("migrate attachments: %w", err)
+	}
+	if err := s.registerSystemTasks(ctx); err != nil {
+		return fmt.Errorf("register system tasks: %w", err)
+	}
 	if err := s.CleanNoteFiles(ctx); err != nil {
 		return fmt.Errorf("clean pending note files: %w", err)
 	}
@@ -333,6 +371,13 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 	}
 	if err := s.ensureColumn(ctx, "notifications", "link", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return fmt.Errorf("migrate notifications.link: %w", err)
+	}
+	if err := s.ensureColumn(ctx, "notifications", "event_key", "TEXT"); err != nil {
+		return fmt.Errorf("migrate notifications.event_key: %w", err)
+	}
+	// NULL keys keep historical and unkeyed notifications independent.
+	if _, err := s.db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications_event ON notifications(source, event_key)`); err != nil {
+		return fmt.Errorf("index notifications.event_key: %w", err)
 	}
 	if err := s.ensureDockOrderBackfilled(ctx); err != nil {
 		return fmt.Errorf("backfill portal_apps.dock_order: %w", err)

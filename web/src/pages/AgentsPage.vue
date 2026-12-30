@@ -349,6 +349,7 @@
               :class="prSidebarCollapsed ? 'text-sky-400' : 'my-accent-text'"
             />
           </MyButton>
+          <AddWidgetButton kind="agent_task" :target="String(activeTaskDetail.task.id)" />
           <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-0.5 shrink-0" />
           <MyButton
             variant="ghost" size="icon-sm" class="shrink-0"
@@ -363,7 +364,7 @@
             variant="ghost" size="icon-sm" class="shrink-0"
             :title="t('agents.openProjectDir')"
             :aria-label="t('agents.openProjectDir')"
-            @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+            @click="openDirectoryInFiles(activeTaskDetail.task.work_dir)"
           >
             <FolderOpen class="w-4 h-4 text-amber-400" />
           </MyButton>
@@ -410,14 +411,15 @@
           style="scrollbar-gutter: stable"
           @scroll="handleTaskPaneScroll"
         >
+          <p v-if="openingRecord" role="status" class="p-6 text-center text-sm text-muted">{{ t('common.loading') }}</p>
           <!-- ================= MODE A: 任务详情（GitHub PR 风格） ================= -->
-          <template v-if="activeTaskDetail">
+          <template v-else-if="activeTaskDetail">
             <!-- PR Hero Header -->
             <header
               class="px-5 sm:px-6 pt-5 pb-1 space-y-3"
             >
               <!-- 面包屑（右侧预留统一悬浮操作胶囊空间） -->
-              <div class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px] pr-48 sm:pr-56">
+              <div class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px] pt-11 sm:pt-0 sm:pr-64">
                 <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
                   <MyButton
                     variant="ghost" size="icon-sm" class="md:hidden shrink-0"
@@ -476,6 +478,10 @@
                 <span>
                   · {{ activeTaskDetail.task.approval_mode === 'unattended' ? t('agents.modeUnattended') : t('agents.modeApproval') }}
                 </span>
+                <MyButton v-if="sourceDir" size="xs" variant="soft" @click="openDirectoryInFiles(sourceDir)">
+                  <FolderInput class="size-3.5" />
+                  {{ t('agents.returnSourceDir') }}
+                </MyButton>
               </div>
               <MyPanel v-if="activeQueue" sub class="flex flex-wrap items-center gap-3 rounded-xl px-4 py-3 text-xs">
                 <div role="status" class="flex-1 min-w-[min(100%,15rem)] space-y-1.5">
@@ -549,7 +555,7 @@
                           @assign="dispatchLatestToAgent"
                         />
                         <MyButton
-                          v-if="!editingTaskBody && !activeQueue"
+                          v-if="!editTaskForm && !activeQueue"
                           variant="ghost" size="xs"
                           @click="startEditTaskBody"
                         >
@@ -561,9 +567,10 @@
 
                     <div class="p-4 sm:p-5 space-y-3">
                       <!-- 1 楼编辑态 -->
-                      <MyForm native-validation v-if="editingTaskBody" class="gap-3" @submit="saveTaskBodyEdit">
+                      <MyForm native-validation v-if="editTaskForm && !activeQueue" :key="activeTaskDetail.task.id" class="gap-3" @submit="saveTaskBodyEdit">
                         <MyInput
                           v-model="editTaskForm.title"
+                          :disabled="editTaskForm.saving"
                           type="text"
                           required
                           class="w-full text-sm font-medium"
@@ -571,24 +578,26 @@
                         />
                         <AgentMentionEditor
                           v-model="editTaskForm.body"
+                          v-model:references="editTaskForm.references"
+                          :disabled="editTaskForm.saving"
                           :profiles="profiles"
-                          :attachments="editTaskAttachments"
-                          :uploading="uploadingEditAtts"
+                          :attachments="editTaskForm.attachments"
+                          :uploading="editTaskForm.uploads > 0"
                           :placeholder="t('agents.editPrompt')"
-                          @upload-files="uploadFilesTo($event, editTaskAttachments, (v) => (uploadingEditAtts = v))"
-                          @remove-attachment="removeAttachmentFrom(editTaskAttachments, $event)"
+                          @upload-files="uploadDraftFiles($event, editTaskForm)"
+                          @remove-attachment="removeAttachmentFrom(editTaskForm.attachments, $event)"
                         />
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                          <MySelect v-model="editTaskForm.approval_mode" data-size="sm" class="!w-auto">
+                          <MySelect v-model="editTaskForm.approval_mode" :disabled="editTaskForm.saving" data-size="sm" class="!w-auto">
                             <option value="approval">{{ t('agents.modeApproval') }}</option>
                             <option value="unattended">{{ t('agents.modeUnattended') }}</option>
                           </MySelect>
                           <div class="flex items-center gap-2">
-                            <MyButton variant="ghost" size="xs" @click="editingTaskBody = false">
+                            <MyButton variant="ghost" size="xs" :disabled="editTaskForm.saving" @click="draft.edit = null">
                               {{ t('common.cancel') }}
                             </MyButton>
-                            <MyButton type="submit" variant="primary" size="xs" :disabled="savingTaskEdit">
-                              {{ savingTaskEdit ? t('common.saving') : t('common.save') }}
+                            <MyButton type="submit" variant="primary" size="xs" :disabled="editTaskForm.saving || editTaskForm.uploads > 0">
+                              {{ editTaskForm.saving ? t('common.saving') : t('common.save') }}
                             </MyButton>
                           </div>
                         </div>
@@ -605,8 +614,11 @@
 
                         <div v-if="attachmentsForFloor(0).length > 0" class="flex flex-wrap gap-2.5 pt-1">
                           <template v-for="att in attachmentsForFloor(0)" :key="att.id">
+                            <FileReferenceCard v-if="att.is_reference" class="w-72" :name="att.filename" :size="att.size_bytes"
+                              :url="att.url" removable :disabled="hasPendingRun(activeTaskDetail.task.status)"
+                              @remove="removeReference(att)" />
                             <button
-                              v-if="att.is_image"
+                              v-else-if="att.is_image"
                               type="button"
                               class="group relative rounded-xl overflow-hidden border border-[var(--my-canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
                               @click="lightboxImage = att"
@@ -846,10 +858,16 @@
                           @open-file="openWorkspaceFile"
                         />
 
+                        <p v-else-if="entry.kind === 'user_comment' && !attachmentsForFloor(entry.id).length" class="text-xs text-muted">
+                          {{ t('agents.linkRemoved') }}
+                        </p>
                         <div v-if="attachmentsForFloor(entry.id).length > 0" class="flex flex-wrap gap-2.5 pt-1">
                           <template v-for="att in attachmentsForFloor(entry.id)" :key="att.id">
+                            <FileReferenceCard v-if="att.is_reference" class="w-72" :name="att.filename" :size="att.size_bytes"
+                              :url="att.url" removable :disabled="hasPendingRun(activeTaskDetail.task.status)"
+                              @remove="removeReference(att)" />
                             <button
-                              v-if="att.is_image"
+                              v-else-if="att.is_image"
                               type="button"
                               class="group relative rounded-xl overflow-hidden border border-[var(--my-canvas-border)] bg-black/40 hover:border-violet-400/50 transition-colors cursor-pointer"
                               @click="lightboxImage = att"
@@ -890,12 +908,14 @@
                   <MyPanel as="section" sub class="rounded-2xl p-4 space-y-3">
                     <AgentMentionEditor
                       v-model="commentText"
+                      :key="activeTaskDetail.task.id"
+                      v-model:references="commentReferences"
                       :profiles="enabledProfiles"
                       :attachments="commentAttachments"
-                      :uploading="uploadingCommentAtts"
+                      :uploading="draft.uploads > 0"
                       :placeholder="t('agents.commentPlaceholder')"
                       @submit="submitComment()"
-                      @upload-files="uploadFilesTo($event, commentAttachments, (v) => (uploadingCommentAtts = v))"
+                      @upload-files="uploadDraftFiles($event, draft)"
                       @remove-attachment="removeAttachmentFrom(commentAttachments, $event)"
                     />
 
@@ -960,7 +980,7 @@
                     type="button"
                     class="w-full text-[11px] font-mono text-zinc-400 hover:text-sky-400 truncate text-left transition-colors cursor-pointer"
                     :title="activeTaskDetail.task.work_dir"
-                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                    @click="openDirectoryInFiles(activeTaskDetail.task.work_dir)"
                   >
                     {{ activeTaskDetail.task.work_dir }}
                   </button>
@@ -1018,7 +1038,7 @@
                   <MyButton
                     v-if="activeTaskDetail.task.work_dir"
                     variant="secondary" size="xs" class="w-full justify-start"
-                    @click="openProjectInFiles(activeTaskDetail.task.work_dir)"
+                    @click="openDirectoryInFiles(activeTaskDetail.task.work_dir)"
                   >
                     <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
                     <span>{{ t('agents.openProjectDir') }}</span>
@@ -1135,7 +1155,7 @@
 
               <!-- 下半部分 1：最新待审批事项 -->
               <section class="space-y-3">
-                <div class="flex items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
                   <div class="flex items-center gap-2">
                     <ShieldAlert class="w-4 h-4 text-amber-400" />
                     <h3 class="text-sm font-semibold text-white">{{ t('agents.pendingApprovalsTitle') }}</h3>
@@ -1146,6 +1166,7 @@
                       {{ waitingApprovalTasks.length }}
                     </span>
                   </div>
+                  <AddWidgetButton kind="approvals" />
                 </div>
 
                 <MyPanel sub
@@ -1318,7 +1339,7 @@
                       type="button"
                       class="text-xs font-mono text-zinc-400 hover:text-sky-400 truncate inline-flex items-center gap-1.5 max-w-full transition-colors cursor-pointer"
                       :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
-                      @click="openProjectInFiles(currentProject.work_dir)"
+                      @click="openDirectoryInFiles(currentProject.work_dir)"
                     >
                       <FolderOpen class="w-3.5 h-3.5 shrink-0 text-amber-400" />
                       <span class="truncate">{{ currentProject.work_dir }}</span>
@@ -1339,7 +1360,7 @@
                     variant="ghost" size="icon-sm"
                     :title="`${t('agents.openProjectDir')}: ${currentProject.work_dir}`"
                     :aria-label="t('agents.openProjectDir')"
-                    @click="openProjectInFiles(currentProject.work_dir)"
+                    @click="openDirectoryInFiles(currentProject.work_dir)"
                   >
                     <FolderOpen class="w-3.5 h-3.5 text-amber-400" />
                   </MyButton>
@@ -1798,8 +1819,9 @@
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { type MyButtonVariant, MyHeaderPortal, useAppHeader, MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
-import { useId, computed, inject, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useId, computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAppRecord } from '@/composables/useAppNavigation'
 import {
   Archive,
   ArchiveRestore,
@@ -1813,6 +1835,7 @@ import {
   FileDiff,
   FileText,
   FolderGit2,
+  FolderInput,
   FolderOpen,
   GitPullRequest,
   Info,
@@ -1840,7 +1863,9 @@ import {
 import { apiClient, actionError } from '@/api/client'
 import type { components } from '@/api/generated/schema'
 import AgentTaskDialog from '@/components/AgentTaskDialog.vue'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import { engineIssue, taskCreatedMessage, structuredMentionRe, uploadFilesTo, removeAttachmentFrom } from '@/utils/agentTasks'
+import FileReferenceCard from '@/components/FileReferenceCard.vue'
 import AgentMentionEditor from '@/components/AgentMentionEditor.vue'
 import AgentRichText from '@/components/AgentRichText.vue'
 import AgentAssignMenu from '@/components/AgentAssignMenu.vue'
@@ -1854,10 +1879,15 @@ import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { useI18n } from '@/i18n'
 import {
+  draftFiles,
+  newTaskDraft,
   useAgentsWorkspaceStore,
   type AgentTaskStatusFilter,
   type AgentWorkspaceView,
 } from '@/stores/agentsWorkspace'
+import { useAgentTask } from '@/stores/agentTask'
+import { useAgentTaskStreams } from '@/stores/agentTaskStreams'
+import { isEntryRunning, isTaskBusy, queueMessage, runStatusLabel, statusBadgeClass, taskStatusLabel } from '@/utils/agentTaskStatus'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -1888,18 +1918,21 @@ interface ParsedRunSummary {
   error?: string
 }
 
-const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const projectFormId = useId()
 const portal = usePortalStore()
 const session = useSessionStore()
 const workspace = useAgentsWorkspaceStore()
+const launcher = useAgentTask()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
-const inAppModal = inject<boolean>('inAppModal', false)
+const { inAppModal, readRecord, syncModalRecord } = useAppRecord('/apps/agents', () => {
+  void loadAll(true)
+})
 
 const featureEnabled = ref(false)
+const openingRecord = ref(false)
 const enableCommand = ref('sudo mingyue feature enable agents')
 const profiles = ref<AgentProfile[]>([])
 const defaultProjectsDir = ref('')
@@ -1943,6 +1976,11 @@ const activeTaskDetail = ref<{
   pending_approvals: ApprovalRequest[]
 } | null>(null)
 
+const sourceDir = computed(() => {
+  const origin = launcher.taskOrigin
+  return origin && origin.taskId === activeTaskDetail.value?.task.id ? origin.dir : ''
+})
+
 const prSidebarCollapsed = computed({
   get: () => workspace.isSummaryCollapsed(activeTaskDetail.value?.task.id ?? 0),
   set: (value: boolean) => workspace.setSummaryCollapsed(activeTaskDetail.value?.task.id ?? 0, value),
@@ -1956,7 +1994,8 @@ const liveState = reactive({
   steps: [] as { item_id: string; kind: string; title: string; command?: string; status?: string }[],
 })
 
-let taskStream: EventSource | null = null
+const taskStreams = useAgentTaskStreams()
+let taskStream: ReturnType<typeof taskStreams.follow> | null = null
 
 // Modals & forms
 const projectModalOpen = ref(false)
@@ -1972,15 +2011,8 @@ const projectForm = reactive({
 })
 
 const taskModalOpen = ref(false)
-const editingTaskBody = ref(false)
-const savingTaskEdit = ref(false)
-const uploadingEditAtts = ref(false)
-const editTaskAttachments = ref<AgentAttachment[]>([])
-const editTaskForm = reactive({
-  title: '',
-  body: '',
-  approval_mode: 'approval',
-})
+const draft = computed(() => workspace.getDraft(activeTaskDetail.value?.task.id ?? 0) ?? newTaskDraft())
+const editTaskForm = computed(() => draft.value.edit)
 
 const diffModalOpen = ref(false)
 const loadingDiff = ref(false)
@@ -2001,14 +2033,21 @@ const filePreviewModal = reactive({
   error: '',
 })
 
-const commentText = ref('')
-const commentApprovalMode = ref('')
-const commentAttachments = ref<AgentAttachment[]>([])
-const uploadingCommentAtts = ref(false)
-const pendingComments = reactive(new Set<number>())
+function commentField<K extends 'text' | 'approvalMode' | 'attachments' | 'references'>(key: K) {
+  return computed({
+    get: () => draft.value[key],
+    set: (value) => { draft.value[key] = value },
+  })
+}
+const commentText = commentField('text')
+const commentApprovalMode = commentField('approvalMode')
+const commentAttachments = commentField('attachments')
+const commentReferences = commentField('references')
 let detailRequest = 0
 let detailTarget = 0
 let tasksRequest = 0
+let projectsRequest = 0
+let statusRequest = 0
 const submittingApprovals = reactive(new Set<string>())
 const dispatchingLatest = ref(false)
 const assignTarget = ref<'body' | 'reply' | 'sidebar' | null>(null)
@@ -2059,20 +2098,6 @@ const projectGroups = computed(() => [
 const activeQueue = computed(() => activeTaskDetail.value?.task.queue)
 const queueChanging = ref(false)
 
-function queueMessage(reason?: string) {
-  switch (reason) {
-    case undefined:
-    case '': return t('agents.queueWait')
-    case 'restart': return t('agents.queueRestart')
-    case 'directory': return t('agents.queueDirectory')
-    case 'project': return t('agents.queueProject')
-    case 'profile': return t('agents.queueProfile')
-    case 'feature': return t('agents.queueFeature')
-    case 'storage': return t('agents.queueStorage')
-    default: return t('agents.queueRetry')
-  }
-}
-
 async function changeQueue(action: 'cancel' | 'resume') {
   const task = activeTaskDetail.value?.task
   if (!task?.queue || task.id !== detailTarget || queueChanging.value) return
@@ -2112,6 +2137,7 @@ function canAssignEntry(entry: AgentTaskEntry, idx: number): boolean {
   return (
     idx === detail.entries.length - 1 &&
     entry.kind === 'user_comment' &&
+    (!!entry.content || attachmentsForFloor(entry.id).length > 0) &&
     detail.task.status !== 'closed' &&
     !hasPendingRun(detail.task.status) &&
     enabledProfiles.value.length > 0
@@ -2125,8 +2151,8 @@ const commentDetectedMention = computed(() => {
 
 const canSubmitComment = computed(() => {
   const task = activeTaskDetail.value?.task
-  return !!task && !pendingComments.has(task.id) && !uploadingCommentAtts.value &&
-    (!!commentText.value.trim() || commentAttachments.value.length > 0) &&
+  return !!task && !draft.value.sending && !draft.value.uploads &&
+    (!!commentText.value.trim() || commentAttachments.value.length > 0 || commentReferences.value.length > 0) &&
     !(commentDetectedMention.value && hasPendingRun(task.status))
 })
 
@@ -2258,13 +2284,8 @@ function onHeaderSearchKeydown(ev: KeyboardEvent) {
 }
 
 function jumpToAllWithFilter(filter: AgentTaskStatusFilter) {
-  closeTaskDetail()
-  statusFilter.value = filter
-  workspace.setStatusFilter(filter)
-  activeView.value = 'all'
-  selectedProjectId.value = 0
-  workspace.setScope('all', 0)
-  void loadTasks()
+  setStatusFilter(filter)
+  selectScope('all', 0)
 }
 
 function openProjectFromTask(projectId: number) {
@@ -2297,9 +2318,22 @@ function attachmentsForFloor(entryId: number) {
 }
 
 async function loadStatus() {
-  const { data } = await apiClient.GET('/api/v1/agents/status')
+  const request = ++statusRequest
+  const { data, error, response } = await apiClient.GET('/api/v1/agents/status')
+  if (request !== statusRequest) return
+  const status = response?.status ?? error?.status
+  if (!data && status !== 401 && status !== 403) return false
+  featureEnabled.value = Boolean(data?.enabled)
+  if (!featureEnabled.value) {
+    ++projectsRequest
+    projects.value = []
+    closeTaskDetail()
+    workspace.drafts.clear()
+    setScope('overview', 0)
+    // The gate may unlock without reloading the page.
+    syncModalRecord(readRecord() ?? {})
+  }
   if (!data) return false
-  featureEnabled.value = Boolean(data.enabled)
   enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
   profiles.value = data.profiles ?? []
   engines.value = data.agents ?? []
@@ -2314,10 +2348,11 @@ async function loadStatus() {
 }
 
 async function loadProjects() {
+  const request = ++projectsRequest
   const { data } = await apiClient.GET('/api/v1/agents/projects')
-  if (data) {
-    projects.value = data.projects ?? []
-  }
+  if (request !== projectsRequest) return false
+  if (data) projects.value = data.projects ?? []
+  return !!data
 }
 
 async function loadPendingApprovalDetails(list: AgentTask[]) {
@@ -2350,20 +2385,21 @@ async function loadTasks() {
     query.project_id = selectedProjectId.value
   }
   const { data } = await apiClient.GET('/api/v1/agents/tasks', { params: { query } })
-  if (data && request === tasksRequest) {
-    tasks.value = data.tasks ?? []
-    if (data.summary) summary.value = data.summary
-    if (activeView.value === 'overview') {
-      void loadPendingApprovalDetails(tasks.value)
-    }
+  if (request !== tasksRequest) return
+  if (!data) return false
+  tasks.value = data.tasks ?? []
+  if (data.summary) summary.value = data.summary
+  if (activeView.value === 'overview') {
+    void loadPendingApprovalDetails(tasks.value)
   }
+  return true
 }
 
 async function refreshCurrentView() {
+  if (openingRecord.value) return
   refreshing.value = true
   try {
-    await loadStatus()
-    if (!featureEnabled.value) return
+    if (!(await loadStatus()) || !featureEnabled.value) return
     await Promise.all([loadProjects(), loadTasks()])
     if (activeTaskDetail.value) {
       await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
@@ -2380,68 +2416,91 @@ useAppHeader({
   },
 })
 
-function resolveRequestedTaskId(): number {
-  if (!inAppModal) {
-    const queryTaskId = Number(route.query.task || 0)
-    if (Number.isInteger(queryTaskId) && queryTaskId > 0) {
-      return queryTaskId
-    }
-  }
-  return workspace.activeTaskId
-}
-
 async function loadAll(restoreWorkspace = false) {
+  const restore = restoreWorkspace || !featureEnabled.value
+  const query: ReturnType<typeof readRecord> = restore ? readRecord() : {}
+  const explicit = !query || !!query.task || !!query.project
+  if (explicit) {
+    // Clear the previous detail and its stream before checking a new destination.
+    // Never fall back to a remembered task if the requested project is unavailable.
+    closeTaskDetail()
+    setScope('overview', 0)
+    syncModalRecord(query ?? {})
+    openingRecord.value = true
+    ++projectsRequest
+    projects.value = []
+  }
   const request = detailRequest
-  if (!(await loadStatus())) return false
-  if (featureEnabled.value) {
-    await loadProjects()
-    if (
-      activeView.value === 'project' &&
-      selectedProjectId.value > 0 &&
-      !projects.value.some((p) => p.id === selectedProjectId.value)
-    ) {
-      activeView.value = 'overview'
-      selectedProjectId.value = 0
-      workspace.setScope('overview', 0)
+  try {
+    const checked = await loadStatus()
+    if (request !== detailRequest || checked === undefined) return
+    if (!checked) {
+      if (explicit) toast.error(t('agents.loadOptionsFailed'))
+      return false
     }
-    await loadTasks()
-    const targetTaskId = restoreWorkspace && request === detailRequest ? resolveRequestedTaskId() : 0
-    if (targetTaskId > 0) {
-      const fromQuery = !inAppModal && Number(route.query.task || 0) === targetTaskId
-      workspace.setActiveTask(targetTaskId)
-      await openTaskDetail(targetTaskId, { scrollMode: fromQuery ? 'top' : 'restore' })
+    if (!featureEnabled.value) return
+    const loaded = await loadProjects()
+    if (request !== detailRequest) return
+    if (!query || (!loaded && explicit)) {
+      syncModalRecord({})
+      toast.error(t('agents.loadOptionsFailed'))
+      return
     }
+    if (query.project) {
+      const project = projects.value.find(p => p.id === Number(query.project))
+      if (project) {
+        searchQuery.value = ''
+        setStatusFilter('')
+        setScope('project', project.id)
+      } else {
+        syncModalRecord({})
+        toast.error(t('agents.loadProjectFailed'))
+      }
+    } else if (activeView.value === 'project') {
+      if (!currentProject.value) setScope('overview', 0)
+      else if (currentProject.value.archived) showArchivedProjects.value = true
+    }
+    const tasksLoaded = await loadTasks()
+    if (!restore || request !== detailRequest) return
+    if (query.project) {
+      if (tasksLoaded === false && activeView.value === 'project') {
+        setScope('overview', 0)
+        toast.error(t('agents.loadProjectFailed'))
+      }
+      return
+    }
+    const taskId = query.task ? Number(query.task) : workspace.activeTaskId
+    if (taskId > 0) await openTaskDetail(taskId, { scrollMode: query.task ? 'top' : 'restore' })
+    else syncModalRecord(scopeRecord())
+  } catch {
+    if (request === detailRequest) {
+      toast.error(t('agents.loadOptionsFailed'))
+      return false
+    }
+  } finally {
+    if (request === detailRequest) openingRecord.value = false
   }
 }
 
-watch(
-  () => route.query.task,
-  (val) => {
-    if (inAppModal || !featureEnabled.value) return
-    const nextId = Number(val || 0)
-    if (Number.isInteger(nextId) && nextId > 0 && nextId !== activeTaskDetail.value?.task.id) {
-      workspace.setActiveTask(nextId)
-      void openTaskDetail(nextId, { scrollMode: 'top' })
-    }
-  },
-)
+function scopeRecord(): Record<string, string> {
+  return activeView.value === 'project' && selectedProjectId.value > 0
+    ? { project: String(selectedProjectId.value) } : {}
+}
 
-watch(
-  () => workspace.activeTaskId,
-  (nextId) => {
-    if (!inAppModal || !featureEnabled.value) return
-    if (nextId > 0 && nextId !== activeTaskDetail.value?.task.id) {
-      void openTaskDetail(nextId, { scrollMode: 'top' })
-    }
-  },
-)
-
-function selectScope(view: AgentWorkspaceView, projectId: number) {
+function setScope(view: AgentWorkspaceView, projectId: number) {
   mobileSidebarOpen.value = false
-  closeTaskDetail()
   activeView.value = view
   selectedProjectId.value = projectId
+  if (currentProject.value?.archived) showArchivedProjects.value = true
   workspace.setScope(view, projectId)
+  if (!detailTarget) syncModalRecord(scopeRecord())
+  ++tasksRequest
+  tasks.value = []
+}
+
+function selectScope(view: AgentWorkspaceView, projectId: number) {
+  closeTaskDetail()
+  setScope(view, projectId)
   void loadTasks()
 }
 
@@ -2450,14 +2509,9 @@ function setStatusFilter(val: AgentTaskStatusFilter) {
   workspace.setStatusFilter(val)
 }
 
-function saveActiveCommentDraft() {
-  const currentTaskId = activeTaskDetail.value?.task.id
-  if (!currentTaskId) return
-  workspace.saveDraft(currentTaskId, {
-    text: commentText.value,
-    approvalMode: commentApprovalMode.value,
-    attachments: commentAttachments.value,
-  })
+function uploadDraftFiles(files: File[], target: ReturnType<typeof draftFiles>) {
+  // Keep the original array and counter when the user switches tasks mid-upload.
+  return uploadFilesTo(files, target.attachments, busy => { target.uploads += busy ? 1 : -1 })
 }
 
 function persistCurrentWorkspaceState() {
@@ -2468,7 +2522,6 @@ function persistCurrentWorkspaceState() {
   if (taskPaneRef.value) {
     workspace.setScrollTop(taskPaneRef.value.scrollTop)
   }
-  saveActiveCommentDraft()
 }
 
 function getParentDir(filePath: string): string {
@@ -2495,7 +2548,7 @@ function buildFilesReturnContext() {
   }
 }
 
-function openProjectInFiles(workDir?: string) {
+function openDirectoryInFiles(workDir?: string) {
   const dir = workDir?.trim()
   if (!dir) return
   persistCurrentWorkspaceState()
@@ -2546,6 +2599,7 @@ async function openTaskDetail(
   if (options?.keepStream && detailTarget !== taskId) return
   const request = ++detailRequest
   detailTarget = taskId
+  syncModalRecord({ task: String(taskId) })
   const isSameTask = activeTaskDetail.value?.task.id === taskId
   const keepStream = options?.keepStream ?? false
   const scrollMode = options?.scrollMode ?? (isSameTask ? 'preserve' : 'top')
@@ -2558,12 +2612,8 @@ async function openTaskDetail(
 
   assignTarget.value = null
   if (!keepStream) {
-    saveActiveCommentDraft()
     disconnectTaskStream()
     resetLiveState()
-    if (!isSameTask) {
-      editingTaskBody.value = false
-    }
     if (scrollMode === 'top') {
       if (taskPaneRef.value) {
         taskPaneRef.value.scrollTop = 0
@@ -2571,12 +2621,19 @@ async function openTaskDetail(
       taskPaneScrolled.value = false
     }
   }
-  const { data, error } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
+  const { data, error, response } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
     params: { path: { id: taskId } },
-  })
+  }).catch(() => ({ data: undefined, error: true, response: undefined }))
   if (request !== detailRequest) return
-  if (error || !data) {
+  openingRecord.value = false
+  if (error || data?.task?.id !== taskId) {
+    const status = response?.status ?? (typeof error === 'object' ? error?.status : undefined)
+    if (status === 401 || status === 403 || status === 404) {
+      if (isSameTask) closeTaskDetail()
+      workspace.clearDraft(taskId)
+    }
     detailTarget = activeTaskDetail.value?.task.id ?? 0
+    syncModalRecord(detailTarget ? { task: String(detailTarget) } : scopeRecord())
     if (scrollMode === 'restore') {
       workspace.setActiveTask(0)
     } else {
@@ -2584,7 +2641,6 @@ async function openTaskDetail(
     }
     return
   }
-  if (!isSameTask) saveActiveCommentDraft()
   activeTaskDetail.value = {
     task: data.task,
     entries: data.entries ?? [],
@@ -2593,13 +2649,6 @@ async function openTaskDetail(
     pending_approvals: data.pending_approvals ?? [],
   }
   workspace.setActiveTask(taskId)
-
-  if (!keepStream && !isSameTask) {
-    const draft = workspace.getDraft(taskId)
-    commentText.value = draft?.text ?? ''
-    commentApprovalMode.value = draft?.approvalMode ?? ''
-    commentAttachments.value = draft ? [...draft.attachments] : []
-  }
 
   const runningEntry = (data.entries ?? []).find(
     (e) => e.kind === 'agent_reply' && isEntryRunning(e),
@@ -2633,13 +2682,13 @@ async function openTaskDetail(
 }
 
 function closeTaskDetail() {
+  openingRecord.value = false
+  syncModalRecord(scopeRecord())
   ++detailRequest
   detailTarget = 0
   assignTarget.value = null
-  saveActiveCommentDraft()
   disconnectTaskStream()
   resetLiveState()
-  editingTaskBody.value = false
   activeTaskDetail.value = null
   workspace.setActiveTask(0)
   if (taskPaneRef.value) {
@@ -2651,62 +2700,52 @@ function closeTaskDetail() {
 function connectTaskStream(taskId: number, entryId: number) {
   disconnectTaskStream()
   resetLiveState(entryId)
-  const src = new EventSource(`/api/v1/agents/tasks/${taskId}/stream`)
-  taskStream = src
-
-  src.addEventListener('agent.event', (rawEv) => {
+  const src = taskStreams.follow(taskId, entryId, ev => {
     if (taskStream !== src || detailTarget !== taskId) return
-    try {
-      const ev = JSON.parse((rawEv as MessageEvent).data) as AgentEvent
-      if (ev.entry_id && liveState.entryId && ev.entry_id !== liveState.entryId) {
-        return
+    if (ev.type === 'selection') {
+      liveState.selection = ev.selection
+    } else if (ev.type === 'text_delta' && ev.text) {
+      liveState.text += ev.text
+    } else if (ev.type === 'reasoning_delta' && ev.text) {
+      liveState.reasoning += ev.text
+    } else if (ev.type === 'item_started' || ev.type === 'item_completed') {
+      const key = ev.item_id || `step-${ev.seq}`
+      const existing = liveState.steps.find((s) => s.item_id === key)
+      if (existing) {
+        if (ev.status) existing.status = ev.status
+        if (ev.title) existing.title = ev.title
+      } else {
+        liveState.steps.push({
+          item_id: key,
+          kind: ev.item_kind || '',
+          title: ev.title || ev.command || ev.item_kind || '',
+          command: ev.command,
+          status: ev.status || (ev.type === 'item_started' ? 'running' : 'completed'),
+        })
       }
-      if (ev.type === 'selection') {
-        liveState.selection = ev.selection
-      } else if (ev.type === 'text_delta' && ev.text) {
-        liveState.text += ev.text
-      } else if (ev.type === 'reasoning_delta' && ev.text) {
-        liveState.reasoning += ev.text
-      } else if (ev.type === 'item_started' || ev.type === 'item_completed') {
-        const key = ev.item_id || `step-${ev.seq}`
-        const existing = liveState.steps.find((s) => s.item_id === key)
-        if (existing) {
-          if (ev.status) existing.status = ev.status
-          if (ev.title) existing.title = ev.title
-        } else {
-          liveState.steps.push({
-            item_id: key,
-            kind: ev.item_kind || '',
-            title: ev.title || ev.command || ev.item_kind || '',
-            command: ev.command,
-            status: ev.status || (ev.type === 'item_started' ? 'running' : 'completed'),
-          })
-        }
-      } else if (ev.type === 'approval_request' && ev.approval && activeTaskDetail.value) {
-        const exists = activeTaskDetail.value.pending_approvals.some(
-          (a) => a.approval_id === ev.approval?.approval_id,
-        )
-        if (!exists) {
-          activeTaskDetail.value.pending_approvals.push(ev.approval)
-        }
-        activeTaskDetail.value.task.status = 'waiting_approval'
-      } else if (ev.type === 'approval_resolved' && ev.approval && activeTaskDetail.value) {
-        activeTaskDetail.value.pending_approvals = activeTaskDetail.value.pending_approvals.filter(
-          (a) => a.approval_id !== ev.approval?.approval_id,
-        )
-      } else if (
-        ev.type === 'status' &&
-        (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled' || ev.status === 'interrupted')
-      ) {
-        disconnectTaskStream()
-        void openTaskDetail(taskId, { keepStream: false, scrollMode: 'preserve' })
-        void loadTasks()
-        void loadProjects()
+    } else if (ev.type === 'approval_request' && ev.approval && activeTaskDetail.value) {
+      const exists = activeTaskDetail.value.pending_approvals.some(
+        (a) => a.approval_id === ev.approval?.approval_id,
+      )
+      if (!exists) {
+        activeTaskDetail.value.pending_approvals.push(ev.approval)
       }
-    } catch {
-      // ignore malformed event
+      activeTaskDetail.value.task.status = 'waiting_approval'
+    } else if (ev.type === 'approval_resolved' && ev.approval && activeTaskDetail.value) {
+      activeTaskDetail.value.pending_approvals = activeTaskDetail.value.pending_approvals.filter(
+        (a) => a.approval_id !== ev.approval?.approval_id,
+      )
+    } else if (
+      ev.type === 'status' &&
+      (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled' || ev.status === 'interrupted')
+    ) {
+      disconnectTaskStream()
+      void openTaskDetail(taskId, { keepStream: false, scrollMode: 'preserve' })
+      void loadTasks()
+      void loadProjects()
     }
   })
+  taskStream = src
 }
 
 function sanitizeProjectDirName(raw: string): string {
@@ -2838,82 +2877,104 @@ async function onTaskCreated(result: components['schemas']['AgentTaskCreateOutpu
   taskModalOpen.value = false
   if (result.dispatch_error) toast.error(taskCreatedMessage(result))
   else toast.success(taskCreatedMessage(result))
+  const request = detailRequest
   await Promise.all([loadProjects(), loadTasks()])
-  await openTaskDetail(result.task.id)
+  if (request === detailRequest) await openTaskDetail(result.task.id)
 }
 
 function startEditTaskBody() {
-  if (!activeTaskDetail.value) return
-  editTaskForm.title = activeTaskDetail.value.task.title
-  editTaskForm.body = activeTaskDetail.value.task.body
-  editTaskForm.approval_mode = activeTaskDetail.value.task.approval_mode || 'approval'
-  editTaskAttachments.value = []
-  editingTaskBody.value = true
+  const task = activeTaskDetail.value?.task
+  if (!task || task.id !== detailTarget || task.queue || editTaskForm.value) return
+  draft.value.edit = {
+    ...draftFiles(),
+    title: task.title,
+    body: task.body ?? '',
+    approval_mode: task.approval_mode || 'approval',
+    saving: false,
+  }
 }
 
 async function saveTaskBodyEdit() {
-  if (!activeTaskDetail.value) return
-  const taskId = activeTaskDetail.value.task.id
-  savingTaskEdit.value = true
+  const taskId = activeTaskDetail.value?.task.id
+  const edit = editTaskForm.value
+  if (!taskId || taskId !== detailTarget || activeQueue.value || !edit || edit.saving || edit.uploads) return
+  edit.saving = true
   try {
     const { error } = await apiClient.PUT('/api/v1/agents/tasks/{id}', {
-      params: { path: { id: activeTaskDetail.value.task.id } },
+      params: { path: { id: taskId } },
       body: {
-        title: editTaskForm.title,
-        body: editTaskForm.body,
-        approval_mode: editTaskForm.approval_mode,
-        attachment_ids: editTaskAttachments.value.map((a) => a.id),
+        title: edit.title,
+        body: edit.body,
+        approval_mode: edit.approval_mode,
+        attachment_ids: edit.attachments.map((a) => a.id),
+        ...(edit.references.length && { server_paths: edit.references.map(f => f.path) }),
       },
-    })
+    }).catch(error => ({ error }))
+    const stored = workspace.getDraft(taskId)
+    if (stored?.edit !== edit) return
     if (error) {
       toast.error(actionError(error, t('agents.updateTaskFailed')))
       return
     }
+    stored.edit = null
+    workspace.releaseDraft(taskId)
     if (detailTarget !== taskId || activeTaskDetail.value?.task.id !== taskId) return
-    editingTaskBody.value = false
-    editTaskAttachments.value = []
     toast.success(t('agents.taskUpdated'))
-    await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
+    await openTaskDetail(taskId, { keepStream: true, scrollMode: 'preserve' })
     await loadTasks()
   } finally {
-    savingTaskEdit.value = false
+    edit.saving = false
+  }
+}
+
+async function removeReference(file: AgentAttachment) {
+  const id = activeTaskDetail.value?.task.id
+  if (!id || !file.is_reference || !(await confirmAction(t('agents.unlinkConfirm', { name: file.filename })))) return
+  if (detailTarget !== id || activeTaskDetail.value?.task.id !== id) return
+  try {
+    const { error } = await apiClient.DELETE('/api/v1/agents/tasks/{id}/references/{attachment_id}', {
+      params: { path: { id, attachment_id: file.id } },
+    })
+    if (error) throw error
+    if (detailTarget === id) await openTaskDetail(id, { keepStream: true, scrollMode: 'preserve' })
+  } catch (error) {
+    toast.error(actionError(error, t('agents.unlinkFailed')))
   }
 }
 
 async function submitComment() {
   const taskId = activeTaskDetail.value?.task.id
   if (!taskId || taskId !== detailTarget || !canSubmitComment.value || !canDispatch(commentDetectedMention.value)) return
-  const text = commentText.value
-  const mode = commentApprovalMode.value
-  const ids = commentAttachments.value.map((a) => a.id)
-  const unchanged = (draft: string, approval: string, attachments: AgentAttachment[]) =>
-    draft === text && approval === mode && ids.length === attachments.length &&
-    attachments.every((a, i) => a.id === ids[i])
-
-  pendingComments.add(taskId)
+  const sent = draft.value
+  const { text, approvalMode } = sent
+  const ids = sent.attachments.map(a => a.id)
+  const references = new Set(sent.references)
+  const paths = sent.references.map(f => f.path)
+  sent.sending = true
   try {
     const { data, error } = await apiClient.POST('/api/v1/agents/tasks/{id}/comments', {
       params: { path: { id: taskId } },
-      body: { content: text.trim(), approval_mode: mode || undefined, attachment_ids: ids },
-    })
+      body: { content: text.trim(), approval_mode: approvalMode || undefined, attachment_ids: ids, ...(paths.length && { server_paths: paths }) },
+    }).catch(error => ({ data: undefined, error }))
+    if (workspace.getDraft(taskId) !== sent) return
     if (error || !data) {
       toast.error(actionError(error, t('agents.commentFailed')))
       return
     }
-    const stored = workspace.getDraft(taskId)
-    if (stored && unchanged(stored.text, stored.approvalMode, stored.attachments)) workspace.clearDraft(taskId)
+    // Upload IDs are now bound to the posted comment. Keep the array alive for
+    // uploads still appending to it; a path explicitly picked again is a new reference.
+    if (sent.text === text) sent.text = ''
+    for (const id of ids) removeAttachmentFrom(sent.attachments, id)
+    sent.references = sent.references.filter(f => !references.has(f))
     if (data.dispatch_error) toast.error(actionError(data.dispatch_error, t('agents.commentDispatchFailed')))
     else if (data.agent_entry?.run_status === 'queued') toast.success(t('agents.queueAdded'))
-    if (activeTaskDetail.value?.task.id === taskId) {
-      if (unchanged(commentText.value, commentApprovalMode.value, commentAttachments.value)) {
-        commentText.value = ''
-        commentAttachments.value = []
-      }
-      if (detailTarget === taskId) await openTaskDetail(taskId, { scrollMode: 'bottom' })
+    if (detailTarget === taskId && activeTaskDetail.value?.task.id === taskId) {
+      await openTaskDetail(taskId, { scrollMode: 'bottom' })
     }
-    await loadTasks()
+    if (workspace.getDraft(taskId) === sent) await loadTasks()
   } finally {
-    pendingComments.delete(taskId)
+    sent.sending = false
+    if (workspace.getDraft(taskId) === sent) workspace.releaseDraft(taskId)
   }
 }
 
@@ -3031,6 +3092,7 @@ async function confirmDeleteTask(task: AgentTask) {
     return
   }
   if (detailTarget === task.id) closeTaskDetail()
+  if (launcher.taskOrigin?.taskId === task.id) launcher.taskOrigin = undefined
   workspace.clearDraft(task.id)
   workspace.setSummaryCollapsed(task.id, false)
   await Promise.all([loadProjects(), loadTasks()])
@@ -3110,14 +3172,6 @@ function hasPendingRun(status: string) {
   return status === 'queued' || isTaskBusy(status)
 }
 
-function isTaskBusy(status: string) {
-  return status === 'running' || status === 'waiting_approval'
-}
-
-function isEntryRunning(entry: AgentTaskEntry) {
-  return entry.run_status === 'running' || entry.run_status === 'waiting_approval'
-}
-
 function pendingApprovalsForEntry(entryId: number) {
   return (activeTaskDetail.value?.pending_approvals ?? []).filter(
     (a) => !a.entry_id || a.entry_id === entryId,
@@ -3148,46 +3202,6 @@ function parseSummary(entry: AgentTaskEntry): ParsedRunSummary {
   }
 }
 
-function taskStatusLabel(task: AgentTask) {
-  if (task.queue?.pause_reason) return t('agents.queuePaused')
-  if (task.queue) return t('agents.queuePosition', { position: task.queue.position })
-  return statusLabel(task.status)
-}
-
-function statusLabel(status: string) {
-  switch (status) {
-    case 'queued':
-      return t('agents.statusQueued')
-    case 'running':
-      return t('agents.statusRunning')
-    case 'waiting_approval':
-      return t('agents.statusWaitingApproval')
-    case 'in_review':
-      return t('agents.statusInReview')
-    case 'closed':
-      return t('agents.statusClosed')
-    default:
-      return t('agents.statusOpen')
-  }
-}
-
-function statusBadgeClass(status: string) {
-  switch (status) {
-    case 'queued':
-      return 'bg-sky-500/10 text-info'
-    case 'running':
-      return 'bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30'
-    case 'waiting_approval':
-      return 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-400/30'
-    case 'in_review':
-      return 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30'
-    case 'closed':
-      return 'bg-zinc-500/15 text-zinc-400 ring-1 ring-zinc-400/20'
-    default:
-      return 'bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30'
-  }
-}
-
 function statusDotClass(status: string) {
   switch (status) {
     case 'queued':
@@ -3202,27 +3216,6 @@ function statusDotClass(status: string) {
       return 'bg-zinc-500'
     default:
       return 'bg-sky-400'
-  }
-}
-
-function runStatusLabel(st: string) {
-  switch (st) {
-    case 'queued':
-      return t('agents.statusQueued')
-    case 'running':
-      return t('agents.statusRunning')
-    case 'waiting_approval':
-      return t('agents.statusWaitingApproval')
-    case 'completed':
-      return t('agents.completed')
-    case 'failed':
-      return t('agents.failed')
-    case 'cancelled':
-      return t('agents.cancelled')
-    case 'interrupted':
-      return t('agents.interrupted')
-    default:
-      return st
   }
 }
 
@@ -3292,14 +3285,14 @@ async function copyText(text: string) {
 watch(
   () => telemetry.featuresTick,
   () => {
-    void loadAll()
+    void loadAll(openingRecord.value)
   },
 )
 
 // Status events are not replayed on the global SSE connection. After a
 // reconnect, reconcile even a live task because its CLI may have stopped.
 function syncTaskView(reconnected = false) {
-  if (!featureEnabled.value) return
+  if (!featureEnabled.value || openingRecord.value) return
   void loadProjects()
   void loadTasks()
   const task = activeTaskDetail.value?.task
@@ -3325,11 +3318,21 @@ watch(searchQuery, (val) => {
   workspace.searchQuery = val
 })
 
+watch(() => workspace.owner, () => {
+  ++statusRequest
+  ++projectsRequest
+  closeTaskDetail()
+  projects.value = []
+  setScope('overview', 0)
+}, { flush: 'sync' })
+
 onAppLaunch(() => loadAll(true))
 
 onUnmounted(() => {
   ++detailRequest
   ++tasksRequest
+  ++projectsRequest
+  ++statusRequest
   detailTarget = 0
   persistCurrentWorkspaceState()
   disconnectTaskStream()

@@ -65,10 +65,7 @@ watch(
 watch(
   () => [portal.isMobile, portal.activeModalAppPath] as const,
   ([mobile, modalPath]) => {
-    if (mobile && modalPath) {
-      portal.closeModalApp()
-      void router.push(modalPath)
-    }
+    if (mobile && modalPath) openFullscreenPage()
   },
 )
 
@@ -84,15 +81,11 @@ const isFlexApp = computed(
 
 function openFullscreenPage() {
   const path = currentApp.value?.path
+  if (!path) return
   const isFiles = path === '/apps/files'
+  const query = isFiles && portal.lastOpenedFilesDir ? { path: portal.lastOpenedFilesDir } : portal.modalAppQuery
   portal.closeModalApp({ preserveFilesReturn: isFiles })
-  if (path) {
-    if (isFiles && portal.lastOpenedFilesDir) {
-      void router.push({ path, query: { path: portal.lastOpenedFilesDir } })
-    } else {
-      void router.push(path)
-    }
-  }
+  void router.push({ path, query })
 }
 
 function handleKeydown(e: KeyboardEvent) {

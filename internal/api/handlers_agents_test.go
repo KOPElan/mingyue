@@ -1,6 +1,7 @@
 package api
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/json"
@@ -217,6 +218,32 @@ func TestAgentsAPILifecycle(t *testing.T) {
 		t.Fatalf("expected 200 updating draft task, got %d: %s", rec.Code, rec.Body.String())
 	}
 
+	// Handoff a private note file to a draft without uploading it again.
+	file, err := st.StageNoteFile(t.Context(), u.ID, "plan.txt", "text/plain", []byte("release plan"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	create := func(id int64) *httptest.ResponseRecorder {
+		return doJSON(http.MethodPost, "/api/v1/agents/tasks", map[string]any{
+			"project_id": proj.ID, "title": "Handoff", "body": "",
+			"attachment_refs": []store.AttachmentRef{{Source: "note", ID: id}},
+		})
+	}
+	if rec = create(file.ID + 999); rec.Code != http.StatusBadRequest {
+		t.Fatalf("invalid reference: %d %s", rec.Code, rec.Body.String())
+	}
+	if rec = create(file.ID); rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &draftRes) != nil {
+		t.Fatalf("handoff: %d %s", rec.Code, rec.Body.String())
+	}
+	links, err := st.ListAgentAttachmentsByTask(t.Context(), draftRes.Task.ID)
+	if err != nil || len(links) != 1 {
+		t.Fatalf("handoff links: %+v %v", links, err)
+	}
+	rec = doJSON(http.MethodGet, links[0].URL, nil)
+	if rec.Code != http.StatusOK || rec.Body.String() != "release plan" || rec.Header().Get("Cache-Control") != "private, no-store" {
+		t.Fatalf("handoff download: %d %s", rec.Code, rec.Body.String())
+	}
+
 	// 6. Archive & unarchive project + close task
 	rec = doJSON(http.MethodPost, "/api/v1/agents/projects/1/archive", map[string]any{"archived": true})
 	if rec.Code != http.StatusOK {
@@ -326,4 +353,148 @@ func TestAgentsQueueAPI(t *testing.T) {
 	}
 	request("POST", retry, resume, 200)
 	wait("in_review", "")
+}
+
+func TestAgentsWidgetSummary(t *testing.T) {
+	srv, ts, st, home := newMobileAuthTestServer(t)
+	cookie := setupAdminCookie(t, ts.URL)
+	ctx := t.Context()
+	get := func(latest, auth bool, code int) AgentsSummaryOutput {
+		t.Helper()
+		req, err := http.NewRequest("GET", fmt.Sprintf("%s/api/v1/agents/summary?include_latest=%t", ts.URL, latest), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if auth {
+			req.AddCookie(cookie)
+		}
+		resp, err := ts.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if resp.StatusCode != code {
+			t.Fatalf("unexpected response %d", resp.StatusCode)
+		}
+		var out AgentsSummaryOutput
+		if code == 200 {
+			var raw json.RawMessage
+			if err := json.NewDecoder(resp.Body).Decode(&raw); err != nil {
+				t.Fatal(err)
+			}
+			if bytes.Contains(raw, []byte("PRIVATE")) || bytes.Contains(raw, []byte("work_dir")) {
+				t.Fatalf("unnecessary task fields: %s", raw)
+			}
+			if err := json.Unmarshal(raw, &out.Body); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return out
+	}
+	get(true, false, 401)
+	project, err := st.CreateAgentProject(ctx, store.AgentProjectInput{Name: "Demo", WorkDir: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ids []int64
+	for _, title := range []string{"First", "Latest"} {
+		task, err := st.CreateAgentTask(ctx, store.AgentTaskInput{ProjectID: project.ID, Title: title, Body: "PRIVATE"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err = st.UpdateAgentTaskStatus(ctx, task.ID, store.AgentTaskStatusWaitingApproval, "codex", ""); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, task.ID)
+	}
+	if out := get(true, true, 200).Body; out.Enabled || out.LatestWaiting != nil {
+		t.Fatal("disabled module exposed task")
+	}
+	if err := bootstrap.SetFeatureEnabled(srv.deps.Paths.FeaturesFile, "agents", true, "test"); err != nil {
+		t.Fatal(err)
+	}
+	if out := get(false, true, 200).Body; out.LatestWaiting != nil || out.Summary.WaitingApprovalCount != 2 {
+		t.Fatal("unexpected default summary")
+	}
+	for i := 1; i >= 0; i-- {
+		out := get(true, true, 200).Body
+		task := out.LatestWaiting
+		if task == nil || task.ID != ids[i] || task.SeqNo != int64(i+1) || task.ProjectName != "Demo" || task.Title == "" || out.Summary.WaitingApprovalCount != i+1 {
+			t.Fatalf("unexpected summary: %+v / %+v", out, task)
+		}
+		if _, err = st.UpdateAgentTaskStatus(ctx, ids[i], store.AgentTaskStatusRunning, "codex", ""); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if out := get(true, true, 200).Body; out.Summary.WaitingApprovalCount != 0 || out.LatestWaiting != nil {
+		t.Fatal("stale approval")
+	}
+}
+
+func TestAgentTaskDeletionEvents(t *testing.T) {
+	srv, ts, st, home := newMobileAuthTestServer(t)
+	cookie := setupAdminCookie(t, ts.URL)
+	if err := bootstrap.SetFeatureEnabled(srv.deps.Paths.FeaturesFile, "agents", true, "test"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	project, err := st.CreateAgentProject(ctx, store.AgentProjectInput{Name: "Demo", WorkDir: home})
+	if err != nil {
+		t.Fatal(err)
+	}
+	create := func(title string) int64 {
+		t.Helper()
+		task, err := st.CreateAgentTask(ctx, store.AgentTaskInput{ProjectID: project.ID, Title: title})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return task.ID
+	}
+	closed := create("Closed")
+	if _, err := st.UpdateAgentTaskStatus(ctx, closed, store.AgentTaskStatusClosed, "", ""); err != nil {
+		t.Fatal(err)
+	}
+	task := create("Delete directly")
+	create("Active")
+
+	request := func(method, path string, status int) *http.Response {
+		t.Helper()
+		req, err := http.NewRequestWithContext(ctx, method, ts.URL+"/api/v1"+path, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.AddCookie(cookie)
+		res, err := ts.Client().Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.StatusCode != status {
+			res.Body.Close()
+			t.Fatalf("%s %s: got %d, want %d", method, path, res.StatusCode, status)
+		}
+		return res
+	}
+	res := request("GET", "/events", http.StatusOK)
+	defer res.Body.Close()
+	stream := bufio.NewScanner(res.Body)
+	verify := func(key string, id int64, want store.AgentSummary) {
+		t.Helper()
+		var sum store.AgentSummary
+		if err := json.Unmarshal([]byte(nextSyncEvent(t, stream, "agent.summary.updated")), &sum); err != nil || sum != want {
+			t.Fatalf("unexpected post-delete summary: %+v, %v", sum, err)
+		}
+		raw := nextSyncEvent(t, stream, "agent.task.deleted")
+		var target map[string]int64
+		if err := json.Unmarshal([]byte(raw), &target); err != nil || len(target) != 1 || target[key] != id {
+			t.Fatalf("expected only %s=%d, got %s", key, id, raw)
+		}
+	}
+	path := fmt.Sprintf("/agents/tasks/%d", task)
+	request("DELETE", path, http.StatusOK).Body.Close()
+	verify("id", task, store.AgentSummary{ProjectCount: 1, OpenCount: 1, ClosedCount: 1})
+	// The rejected deletion must not publish an extra summary or deletion.
+	request("DELETE", path, http.StatusNotFound).Body.Close()
+	request("DELETE", fmt.Sprintf("/agents/projects/%d", project.ID), http.StatusOK).Body.Close()
+	verify("project_id", project.ID, store.AgentSummary{})
 }

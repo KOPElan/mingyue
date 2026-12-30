@@ -2,6 +2,9 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
@@ -34,6 +37,13 @@ type AlertSettings struct {
 
 // CreateNotification inserts a notification and trims history to the latest 200 records.
 func (s *Store) CreateNotification(ctx context.Context, n Notification) (*Notification, error) {
+	rec, _, err := s.CreateNotificationOnce(ctx, n, "")
+	return rec, err
+}
+
+// CreateNotificationOnce returns the original record for a repeated source/key
+// while it is retained. The bool is true only for a newly committed record.
+func (s *Store) CreateNotificationOnce(ctx context.Context, n Notification, key string) (*Notification, bool, error) {
 	if n.Level == "" {
 		n.Level = "info"
 	}
@@ -43,20 +53,43 @@ func (s *Store) CreateNotification(ctx context.Context, n Notification) (*Notifi
 	if n.CreatedAt == "" {
 		n.CreatedAt = time.Now().UTC().Format(time.RFC3339)
 	}
-	res, err := s.db.ExecContext(ctx,
-		`INSERT INTO notifications (level, category, title, message, source, link, read, created_at)
-		 VALUES (?, ?, ?, ?, ?, ?, 0, ?)`,
-		n.Level, n.Category, n.Title, n.Message, n.Source, strings.TrimSpace(n.Link), n.CreatedAt,
-	)
+	n.Link = strings.TrimSpace(n.Link)
+	n.Read = false
+	key = strings.TrimSpace(key)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
-	n.ID, _ = res.LastInsertId()
+	defer tx.Rollback()
 
-	_, _ = s.db.ExecContext(ctx,
+	err = tx.QueryRowContext(ctx,
+		`INSERT INTO notifications (level, category, title, message, source, link, read, created_at, event_key)
+		 VALUES (?, ?, ?, ?, ?, ?, 0, ?, NULLIF(?, ''))
+		 ON CONFLICT(source, event_key) DO NOTHING RETURNING id`,
+		n.Level, n.Category, n.Title, n.Message, n.Source, n.Link, n.CreatedAt, key,
+	).Scan(&n.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = tx.QueryRowContext(ctx,
+			`SELECT id, level, category, title, message, source, link, read, created_at
+			 FROM notifications WHERE source = ? AND event_key = ?`, n.Source, key,
+		).Scan(&n.ID, &n.Level, &n.Category, &n.Title, &n.Message, &n.Source, &n.Link, &n.Read, &n.CreatedAt)
+		if err != nil {
+			return nil, false, err
+		}
+		return &n, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	if _, err := tx.ExecContext(ctx,
 		`DELETE FROM notifications WHERE id NOT IN (SELECT id FROM notifications ORDER BY id DESC LIMIT 200)`,
-	)
-	return &n, nil
+	); err != nil {
+		return nil, false, err
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, false, err
+	}
+	return &n, true, nil
 }
 
 // ListNotifications returns newest notifications first along with total unread count.
@@ -65,12 +98,9 @@ func (s *Store) ListNotifications(ctx context.Context, limit int) ([]Notificatio
 		limit = 50
 	}
 	var unread int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(1) FROM notifications WHERE read = 0`).Scan(&unread); err != nil {
-		return nil, 0, err
-	}
-
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, level, category, title, message, source, link, read, created_at
+		`SELECT id, level, category, title, message, source, link, read, created_at,
+		        (SELECT COUNT(*) FROM notifications WHERE read = 0)
 		 FROM notifications
 		 ORDER BY id DESC
 		 LIMIT ?`,
@@ -84,11 +114,9 @@ func (s *Store) ListNotifications(ctx context.Context, limit int) ([]Notificatio
 	items := make([]Notification, 0)
 	for rows.Next() {
 		var n Notification
-		var rd int
-		if err := rows.Scan(&n.ID, &n.Level, &n.Category, &n.Title, &n.Message, &n.Source, &n.Link, &rd, &n.CreatedAt); err != nil {
+		if err := rows.Scan(&n.ID, &n.Level, &n.Category, &n.Title, &n.Message, &n.Source, &n.Link, &n.Read, &n.CreatedAt, &unread); err != nil {
 			return nil, 0, err
 		}
-		n.Read = rd != 0
 		items = append(items, n)
 	}
 	return items, unread, rows.Err()
@@ -96,16 +124,25 @@ func (s *Store) ListNotifications(ctx context.Context, limit int) ([]Notificatio
 
 // MarkNotificationsRead marks specific IDs or all notifications as read.
 func (s *Store) MarkNotificationsRead(ctx context.Context, ids []int64, all bool) error {
-	if all || len(ids) == 0 {
+	if all {
 		_, err := s.db.ExecContext(ctx, `UPDATE notifications SET read = 1 WHERE read = 0`)
 		return err
 	}
+	if len(ids) == 0 {
+		return errors.New("notification IDs required unless marking all read")
+	}
 	for _, id := range ids {
-		if _, err := s.db.ExecContext(ctx, `UPDATE notifications SET read = 1 WHERE id = ?`, id); err != nil {
-			return err
+		if id <= 0 {
+			return errors.New("notification IDs must be positive")
 		}
 	}
-	return nil
+	data, err := json.Marshal(ids)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx,
+		`UPDATE notifications SET read = 1 WHERE read = 0 AND id IN (SELECT value FROM json_each(?))`, string(data))
+	return err
 }
 
 // ClearNotifications deletes read notifications (or all when readOnly is false).

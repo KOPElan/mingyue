@@ -1,5 +1,5 @@
 <template>
-  <div class="lp-root flex flex-col min-h-[420px] select-none" :class="{ 'is-editing': editMode }">
+  <div class="lp-root @container/toolbar flex flex-col min-h-[420px] select-none" :class="{ 'is-editing': editMode }">
     <!-- 顶部标题栏居中搜索框 -->
     <AppHeaderSearch
       v-model="searchQuery"
@@ -17,13 +17,11 @@
     </AppHeaderSearch>
 
     <!-- 顶部操作区：居中分类筛选胶囊 + 右侧合并编辑/新建按钮组 -->
-    <section class="pt-1 pb-4 flex flex-wrap items-center justify-center gap-2.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center">
-      <div class="hidden sm:block" />
-
+    <section class="app-toolbar pt-1 pb-4">
       <MyChipGroup
         v-if="allCategories.length > 0"
         :label="t('allApps.categories')"
-        class="gap-1.5 sm:justify-self-center"
+        class="app-toolbar-center gap-1.5"
       >
         <MyChip
           class="!py-1 !px-3 !text-xs whitespace-nowrap"
@@ -42,9 +40,7 @@
           {{ localizeCategory(cat) }}
         </MyChip>
       </MyChipGroup>
-      <span v-else class="hidden sm:block" />
-
-      <MyCapsule class="h-[36px] px-1 gap-0.5 shrink-0 sm:justify-self-end">
+      <MyCapsule class="app-toolbar-end h-9 px-1 gap-0.5">
         <MyButton
           :variant="editMode ? 'primary' : 'ghost'"
           size="sm"

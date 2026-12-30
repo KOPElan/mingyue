@@ -40,17 +40,15 @@ describe('useAgentsWorkspaceStore', () => {
     expect(migrated.activeView).toBe('overview')
   })
 
-  it('persists scope, active task, scroll offset, and per-task comment drafts across remounts', () => {
+  it('persists scope and active task but keeps drafts in memory only', () => {
     const store = useAgentsWorkspaceStore()
     store.setScope('project', 7)
     store.setStatusFilter('in_review')
     store.setActiveTask(42)
     store.setScrollTop(360)
-    store.saveDraft(42, {
-      text: '请补充测试用例 @{agent:codex}',
-      approvalMode: 'unattended',
-      attachments: [],
-    })
+    const draft = store.getDraft(42)!
+    draft.text = '请补充测试用例 @{agent:codex}'
+    draft.approvalMode = 'unattended'
 
     expect(store.getDraft(42)?.text).toBe('请补充测试用例 @{agent:codex}')
     expect(store.taskPaneScrollTop).toBe(360)
@@ -62,5 +60,6 @@ describe('useAgentsWorkspaceStore', () => {
     expect(restored.selectedProjectId).toBe(7)
     expect(restored.statusFilter).toBe('in_review')
     expect(restored.activeTaskId).toBe(42)
+    expect(restored.getDraft(42)).toBeNull()
   })
 })

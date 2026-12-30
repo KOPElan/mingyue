@@ -52,7 +52,7 @@
         :class="inAppModal ? 'flex-1 min-h-0' : ''"
       >
         <!-- 顶部多标签与工具栏 -->
-        <div class="px-3 py-2.5 bg-[var(--my-canvas-sub)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2">
+        <div class="shrink-0 px-3 py-2.5 bg-[var(--my-canvas-sub)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2">
           <!-- 左侧多标签 -->
           <div class="flex items-center gap-1.5 overflow-x-auto max-w-full">
             <div
@@ -75,6 +75,11 @@
                 }"
               />
               <span>{{ t('term.tabTitle', { number: tab.id }) }}</span>
+              <span class="inline-flex -my-1 -mx-1" @click.stop>
+                <AppWidgetButton kind="terminal" :target="tab.widgetTarget"
+                  :label="t('widget.terminalMove') + ' · ' + t('term.tabTitle', { number: tab.id })"
+                  :handoff="detachTab" />
+              </span>
               <button
                 type="button"
                 :title="t('term.closeTab')" :aria-label="t('term.closeTab')"
@@ -86,13 +91,13 @@
             </div>
 
             <MyButton
-              :disabled="tabs.length >= status.max_sessions || !status.supported"
+              :disabled="sessionCount >= status.max_sessions || !status.supported"
               variant="secondary" size="sm" class="shrink-0"
-              :title="tabs.length >= status.max_sessions ? t('term.limit', { max: status.max_sessions }) : t('term.openNew')"
+              :title="sessionCount >= status.max_sessions ? t('term.limit', { max: status.max_sessions }) : t('term.openNew')"
               @click="createTab"
             >
               <Plus class="w-3.5 h-3.5" />
-              <span>{{ t('term.newTab', { current: tabs.length, max: status.max_sessions }) }}</span>
+              <span>{{ t('term.newTab', { current: sessionCount, max: status.max_sessions }) }}</span>
             </MyButton>
           </div>
 
@@ -121,6 +126,11 @@
               {{ status.os_user }} · {{ status.shell }}
             </span>
 
+            <MyButton v-for="item in floating" :key="item.target" variant="secondary" size="sm" @click="takeBack(item.target)">
+              <PanelBottomOpen class="size-3.5" />{{ t('widget.terminalReturn') }}
+              <span v-if="floating.length > 1">· {{ item.label }}</span>
+            </MyButton>
+
             <!-- 字体大小调节 -->
             <div class="inline-flex items-center gap-0.5 rounded-full bg-[var(--my-ctrl-bg)] border border-[var(--my-ctrl-border)] p-0.5">
               <MyButton
@@ -142,7 +152,7 @@
 
             <MyButton
               variant="secondary" size="sm"
-              @click="clearActiveTab"
+              :disabled="!activeTab" @click="activeTab?.clear()"
             >
               <Eraser class="w-3.5 h-3.5" />
               <span class="hidden sm:inline">{{ t('term.clearScreen') }}</span>
@@ -150,7 +160,7 @@
 
             <MyButton
               variant="secondary" size="sm"
-              @click="reconnectActiveTab"
+              :disabled="!activeTab" @click="reconnectActiveTab"
             >
               <RotateCw class="w-3.5 h-3.5" />
               <span class="hidden sm:inline">{{ t('term.reconnect') }}</span>
@@ -182,13 +192,15 @@
         <!-- 无活跃标签空状态 -->
         <div
           v-else-if="tabs.length === 0"
-          class="keep-light-text app-code-surface flex flex-col items-center justify-center gap-3 text-center px-6"
-          :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
+          class="keep-light-text app-code-surface overflow-y-auto flex flex-col items-center justify-center gap-3 text-center px-6"
+          :class="inAppModal ? 'flex-1 min-h-0' : ''"
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >
           <TerminalIcon class="w-10 h-10 text-zinc-600" />
-          <p class="text-sm text-zinc-400">{{ t('term.noTabs') }}</p>
-          <MyButton
+          <p class="text-sm text-zinc-400">
+            {{ t(!hasWidget ? 'term.noTabs' : sessions.floating.size ? 'widget.terminalFloating' : 'widget.terminalRestore') }}
+          </p>
+          <MyButton :disabled="sessionCount >= status.max_sessions"
             variant="primary"
             @click="createTab"
           >
@@ -200,22 +212,20 @@
         <!-- xterm.js 终端渲染画布（多标签保活容器） -->
         <div
           v-else
-          ref="viewportRef"
           class="relative keep-light-text app-code-surface w-full overflow-hidden"
-          :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
+          :class="inAppModal ? 'flex-1 min-h-0' : ''"
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >
-          <div
+          <TerminalViewport
             v-for="tab in tabs"
             v-show="activeTabId === tab.id"
             :key="tab.id"
-            :ref="(el) => setContainerRef(tab.id, el as HTMLElement | null)"
-            class="w-full h-full p-2.5"
+            :session="tab"
           />
         </div>
 
         <!-- 底部状态栏 -->
-        <div class="px-4 py-2 bg-black/40 border-t border-white/8 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+        <div class="terminal-status shrink-0 px-4 py-2 bg-black/40 border-t border-white/8 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
           <div class="flex items-center gap-3">
             <span>{{ t('term.copyShortcutHint') }}</span>
             <span class="hidden sm:inline">{{ t('term.idleHint', { mins: Math.round(status.idle_timeout_sec / 60) }) }}</span>
@@ -239,16 +249,18 @@ import {
   Eraser,
   Maximize2,
   Minimize2,
+  PanelBottomOpen,
   Plus,
   RotateCw,
   ShieldAlert,
   Terminal as TerminalIcon,
   X,
 } from 'lucide-vue-next'
-import { Terminal } from '@xterm/xterm'
-import { FitAddon } from '@xterm/addon-fit'
-import { WebLinksAddon } from '@xterm/addon-web-links'
-import '@xterm/xterm/css/xterm.css'
+import TerminalViewport from '@/components/TerminalViewport.vue'
+import AppWidgetButton from '@/components/AppWidgetButton.vue'
+import { useWidgetStore } from '@/stores/widgets'
+import { useTerminalSessions } from '@/stores/terminalSessions'
+import type { TerminalSession } from '@/utils/terminalSession'
 
 import { apiClient, extractApiError } from '@/api/client'
 import FeatureCommand from '@/components/FeatureCommand.vue'
@@ -260,20 +272,13 @@ import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
 
-interface TerminalTab {
-  id: number
-  state: 'connecting' | 'connected' | 'closed' | 'error'
-  closeReason: string
-}
-
-interface TabRuntime {
-  term: Terminal | null
-  fitAddon: FitAddon | null
-  attempt: number
-  ws: WebSocket | null
-  pingTimer: ReturnType<typeof setInterval> | null
-}
-
+const sessions = useTerminalSessions()
+const widgets = useWidgetStore()
+const floating = computed(() => widgets.items.filter(item => item.kind === 'terminal').map(({ target }, i) => {
+  const tab = sessions.floating.get(target)
+  return { target, label: tab ? t('term.tabTitle', { number: tab.id }) : '#' + (i + 1) }
+}))
+const hasWidget = computed(() => floating.value.length > 0)
 const inAppModal = inject<boolean>('inAppModal', false)
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -308,33 +313,10 @@ const fontSize = ref(14)
 const expanded = ref(false)
 const terminalHeight = computed(() => (expanded.value ? 'calc(100dvh - 185px)' : 'calc(100dvh - 245px)'))
 
-const tabs = ref<TerminalTab[]>([])
+const tabs = ref<TerminalSession[]>([])
+const sessionCount = computed(() => tabs.value.length + sessions.floating.size)
 const activeTabId = ref<number | null>(null)
 const activeTab = computed(() => tabs.value.find((t) => t.id === activeTabId.value) ?? null)
-
-const viewportRef = ref<HTMLElement | null>(null)
-const containerMap = new Map<number, HTMLElement>()
-const runtimeMap = new Map<number, TabRuntime>()
-let nextTabSeq = 1
-let resizeObserver: ResizeObserver | null = null
-const encoder = new TextEncoder()
-
-function getRuntime(tabId: number): TabRuntime {
-  let rt = runtimeMap.get(tabId)
-  if (!rt) {
-    rt = { attempt: 0, term: null, fitAddon: null, ws: null, pingTimer: null }
-    runtimeMap.set(tabId, rt)
-  }
-  return rt
-}
-
-function setContainerRef(tabId: number, el: HTMLElement | null) {
-  if (el) {
-    containerMap.set(tabId, el)
-  } else {
-    containerMap.delete(tabId)
-  }
-}
 
 async function copyCmd(cmd: string) {
   const ok = await copyToClipboard(cmd)
@@ -347,6 +329,7 @@ async function copyCmd(cmd: string) {
 
 let statusRequest = 0
 async function loadStatus() {
+  const autoStart = !initialized.value && !hasWidget.value
   const request = ++statusRequest
   try {
     const [, { data, error }] = await Promise.all([telemetry.fetchFeatures(), apiClient.GET('/api/v1/terminal/status')])
@@ -363,366 +346,102 @@ async function loadStatus() {
 
   if (!status.enabled || !status.supported) {
     disposeAllTabs()
-  } else if (!tabs.value.length) {
+    sessions.disconnect()
+  } else if (sessions.returns.length) {
+    sessions.returns.forEach(takeBack)
+  } else if (autoStart && !tabs.value.length && !hasWidget.value) {
     await createTab()
   }
 }
 
 async function createTab() {
-  if (!status.enabled || !status.supported) return
-  if (tabs.value.length >= status.max_sessions) {
+  if (!sessions.account || !status.enabled || !status.supported) return
+  if (sessionCount.value >= status.max_sessions) {
     toast.info(t('term.limit', { max: status.max_sessions }))
     return
   }
-
-  const seq = nextTabSeq++
-  const tab: TerminalTab = {
-    id: seq,
-    state: 'connecting',
-    closeReason: '',
-  }
-
+  const tab = sessions.create(fontSize.value)
   tabs.value.push(tab)
   activeTabId.value = tab.id
-
-  const reactiveTab = tabs.value.find((t) => t.id === tab.id) ?? tab
   await nextTick()
-  mountTerminalForTab(reactiveTab)
-  await connectTab(reactiveTab)
-}
-
-function mountTerminalForTab(tab: TerminalTab) {
-  const el = containerMap.get(tab.id)
-  if (!el) return
-
-  const rt = getRuntime(tab.id)
-  if (rt.term) {
-    rt.term.dispose()
-    rt.term = null
-  }
-
-  const term = new Terminal({
-    cursorBlink: true,
-    cursorStyle: 'bar',
-    fontSize: fontSize.value,
-    lineHeight: 1.25,
-    fontFamily: "'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, Menlo, monospace",
-    scrollback: 5000,
-    allowProposedApi: false,
-    theme: {
-      background: '#090c14',
-      foreground: '#e4e9f5',
-      cursor: '#38bdf8',
-      cursorAccent: '#090c14',
-      selectionBackground: 'rgba(56, 189, 248, 0.28)',
-      black: '#181c28',
-      red: '#f87171',
-      green: '#34d399',
-      yellow: '#fbbf24',
-      blue: '#60a5fa',
-      magenta: '#c084fc',
-      cyan: '#22d3ee',
-      white: '#e4e9f5',
-      brightBlack: '#525a70',
-      brightRed: '#fca5a5',
-      brightGreen: '#6ee7b7',
-      brightYellow: '#fde047',
-      brightBlue: '#93c5fd',
-      brightMagenta: '#d8b4fe',
-      brightCyan: '#67e8f9',
-      brightWhite: '#ffffff',
-    },
-  })
-
-  const fitAddon = new FitAddon()
-  term.loadAddon(fitAddon)
-  term.loadAddon(new WebLinksAddon())
-
-  // Ctrl+Shift+C 复制选中内容（保留 Ctrl+C 发送 SIGINT）
-  term.attachCustomKeyEventHandler((ev) => {
-    if (ev.type === 'keydown' && ev.ctrlKey && ev.shiftKey && ev.code === 'KeyC') {
-      const sel = term.getSelection()
-      if (sel) {
-        void copyToClipboard(sel).then((ok) => {
-          if (ok) toast.success(t('term.copied'))
-        })
-      }
-      return false
-    }
-    return true
-  })
-
-  term.open(el)
-  fitAddon.fit()
-  term.focus()
-
-  term.onData((data) => {
-    const cur = runtimeMap.get(tab.id)
-    if (cur?.ws && cur.ws.readyState === WebSocket.OPEN) {
-      cur.ws.send(encoder.encode(data))
-    }
-  })
-
-  // Reply to OSC 10 (foreground) / OSC 11 (background) color queries so modern TUIs
-  // (e.g. Codex CLI, Claude Code, Neovim) detect the dark theme immediately without timing out.
-  term.parser.registerOscHandler(10, (data) => {
-    if (data === '?') {
-      const cur = runtimeMap.get(tab.id)
-      if (cur?.ws && cur.ws.readyState === WebSocket.OPEN) {
-        cur.ws.send(encoder.encode('\x1b]10;rgb:e4e4/e9e9/f5f5\x1b\\'))
-      }
-      return true
-    }
-    return false
-  })
-  term.parser.registerOscHandler(11, (data) => {
-    if (data === '?') {
-      const cur = runtimeMap.get(tab.id)
-      if (cur?.ws && cur.ws.readyState === WebSocket.OPEN) {
-        cur.ws.send(encoder.encode('\x1b]11;rgb:0909/0c0c/1414\x1b\\'))
-      }
-      return true
-    }
-    return false
-  })
-
-  term.onResize(({ cols, rows }) => {
-    sendResize(tab.id, cols, rows)
-  })
-
-  rt.term = term
-  rt.fitAddon = fitAddon
-}
-
-async function connectTab(tab: TerminalTab) {
-  const rt = runtimeMap.get(tab.id)
-  if (!rt?.term) return
-  const attempt = ++rt.attempt
-  cleanupSocket(tab.id)
-  tab.state = 'connecting'
-  tab.closeReason = ''
-
-  const { data, error } = await apiClient.POST('/api/v1/terminal/tickets')
-  // The tab may have closed or started a newer reconnect while awaiting the ticket.
-  if (runtimeMap.get(tab.id) !== rt || attempt !== rt.attempt) return
-  if (error || !data?.ticket) {
-    const msg = extractApiError(error, t('term.ticketError'))
-    tab.state = 'error'
-    tab.closeReason = msg
-    rt.term?.writeln(`\r\n\x1b[31m[MingYue] ${msg}\x1b[0m`)
-    return
-  }
-
-  const { cols, rows } = rt.term
-  const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-  const wsUrl = `${wsProto}//${window.location.host}/api/v1/terminal/ws?ticket=${encodeURIComponent(data.ticket)}&cols=${cols}&rows=${rows}`
-
-  const ws = new WebSocket(wsUrl)
-  ws.binaryType = 'arraybuffer'
-  rt.ws = ws
-
-  ws.onopen = () => {
-    tab.state = 'connected'
-    rt.fitAddon?.fit()
-    if (rt.term && activeTabId.value === tab.id) {
-      sendResize(tab.id, rt.term.cols, rt.term.rows)
-      rt.term.focus()
-    }
-    rt.pingTimer = setInterval(() => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'ping' }))
-      }
-    }, 25000)
-  }
-
-  ws.onmessage = (ev) => {
-    if (ev.data instanceof ArrayBuffer) {
-      rt.term?.write(new Uint8Array(ev.data))
-      return
-    }
-    if (typeof ev.data === 'string') {
-      try {
-        const msg = JSON.parse(ev.data) as { type?: string; reason?: string }
-        if (msg.type === 'exit') {
-          tab.closeReason = msg.reason || t('term.ended')
-          rt.term?.writeln(`\r\n\x1b[33m[MingYue] ${tab.closeReason}\x1b[0m`)
-        }
-      } catch {
-        // Ignore non-JSON control text.
-      }
-    }
-  }
-
-  ws.onerror = () => {
-    if (tab.state !== 'closed') {
-      tab.state = 'error'
-      tab.closeReason = t('term.socketError')
-    }
-  }
-
-  ws.onclose = () => {
-    cleanupPing(tab.id)
-    if (tab.state !== 'error') {
-      tab.state = 'closed'
-    }
-    if (!tab.closeReason) {
-      tab.closeReason = t('term.closed')
-    }
-  }
-}
-
-function sendResize(tabId: number, cols: number, rows: number) {
-  const rt = runtimeMap.get(tabId)
-  if (rt?.ws && rt.ws.readyState === WebSocket.OPEN && cols > 0 && rows > 0) {
-    rt.ws.send(JSON.stringify({ type: 'resize', cols, rows }))
-  }
-}
-
-function cleanupPing(tabId: number) {
-  const rt = runtimeMap.get(tabId)
-  if (rt && rt.pingTimer !== null) {
-    clearInterval(rt.pingTimer)
-    rt.pingTimer = null
-  }
-}
-
-function cleanupSocket(tabId: number) {
-  cleanupPing(tabId)
-  const rt = runtimeMap.get(tabId)
-  if (rt?.ws) {
-    try {
-      rt.ws.onopen = null
-      rt.ws.onclose = null
-      rt.ws.onerror = null
-      rt.ws.onmessage = null
-      rt.ws.close()
-    } catch {
-      // Ignore close errors.
-    }
-    rt.ws = null
-  }
-}
-
-function disposeTab(tabId: number) {
-  cleanupSocket(tabId)
-  const rt = runtimeMap.get(tabId)
-  if (rt?.term) {
-    rt.term.dispose()
-    rt.term = null
-  }
-  runtimeMap.delete(tabId)
+  await tab.connect()
 }
 
 function disposeAllTabs() {
-  for (const t of tabs.value) {
-    disposeTab(t.id)
-  }
+  for (const tab of tabs.value) tab.dispose()
   tabs.value = []
   activeTabId.value = null
 }
 
-function fitAndFocus(tabId: number | null) {
-  if (tabId === null) return
-  const rt = runtimeMap.get(tabId)
-  rt?.fitAddon?.fit()
-  rt?.term?.focus()
-}
-
 function selectTab(id: number) {
   activeTabId.value = id
-  nextTick(() => {
-    fitAndFocus(id)
-  })
+  nextTick(() => activeTab.value?.fit(true))
+}
+
+function removeTab(id: number) {
+  const idx = tabs.value.findIndex(tab => tab.id === id)
+  if (idx < 0) return
+  const [removed] = tabs.value.splice(idx, 1)
+  if (activeTabId.value === id) {
+    const next = tabs.value[Math.max(0, idx - 1)]
+    if (next) selectTab(next.id)
+    else activeTabId.value = null
+  }
+  return removed
 }
 
 function closeTab(id: number) {
-  const idx = tabs.value.findIndex((t) => t.id === id)
-  if (idx < 0) return
-  tabs.value.splice(idx, 1)
-  disposeTab(id)
-
-  if (activeTabId.value === id) {
-    const next = tabs.value[Math.max(0, idx - 1)]
-    activeTabId.value = next ? next.id : null
-    if (next) {
-      nextTick(() => {
-        fitAndFocus(next.id)
-      })
-    }
-  }
+  removeTab(id)?.dispose()
 }
 
-function clearActiveTab() {
-  if (activeTabId.value === null) return
-  const rt = runtimeMap.get(activeTabId.value)
-  rt?.term?.clear()
-  rt?.term?.focus()
+// Return true only when the window itself can close. Moving a background tab
+// must neither select it nor dispose the rest of the page's sessions.
+function detachTab(target: string) {
+  const tab = tabs.value.find(item => item.widgetTarget === target)
+  if (!tab || !status.enabled || !status.supported || terminalFeature.value?.enabled === false) return false
+  if (!sessions.detach(tab)) return false
+  removeTab(tab.id)
+  return !tabs.value.length
+}
+
+function takeBack(target: string) {
+  if (!initialized.value || !status.enabled || !status.supported) return
+  const tab = sessions.takeBack(target, fontSize.value)
+  if (!tab) return
+  if (!tabs.value.length) fontSize.value = tab.fontSize
+  else if (tab.fontSize !== fontSize.value) tab.setFontSize(fontSize.value)
+  tabs.value.push(tab)
+  selectTab(tab.id)
 }
 
 async function reconnectActiveTab() {
-  if (!activeTab.value) {
-    await createTab()
-    return
-  }
-  const rt = runtimeMap.get(activeTab.value.id)
-  rt?.term?.writeln(`\r\n\x1b[36m[MingYue] ${t('term.reconnecting')}\x1b[0m`)
-  await connectTab(activeTab.value)
+  if (!sessions.account || !status.enabled || !status.supported) return
+  await activeTab.value?.connect(true)
 }
 
 function adjustFontSize(delta: number) {
   const next = Math.min(22, Math.max(11, fontSize.value + delta))
   if (next === fontSize.value) return
   fontSize.value = next
-  for (const rt of runtimeMap.values()) {
-    if (rt.term) {
-      rt.term.options.fontSize = next
-      rt.fitAddon?.fit()
-    }
-  }
+  for (const tab of tabs.value) tab.setFontSize(next)
 }
 
 function toggleExpanded() {
   expanded.value = !expanded.value
-  nextTick(() => {
-    fitAndFocus(activeTabId.value)
-  })
+  nextTick(() => activeTab.value?.fit(true))
 }
 
-function handleResize() {
-  if (activeTabId.value !== null) {
-    runtimeMap.get(activeTabId.value)?.fitAddon?.fit()
-  }
-}
+watch(() => sessions.returns, requested => requested.forEach(takeBack))
+watch(() => sessions.account, () => {
+  ++statusRequest
+  disposeAllTabs()
+  initialized.value = false
+}, { flush: 'sync' })
+watch(() => telemetry.featuresTick, () => { void loadStatus() })
 
-// SSE 实时感知 sudo mingyue feature enable / disable terminal
-watch(
-  () => telemetry.featuresTick,
-  () => {
-    void loadStatus()
-  },
-)
-
-watch(viewportRef, (el) => {
-  resizeObserver?.disconnect()
-  if (el && typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(() => {
-      if (activeTabId.value !== null) {
-        runtimeMap.get(activeTabId.value)?.fitAddon?.fit()
-      }
-    })
-    resizeObserver.observe(el)
-  }
-})
-
-onAppLaunch(() => {
-  window.addEventListener('resize', handleResize)
-  return loadStatus()
-})
-
+onAppLaunch(loadStatus)
 onUnmounted(() => {
   statusRequest++
-  window.removeEventListener('resize', handleResize)
-  resizeObserver?.disconnect()
   disposeAllTabs()
 })
 </script>

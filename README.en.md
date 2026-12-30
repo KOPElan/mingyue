@@ -39,6 +39,44 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
+## v1.3.0 · App handoffs, desktop widgets and global search
+
+Write a checklist in Notes, link files on your server and select the robot icon to hand the work to an Agent. Pin the task to your desktop to follow its progress while you work in other apps. When a command needs approval, select the notification to return to the task.
+
+### Global search, quick actions and background jobs
+
+- Press **Ctrl + K** or **⌘ + K**, or select the search icon on the desktop or Dock. Open matching notes, Agent projects and tasks directly. Archived results are labeled. Projects and tasks appear only when Agent Hub is enabled.
+- Leave the search field empty to start a note or an Agent task, or to open Terminal or Files. A new task opens a form where you choose the project and recipient before submitting.
+- Check **Refresh history** in the App Store or **Installation history** in Agent Hub settings. Jobs continue after you close the page. Only failures and interruptions trigger notifications. Restarting the service does not rerun installations.
+
+### Desktop widgets, file handoff and synced notifications
+
+- Keep notes, Anydrop topics and Agent tasks on the desktop. Each record has its own widget. Selecting the same record again brings its widget forward. Pending approvals and all 23 portal cards support widgets too. Card controls appear only in Customize mode.
+- Use the top-right control to move File Manager into a single widget showing the current directory. In Terminal, use the icon next to a tab title to move just that session. Moving the last tab closes the app. Returning a tab keeps its connection. Reloading the page requires a manual reconnect.
+- Select files in File Manager, choose the robot icon (**Delegate this work to an Agent**), review the linked files and select a project before saving a draft or dispatching the task. The Agent takes a fresh working copy when execution starts.
+- Notifications and read status sync across online sessions for the same account. Open a notification to jump to its Agent task or Anydrop message.
+
+### Linked server files and uploaded attachments
+
+Use **Link server files** in Notes, Anydrop, Agent tasks or comments. Each download reads the latest file at that path, including any replacement. Moving or deleting the file or revoking access makes the link unavailable. Removing a link, deleting its record or running attachment cleanup leaves the source file intact.
+
+To keep a specific version, upload it as an attachment. Anydrop still manages its uploads. Tokens restricted to Anydrop cannot create or download server file links.
+
+Choose the robot icon (**Delegate this work to an Agent**) in Notes to review or remove attachments and links, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
+
+Under Scheduled Jobs, filter for system jobs to run attachment cleanup or view its history. MingYue checks daily at 03:17 server local time for temporary uploads and unreferenced managed files past the 24-hour grace period. Manual runs follow the same rules and leave the next scheduled run unchanged. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
+
+### Upgrade and rollback
+
+- Save drafts and let terminal commands and Agent tasks finish. Stop the services and back up the entire data and configuration directories (by default, `/var/lib/mingyue` and `/etc/mingyue`). Back up Anydrop storage, app data and linked source files separately. The settings JSON excludes attachments.
+- Upgrade Web and Helper together. Keep existing attachment directories in place. A second server can no longer take over the same data directory, even on another port. Older versions lack this protection, so use a separate copy for trials.
+- To roll back, save any new data separately, stop the services and restore the matching binary, data and configuration from the same backup.
+
+[Download v1.3.0](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0) · [All changes since v1.2.8](https://github.com/KOPElan/mingyue/compare/v1.2.8...v1.3.0) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
+
+<details>
+<summary>Changes in v1.2.0 through v1.2.8</summary>
+
 ## v1.2.8 · Automatic App Store refresh
 
 - **On your first visit**, the store loads each source independently. Official MingYue apps appear as soon as they are ready, even if CasaOS is still downloading or fails to load.
@@ -47,14 +85,11 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [Download v1.2.8](https://github.com/KOPElan/mingyue/releases/tag/v1.2.8) · [All changes since v1.2.7](https://github.com/KOPElan/mingyue/compare/v1.2.7...v1.2.8)
 
-<details>
-<summary>Changes in v1.2.0 through v1.2.7</summary>
-
 ## v1.2.7 · Notes, sticky notes and Agent delegation
 
 - **Notes** saves as you type. Combine text, checklists and attachments in one note. Search the text or attachment names from the title bar, then archive the note when you’re done.
 - **Sticky notes** let you keep one note on the portal desktop. Drag the title bar to move it. App windows cover it by default. Use the pin to keep it on top. Checking an item updates the original note, which stays in Notes when you close the sticky note.
-- **Delegate to Agent** opens an editable task form from the Notes toolbar. It copies the title, text and Markdown checklist, leaving attachments behind. Choose a project and an Agent, or save a draft. The task is created only when you submit the form.
+- the robot icon (**Delegate this work to an Agent**) opens an editable task form from the Notes toolbar. In v1.2.7, it copied the title, text and Markdown checklist. Files had to be attached separately. Choose a project and an Agent, or save a draft. The task is created only when you submit the form.
 - **Task summaries** remember whether you left them expanded or collapsed, separately for each account and task in the same browser.
 - **Editing and search** improvements keep text in place when a save fails. Retry at the bottom of the editor. Search fields in several apps now align with the center of the entire title bar.
 - **App windows** share a centered unlock guide. A single loading animation covers navigation and the first data request when opening apps, visiting Settings or returning home. On wide screens, hiding the Dock automatically frees up to 64 extra pixels of window height.
@@ -140,7 +175,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   ```bash
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
-> - Pin a specific release tag: `--version v1.2.0`
+> - Pin a specific release tag: `--version v1.3.0`
 > - Installing directly as `root` for the first time? Specify the unprivileged web service user: `--user <your-username>`
 
 <details>
@@ -209,7 +244,7 @@ Restarting the service interrupts active runs and expires pending approvals. Rev
 
 Back up configuration and application data before upgrading. Update both Web and Helper services with the same binary, then run `mingyue version` and `mingyue doctor` to verify the version and service status.
 
-The JSON snapshot in **Updates & Backup** (/system/maintenance) includes portal preferences and widgets, alert thresholds and cooldown, app shortcuts and file bookmarks. Keep it private because it can contain personal links, locations and paths. Back up application data, media, Agent tasks and Cron definitions separately. Include a complete backup of the server’s SQLite database to preserve notes and their attachments.
+The JSON snapshot in **Updates & Backup** (/system/maintenance) includes portal preferences and widgets, alert thresholds and cooldown, app shortcuts and file bookmarks. Keep it private because it can contain personal links, locations and paths. Back up application data, media, Agent tasks and Cron definitions separately. Include the full SQLite database, the managed attachment directory and the original files behind any links you want to preserve.
 
 Restore only overwrites portable settings present in the snapshot. Non-empty shortcut and bookmark lists replace their local counterparts. Older v1 snapshots still work. Server identity, accounts, sessions, webhooks, Agent environment variables, host directories and access settings stay local. Never share older backups because they may contain credentials.
 

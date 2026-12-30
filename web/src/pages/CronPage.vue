@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4">
+  <div class="space-y-4 @container/toolbar">
     <!-- 顶部标题栏居中搜索框 -->
     <AppHeaderSearch
       v-model="searchQuery"
@@ -7,11 +7,12 @@
     />
 
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <MyCapsule class="h-[38px] px-3.5 gap-2 text-xs">
+    <div class="app-toolbar">
+      <MyCapsule class="app-toolbar-start h-[38px] px-3.5 gap-2 text-xs" :title="schedulerLabel">
         <Clock class="w-3.5 h-3.5 text-teal-400 shrink-0" />
         <span class="text-zinc-200 font-medium truncate">
-          {{ t('ops.cronZeroPrivBadge', { user: cronOSUser || 'mingyue' }) }}
+          <span class="hidden @md/toolbar:inline">{{ schedulerLabel }}</span>
+          <span class="@md/toolbar:hidden">{{ cronOSUser || 'mingyue' }}</span>
         </span>
         <div class="h-3.5 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <span class="text-zinc-300 font-mono font-medium tabular-nums">
@@ -19,7 +20,13 @@
         </span>
       </MyCapsule>
 
-      <MyButton variant="primary" class="h-[38px] px-4 shrink-0" @click="openCronModal()">
+      <MySegmented class="app-toolbar-center" responsive v-model="taskScope" :aria-label="t('ops.cronScope')" :options="[
+        { value: 'all', label: t('ops.cronAll') },
+        { value: 'user', label: t('ops.cronUser') },
+        { value: 'system', label: t('ops.cronSystem') },
+      ]" />
+
+      <MyButton variant="primary" class="app-toolbar-end h-[38px] px-4" @click="openCronModal()">
         <Plus class="w-3.5 h-3.5" />
         <span>{{ t('ops.cronNew') }}</span>
       </MyButton>
@@ -44,15 +51,18 @@
           class="rounded-2xl p-4 space-y-3 hover:border-white/15 transition-colors"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="min-w-0 flex-[1_1_20rem] space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-sm font-semibold text-white">{{ task.name }}</span>
+                <span class="text-sm font-semibold text-white">{{ taskTitle(task) }}</span>
                 <span
                   class="px-2 py-0.5 rounded-md font-mono text-[11px] bg-white/8 text-sky-300 border border-white/10"
                 >
                   {{ task.schedule }}
                 </span>
-                <span class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 uppercase">
+                <span v-if="task.system_key" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-[var(--my-canvas-surface)] text-teal-400">
+                  {{ t('ops.cronReadOnly') }}
+                </span>
+                <span v-else class="px-2 py-0.5 rounded-full text-[10px] bg-white/8 text-zinc-300 uppercase">
                   {{ task.kind === 'webhook' ? t('ops.cronKindWebhook') : t('ops.cronKindShell') }}
                 </span>
                 <span
@@ -64,7 +74,10 @@
                 </span>
               </div>
 
-              <div class="text-xs font-mono text-zinc-300 truncate bg-[var(--my-canvas-surface)] rounded-lg px-2.5 py-1.5 border border-[var(--my-canvas-border)]">
+              <p v-if="task.system_key" class="text-xs text-zinc-300 leading-relaxed">
+                {{ task.system_key === 'attachments.cleanup' ? t('ops.cronCleanupHint') : task.system_key }}
+              </p>
+              <div v-else class="text-xs font-mono text-zinc-300 truncate bg-[var(--my-canvas-surface)] rounded-lg px-2.5 py-1.5 border border-[var(--my-canvas-border)]">
                 <template v-if="task.kind === 'webhook'">
                   {{ task.webhook_method }} {{ task.webhook_url }}
                 </template>
@@ -88,8 +101,8 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
-              <MySwitch
+            <div class="flex flex-wrap items-center gap-2 max-w-full">
+              <MySwitch v-if="!task.system_key"
                 :model-value="task.enabled"
                 :aria-label="task.name"
                 @update:model-value="toggleCronTask(task)"
@@ -98,10 +111,10 @@
 
               <MyButton
                 variant="soft" size="xs"
-                :disabled="runningCronId === task.id"
+                :loading="runningCronIds.has(task.id)"
                 @click="runCronNow(task)"
               >
-                <Play class="w-3 h-3" :class="runningCronId === task.id ? 'animate-pulse' : ''" />
+                <Play v-if="!runningCronIds.has(task.id)" class="w-3 h-3" />
                 <span>{{ t('ops.cronRunNow') }}</span>
               </MyButton>
               <MyButton
@@ -111,14 +124,14 @@
                 <History class="w-3 h-3" />
                 <span>{{ t('ops.cronHistory') }}</span>
               </MyButton>
-              <MyButton
+              <MyButton v-if="!task.system_key"
                 variant="ghost" size="icon-sm"
                 :title="t('common.edit')"
                 @click="openCronModal(task)"
               >
                 <Pencil class="w-3.5 h-3.5" />
               </MyButton>
-              <MyButton
+              <MyButton v-if="!task.system_key"
                 variant="danger" size="icon-sm"
                 :title="t('common.delete')"
                 @click="deleteCronTask(task)"
@@ -258,25 +271,34 @@
     <!-- 弹窗 2：执行历史 -->
     <MyModal
       v-model:open="historyModalOpen"
-      :title="t('ops.cronHistoryTitle', { name: historyTask?.name || '' })"
-      :close-label="t('common.close')"
+      :title="historyTitle"
+      :show-close="false"
       width="48rem"
       :z-index="50"
     >
       <template #header>
-        <h3 class="min-w-0 truncate text-sm font-semibold">{{ t('ops.cronHistoryTitle', { name: historyTask?.name || '' }) }}</h3>
-        <MyButton
-          class="ml-auto"
-          variant="secondary" size="icon-sm"
-          :aria-label="t('common.refresh')"
-          :disabled="historyLoading"
-          @click="historyTask && openCronHistory(historyTask)"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="historyLoading ? 'animate-spin' : ''" />
-        </MyButton>
+        <h3 class="min-w-0 truncate text-sm font-semibold" :title="historyTitle">{{ historyTitle }}</h3>
+        <MyCapsule class="shrink-0" :label="t('ops.cronHistory')">
+          <MyButton
+            variant="ghost" size="icon-sm"
+            :title="t('common.refresh')" :aria-label="t('common.refresh')"
+            :disabled="historyLoading"
+            @click="historyTask && openCronHistory(historyTask)"
+          >
+            <RefreshCw class="size-3.5" :class="{ 'animate-spin': historyLoading }" />
+          </MyButton>
+          <MyButton
+            variant="ghost" size="icon-sm"
+            :title="t('common.close')" :aria-label="t('common.close')"
+            @click="historyModalOpen = false"
+          >
+            <X class="size-3.5" />
+          </MyButton>
+        </MyCapsule>
       </template>
-      <div class="space-y-3">
-        <MyEmptyState v-if="cronRuns.length === 0" title="" :description="t('ops.cronHistoryEmpty')" />
+      <div class="space-y-3" :aria-busy="historyLoading">
+        <MyLoading v-if="historyLoading && !cronRuns.length" :label="t('common.loading')" />
+        <MyEmptyState v-else-if="!cronRuns.length" title="" :description="t('ops.cronHistoryEmpty')" />
 
         <MyPanel sub
           v-for="run in cronRuns"
@@ -300,7 +322,7 @@
           <pre
             v-if="run.output"
             class="text-xs font-mono text-zinc-200 keep-light-text app-code-surface rounded-lg p-3 max-h-60 overflow-auto whitespace-pre-wrap break-all border border-white/6"
-          >{{ run.output }}</pre>
+          >{{ cronOutput(run) }}</pre>
         </MyPanel>
       </div>
     </MyModal>
@@ -310,12 +332,13 @@
 <script setup lang="ts">
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
-import { useAppHeader, MyButton, MyForm, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
+import { useAppHeader, MyButton, MyForm, MyCapsule, MyCard, MyChip, MyEmptyState, MyInput, MyLoading, MyModal, MyPanel, MySegmented, MySelect, MySwitch, MyTextarea } from '@mingyue-ui/vue'
 import { useId, computed, reactive, ref, watch } from 'vue'
-import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { Clock, History, Pencil, Play, Plus, RefreshCw, Trash2, X } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import { apiClient, extractApiError, type CronRun, type CronTask } from '@/api/client'
+import { formatBytes } from '@/utils/format'
 import { useI18n } from '@/i18n'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
@@ -328,8 +351,9 @@ const toast = useToastStore()
 const loading = ref(false)
 const searchQuery = ref('')
 const cronOSUser = ref('')
+const schedulerLabel = computed(() => t('ops.cronZeroPrivBadge', { user: cronOSUser.value || 'mingyue' }))
 const cronTasks = ref<CronTask[]>([])
-const runningCronId = ref<number | null>(null)
+const runningCronIds = reactive(new Set<number>())
 
 const cronModalOpen = ref(false)
 const editingCronId = ref<number | null>(null)
@@ -348,7 +372,9 @@ const cronForm = reactive({
 
 const historyModalOpen = ref(false)
 const historyTask = ref<CronTask | null>(null)
+const historyTitle = computed(() => t('ops.cronHistoryTitle', { name: historyTask.value ? taskTitle(historyTask.value) : '' }))
 const historyLoading = ref(false)
+let historyRequest = 0
 const cronRuns = ref<CronRun[]>([])
 
 const cronPresets = computed(() => [
@@ -359,16 +385,18 @@ const cronPresets = computed(() => [
   { label: t('ops.cronPresetWeekly'), expr: '0 0 * * 0' },
 ])
 
+const taskScope = ref('all')
+function taskTitle(task: CronTask) {
+  return task.system_key === 'attachments.cleanup' ? t('ops.cronCleanup') : task.name
+}
+
 const filteredCronTasks = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
-  if (!q) return cronTasks.value
-  return cronTasks.value.filter(
-    (task) =>
-      task.name.toLowerCase().includes(q) ||
-      task.schedule.toLowerCase().includes(q) ||
-      task.command.toLowerCase().includes(q) ||
-      task.webhook_url.toLowerCase().includes(q),
-  )
+  return cronTasks.value.filter((task) => {
+    if (taskScope.value !== 'all' && taskScope.value !== (task.system_key ? 'system' : 'user')) return false
+    return !q || [taskTitle(task), task.system_key, task.schedule, task.command, task.webhook_url]
+      .some((field) => field?.toLowerCase().includes(q))
+  })
 })
 
 async function loadCronTasks() {
@@ -510,7 +538,8 @@ async function deleteCronTask(task: CronTask) {
 }
 
 async function runCronNow(task: CronTask) {
-  runningCronId.value = task.id
+  if (runningCronIds.has(task.id)) return
+  runningCronIds.add(task.id)
   try {
     const { data, error } = await apiClient.POST('/api/v1/ops/cron/{id}/run', {
       params: { path: { id: task.id } },
@@ -519,19 +548,31 @@ async function runCronNow(task: CronTask) {
       toast.error(extractApiError(error))
       return
     }
-    toast.success(
-      t('ops.cronRunDone', {
-        status: cronStatusLabel(data.status),
-        ms: data.duration_ms,
-      }),
-    )
+    const message = t('ops.cronRunDone', {
+      status: cronStatusLabel(data.status),
+      ms: data.duration_ms,
+    })
+    if (data.status === 'success') toast.success(message)
+    else toast.error(message)
     await loadCronTasks()
   } finally {
-    runningCronId.value = null
+    runningCronIds.delete(task.id)
   }
 }
 
+function cronOutput(run: CronRun) {
+  if (historyTask.value?.system_key !== 'attachments.cleanup') return run.output
+  const stats = /^expired_refs=(\d+) removed_objects=(\d+) freed_bytes=(\d+)/.exec(run.output)
+  if (!stats) return run.output
+  const summary = t('ops.cronCleanupResult', {
+    refs: Number(stats[1]), objects: Number(stats[2]), size: formatBytes(Number(stats[3])),
+  })
+  return run.status === 'failed' ? summary + ' ' + t('ops.cronCleanupRetry') : summary
+}
+
 async function openCronHistory(task: CronTask) {
+  const request = ++historyRequest
+  if (historyTask.value?.id !== task.id) cronRuns.value = []
   historyTask.value = task
   historyModalOpen.value = true
   historyLoading.value = true
@@ -539,13 +580,14 @@ async function openCronHistory(task: CronTask) {
     const { data, error } = await apiClient.GET('/api/v1/ops/cron/{id}/runs', {
       params: { path: { id: task.id }, query: { limit: 30 } },
     })
+    if (request !== historyRequest) return
     if (error || !data) {
       toast.error(extractApiError(error))
       return
     }
     cronRuns.value = data.runs ?? []
   } finally {
-    historyLoading.value = false
+    if (request === historyRequest) historyLoading.value = false
   }
 }
 

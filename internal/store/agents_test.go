@@ -222,17 +222,11 @@ func TestAgentProjectsTasksEntriesSessions(t *testing.T) {
 	}
 
 	// 10. Attachments creation and task binding
-	att, err := st.CreateAgentAttachment(ctx, AgentAttachment{
-		Filename:    "bug.png",
-		MimeType:    "image/png",
-		SizeBytes:   1234,
-		StoragePath: "/tmp/bug.png",
-		IsImage:     true,
-	})
+	att, err := st.StageAgentFile(ctx, 1, "bug.png", "image/png", []byte("image"))
 	if err != nil || att.ID == 0 || !att.IsImage {
 		t.Fatalf("create attachment failed: %+v err=%v", att, err)
 	}
-	if err := st.BindAgentAttachments(ctx, []int64{att.ID}, t1.ID, 0); err != nil {
+	if _, err := st.UpdateAgentTaskWithFiles(ctx, t1.ID, t1.Title, t1.Body, t1.ApprovalMode, &AttachmentSelection{OwnerID: 1, Uploads: []int64{att.ID}}); err != nil {
 		t.Fatalf("bind attachment failed: %v", err)
 	}
 	list, err := st.ListAgentAttachmentsByTask(ctx, t1.ID)

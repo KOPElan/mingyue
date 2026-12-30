@@ -83,3 +83,34 @@ it('discards stale responses and clears the snapshot on logout', async () => {
   expect(w.findComponent(AgentTaskDialog).exists()).toBe(false)
   expect(post).not.toHaveBeenCalled()
 })
+
+it('offers settings when the module is locked, without submitting a task', async () => {
+  get.mockResolvedValueOnce({ data: { enabled: false, enable_command: 'enable agents' } })
+  await open()
+  Array.from(document.body.querySelectorAll('button')).find(b => b.textContent.includes(t('layout.navAgents'))).click()
+  await flushPromises()
+  expect(router.currentRoute.value.fullPath).toBe('/system/agents')
+  expect(launcher.prefill).toBeUndefined()
+  expect(post).not.toHaveBeenCalled()
+})
+
+it('only keeps the originating directory in memory for the created task until logout', async () => {
+  get.mockResolvedValueOnce({ data: status }).mockResolvedValueOnce({ data: { projects: [{ id: 1, name: 'A' }] } })
+  const dir = '/home/local/private'
+  launcher.openFileTask([{ path: dir + '/local.md', name: 'local.md', size: 11, mode: '-rw-r--r--' }], dir)
+  const w = mount(AgentTaskLauncher, { attachTo: document.body, global: { plugins: [router] } })
+  await flushPromises()
+  expect(launcher.prefill.content).toBe('')
+  expect(launcher.prefill.title).not.toContain(dir)
+  w.getComponent(AgentTaskDialog).vm.$emit('created', { task: { id: 73 } })
+  await flushPromises()
+  expect(launcher.sourceDir).toBe('')
+  expect(document.body.textContent).not.toContain(dir)
+  document.querySelector('.task-notice button').click()
+  await flushPromises()
+  expect(router.currentRoute.value.fullPath).toBe('/apps/agents?task=73')
+  expect(launcher.taskOrigin).toEqual({ taskId: 73, dir })
+  expect(JSON.stringify(sessionStorage)).not.toContain(dir)
+  useSessionStore().user = null
+  expect(launcher.taskOrigin).toBeUndefined()
+})

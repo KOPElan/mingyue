@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"mime"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -17,6 +19,7 @@ import (
 
 	"github.com/KOPElan/mingyue/internal/bootstrap"
 	"github.com/KOPElan/mingyue/internal/service/agents"
+	"github.com/KOPElan/mingyue/internal/service/files"
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
@@ -66,10 +69,15 @@ type AgentSettingsInput struct {
 	Body AgentSettingsUpdate
 }
 
+type AgentsSummaryInput struct {
+	IncludeLatest bool `query:"include_latest" doc:"在 Agent Hub 启用时附上最近更新的待审批任务标题和定位信息"`
+}
+
 type AgentsSummaryOutput struct {
 	Body struct {
-		Enabled bool               `json:"enabled"`
-		Summary store.AgentSummary `json:"summary"`
+		LatestWaiting *store.WaitingTask `json:"latest_waiting,omitempty"`
+		Enabled       bool               `json:"enabled"`
+		Summary       store.AgentSummary `json:"summary"`
 	}
 }
 
@@ -116,24 +124,49 @@ type AgentTasksListOutput struct {
 	}
 }
 
+// A selection is only metadata. Always re-open the file under the current
+// file manager policy and derive the name and media type on the server.
+type AgentFileImportInput struct {
+	Body struct {
+		Path    string    `json:"path" minLength:"1" maxLength:"4096"`
+		Size    int64     `json:"size" minimum:"1" maximum:"26214400"`
+		ModTime time.Time `json:"mod_time"`
+		Version string    `json:"version" minLength:"1" maxLength:"128"`
+	}
+}
+
+type AgentFileImportOutput struct {
+	Body struct {
+		Attachment store.AgentAttachment `json:"attachment"`
+	}
+}
+
+type AgentReferenceDeleteInput struct {
+	ID           int64 `path:"id" minimum:"1"`
+	AttachmentID int64 `path:"attachment_id" minimum:"1"`
+}
+
 type AgentTaskCreateInput struct {
 	Body struct {
-		ProjectID     int64   `json:"project_id"`
-		Title         string  `json:"title"`
-		Body          string  `json:"body"`
-		ApprovalMode  string  `json:"approval_mode,omitempty"`
-		DispatchAgent string  `json:"dispatch_agent,omitempty"`
-		AttachmentIDs []int64 `json:"attachment_ids,omitempty"`
+		ProjectID      int64                 `json:"project_id"`
+		Title          string                `json:"title"`
+		Body           string                `json:"body"`
+		ApprovalMode   string                `json:"approval_mode,omitempty"`
+		DispatchAgent  string                `json:"dispatch_agent,omitempty"`
+		AttachmentIDs  []int64               `json:"attachment_ids,omitempty"`
+		ServerPaths    []string              `json:"server_paths,omitempty" maxItems:"64"`
+		AttachmentRefs []store.AttachmentRef `json:"attachment_refs,omitempty" maxItems:"64"`
 	}
 }
 
 type AgentTaskUpdateInput struct {
 	ID   int64 `path:"id"`
 	Body struct {
-		Title         string  `json:"title"`
-		Body          string  `json:"body"`
-		ApprovalMode  string  `json:"approval_mode,omitempty"`
-		AttachmentIDs []int64 `json:"attachment_ids,omitempty"`
+		Title         string   `json:"title"`
+		Body          string   `json:"body"`
+		ApprovalMode  string   `json:"approval_mode,omitempty"`
+		AttachmentIDs []int64  `json:"attachment_ids,omitempty"`
+		ServerPaths   []string `json:"server_paths,omitempty" maxItems:"64"`
 	}
 }
 
@@ -169,10 +202,11 @@ type AgentTaskOutput struct {
 type AgentTaskCommentInput struct {
 	ID   int64 `path:"id"`
 	Body struct {
-		Content        string  `json:"content"`
-		MentionedAgent string  `json:"mentioned_agent,omitempty"`
-		ApprovalMode   string  `json:"approval_mode,omitempty"`
-		AttachmentIDs  []int64 `json:"attachment_ids,omitempty"`
+		Content        string   `json:"content"`
+		MentionedAgent string   `json:"mentioned_agent,omitempty"`
+		ApprovalMode   string   `json:"approval_mode,omitempty"`
+		AttachmentIDs  []int64  `json:"attachment_ids,omitempty"`
+		ServerPaths    []string `json:"server_paths,omitempty" maxItems:"64"`
 	}
 }
 
@@ -273,7 +307,34 @@ func (s *Server) requireAgentsFeature() error {
 	return nil
 }
 
+func (s *Server) agentFiles(ctx context.Context, owner int64, uploads []int64, refs []store.AttachmentRef, paths []string) (*store.AttachmentSelection, error) {
+	if err := s.requireAgentsFeature(); err != nil {
+		return nil, err
+	}
+	serverFiles, err := s.deps.AgentManager.ResolveServerFiles(ctx, paths)
+	if err != nil {
+		return nil, huma.Error400BadRequest("服务器文件不可访问，或大小不在 1 字节至 25 MiB 范围内，请重新选择")
+	}
+	if len(serverFiles) > 0 {
+		if err = s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+	}
+	return &store.AttachmentSelection{OwnerID: owner, Uploads: uploads, Refs: refs, ServerFiles: serverFiles}, nil
+}
+
+func (s *Server) publishAgentTaskDeletion(ctx context.Context, target map[string]int64) {
+	if s.deps.EventHub == nil {
+		return
+	}
+	if sum, err := s.deps.Store.GetAgentSummary(ctx); err == nil {
+		s.deps.EventHub.Publish("agent.summary.updated", sum)
+	}
+	s.deps.EventHub.Publish("agent.task.deleted", target)
+}
+
 func (s *Server) registerAgentRoutes() {
+	s.deps.AgentManager.SetReferenceOpener(s.deps.FileManager)
 	s.registerAgentCLIRoutes()
 	s.deps.AgentManager.SetDispatchGuard(func() bool {
 		return bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents")
@@ -443,14 +504,20 @@ func (s *Server) registerAgentRoutes() {
 		Path:        "/api/v1/agents/summary",
 		Summary:     "获取 AI Agents 轻量级任务状态统计（用于门户首页卡片）",
 		Tags:        []string{"Agents"},
-	}, func(ctx context.Context, _ *struct{}) (*AgentsSummaryOutput, error) {
+	}, func(ctx context.Context, in *AgentsSummaryInput) (*AgentsSummaryOutput, error) {
 		if _, err := requireAuth(ctx); err != nil {
 			return nil, err
 		}
 		out := &AgentsSummaryOutput{}
 		out.Body.Enabled = bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents")
-		if sum, err := s.deps.Store.GetAgentSummary(ctx); err == nil {
-			out.Body.Summary = sum
+		var err error
+		if in.IncludeLatest && out.Body.Enabled {
+			out.Body.Summary, out.Body.LatestWaiting, err = s.deps.Store.GetAgentInboxSummary(ctx)
+		} else {
+			out.Body.Summary, err = s.deps.Store.GetAgentSummary(ctx)
+		}
+		if err != nil {
+			return nil, huma.Error500InternalServerError("读取任务统计失败")
 		}
 		return out, nil
 	})
@@ -569,6 +636,8 @@ func (s *Server) registerAgentRoutes() {
 			}
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
+		// Project deletion cascades to both active and closed tasks.
+		s.publishAgentTaskDeletion(ctx, map[string]int64{"project_id": in.ID})
 		out := &AgentOKOutput{}
 		out.Body.OK = true
 		return out, nil
@@ -600,16 +669,52 @@ func (s *Server) registerAgentRoutes() {
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "importAgentFile",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/agents/attachments/import",
+		Summary:     "从文件管理器导入普通文件快照，暂存为当前用户的任务附件",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentFileImportInput) (*AgentFileImportOutput, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		file := in.Body
+		data, err := s.deps.FileManager.ReadSnapshot(ctx, file.Path, file.Size, file.ModTime, file.Version, store.MaxAgentFileBytes)
+		if errors.Is(err, files.ErrSnapshotChanged) {
+			return nil, huma.Error409Conflict("文件已变动，请重新选择")
+		}
+		if err != nil {
+			return nil, huma.Error400BadRequest("无法导入此文件，请检查文件类型和读取权限")
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		att, err := s.deps.Store.StageAgentFile(ctx, u.ID, filepath.Base(file.Path), http.DetectContentType(data), data)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("暂存附件失败")
+		}
+		out := &AgentFileImportOutput{}
+		out.Body.Attachment = *att
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "createAgentTask",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/agents/tasks",
 		Summary:     "创建任务，可选择 Agent 按工作目录排队执行",
 		Tags:        []string{"Agents"},
 	}, func(ctx context.Context, in *AgentTaskCreateInput) (*AgentTaskCreateOutput, error) {
-		if _, err := requireAuth(ctx); err != nil {
-			return nil, err
+		u, authErr := requireAuth(ctx)
+		if authErr != nil {
+			return nil, authErr
 		}
-		if err := s.requireAgentsFeature(); err != nil {
+		selection, err := s.agentFiles(ctx, u.ID, in.Body.AttachmentIDs, in.Body.AttachmentRefs, in.Body.ServerPaths)
+		if err != nil {
 			return nil, err
 		}
 		task, entry, derr := s.deps.AgentManager.CreateTask(ctx, store.AgentTaskInput{
@@ -617,7 +722,7 @@ func (s *Server) registerAgentRoutes() {
 			Title:        in.Body.Title,
 			Body:         in.Body.Body,
 			ApprovalMode: in.Body.ApprovalMode,
-		}, in.Body.DispatchAgent, in.Body.AttachmentIDs)
+		}, in.Body.DispatchAgent, selection)
 		if task == nil && derr != nil {
 			return nil, huma.Error400BadRequest(derr.Error())
 		}
@@ -637,22 +742,22 @@ func (s *Server) registerAgentRoutes() {
 		Summary:     "编辑任务 1 楼标题、需求正文与审批策略",
 		Tags:        []string{"Agents"},
 	}, func(ctx context.Context, in *AgentTaskUpdateInput) (*AgentTaskOutput, error) {
-		if _, err := requireAuth(ctx); err != nil {
+		u, authErr := requireAuth(ctx)
+		if authErr != nil {
+			return nil, authErr
+		}
+		selection, err := s.agentFiles(ctx, u.ID, in.Body.AttachmentIDs, nil, in.Body.ServerPaths)
+		if err != nil {
 			return nil, err
 		}
-		if err := s.requireAgentsFeature(); err != nil {
-			return nil, err
-		}
-		task, err := s.deps.Store.UpdateAgentTask(ctx, in.ID, in.Body.Title, in.Body.Body, in.Body.ApprovalMode)
+		task, err := s.deps.Store.UpdateAgentTaskWithFiles(ctx, in.ID, in.Body.Title, in.Body.Body, in.Body.ApprovalMode, selection)
 		if err != nil {
 			if errors.Is(err, store.ErrNotFound) {
 				return nil, huma.Error404NotFound("任务不存在")
 			}
 			return nil, huma.Error400BadRequest(err.Error())
 		}
-		if len(in.Body.AttachmentIDs) > 0 {
-			_ = s.deps.Store.BindAgentAttachments(ctx, in.Body.AttachmentIDs, task.ID, 0)
-		}
+
 		if s.deps.EventHub != nil {
 			s.deps.EventHub.Publish("agent.task.updated", task)
 		}
@@ -740,9 +845,38 @@ func (s *Server) registerAgentRoutes() {
 			}
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
+		s.publishAgentTaskDeletion(ctx, map[string]int64{"id": in.ID})
+		out := &AgentOKOutput{}
+		out.Body.OK = true
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "removeAgentReference",
+		Method:      http.MethodDelete,
+		Path:        "/api/v1/agents/tasks/{id}/references/{attachment_id}",
+		Summary:     "解除任务或评论的服务器文件引用，保留原文件",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentReferenceDeleteInput) (*AgentOKOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		if err := s.deps.Store.RemoveAgentReference(ctx, in.ID, in.AttachmentID); err != nil {
+			switch {
+			case errors.Is(err, store.ErrNotFound):
+				return nil, huma.Error404NotFound("任务或文件引用不存在")
+			case errors.Is(err, store.ErrAgentReferenceBusy):
+				return nil, huma.Error409Conflict(err.Error())
+			default:
+				return nil, huma.Error500InternalServerError("移除文件引用失败")
+			}
+		}
 		if s.deps.EventHub != nil {
-			if sum, err := s.deps.Store.GetAgentSummary(ctx); err == nil {
-				s.deps.EventHub.Publish("agent.summary.updated", sum)
+			if task, err := s.deps.Store.GetAgentTask(ctx, in.ID); err == nil {
+				s.deps.EventHub.Publish("agent.task.updated", task)
 			}
 		}
 		out := &AgentOKOutput{}
@@ -757,14 +891,16 @@ func (s *Server) registerAgentRoutes() {
 		Summary:     "发表验收意见或评论，若包含 @agent 或显式指定 Agent 则触发异步续跑",
 		Tags:        []string{"Agents"},
 	}, func(ctx context.Context, in *AgentTaskCommentInput) (*AgentTaskCommentOutput, error) {
-		if _, err := requireAuth(ctx); err != nil {
-			return nil, err
+		u, authErr := requireAuth(ctx)
+		if authErr != nil {
+			return nil, authErr
 		}
-		if err := s.requireAgentsFeature(); err != nil {
+		selection, err := s.agentFiles(ctx, u.ID, in.Body.AttachmentIDs, nil, in.Body.ServerPaths)
+		if err != nil {
 			return nil, err
 		}
 		userEntry, agentEntry, derr := s.deps.AgentManager.AddComment(
-			ctx, in.ID, in.Body.Content, in.Body.MentionedAgent, in.Body.ApprovalMode, in.Body.AttachmentIDs,
+			ctx, in.ID, in.Body.Content, in.Body.MentionedAgent, in.Body.ApprovalMode, selection,
 		)
 		if userEntry == nil && derr != nil {
 			if errors.Is(derr, store.ErrNotFound) {
@@ -997,7 +1133,8 @@ func (s *Server) handleAgentTaskStream(w http.ResponseWriter, r *http.Request) {
 
 // handleAgentAttachmentUpload handles multipart image/file upload for tasks and comments.
 func (s *Server) handleAgentAttachmentUpload(w http.ResponseWriter, r *http.Request) {
-	if userFromContext(r.Context()) == nil {
+	user := userFromContext(r.Context())
+	if user == nil {
 		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
 		return
 	}
@@ -1005,10 +1142,12 @@ func (s *Server) handleAgentAttachmentUpload(w http.ResponseWriter, r *http.Requ
 		http.Error(w, `{"title":"Forbidden","status":403,"detail":"AI Agents 模块尚未启用"}`, http.StatusForbidden)
 		return
 	}
-	if err := r.ParseMultipartForm(32 << 20); err != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, store.MaxAgentFileBytes+(64<<10))
+	if err := r.ParseMultipartForm(2 << 20); err != nil {
 		http.Error(w, `{"title":"Bad Request","status":400,"detail":"无法解析上传文件"}`, http.StatusBadRequest)
 		return
 	}
+	defer r.MultipartForm.RemoveAll()
 	file, header, err := r.FormFile("file")
 	if err != nil {
 		http.Error(w, `{"title":"Bad Request","status":400,"detail":"缺少 file 字段"}`, http.StatusBadRequest)
@@ -1016,7 +1155,7 @@ func (s *Server) handleAgentAttachmentUpload(w http.ResponseWriter, r *http.Requ
 	}
 	defer file.Close()
 
-	att, err := s.deps.AgentManager.SaveAttachment(r.Context(), header.Filename, header.Header.Get("Content-Type"), file)
+	att, err := s.deps.AgentManager.SaveAttachment(r.Context(), user.ID, header.Filename, file)
 	if err != nil {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)
@@ -1029,7 +1168,8 @@ func (s *Server) handleAgentAttachmentUpload(w http.ResponseWriter, r *http.Requ
 
 // handleAgentAttachmentRaw serves an uploaded agent attachment image or file.
 func (s *Server) handleAgentAttachmentRaw(w http.ResponseWriter, r *http.Request) {
-	if userFromContext(r.Context()) == nil {
+	user := userFromContext(r.Context())
+	if user == nil {
 		http.Error(w, `{"title":"Unauthorized","status":401,"detail":"请先登录"}`, http.StatusUnauthorized)
 		return
 	}
@@ -1038,20 +1178,29 @@ func (s *Server) handleAgentAttachmentRaw(w http.ResponseWriter, r *http.Request
 		http.Error(w, `{"title":"Bad Request","status":400,"detail":"无效的附件 ID"}`, http.StatusBadRequest)
 		return
 	}
-	att, err := s.deps.Store.GetAgentAttachment(r.Context(), id)
+	if !bootstrap.IsFeatureEnabled(s.deps.Paths.FeaturesFile, "agents") {
+		http.Error(w, "Forbidden", http.StatusForbidden)
+		return
+	}
+	att, file, err := s.deps.Store.OpenAgentDownloadWithReferences(r.Context(), id, user.ID, s.deps.AgentManager.OpenAgentReference)
 	if err != nil {
-		http.Error(w, `{"title":"Not Found","status":404,"detail":"附件不存在"}`, http.StatusNotFound)
+		http.NotFound(w, r)
 		return
 	}
-	if _, err := os.Stat(att.StoragePath); err != nil {
-		http.Error(w, `{"title":"Not Found","status":404,"detail":"附件文件已丢失"}`, http.StatusNotFound)
-		return
+	defer file.Close()
+	disposition, media := "attachment", "application/octet-stream"
+	if att.IsImage && store.IsPreviewImage(att.MimeType) {
+		disposition, media = "inline", att.MimeType
 	}
-	if att.MimeType != "" {
-		w.Header().Set("Content-Type", att.MimeType)
+	w.Header().Set("Cache-Control", "private, no-store")
+	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Type", media)
+	w.Header().Set("Content-Disposition", mime.FormatMediaType(disposition, map[string]string{"filename": att.Filename}))
+	var content io.ReadSeeker = file
+	if att.IsReference {
+		// A live file may grow while it is served. Bound it to the authorized extent.
+		content = io.NewSectionReader(file, 0, att.SizeBytes)
 	}
-	if !att.IsImage {
-		w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", att.Filename))
-	}
-	http.ServeFile(w, r, att.StoragePath)
+	http.ServeContent(w, r, att.Filename, time.Time{}, content)
 }

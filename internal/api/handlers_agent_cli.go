@@ -45,7 +45,8 @@ func (s *Server) registerAgentCLIRoutes() {
 	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "installAgentCLI", Method: http.MethodPost, Path: "/api/v1/agents/install", Summary: "确认在 Web 服务账号下安装指定官方 CLI", Tags: []string{"Agents"},
 	}, func(ctx context.Context, in *CLIInstallInput) (*CLIInstallOutput, error) {
-		if _, err := requireAuth(ctx); err != nil {
+		user, err := requireAuth(ctx)
+		if err != nil {
 			return nil, err
 		}
 		if err := s.requireAgentsFeature(); err != nil {
@@ -54,7 +55,7 @@ func (s *Server) registerAgentCLIRoutes() {
 		if !in.Body.Confirm {
 			return nil, huma.Error400BadRequest("请确认安装")
 		}
-		status, err := manager.StartCLIInstall(ctx, in.Body.CLIType)
+		status, err := manager.StartCLIInstallWithProgress(ctx, in.Body.CLIType, s.jobs.CLIProgress(user.ID, in.Body.CLIType))
 		if err != nil {
 			return nil, huma.Error409Conflict("目前无法开始安装，请刷新安装状态")
 		}

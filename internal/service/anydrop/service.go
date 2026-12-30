@@ -3,8 +3,10 @@ package anydrop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"html"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -17,6 +19,7 @@ import (
 
 	"github.com/KOPElan/mingyue/internal/events"
 	"github.com/KOPElan/mingyue/internal/service/files"
+	"github.com/KOPElan/mingyue/internal/service/notify"
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
@@ -41,6 +44,7 @@ type Service struct {
 	fileMgr    *files.Manager
 	storageDir string
 	hub        *events.Hub
+	notifier   *notify.Service
 }
 
 // NewService creates an Anydrop transfer service storing attachments under <home>/Anydrop by default.
@@ -54,6 +58,40 @@ func NewService(st *store.Store, fileMgr *files.Manager, storageDir string, hub 
 		fileMgr:    fileMgr,
 		storageDir: storageDir,
 		hub:        hub,
+	}
+}
+
+// SetNotifier enables persistent alerts for this service when wiring the server.
+func (s *Service) SetNotifier(notifier *notify.Service) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.notifier = notifier
+}
+
+func (s *Service) messageCreated(ctx context.Context, msg *store.AnydropMessage) {
+	// Consumers refresh the conversation. Keep clipboard text and file metadata
+	// out of both the event stream and forwarded alerts.
+	if s.hub != nil {
+		s.hub.Publish("anydrop.created", map[string]int64{"id": msg.ID, "topic_id": msg.TopicID})
+	}
+	s.mu.RLock()
+	notifier := s.notifier
+	s.mu.RUnlock()
+	if notifier == nil {
+		return
+	}
+	// The transfer is already committed. A disconnected client or alert failure
+	// must not make the sender retry the transfer.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	_, err := notifier.Publish(ctx, notify.Event{
+		Key:    fmt.Sprintf("message.%d", msg.ID),
+		Source: "anydrop", Category: "anydrop", Level: "info",
+		Title: "Anydrop", Message: "收到新消息",
+		Link: fmt.Sprintf("/apps/anydrop?topic=%d&message=%d", msg.TopicID, msg.ID),
+	})
+	if err != nil {
+		slog.Warn("anydrop notification failed", "message_id", msg.ID, "error", err)
 	}
 }
 
@@ -239,9 +277,7 @@ func (s *Service) SendText(ctx context.Context, topicID int64, rawContent, userA
 	if err != nil {
 		return nil, err
 	}
-	if s.hub != nil {
-		s.hub.Publish("anydrop.created", msg)
-	}
+	s.messageCreated(ctx, msg)
 	return msg, nil
 }
 
@@ -275,10 +311,39 @@ func (s *Service) UploadStream(ctx context.Context, topicID int64, filename, cap
 		_ = os.Remove(entry.Path)
 		return nil, err
 	}
-	if s.hub != nil {
-		s.hub.Publish("anydrop.created", msg)
-	}
+	s.messageCreated(ctx, msg)
 	return msg, nil
+}
+
+var ErrInvalidReference = errors.New("请确认所选服务器文件均可读取且未重复选择")
+
+// SendReferences validates the entire batch before writing any messages. It
+// never copies the files. Downloads must reopen them under the current policy.
+func (s *Service) SendReferences(ctx context.Context, topicID int64, paths []string, userAgent string) ([]store.AnydropMessage, error) {
+	if len(paths) == 0 || len(paths) > 64 {
+		return nil, ErrInvalidReference
+	}
+	refs := make([]store.FileReference, 0, len(paths))
+	seen := make(map[string]bool, len(paths))
+	for _, path := range paths {
+		if seen[path] {
+			return nil, ErrInvalidReference
+		}
+		seen[path] = true
+		f, info, err := s.fileMgr.OpenReference(ctx, path)
+		if err != nil {
+			return nil, ErrInvalidReference
+		}
+		_ = f.Close()
+		refs = append(refs, store.FileReference{Path: path, Name: filepath.Base(path), Size: info.Size()})
+	}
+	messages, err := s.store.CreateAnydropReferences(ctx, topicID, refs, detectDeviceLabel(userAgent))
+	if err != nil {
+		return nil, err
+	}
+	// All messages are visible in one refresh. Send one alert for the batch.
+	s.messageCreated(ctx, &messages[len(messages)-1])
+	return messages, nil
 }
 
 // Delete removes a message from SQLite and optionally removes the backing file on disk.
@@ -287,7 +352,7 @@ func (s *Service) Delete(ctx context.Context, id int64, deleteFile bool) error {
 	if err != nil {
 		return err
 	}
-	if deleteFile {
+	if deleteFile && !removed.IsReference {
 		s.safeRemoveManagedFile(removed.FilePath)
 	}
 	if s.hub != nil {
@@ -304,7 +369,7 @@ func (s *Service) BatchDelete(ctx context.Context, ids []int64, deleteFile bool)
 		if err != nil {
 			continue
 		}
-		if deleteFile {
+		if deleteFile && !removed.IsReference {
 			s.safeRemoveManagedFile(removed.FilePath)
 		}
 		deleted++

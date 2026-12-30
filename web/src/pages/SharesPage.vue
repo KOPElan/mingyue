@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部悬浮液态玻璃协议切换栏 -->
-    <MyHeaderPortal position="center">
+    <AppHeaderCenter>
       <MySegmented
         variant="glass"
         responsive
@@ -17,7 +17,7 @@
           <Network v-else class="w-3.5 h-3.5 text-violet-400" />
         </template>
       </MySegmented>
-    </MyHeaderPortal>
+    </AppHeaderCenter>
 
     <!-- ═══════════ TAB 1: Samba 共享 ═══════════ -->
     <template v-if="activeTab === 'samba'">
@@ -413,9 +413,10 @@
 </template>
 
 <script setup lang="ts">
+import AppHeaderCenter from '@/components/AppHeaderCenter.vue'
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyPasswordInput, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
+import { useAppHeader, MyButton, MyForm, MyPasswordInput, MyCard, MyCheckbox, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented } from '@mingyue-ui/vue'
 import { useId, computed, reactive, ref, watch } from 'vue'
 import { Copy, Network, Pencil, Plus, Share2, Trash2 } from 'lucide-vue-next'
 import PathInput from '@/components/PathInput.vue'

@@ -6,15 +6,17 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 )
 
 const (
-	MaxNoteFileBytes = 20 << 20
+	MaxNoteFileBytes  = 20 << 20
+	MaxNoteReferences = 64
 	// Staged uploads and attachments removed by edits are kept briefly for
-	// retries and undo. Deleting a note cascades immediately to all its files.
-	noteFileGrace = 24 * time.Hour
+	// retries and undo. Deleting a note unlinks its references, not shared objects.
+	noteFileGrace = AttachmentGrace
 )
 
 var (
@@ -51,12 +53,14 @@ CREATE INDEX IF NOT EXISTS note_files_owner ON note_files(note_id,user_id);
 CREATE INDEX IF NOT EXISTS note_files_expiry ON note_files(expires_at) WHERE expires_at IS NOT NULL;
 `
 
-// The editor stores structured plain text, never HTML or client-provided paths.
+// Uploaded files are owned by note_files. Live references are only metadata
+// in the document and never participate in the attachment lifecycle.
 type NoteBlock struct {
-	Kind    string `json:"kind" enum:"text,check,file"`
-	Text    string `json:"text,omitempty"`
-	Checked bool   `json:"checked,omitempty"`
-	FileID  int64  `json:"file_id,omitempty"`
+	Kind      string         `json:"kind" enum:"text,check,file,reference"`
+	Text      string         `json:"text,omitempty"`
+	Checked   bool           `json:"checked,omitempty"`
+	FileID    int64          `json:"file_id,omitempty"`
+	Reference *FileReference `json:"reference,omitempty"`
 }
 
 type NoteInput struct {
@@ -140,7 +144,9 @@ func (s *Store) GetNote(ctx context.Context, user int64, id string) (*Note, erro
 	if err = json.Unmarshal([]byte(blocks), &n.Blocks); err != nil {
 		return nil, err
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT id,name,media_type,length(data) FROM note_files WHERE note_id=? AND user_id=? AND expires_at IS NULL`, id, user)
+	rows, err := tx.QueryContext(ctx, `SELECT f.id,f.name,f.media_type,COALESCE(o.size,length(f.data)) FROM note_files f
+    LEFT JOIN attachments a ON a.id=f.attachment_id LEFT JOIN attachment_objects o ON o.key=a.object_key
+    WHERE f.note_id=? AND f.user_id=? AND f.expires_at IS NULL`, id, user)
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +194,11 @@ func (s *Store) SaveNote(ctx context.Context, user int64, id string, in NoteInpu
 	var text []string
 	var checks, completed int
 	ids := make(map[int64]bool)
+	paths := make(map[string]bool)
 	for _, b := range in.Blocks {
+		if (b.Kind == "reference") != (b.Reference != nil) {
+			return result, ErrInvalidNote
+		}
 		switch b.Kind {
 		case "text", "check":
 			if b.FileID != 0 || (b.Kind == "text" && b.Checked) {
@@ -219,6 +229,15 @@ func (s *Store) SaveNote(ctx context.Context, user int64, id string, in NoteInpu
 			}
 			ids[b.FileID] = true
 			text = append(text, name)
+		case "reference":
+			ref := b.Reference
+			if b.Text != "" || b.Checked || b.FileID != 0 || len(paths) >= MaxNoteReferences || paths[ref.Path] ||
+				!filepath.IsAbs(ref.Path) || filepath.Clean(ref.Path) != ref.Path || ref.Path == "/" ||
+				ref.Name != filepath.Base(ref.Path) || ref.Size < 0 {
+				return result, ErrInvalidNote
+			}
+			paths[ref.Path] = true
+			text = append(text, ref.Name)
 		default:
 			return result, ErrInvalidNote
 		}
@@ -271,34 +290,32 @@ func (s *Store) StageNoteFile(ctx context.Context, user int64, name, mediaType s
 	if len(data) == 0 || len(data) > MaxNoteFileBytes || name == "" || len(name) > 512 {
 		return f, ErrInvalidNote
 	}
-	if err := s.CleanNoteFiles(ctx); err != nil {
-		return f, err
-	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO note_files(user_id,name,media_type,data,expires_at) VALUES(?,?,?,?,?)`,
-		user, name, mediaType, data, time.Now().Add(noteFileGrace).Unix())
-	if err != nil {
-		return f, err
-	}
-	id, err := res.LastInsertId()
+	id, err := s.stageAttachment(ctx, user, name, mediaType, data, false)
 	return NoteFile{ID: id, Name: name, MediaType: mediaType, Size: int64(len(data))}, err
 }
 
 func (s *Store) CleanNoteFiles(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM note_files WHERE expires_at<=?`, time.Now().Unix())
+	_, err := s.db.ExecContext(ctx, `DELETE FROM note_files WHERE attachment_id IS NULL AND expires_at<=?`, time.Now().Unix())
 	return err
 }
 
 func (s *Store) ReadNoteFile(ctx context.Context, user, id int64) (NoteFile, []byte, error) {
 	var f NoteFile
 	var data []byte
-	err := s.db.QueryRowContext(ctx, `SELECT id,name,media_type,data FROM note_files WHERE id=? AND user_id=? AND (expires_at IS NULL OR expires_at>?)`,
-		id, user, time.Now().Unix()).Scan(&f.ID, &f.Name, &f.MediaType, &data)
+	var key string
+	err := s.db.QueryRowContext(ctx, `SELECT f.id,f.name,f.media_type,f.data,coalesce(o.key,''),coalesce(o.size,length(f.data))
+        FROM note_files f LEFT JOIN attachments a ON a.id=f.attachment_id
+        LEFT JOIN attachment_objects o ON o.key=a.object_key AND o.owner_id=f.user_id
+        WHERE f.id=? AND f.user_id=? AND (f.expires_at IS NULL OR f.expires_at>?) AND (f.attachment_id IS NULL OR o.key IS NOT NULL)`,
+		id, user, time.Now().Unix()).Scan(&f.ID, &f.Name, &f.MediaType, &data, &key, &f.Size)
 	if errors.Is(err, sql.ErrNoRows) {
 		return f, nil, ErrNotFound
 	}
 	if err != nil {
 		return f, nil, fmt.Errorf("read note file: %w", err)
 	}
-	f.Size = int64(len(data))
-	return f, data, nil
+	if key != "" {
+		data, err = s.readObject(key, f.Size)
+	}
+	return f, data, err
 }

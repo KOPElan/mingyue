@@ -14,6 +14,10 @@ var messages = map[string]struct{ traditional, english string }{
 		"覆蓋資料與 SQLite 儲存目錄",
 		"Override the data and SQLite directory",
 	},
+	"该数据目录已有明月服务正在运行": {
+		"該資料目錄已有明月服務正在執行",
+		"A MingYue server is already using this data directory",
+	},
 	"覆盖特权模块锁文件路径 (默认 /etc/mingyue/features.json)": {
 		"覆蓋特權模組鎖定檔路徑 (預設 /etc/mingyue/features.json)",
 		"Override the feature lock file (default /etc/mingyue/features.json)",

@@ -12,7 +12,7 @@
             </template>
           </MySegmented>
           <MyButton variant="soft" size="icon" :title="t('notes.new')" :aria-label="t('notes.new')"
-            :disabled="busy || uploading" @click="newNote">
+            :disabled="busy || uploading" @click="create">
             <SquarePen class="size-[17px]" />
           </MyButton>
         </div>
@@ -42,12 +42,12 @@
         <p v-else-if="loading || !narrow || query.trim()" class="text-center text-muted text-xs p-6">
           {{ loading ? t('common.loading') : query.trim() ? t('notes.noResults') : archived ? t('notes.noArchived') : t('notes.none') }}
         </p>
-        <div v-else class="welcome h-full"><WelcomeNote :archived="archived" @new="newNote" /></div>
+        <div v-else class="welcome h-full"><WelcomeNote :archived="archived" @new="create" /></div>
       </div>
     </aside>
 
     <section v-if="current" class="relative flex flex-col min-w-0 min-h-0 flex-1"
-      @dragover.prevent @drop.prevent="editor?.drop($event)">
+      @dragover.prevent @drop.prevent="!busy && editor?.drop($event)">
       <div class="note-tools flex gap-1 items-center shrink-0">
         <MyButton v-if="narrow" variant="ghost" size="icon" :aria-label="t('common.back')" :title="t('common.back')"
           :disabled="busy || uploading" @click="open()"><ChevronLeft class="size-5" /></MyButton>
@@ -60,11 +60,11 @@
           :disabled="busy || uploading" @mousedown.prevent @click="editor?.attach()">
           <Paperclip class="size-4" /><span v-if="!narrow">{{ t('notes.attach') }}</span>
         </MyButton>
-        <MyButton variant="ghost" :size="narrow ? 'icon' : 'sm'" :title="t('agents.delegate')"
-          :aria-label="t('agents.delegate')" aria-haspopup="dialog" :disabled="busy || uploading || !hasTaskText"
-          @click="delegate">
-          <Bot class="size-[18px]" /><span class="agent-label">Agent</span>
+        <MyButton variant="ghost" size="icon" :title="t('files.referenceServer')" :aria-label="t('files.referenceServer')"
+          aria-haspopup="dialog" :disabled="busy || uploading" @mousedown.prevent @click="editor?.reference()">
+          <Link2 class="size-[18px]" />
         </MyButton>
+        <DelegateAgentButton size="icon" :disabled="busy || uploading || !hasTaskContent" @click="delegate" />
         <span class="flex-1" />
         <span v-if="!issue" role="status" :title="statusText" :aria-label="statusText"
           class="flex items-center text-xs text-muted gap-1 mr-2">
@@ -73,11 +73,8 @@
           <span class="hidden lg:inline">{{ statusText }}</span>
         </span>
         <span class="tools-divider" />
-        <MyButton v-if="!current.archived" :variant="isFloating ? 'soft' : 'ghost'" :size="narrow ? 'icon' : 'sm'"
-          :title="floatLabel" :aria-label="floatLabel" :aria-pressed="isFloating"
-          :disabled="!isFloating && toolsDisabled" @click="showFloating">
-          <StickyNote class="size-4" /><span class="hidden lg:inline">{{ t('notes.sticky') }}</span>
-        </MyButton>
+        <AddWidgetButton v-if="!current.archived" kind="note" :target="current.id" :label="floatLabel"
+          :aria-pressed="isFloating" :disabled="!isFloating && toolsDisabled" @activate="showFloating" />
         <MyButton :variant="current.pinned ? 'soft' : 'ghost'" size="icon"
           :title="pinLabel" :aria-label="pinLabel" :aria-pressed="current.pinned" :disabled="toolsDisabled" @click="toggleFlag('pinned')">
           <Pin class="size-4" :class="{ 'fill-current': current.pinned }" />
@@ -96,7 +93,7 @@
             :aria-label="t('notes.title')" maxlength="256"
             @input="edit({ title: ($event.target as HTMLInputElement).value })"
             @keydown.enter="enterBody" @paste="editor?.pasteFromTitle($event)" />
-          <div class="flex items-center gap-3 mb-5 text-xs text-muted tabular-nums">
+          <div class="flex flex-wrap items-center gap-3 mb-5 text-xs text-muted tabular-nums">
             <time v-if="current.updated_at">{{ date(current.updated_at, true) }}</time>
             <span v-else>{{ date(Date.now(), true) }}</span>
             <span v-if="checks.length" class="inline-flex items-center gap-1">
@@ -105,8 +102,11 @@
             <span v-if="current.files.length" class="inline-flex items-center gap-1">
               <Paperclip class="size-3" />{{ current.files.length }}
             </span>
+            <span v-if="referenceCount" class="inline-flex items-center gap-1">
+              <Link2 class="size-3" />{{ referenceCount }}
+            </span>
           </div>
-          <NoteEditor ref="editor" :blocks="current.blocks" :files="current.files" @uploading="uploading = $event"
+          <NoteEditor ref="editor" :blocks="current.blocks" :files="current.files" :reference-urls="referenceURLs" @uploading="uploading = $event"
             @edit="(blocks, files) => edit({ blocks, files })" />
         </div>
       </div>
@@ -118,7 +118,7 @@
     </section>
     <section v-else-if="!narrow" class="welcome flex-1 min-w-0 overflow-y-auto">
       <LoaderCircle v-if="loading || busy" class="size-6 text-muted animate-spin" />
-      <WelcomeNote v-else-if="!list.length && !query.trim() && !loadFailed" :archived="archived" @new="newNote" />
+      <WelcomeNote v-else-if="!list.length && !query.trim() && !loadFailed" :archived="archived" @new="create" />
       <div v-else class="flex flex-col items-center gap-3 text-muted text-sm">
         <NotebookPen class="size-8" />
         {{ list.length ? t('notes.select') : loadFailed ? t('notes.loadFailed') : t('notes.noResults') }}
@@ -128,18 +128,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
-  Archive, ArchiveRestore, Bot, Check, ChevronLeft, ListChecks, LoaderCircle,
-  Notebook, NotebookPen, Paperclip, Pin, SquarePen, StickyNote, Trash2,
+  Archive, ArchiveRestore, Check, ChevronLeft, Link2, ListChecks, LoaderCircle,
+  Notebook, NotebookPen, Paperclip, Pin, SquarePen, Trash2,
 } from 'lucide-vue-next'
 import { MyButton, MyPanel, MySegmented, useAppHeader, useBreakpoint } from '@mingyue-ui/vue'
 import type { Schemas } from '@/api/client'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import NoteEditor from '@/components/notes/NoteEditor.vue'
 import WelcomeNote from '@/components/notes/WelcomeNote.vue'
+import { useAppRecord } from '@/composables/useAppNavigation'
 import { useNotes } from '@/composables/useNotes'
-import { noteName, noteTaskText } from '@/utils/notes'
+import { noteName, noteTaskSnapshot } from '@/utils/notes'
+import DelegateAgentButton from '@/components/DelegateAgentButton.vue'
 import { useAgentTask } from '@/stores/agentTask'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
 import { useI18n } from '@/i18n'
@@ -149,38 +152,50 @@ const narrow = useBreakpoint('md')
 const floating = useFloatingNoteStore()
 const { openAgentTask } = useAgentTask()
 const editor = ref<InstanceType<typeof NoteEditor>>()
+const { readRecord, syncModalRecord } = useAppRecord('/apps/notes', () => void requestRecord(readRecord()))
 const {
-  query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
-  issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload,
-} = useNotes(narrow, index => editor.value?.checkLine(index))
-const isFloating = computed(() => current.value?.id === floating.id)
-const floatLabel = computed(() => t(isFloating.value ? 'notes.unfloat' : 'notes.float'))
+  query, archived, list, current, referenceURLs, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
+  issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload, requestRecord,
+} = useNotes(narrow, index => editor.value?.checkLine(index), readRecord)
+const isFloating = computed(() => !!current.value && floating.has(current.value.id))
+const floatLabel = computed(() => t(isFloating.value ? 'widget.show' : 'notes.float'))
 const titleField = ref<HTMLInputElement>()
 const pinLabel = computed(() => t(current.value?.pinned ? 'notes.unpin' : 'notes.pin'))
 const archiveLabel = computed(() => t(current.value?.archived ? 'notes.restore' : 'notes.archive'))
 const toolsDisabled = computed(() => busy.value || uploading.value || !!issue.value || !(current.value?.revision || dirty.value))
 const checks = computed(() => current.value?.blocks.filter(b => b.kind === 'check') ?? [])
-const hasTaskText = computed(() => !!current.value?.title.trim() ||
-  current.value?.blocks.some(b => b.kind !== 'file' && b.text?.trim()))
+const referenceCount = computed(() => current.value?.blocks.filter(b => b.kind === 'reference').length ?? 0)
+const hasTaskContent = computed(() => !!current.value?.title.trim() ||
+  current.value?.blocks.some(b => b.file_id || b.reference || b.text?.trim()))
 const statusText = computed(() => t(uploading.value ? 'notes.uploading' : saving.value || dirty.value
   ? 'common.saving' : current.value?.revision ? 'notes.saved' : 'notes.auto'))
 
 useAppHeader({ refresh: { handler: refresh, loading } })
 
 function delegate() {
-  if (!current.value || !hasTaskText.value) return
-  openAgentTask({ ...noteTaskText(current.value), source: t('app.notes.title') })
+  if (!current.value || !hasTaskContent.value) return
+  openAgentTask(noteTaskSnapshot(current.value))
 }
 
 function onSearchFocus() {
   if (narrow.value && current.value) void open()
 }
 
-async function newNote() {
-  await create()
-  await nextTick()
-  if (!current.value?.revision) titleField.value?.focus()
-}
+// On fullscreen handoff an edited draft will be flushed by the closing window.
+// An untouched blank, however, has no server record to request.
+watch([busy, () => current.value?.id, dirty], () => {
+  if (busy.value) return
+  const note = current.value
+  syncModalRecord(!note ? {} : note.revision || dirty.value ? { note: note.id } : { new: '1' })
+})
+
+watch([busy, editorKey], () => {
+  const field = titleField.value
+  if (!field || busy.value || current.value?.revision !== 0 || dirty.value) return
+  // Initial launch keeps the window hidden until the loader resolves.
+  if (field.closest('.app-launch-pending')) requestAnimationFrame(() => field.focus())
+  else field.focus()
+}, { flush: 'post' })
 
 function enterBody(event: KeyboardEvent) {
   if (event.isComposing) return
@@ -233,12 +248,9 @@ function date(timestamp: number, full = false) {
 }
 .note-alert .my-btn { flex-shrink: 0; }
 .note-tools { container-type: inline-size; padding: .875rem 1rem; border-bottom: 1px solid var(--my-canvas-border); }
-.agent-label { display: none; }
-@container (min-width: 42rem) {
-  .agent-label { display: inline; }
-}
-@container (max-width: 22rem) {
-  .note-tools .my-btn { flex: 0 1 12.5%; min-width: 0; padding-inline: 0; }
+@container (max-width: 26rem) {
+  .note-tools .my-btn { flex: 0 1 2.25rem; min-width: 0; padding-inline: 0; }
+  .note-tools .my-btn span { display: none; }
   .note-tools [role=status] { display: none; }
 }
 .tools-divider { height: 1.125rem; border-left: 1px solid var(--my-canvas-border); margin: 0 .25rem; }

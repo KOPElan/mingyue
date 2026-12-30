@@ -16,6 +16,18 @@ import (
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
+// Event describes an alert for the shared notification center. Keep private
+// content in the source app. Key is internal and optional, scoped to Source.
+type Event struct {
+	Key      string `json:"-"`
+	Level    string
+	Category string
+	Title    string
+	Message  string
+	Source   string
+	Link     string
+}
+
 // Service persists in-app notifications, pushes real-time SSE alerts, and forwards webhooks.
 type Service struct {
 	store      *store.Store
@@ -42,19 +54,27 @@ func (s *Service) Emit(ctx context.Context, level, category, title, message, sou
 
 // EmitWithLink stores a notification with an optional internal jump link, broadcasts it via SSE, and dispatches webhooks.
 func (s *Service) EmitWithLink(ctx context.Context, level, category, title, message, source, link string) (*store.Notification, error) {
+	return s.Publish(ctx, Event{
+		Level: level, Category: category, Title: title, Message: message, Source: source, Link: link,
+	})
+}
+
+// Publish persists an event before fan-out. Retrying a retained keyed event
+// returns the existing notification without another SSE event or webhook.
+func (s *Service) Publish(ctx context.Context, event Event) (*store.Notification, error) {
 	if s == nil || s.store == nil {
 		return nil, nil
 	}
-	rec, err := s.store.CreateNotification(ctx, store.Notification{
-		Level:    level,
-		Category: category,
-		Title:    title,
-		Message:  message,
-		Source:   source,
-		Link:     strings.TrimSpace(link),
-	})
-	if err != nil {
-		return nil, err
+	rec, inserted, err := s.store.CreateNotificationOnce(ctx, store.Notification{
+		Level:    event.Level,
+		Category: event.Category,
+		Title:    event.Title,
+		Message:  event.Message,
+		Source:   event.Source,
+		Link:     event.Link,
+	}, event.Key)
+	if err != nil || !inserted {
+		return rec, err
 	}
 	if s.hub != nil && s.hub.SubscriberCount() > 0 {
 		s.hub.Publish("notification.created", rec)
@@ -141,15 +161,19 @@ func (s *Service) NotifyCronFailure(ctx context.Context, task store.CronTask, ru
 	if err != nil || !cfg.Enabled || !cfg.NotifyCronFailure {
 		return
 	}
-	snippet := strings.TrimSpace(run.Output)
-	if len(snippet) > 220 {
-		snippet = snippet[:220] + "…"
+	var key string
+	if run.ID > 0 {
+		key = fmt.Sprintf("run:%d:failed", run.ID)
 	}
-	msg := fmt.Sprintf("计划任务「%s」执行失败（退出码 %d，耗时 %d ms）。", task.Name, run.ExitCode, run.DurationMs)
-	if snippet != "" {
-		msg += "\n输出摘要：" + snippet
-	}
-	_, _ = s.EmitWithLink(ctx, "error", "cron", "计划任务执行失败 · "+task.Name, msg, "cron", "/apps/cron")
+	_, _ = s.Publish(ctx, Event{
+		Key:      key,
+		Level:    "error",
+		Category: "cron",
+		Title:    fmt.Sprintf("计划任务 #%d 执行失败", task.ID),
+		Message:  fmt.Sprintf("退出码 %d，耗时 %d ms。请在计划任务中查看运行日志。", run.ExitCode, run.DurationMs),
+		Source:   "cron",
+		Link:     "/apps/cron",
+	})
 }
 
 // SendTest emits a test notification and synchronously verifies the configured webhook if present.

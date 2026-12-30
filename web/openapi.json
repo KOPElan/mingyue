@@ -236,6 +236,9 @@
           "is_image": {
             "type": "boolean"
           },
+          "is_reference": {
+            "type": "boolean"
+          },
           "mime_type": {
             "type": "string"
           },
@@ -258,6 +261,7 @@
           "filename",
           "mime_type",
           "size_bytes",
+          "is_reference",
           "is_image",
           "url",
           "created_at"
@@ -288,6 +292,68 @@
         },
         "required": [
           "events"
+        ],
+        "type": "object"
+      },
+      "AgentFileImportInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentFileImportInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "mod_time": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "maximum": 26214400,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "mod_time",
+          "version"
+        ],
+        "type": "object"
+      },
+      "AgentFileImportOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentFileImportOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "attachment": {
+            "$ref": "#/components/schemas/AgentAttachment"
+          }
+        },
+        "required": [
+          "attachment"
         ],
         "type": "object"
       },
@@ -968,6 +1034,16 @@
           },
           "mentioned_agent": {
             "type": "string"
+          },
+          "server_paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -1027,6 +1103,16 @@
               "null"
             ]
           },
+          "attachment_refs": {
+            "items": {
+              "$ref": "#/components/schemas/AttachmentRef"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "body": {
             "type": "string"
           },
@@ -1036,6 +1122,16 @@
           "project_id": {
             "format": "int64",
             "type": "integer"
+          },
+          "server_paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "title": {
             "type": "string"
@@ -1320,6 +1416,16 @@
           "body": {
             "type": "string"
           },
+          "server_paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "title": {
             "type": "string"
           }
@@ -1432,6 +1538,9 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "latest_waiting": {
+            "$ref": "#/components/schemas/WaitingTask"
           },
           "summary": {
             "$ref": "#/components/schemas/AgentSummary"
@@ -1670,6 +1779,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "is_reference": {
+            "type": "boolean"
+          },
           "kind": {
             "type": "string"
           },
@@ -1725,6 +1837,68 @@
         },
         "required": [
           "pinned"
+        ],
+        "type": "object"
+      },
+      "AnydropReferencesInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AnydropReferencesInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "paths": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "topic_id": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "topic_id",
+          "paths"
+        ],
+        "type": "object"
+      },
+      "AnydropReferencesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AnydropReferencesOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/AnydropMessage"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "messages"
         ],
         "type": "object"
       },
@@ -2405,6 +2579,27 @@
         ],
         "type": "object"
       },
+      "AttachmentRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "note"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "id"
+        ],
+        "type": "object"
+      },
       "AuditListOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2478,6 +2673,85 @@
         "required": [
           "initialized",
           "authenticated"
+        ],
+        "type": "object"
+      },
+      "BackgroundJob": {
+        "additionalProperties": false,
+        "properties": {
+          "completed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "target",
+          "status",
+          "stage",
+          "total",
+          "completed",
+          "failed",
+          "created_at",
+          "updated_at"
+        ],
+        "type": "object"
+      },
+      "BackgroundJobsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/BackgroundJobsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BackgroundJob"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -3074,6 +3348,9 @@
             "type": "string"
           },
           "schedule": {
+            "type": "string"
+          },
+          "system_key": {
             "type": "string"
           },
           "timeout_sec": {
@@ -4257,6 +4534,9 @@
           "size": {
             "format": "int64",
             "type": "integer"
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
@@ -4327,6 +4607,27 @@
         },
         "required": [
           "path"
+        ],
+        "type": "object"
+      },
+      "FileReference": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "size"
         ],
         "type": "object"
       },
@@ -5746,9 +6047,13 @@
             "enum": [
               "text",
               "check",
-              "file"
+              "file",
+              "reference"
             ],
             "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/FileReference"
           },
           "text": {
             "type": "string"
@@ -7196,6 +7501,94 @@
         ],
         "type": "object"
       },
+      "SearchItem": {
+        "additionalProperties": false,
+        "properties": {
+          "archived": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "note",
+              "agent_project",
+              "agent_task"
+            ],
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "snippet",
+          "archived",
+          "project"
+        ],
+        "type": "object"
+      },
+      "SearchRecordsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SearchRecordsInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "query": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "SearchRecordsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SearchRecordsOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "agents_enabled": {
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SearchItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "agents_enabled",
+          "items"
+        ],
+        "type": "object"
+      },
       "SetupInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -8265,6 +8658,32 @@
         ],
         "type": "object"
       },
+      "WaitingTask": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "project_name": {
+            "type": "string"
+          },
+          "seq_no": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "seq_no",
+          "project_name",
+          "title"
+        ],
+        "type": "object"
+      },
       "WeatherCurrentData": {
         "additionalProperties": false,
         "properties": {
@@ -8472,6 +8891,47 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/agents/attachments/import": {
+      "post": {
+        "operationId": "importAgentFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentFileImportInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFileImportOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "从文件管理器导入普通文件快照，暂存为当前用户的任务附件",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
     "/api/v1/agents/entries/{entryId}/events": {
       "get": {
         "operationId": "getAgentEntryEvents",
@@ -9109,6 +9569,18 @@
     "/api/v1/agents/summary": {
       "get": {
         "operationId": "getAgentsSummary",
+        "parameters": [
+          {
+            "description": "在 Agent Hub 启用时附上最近更新的待审批任务标题和定位信息",
+            "explode": false,
+            "in": "query",
+            "name": "include_latest",
+            "schema": {
+              "description": "在 Agent Hub 启用时附上最近更新的待审批任务标题和定位信息",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -9666,6 +10138,59 @@
         ]
       }
     },
+    "/api/v1/agents/tasks/{id}/references/{attachment_id}": {
+      "delete": {
+        "operationId": "removeAgentReference",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentOKOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "解除任务或评论的服务器文件引用，保留原文件",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
     "/api/v1/agents/tasks/{id}/status": {
       "post": {
         "operationId": "setAgentTaskStatus",
@@ -10056,6 +10581,56 @@
           }
         },
         "summary": "置顶或取消置顶 Anydrop 消息",
+        "tags": [
+          "Anydrop"
+        ]
+      }
+    },
+    "/api/v1/anydrop/references": {
+      "post": {
+        "operationId": "sendAnydropReferences",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "User-Agent",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnydropReferencesInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnydropReferencesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "发送服务器文件实时引用，删除消息不会删除源文件",
         "tags": [
           "Anydrop"
         ]
@@ -13177,6 +13752,44 @@
         ]
       }
     },
+    "/api/v1/jobs": {
+      "get": {
+        "operationId": "listBackgroundJobs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackgroundJobsOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "查看当前账号的进行中作业和最近 30 条结果",
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
     "/api/v1/notes": {
       "get": {
         "operationId": "listNotes",
@@ -14638,6 +15251,54 @@
         "summary": "保存首页 6 格信息卡片布局（支持增删与拖拽排序，允许全部删除）",
         "tags": [
           "Portal"
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "post": {
+        "operationId": "searchRecords",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRecordsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchRecordsOutputBody"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "搜索当前账号的备忘录和已启用的 Agent Hub 项目及任务",
+        "tags": [
+          "Search"
         ]
       }
     },

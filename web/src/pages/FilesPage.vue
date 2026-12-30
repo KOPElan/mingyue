@@ -10,6 +10,10 @@
       v-model="searchQuery"
       :placeholder="t('files.filterPlaceholder')"
     />
+    <MyHeaderPortal>
+      <AppWidgetButton kind="files" :target="currentPath"
+        :disabled="!currentPath || loading || !!errorMsg || uploading || batchBusy" />
+    </MyHeaderPortal>
 
     <!-- 拖拽上传高亮遮罩 -->
     <div
@@ -149,7 +153,7 @@
         </div>
       </div>
 
-      <!-- 工具栏按实际宽度收纳次要操作，主下载入口始终可见。 -->
+      <!-- 工具栏按实际宽度收纳次要操作，委托和下载入口始终可见。 -->
       <MyToolbar
         v-else class="my-panel rounded-2xl p-1"
         :label="t('files.batchActions')" :more-label="t('files.batchActions')"
@@ -180,6 +184,10 @@
           <component :is="batchIcons.get(item.id)" class="size-3.5" aria-hidden="true" />
         </template>
         <template #end>
+          <DelegateAgentButton variant="secondary"
+            :reason="canDelegateSelection ? undefined : t('files.agentRegularOnly')"
+            :disabled="batchBusy || loading || !currentPath || !canDelegateSelection"
+            @click="delegateSelection" />
           <MyButton
             :disabled="batchBusy"
             :aria-label="t('files.batchZip')"
@@ -350,9 +358,11 @@
               />
 
               <MyCapsule
-                class="file-tools absolute top-1.5 right-1.5 z-10 h-7 px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
+                class="file-tools order-last z-10 max-w-full flex-wrap justify-center px-0.5 gap-0.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-150"
                 @click.stop
               >
+                <DelegateAgentButton v-if="!selectedCount && isRegularServerFile(item)" size="icon-xs"
+                  :disabled="batchBusy || loading || !currentPath" @click="openFileTask([item], currentPath)" />
                 <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
                   :disabled="loading || !currentPath" :title="t('files.extract')"
@@ -464,14 +474,7 @@
         >
           <template #cell-name="{ row: item }">
             <div class="flex items-center gap-2.5 min-w-0">
-              <Folder v-if="item.is_dir" class="w-[18px] h-[18px] text-amber-400 fill-amber-400/25 shrink-0" />
-              <ImageIcon v-else-if="item.category === 'image'" class="w-[17px] h-[17px] text-pink-400 fill-pink-400/15 shrink-0" />
-              <Film v-else-if="item.category === 'video'" class="w-[17px] h-[17px] text-violet-400 fill-violet-400/15 shrink-0" />
-              <Music v-else-if="item.category === 'audio'" class="w-[17px] h-[17px] text-emerald-400 fill-emerald-400/15 shrink-0" />
-              <FileCode v-else-if="item.category === 'text'" class="w-[17px] h-[17px] text-sky-400 fill-sky-400/15 shrink-0" />
-              <FileArchive v-else-if="item.category === 'archive'" class="w-[17px] h-[17px] text-orange-400 fill-orange-400/15 shrink-0" />
-              <FileText v-else class="w-[17px] h-[17px] text-zinc-400 fill-zinc-400/10 shrink-0" />
-
+              <FileEntryIcon :item="item as FileEntry" />
               <button type="button" class="file-open min-w-0 text-left text-[13px] text-zinc-100 truncate font-medium"
                 :title="item.name" @click.stop="openEntry(item as FileEntry)">{{ item.name }}</button>
               <span
@@ -493,7 +496,9 @@
           </template>
           <template #cell-actions="{ row: item }">
             <div class="whitespace-nowrap" @click.stop>
-              <div class="inline-flex items-center gap-0.5">
+              <div class="inline-flex max-w-full flex-wrap justify-end items-center gap-0.5">
+                <DelegateAgentButton v-if="!selectedCount && isRegularServerFile(item as FileEntry)" size="icon-xs"
+                  :disabled="batchBusy || loading || !currentPath" @click="openFileTask([item as FileEntry], currentPath)" />
                 <MyButton
                   v-if="!item.is_dir && isExtractableArchive(item.name)"
                   :disabled="loading || !currentPath" :title="t('files.extract')"
@@ -811,7 +816,7 @@
 <script setup lang="ts">
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction, promptText } from '@/composables/useAppDialog'
-import { useAppHeader, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyPagination, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn, type MyTableSelectionChange } from '@mingyue-ui/vue'
+import { useAppHeader, MyHeaderPortal, MyBadge, MyButton, MyForm, MyCapsule, MyCheckbox, MyDataTable, MyPagination, MyEmptyState, MyInput, MyToolbar, MyModal, MyPanel, MyProgress, MySegmented, MyTextarea, type MyToolbarAction, type MyTableColumn, type MyTableSelectionChange } from '@mingyue-ui/vue'
 import { useId, computed, inject, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
@@ -833,7 +838,6 @@ import {
   FolderRoot,
   HardDrive,
   Home,
-  Image as ImageIcon,
   LayoutGrid,
   List,
   Music,
@@ -847,6 +851,9 @@ import {
   Upload,
   X,
 } from 'lucide-vue-next'
+import FileEntryIcon from '@/components/FileEntryIcon.vue'
+import { rawUrl, useFileDirectory } from '@/composables/useFileDirectory'
+import AppWidgetButton from '@/components/AppWidgetButton.vue'
 import PathInput from '@/components/PathInput.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
@@ -863,12 +870,16 @@ import {
   type WebDAVSettings,
 } from '@/api/client'
 import { useI18n } from '@/i18n'
+import DelegateAgentButton from '@/components/DelegateAgentButton.vue'
+import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
+import { isRegularServerFile } from '@/utils/serverFiles'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
 const { t } = useI18n()
+const { openFileTask } = useAgentTask()
 const batchModalModeFormId = useId()
 const webdavFormId = useId()
 const archiveFormId = useId()
@@ -980,9 +991,8 @@ function handleReturnToSource() {
   portal.returnFromFiles(router, inAppModal)
 }
 
-const currentPath = ref('')
-const parentPath = ref('')
-const entries = ref<FileEntry[]>([])
+const listing = useFileDirectory({ keepPrevious: true })
+const { currentPath, parentPath, entries, loading, errorMsg } = listing
 const quickRoots = ref<QuickRoot[]>([])
 const bookmarks = ref<FileBookmark[]>([])
 const rootNav = computed(() => quickRoots.value.map(root => ({
@@ -993,8 +1003,6 @@ const bookmarkNav = computed(() => bookmarks.value.map(bookmark => ({
   icon: Star, iconClass: 'text-amber-400 fill-amber-400/25', iconWrapClass: 'bg-amber-500/15',
 })))
 const webdav = ref<WebDAVSettings>({ enabled: false, root_dir: '' })
-const loading = ref(false)
-const errorMsg = ref('')
 const searchQuery = ref('')
 
 // 视图模式（列表 / 网格），记忆在浏览器本地
@@ -1101,15 +1109,20 @@ function syncRangeSelection(change: MyTableSelectionChange) {
 
 const selectedCount = computed(() => selectedPaths.value.size)
 
-const selectedFileBytes = computed(() => {
-  let total = 0
-  for (const e of entries.value) {
-    if (!e.is_dir && selectedPaths.value.has(e.path)) {
-      total += e.size
-    }
-  }
-  return total
-})
+// Use the entire directory, including selections hidden by search or pagination.
+const selectedEntries = computed(() => entries.value.filter(e => selectedPaths.value.has(e.path)))
+const selectedFileBytes = computed(() =>
+  selectedEntries.value.reduce((total, e) => total + (e.is_dir ? 0 : e.size), 0),
+)
+const canDelegateSelection = computed(() =>
+  selectedCount.value > 0 && selectedEntries.value.length === selectedCount.value &&
+  selectedEntries.value.every(isRegularServerFile),
+)
+
+function delegateSelection() {
+  if (batchBusy.value || loading.value || !currentPath.value || !canDelegateSelection.value) return
+  openFileTask(selectedEntries.value, currentPath.value)
+}
 
 const destSuggestions = computed(() => {
   const seen = new Set<string>()
@@ -1230,7 +1243,7 @@ async function runBatchDelete() {
   const paths = Array.from(selectedPaths.value)
   if (batchBusy.value || !paths.length) return
   const directory = currentPath.value
-  const request = directoryRequest
+  const request = listing.signal
   if (!(await confirmAction(t('files.batchDeleteConfirm', { count: paths.length })))) return
   if (batchBusy.value || directoryChanged(directory, request)) return
   batchBusy.value = true
@@ -1243,18 +1256,12 @@ async function runBatchDelete() {
       return
     }
     showBatchResult(t('files.deletedCount', { count: data.succeeded }), data.failed)
-    if (request === directoryRequest) await loadDir(directory)
+    if (request === listing.signal) await loadDir(directory)
   } catch {
     toast.error(t('files.deleteFailed'))
   } finally {
     batchBusy.value = false
   }
-}
-
-function rawUrl(filePath: string, download: boolean): string {
-  const q = new URLSearchParams({ path: filePath })
-  if (download) q.set('download', '1')
-  return `/api/v1/files/raw?${q.toString()}`
 }
 
 function formatTime(iso: string): string {
@@ -1265,7 +1272,6 @@ function formatTime(iso: string): string {
   }
 }
 
-let directoryRequest = 0
 let previewRequest = 0
 
 function normalizeFilePath(path: string) {
@@ -1277,7 +1283,7 @@ async function applyLaunchTarget(dir?: string, filePath?: string): Promise<boole
   if (!cleanDir) return false
   previewEntry.value = null
   const result = await loadDir(cleanDir)
-  if (filePath && result && result.id === directoryRequest) {
+  if (filePath && result && !result.signal.aborted) {
     const target = normalizeFilePath(filePath)
     const item = result.entries.find((e) => !e.is_dir && normalizeFilePath(e.path) === target)
     if (item) await openEntry(item)
@@ -1286,7 +1292,15 @@ async function applyLaunchTarget(dir?: string, filePath?: string): Promise<boole
   return true
 }
 
+function takeLaunchTarget() {
+  const foreground = inAppModal
+    ? portal.activeModalAppPath === '/apps/files'
+    : route.path === '/apps/files' && !portal.activeModalAppPath
+  return foreground ? portal.consumeFilesLaunchTarget() : null
+}
+
 async function loadRoots() {
+  const request = previewRequest
   const { data } = await apiClient.GET('/api/v1/files/roots')
   if (!data) return false
   quickRoots.value = data.quick_roots ?? []
@@ -1295,7 +1309,9 @@ async function loadRoots() {
   webdavForm.enabled = data.webdav.enabled
   webdavForm.root_dir = data.webdav.root_dir
 
-  const launch = portal.consumeFilesLaunchTarget()
+  // A newer navigation can already be loading while the roots are in flight.
+  if (request !== previewRequest) return
+  const launch = takeLaunchTarget()
   if (launch && (await applyLaunchTarget(launch.dir, launch.filePath))) {
     return
   }
@@ -1310,31 +1326,13 @@ async function loadRoots() {
 }
 
 async function loadDir(dirPath: string) {
-  const id = ++directoryRequest
   ++previewRequest
-  loading.value = true
-  errorMsg.value = ''
   clearSelection()
-  try {
-    const { data, error } = await apiClient.GET('/api/v1/files/list', {
-      params: { query: { path: dirPath } },
-    })
-    if (id !== directoryRequest) return
-    if (error || !data) {
-      errorMsg.value = actionError(error, t('files.readFailed'))
-      return
-    }
-    currentPath.value = data.path
-    portal.lastOpenedFilesDir = data.path
-    parentPath.value = data.parent
-    entries.value = data.entries ?? []
-    searchQuery.value = ''
-    return { id, entries: entries.value }
-  } catch {
-    if (id === directoryRequest) errorMsg.value = t('files.readFailed')
-  } finally {
-    if (id === directoryRequest) loading.value = false
-  }
+  const result = await listing.load(dirPath)
+  if (!result || result.signal.aborted) return
+  portal.lastOpenedFilesDir = result.path
+  searchQuery.value = ''
+  return result
 }
 
 async function openEntry(item: FileEntry) {
@@ -1344,15 +1342,18 @@ async function openEntry(item: FileEntry) {
   }
   const id = ++previewRequest
   if (item.category === 'text') {
-    const { data, error } = await apiClient.GET('/api/v1/files/text', {
-      params: { query: { path: item.path } },
-    })
-    if (id !== previewRequest) return
-    if (error || !data) {
-      toast.error(actionError(error, t('files.openFailed')))
+    const signal = listing.signal
+    try {
+      const { data, error } = await apiClient.GET('/api/v1/files/text', {
+        params: { query: { path: item.path } }, signal,
+      })
+      if (signal?.aborted || id !== previewRequest) return
+      if (error || !data) throw error
+      editorContent.value = data.content
+    } catch (error) {
+      if (!signal?.aborted && id === previewRequest) toast.error(actionError(error, t('files.openFailed')))
       return
     }
-    editorContent.value = data.content
   }
   previewEntry.value = item
 }
@@ -1409,8 +1410,8 @@ function handleDropFiles(e: DragEvent) {
   }
 }
 
-function directoryChanged(path: string, request: number) {
-  if (directoryRequest === request && currentPath.value === path) return false
+function directoryChanged(path: string, request: AbortSignal | undefined) {
+  if (listing.signal === request && currentPath.value === path) return false
   toast.info(t('files.directoryChanged'))
   return true
 }
@@ -1418,7 +1419,7 @@ function directoryChanged(path: string, request: number) {
 async function promptMkdir() {
   if (loading.value || !currentPath.value) return
   const directory = currentPath.value
-  const request = directoryRequest
+  const request = listing.signal
   const name = await promptText(t('files.folderName'))
   if (!name || !name.trim()) return
   if (directoryChanged(directory, request)) return
@@ -1433,7 +1434,7 @@ async function promptMkdir() {
     return
   }
   toast.success(t('files.folderCreated'))
-  if (request === directoryRequest) await loadDir(directory)
+  if (request === listing.signal) await loadDir(directory)
 }
 
 async function promptRename(item: FileEntry) {
@@ -1452,7 +1453,7 @@ async function promptRename(item: FileEntry) {
 
 async function removeEntry(item: FileEntry) {
   const directory = currentPath.value
-  const request = directoryRequest
+  const request = listing.signal
   const warn = t(item.is_dir ? 'files.deleteFolderConfirm' : 'files.deleteFileConfirm', { name: item.name })
   if (!(await confirmAction(warn)) || directoryChanged(directory, request)) return
 
@@ -1465,7 +1466,7 @@ async function removeEntry(item: FileEntry) {
       return
     }
     toast.success(t('files.deleted', { name: item.name }))
-    if (request === directoryRequest) await loadDir(directory)
+    if (request === listing.signal) await loadDir(directory)
   } catch {
     toast.error(t('files.deleteFailed'))
   }
@@ -1576,7 +1577,7 @@ async function confirmCreateArchive() {
 async function extractArchiveFile(item: FileEntry) {
   if (loading.value || !currentPath.value) return
   const directory = currentPath.value
-  const request = directoryRequest
+  const request = listing.signal
   if (!(await confirmAction(t('files.extractConfirm', { name: item.name }), 'primary'))) return
   if (directoryChanged(directory, request)) return
   const { data, error } = await apiClient.POST('/api/v1/files/extract', {
@@ -1590,7 +1591,7 @@ async function extractArchiveFile(item: FileEntry) {
     return
   }
   toast.success(t('files.extractSuccess', { count: data.entry_count }))
-  if (request === directoryRequest) await loadDir(directory)
+  if (request === listing.signal) await loadDir(directory)
 }
 
 useAppHeader({ refresh: { handler: async () => { await loadDir(currentPath.value) }, loading } })
@@ -1599,7 +1600,7 @@ watch(
   () => portal.filesLaunchTarget,
   async (next) => {
     if (!next) return
-    const consumed = portal.consumeFilesLaunchTarget()
+    const consumed = takeLaunchTarget()
     if (consumed) {
       await applyLaunchTarget(consumed.dir, consumed.filePath)
     }
@@ -1615,17 +1616,15 @@ onAppLaunch(loadRoots)
   outline: 2px solid var(--my-accent-top);
   outline-offset: 2px;
 }
-@media (pointer: coarse) {
-  .file-tile .my-checkbox { opacity: 1; }
-  .file-tile .file-tools {
-    position: static;
-    order: 1;
-    opacity: 1;
-    height: auto;
-    max-width: 100%;
-    flex-wrap: wrap;
-    justify-content: center;
+/* Keep the five archive actions clear of the selection box on narrow tiles. */
+.file-tile { container-type: inline-size; }
+@media (pointer: fine) {
+  @container (width >= 11rem) {
+    .file-tools { position: absolute; top: .375rem; right: .375rem; }
   }
+}
+@media (pointer: coarse) {
+  .file-tile .my-checkbox, .file-tile .file-tools { opacity: 1; }
   .file-scroll .my-btn[data-size="icon-xs"] { min-width: 2rem; min-height: 2rem; }
   .file-scroll .my-checkbox { width: 1.25rem; height: 1.25rem; }
 }

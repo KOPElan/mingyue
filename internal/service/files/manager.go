@@ -24,6 +24,7 @@ type FileEntry struct {
 	Mode      string    `json:"mode"`
 	ModeOctal string    `json:"mode_octal"`
 	ModTime   time.Time `json:"mod_time"`
+	Version   string    `json:"version,omitempty"`
 	IsDir     bool      `json:"is_dir"`
 	IsSymlink bool      `json:"is_symlink"`
 	Category  string    `json:"category"` // dir | image | video | audio | pdf | text | archive | other
@@ -236,6 +237,7 @@ func (m *Manager) List(dirPath string) (string, []FileEntry, error) {
 			Mode:      mode.String(),
 			ModeOctal: fmt.Sprintf("%04o", mode.Perm()),
 			ModTime:   modTime.UTC(),
+			Version:   snapshotVersion(linfo),
 			IsDir:     isDir,
 			IsSymlink: isSymlink,
 			Category:  cat,
@@ -278,6 +280,7 @@ func (m *Manager) Stat(p string) (*FileEntry, error) {
 		Mode:      info.Mode().String(),
 		ModeOctal: fmt.Sprintf("%04o", info.Mode().Perm()),
 		ModTime:   info.ModTime().UTC(),
+		Version:   snapshotVersion(linfo),
 		IsDir:     info.IsDir(),
 		IsSymlink: isSymlink,
 		Category:  cat,

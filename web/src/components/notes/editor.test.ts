@@ -46,4 +46,16 @@ describe('notes editor', () => {
     undo(state, tr => { state = state.apply(tr) })
     expect(toBlocks(state.doc)).toEqual([{ kind: 'text', text: 'AB' }])
   })
+
+  it('round-trips live references independently of uploaded files and restores the exact checklist on undo', () => {
+    const task: Block = { kind: 'check', text: 'Ship', checked: false }
+    const ref = { path: '/home/plan', name: 'plan', size: 10 }
+    let state = createEditorState([task])
+    state = state.apply(insertFiles(state, 2, [7, ref]))
+    const blocks: Block[] = [task, { kind: 'file', file_id: 7 }, { kind: 'reference', reference: ref }, { kind: 'text', text: '' }]
+    expect(toBlocks(state.doc)).toEqual(blocks)
+    expect(toBlocks(createEditorState(blocks).doc)).toEqual(blocks)
+    undo(state, tr => { state = state.apply(tr) })
+    expect(toBlocks(state.doc)).toEqual([task])
+  })
 })

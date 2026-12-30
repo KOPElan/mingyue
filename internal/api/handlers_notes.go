@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"path"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -100,6 +101,9 @@ func (s *Server) registerNoteRoutes() {
 		if err != nil {
 			return nil, err
 		}
+		if err := s.resolveNoteReferences(ctx, user.ID, in); err != nil {
+			return nil, err
+		}
 		row, err := s.deps.Store.SaveNote(ctx, user.ID, in.ID, in.Body)
 		if err != nil {
 			return nil, noteError(err)
@@ -118,6 +122,85 @@ func (s *Server) registerNoteRoutes() {
 		}
 		return nil, nil
 	})
+}
+
+// Only new paths need to be opened. A missing file must not prevent editing a
+// saved note, and a client cannot relabel a reference by changing its metadata.
+func (s *Server) resolveNoteReferences(ctx context.Context, owner int64, in *saveNoteInput) error {
+	var saved map[string]*store.FileReference
+	seen := make(map[string]bool)
+	for i := range in.Body.Blocks {
+		block := &in.Body.Blocks[i]
+		if block.Kind != "reference" || block.Reference == nil {
+			continue
+		}
+		p := block.Reference.Path
+		if seen[p] || len(seen) >= store.MaxNoteReferences {
+			return noteError(store.ErrInvalidNote)
+		}
+		seen[p] = true
+		if saved == nil {
+			saved = make(map[string]*store.FileReference)
+			// Include revision zero retries after a lost creation response.
+			note, err := s.deps.Store.GetNote(ctx, owner, in.ID)
+			if err != nil && !errors.Is(err, store.ErrNotFound) {
+				return noteError(err)
+			}
+			if note != nil {
+				for _, old := range note.Blocks {
+					if old.Reference != nil {
+						saved[old.Reference.Path] = old.Reference
+					}
+				}
+			}
+		}
+		if old := saved[p]; old != nil {
+			block.Reference = old
+			continue
+		}
+		f, info, err := s.deps.FileManager.OpenReference(ctx, p)
+		if err != nil {
+			return huma.Error422UnprocessableEntity("引用的服务器文件不可用，请重新选择")
+		}
+		f.Close()
+		block.Reference = &store.FileReference{Path: p, Name: filepath.Base(p), Size: info.Size()}
+	}
+	return nil
+}
+
+// Bind the URL to the saved revision. A stale tab must never download another
+// file after lines are inserted, removed or reordered. Never take a raw path.
+func (s *Server) handleNoteReference(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "private, no-store")
+	user := userFromContext(r.Context())
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	index, err := strconv.Atoi(chi.URLParam(r, "index"))
+	revision, revErr := strconv.ParseInt(r.URL.Query().Get("revision"), 10, 64)
+	if err != nil || revErr != nil || index < 0 || revision < 1 {
+		http.NotFound(w, r)
+		return
+	}
+	note, err := s.deps.Store.GetNote(r.Context(), user.ID, chi.URLParam(r, "id"))
+	if err != nil || note.Revision != revision || index >= len(note.Blocks) {
+		http.NotFound(w, r)
+		return
+	}
+	block := note.Blocks[index]
+	if block.Kind != "reference" || block.Reference == nil {
+		http.NotFound(w, r)
+		return
+	}
+	file, _, err := s.deps.FileManager.OpenReference(r.Context(), block.Reference.Path)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer file.Close()
+	w.Header().Set("Content-Type", "application/octet-stream")
+	serveUserFile(w, r, filepath.Base(block.Reference.Path), true, file, time.Time{})
 }
 
 func (s *Server) handleNoteUpload(w http.ResponseWriter, r *http.Request) {

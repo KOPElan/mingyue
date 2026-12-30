@@ -1,11 +1,12 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
+import { usePortalCardAccount, usePortalCardSource } from '@/composables/usePortalCardSource'
+import { useNotificationInbox } from '@/composables/useNotificationInbox'
 import {
   apiClient,
   type DistroInfo,
   type FeatureStatus,
   type MetricPoint,
-  type NotificationItem,
   type SystemSnapshot,
 } from '@/api/client'
 
@@ -19,14 +20,37 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const helperEuid = ref(-1)
   const sseConnected = ref(false)
   const anydropTick = ref(0)
-  const anydropOpen = ref(false)
-  const anydropUnread = ref(0)
   const featuresTick = ref(0)
   const cronTick = ref(0)
+  const jobsTick = ref(0)
   const agentsTick = ref(0)
+
+  // Full pages watch every tick. A record widget watches only its ID, with
+  // the same global invalidation for batches and older ID-less events.
+  const recordTicks = { agents: agentsTick, anydrop: anydropTick }
+  let eventTarget: string | undefined
+  function recordTick(kind: keyof typeof recordTicks, target: () => string) {
+    const tick = ref(0)
+    // Inspect each event synchronously so a same-frame burst cannot mask IDs.
+    watch(recordTicks[kind], () => {
+      if (!eventTarget || eventTarget === target()) tick.value++
+    }, { flush: 'sync' })
+    return () => tick.value
+  }
+
+  function signalRecord(kind: keyof typeof recordTicks, ev: Event) {
+    if (ev.target !== source) return
+    try {
+      const data = JSON.parse((ev as MessageEvent).data)
+      const id = kind === 'agents' ? data.id : data.topic_id
+      if (Number.isSafeInteger(id) && id > 0) eventTarget = String(id)
+    } catch { /* refresh all records on a malformed event */ }
+    recordTicks[kind].value++
+    eventTarget = undefined
+  }
+
   const history = ref<MetricPoint[]>([])
-  const notifications = ref<NotificationItem[]>([])
-  const unreadNotifications = ref(0)
+  const { subscribe, resetInbox, ...inbox } = useNotificationInbox()
   const dockerCounts = ref({
     loaded: false,
     enabled: false,
@@ -60,86 +84,27 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     loaded: false,
     items: [],
   })
-  let dockerLastFetchedAt = 0
-  let dockerInFlight: Promise<void> | null = null
-  let agentsLastFetchedAt = 0
-  let agentsInFlight: Promise<void> | null = null
-  let svcLastFetchedAt = 0
-  let svcInFlight: Promise<void> | null = null
-  let procsLastFetchedAt = 0
-  let procsInFlight: Promise<void> | null = null
-
   let source: EventSource | null = null
 
+  let overviewVersion = 0
+  watch(usePortalCardAccount(), () => {
+    overviewVersion++
+    snapshot.value = null
+    history.value = []
+  }, { flush: 'sync' })
+
   async function fetchInitialOverview() {
+    const version = ++overviewVersion
     const [ov, hist] = await Promise.all([
       apiClient.GET('/api/v1/system/overview'),
       apiClient.GET('/api/v1/system/metrics/history'),
     ])
+    if (version !== overviewVersion) return
     if (ov.data) {
       snapshot.value = ov.data
     }
     if (hist.data?.points) {
       history.value = hist.data.points
-    }
-  }
-
-  async function fetchNotifications() {
-    const { data } = await apiClient.GET('/api/v1/notifications', {
-      params: { query: { limit: 40 } },
-    })
-    if (data) {
-      const localAnydrop = notifications.value.filter((n) => n.source === 'anydrop')
-      const merged = [...localAnydrop, ...(data.items ?? [])]
-        .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-        .slice(0, 50)
-      notifications.value = merged
-      const localUnread = localAnydrop.filter((n) => !n.read).length
-      unreadNotifications.value = (data.unread_count ?? 0) + localUnread
-    }
-  }
-
-  async function markNotificationRead(item: NotificationItem) {
-    if (item.read) return
-    const target = notifications.value.find((n) => n.id === item.id && n.source === item.source)
-    if (target) {
-      target.read = true
-    } else {
-      item.read = true
-    }
-    unreadNotifications.value = Math.max(0, unreadNotifications.value - 1)
-    if (item.source === 'anydrop') {
-      anydropUnread.value = Math.max(0, anydropUnread.value - 1)
-      return
-    }
-    await apiClient.POST('/api/v1/notifications/read', {
-      body: { ids: [item.id], all: false },
-    })
-  }
-
-  async function markAllNotificationsRead() {
-    const { error } = await apiClient.POST('/api/v1/notifications/read', {
-      body: { all: true },
-    })
-    if (!error) {
-      unreadNotifications.value = 0
-      anydropUnread.value = 0
-      notifications.value = notifications.value.map((n) => ({ ...n, read: true }))
-    }
-  }
-
-  async function clearNotifications(readOnly = false) {
-    const { error } = await apiClient.DELETE('/api/v1/notifications', {
-      params: { query: { read_only: readOnly } },
-    })
-    if (!error) {
-      if (readOnly) {
-        notifications.value = notifications.value.filter((n) => n.source !== 'anydrop' || !n.read)
-      } else {
-        notifications.value = notifications.value.filter((n) => n.source !== 'anydrop')
-        anydropUnread.value = 0
-      }
-      await fetchNotifications()
     }
   }
 
@@ -155,139 +120,75 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     }
   }
 
-  async function fetchDockerCounts(force = false) {
-    const now = Date.now()
-    if (!force && dockerCounts.value.loaded && now - dockerLastFetchedAt < 20_000) {
-      return
-    }
-    if (dockerInFlight) return dockerInFlight
-    dockerInFlight = (async () => {
-      try {
-        const { data } = await apiClient.GET('/api/v1/docker/summary')
-        if (data) {
-          const list = data.containers ?? []
-          let runningCount = 0
-          for (const c of list) {
-            if (c.state === 'running') runningCount++
-          }
-          dockerCounts.value = {
-            loaded: true,
-            enabled: Boolean(data.enabled),
-            running: Boolean(data.running),
-            runningCount,
-            stoppedCount: Math.max(0, list.length - runningCount),
-            total: list.length,
-          }
-          dockerLastFetchedAt = Date.now()
-        }
-      } catch {
-        dockerCounts.value = {
-          ...dockerCounts.value,
-          loaded: true,
-        }
-      } finally {
-        dockerInFlight = null
+  const docker = usePortalCardSource(dockerCounts, {
+    intervalMs: 30_000, freshMs: 20_000,
+    async read(signal) {
+      const { data } = await apiClient.GET('/api/v1/docker/summary', { signal })
+      if (!data) return
+      const list = data.containers ?? []
+      const runningCount = list.filter(c => c.state === 'running').length
+      return {
+        loaded: true,
+        enabled: Boolean(data.enabled),
+        running: Boolean(data.running),
+        runningCount,
+        stoppedCount: list.length - runningCount,
+        total: list.length,
       }
-    })()
-    return dockerInFlight
-  }
+    },
+    onError: previous => ({ ...previous, loaded: true }),
+  })
 
-  async function fetchAgentsSummary(force = false) {
-    const now = Date.now()
-    if (!force && agentsSummary.value.loaded && now - agentsLastFetchedAt < 15_000) {
-      return
-    }
-    if (agentsInFlight) return agentsInFlight
-    agentsInFlight = (async () => {
-      try {
-        const { data } = await apiClient.GET('/api/v1/agents/summary')
-        if (data) {
-          agentsSummary.value = {
-            loaded: true,
-            enabled: Boolean(data.enabled),
-            projectCount: data.summary?.project_count ?? 0,
-            openCount: data.summary?.open_count ?? 0,
-            runningCount: data.summary?.running_count ?? 0,
-            waitingApprovalCount: data.summary?.waiting_approval_count ?? 0,
-            inReviewCount: data.summary?.in_review_count ?? 0,
-            closedCount: data.summary?.closed_count ?? 0,
-          }
-          agentsLastFetchedAt = Date.now()
-        }
-      } catch {
-        agentsSummary.value = {
-          ...agentsSummary.value,
-          loaded: true,
-        }
-      } finally {
-        agentsInFlight = null
+  const agents = usePortalCardSource(agentsSummary, {
+    intervalMs: 30_000, freshMs: 15_000,
+    async read(signal) {
+      const { data } = await apiClient.GET('/api/v1/agents/summary', { signal })
+      if (!data) return
+      return {
+        loaded: true,
+        enabled: Boolean(data.enabled),
+        projectCount: data.summary?.project_count ?? 0,
+        openCount: data.summary?.open_count ?? 0,
+        runningCount: data.summary?.running_count ?? 0,
+        waitingApprovalCount: data.summary?.waiting_approval_count ?? 0,
+        inReviewCount: data.summary?.in_review_count ?? 0,
+        closedCount: data.summary?.closed_count ?? 0,
       }
-    })()
-    return agentsInFlight
-  }
+    },
+    onError: previous => ({ ...previous, loaded: true }),
+  })
 
-  async function fetchServicesCounts(force = false) {
-    const now = Date.now()
-    if (!force && servicesCounts.value.loaded && now - svcLastFetchedAt < 25_000) return
-    if (svcInFlight) return svcInFlight
-    svcInFlight = (async () => {
-      try {
-        const { data } = await apiClient.GET('/api/v1/ops/services')
-        if (data) {
-          const list = data.services ?? []
-          let activeCount = 0
-          let failedCount = 0
-          for (const s of list) {
-            if (s.active_state === 'active') activeCount++
-            else if (s.active_state === 'failed') failedCount++
-          }
-          servicesCounts.value = {
-            loaded: true,
-            supported: Boolean(data.supported),
-            enabled: Boolean(data.ops_feature_enabled),
-            activeCount,
-            failedCount,
-            total: list.length,
-          }
-          svcLastFetchedAt = Date.now()
-        }
-      } catch {
-        servicesCounts.value = { ...servicesCounts.value, loaded: true }
-      } finally {
-        svcInFlight = null
+  const services = usePortalCardSource(servicesCounts, {
+    intervalMs: 30_000, freshMs: 25_000,
+    async read(signal) {
+      const { data } = await apiClient.GET('/api/v1/ops/services', { signal })
+      if (!data) return
+      const list = data.services ?? []
+      return {
+        loaded: true,
+        supported: Boolean(data.supported),
+        enabled: Boolean(data.ops_feature_enabled),
+        activeCount: list.filter(s => s.active_state === 'active').length,
+        failedCount: list.filter(s => s.active_state === 'failed').length,
+        total: list.length,
       }
-    })()
-    return svcInFlight
-  }
+    },
+    onError: previous => ({ ...previous, loaded: true }),
+  })
 
-  async function fetchTopProcesses(force = false) {
-    const now = Date.now()
-    if (!force && topProcesses.value.loaded && now - procsLastFetchedAt < 10_000) return
-    if (procsInFlight) return procsInFlight
-    procsInFlight = (async () => {
-      try {
-        const { data } = await apiClient.GET('/api/v1/ops/processes')
-        if (data) {
-          const sorted = [...(data.processes ?? [])]
-            .sort((a, b) => b.cpu_percent - a.cpu_percent || b.mem_percent - a.mem_percent)
-            .slice(0, 4)
-            .map((p) => ({
-              pid: p.pid,
-              name: p.name,
-              cpu_percent: p.cpu_percent,
-              mem_percent: p.mem_percent,
-            }))
-          topProcesses.value = { loaded: true, items: sorted }
-          procsLastFetchedAt = Date.now()
-        }
-      } catch {
-        topProcesses.value = { ...topProcesses.value, loaded: true }
-      } finally {
-        procsInFlight = null
-      }
-    })()
-    return procsInFlight
-  }
+  const processes = usePortalCardSource(topProcesses, {
+    intervalMs: 10_000, freshMs: 10_000,
+    async read(signal) {
+      const { data } = await apiClient.GET('/api/v1/ops/processes', { signal })
+      if (!data) return
+      const items = [...(data.processes ?? [])]
+        .sort((a, b) => b.cpu_percent - a.cpu_percent || b.mem_percent - a.mem_percent)
+        .slice(0, 4)
+        .map(({ pid, name, cpu_percent, mem_percent }) => ({ pid, name, cpu_percent, mem_percent }))
+      return { loaded: true, items }
+    },
+    onError: previous => ({ ...previous, loaded: true }),
+  })
 
   function connectSSE() {
     if (source) return
@@ -337,46 +238,11 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       }
     })
 
-    source.addEventListener('anydrop.created', (ev) => {
-      anydropTick.value++
-      if (anydropOpen.value) return
-      try {
-        const msg = JSON.parse((ev as MessageEvent).data) as {
-          id?: number
-          kind?: string
-          content?: string
-          file_name?: string
-          device_label?: string
-          created_at?: string
-        }
-        const preview =
-          msg.kind === 'text' || msg.kind === 'link'
-            ? (msg.content || '').slice(0, 80)
-            : msg.file_name || msg.content || ''
-        const body = msg.device_label ? `${msg.device_label}: ${preview}` : preview
-        notifications.value = [
-          {
-            id: Date.now(),
-            level: 'info',
-            category: 'anydrop',
-            source: 'anydrop',
-            title: 'Anydrop',
-            message: body || 'New message received',
-            link: '/apps/anydrop',
-            read: false,
-            created_at: msg.created_at || new Date().toISOString(),
-          },
-          ...notifications.value,
-        ].slice(0, 50)
-        unreadNotifications.value++
-        anydropUnread.value++
-      } catch {
-        // ignore malformed frame
-      }
-    })
+    source.addEventListener('anydrop.created', ev => signalRecord('anydrop', ev))
+    source.addEventListener('anydrop.deleted', ev => signalRecord('anydrop', ev))
 
-    source.addEventListener('anydrop.deleted', () => {
-      anydropTick.value++
+    source.addEventListener('jobs.changed', () => {
+      jobsTick.value++
     })
 
     source.addEventListener('cron.updated', () => {
@@ -384,7 +250,11 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     })
 
     source.addEventListener('agent.summary.updated', (ev) => {
+      if (ev.target !== source) return
+      // Summary changes update the page. Task widgets have explicit events.
+      eventTarget = 'summary'
       agentsTick.value++
+      eventTarget = undefined
       try {
         const s = JSON.parse((ev as MessageEvent).data) as {
           project_count?: number
@@ -410,25 +280,14 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       }
     })
 
-    source.addEventListener('agent.task.updated', () => {
-      agentsTick.value++
-    })
+    source.addEventListener('agent.task.updated', ev => signalRecord('agents', ev))
+    source.addEventListener('agent.task.deleted', ev => signalRecord('agents', ev))
 
-    source.addEventListener('notification.created', (ev) => {
-      try {
-        const parsed = JSON.parse((ev as MessageEvent).data) as NotificationItem
-        notifications.value = [parsed, ...notifications.value].slice(0, 50)
-        unreadNotifications.value++
-        if (parsed.source === 'anydrop') {
-          anydropUnread.value++
-        }
-      } catch {
-        void fetchNotifications()
-      }
-    })
+    subscribe(source)
   }
 
   function disconnectSSE() {
+    resetInbox()
     if (source) {
       source.close()
       source = null
@@ -446,28 +305,27 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     helperEuid,
     sseConnected,
     anydropTick,
-    anydropOpen,
-    anydropUnread,
+    ...inbox,
     featuresTick,
     cronTick,
+    jobsTick,
     agentsTick,
+    recordTick,
     history,
-    notifications,
-    unreadNotifications,
     dockerCounts,
     agentsSummary,
     servicesCounts,
     topProcesses,
     fetchInitialOverview,
     fetchFeatures,
-    fetchDockerCounts,
-    fetchAgentsSummary,
-    fetchServicesCounts,
-    fetchTopProcesses,
-    fetchNotifications,
-    markNotificationRead,
-    markAllNotificationsRead,
-    clearNotifications,
+    fetchDockerCounts: docker.refresh,
+    subscribeDockerCounts: docker.subscribe,
+    fetchAgentsSummary: agents.refresh,
+    subscribeAgentsSummary: agents.subscribe,
+    fetchServicesCounts: services.refresh,
+    subscribeServicesCounts: services.subscribe,
+    fetchTopProcesses: processes.refresh,
+    subscribeTopProcesses: processes.subscribe,
     connectSSE,
     disconnectSSE,
   }

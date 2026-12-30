@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -76,6 +77,8 @@ func main() {
 	}
 }
 
+var errDataDirInUse = errors.New("该数据目录已有明月服务正在运行")
+
 func newServerCmd(gf *globalFlags) *cobra.Command {
 	var listenAddr string
 	var spawnDevHelper bool
@@ -84,7 +87,25 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 		Use:   "server",
 		Short: "启动非特权 Web 门户与 API 服务 (日常宿主用户运行)",
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			// A second launch on an occupied port must not interrupt the live
+			// server's jobs, replace its helper socket or start another scheduler.
+			listener, err := net.Listen("tcp", listenAddr)
+			if err != nil {
+				return err
+			}
+			defer listener.Close()
+
 			paths := gf.resolvePaths()
+			// Recovery is destructive for a live server, even on another port.
+			// Take ownership before opening SQLite or starting a local helper.
+			if err := os.MkdirAll(paths.DataDir, 0o750); err != nil {
+				return err
+			}
+			owner, err := lockServerDataDir(paths.DataDir)
+			if err != nil {
+				return err
+			}
+			defer owner.Close()
 			st, err := store.Open(paths.DBPath)
 			if err != nil {
 				return err
@@ -117,15 +138,18 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			appSrv.StartBackgroundPublisher(ctx)
+			backgroundDone := appSrv.StartBackgroundPublisher(ctx)
 
 			httpSrv := &http.Server{
 				Addr:              listenAddr,
+				BaseContext:       func(net.Listener) context.Context { return ctx },
 				Handler:           appSrv.Router,
 				ReadHeaderTimeout: 10 * time.Second,
 			}
 
+			httpDone := make(chan struct{})
 			go func() {
+				defer close(httpDone)
 				<-ctx.Done()
 				shutCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 				defer cancel()
@@ -134,7 +158,13 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 
 			fmt.Printf(cli.T("🌙 MingYue Server (%s) 已启动，监听地址: http://%s\n"), config.Version, displayListenAddr(listenAddr))
 			fmt.Printf(cli.T("   数据目录: %s | 特权锁: %s\n"), paths.DataDir, paths.FeaturesFile)
-			if err := httpSrv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			err = httpSrv.Serve(listener)
+			// Serve returns as soon as the listener closes. Keep the database
+			// and the directory lock alive while handlers and Agent runs exit.
+			stop()
+			<-httpDone
+			<-backgroundDone
+			if err != nil && !errors.Is(err, http.ErrServerClosed) {
 				return err
 			}
 			return nil

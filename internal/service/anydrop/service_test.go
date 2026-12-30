@@ -89,3 +89,56 @@ func TestAnydropTopicsMessagesUploadAndDelete(t *testing.T) {
 		t.Fatalf("DeleteTopic work failed: %v", err)
 	}
 }
+
+func TestAnydropRemovingReferencesNeverUnlinksSource(t *testing.T) {
+	ctx := t.Context()
+	tmp := t.TempDir()
+	st, err := store.Open(filepath.Join(tmp, "mingyue.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	svc := NewService(st, files.NewManager(tmp), "", nil)
+	topic, err := st.CreateAnydropTopic(ctx, store.AnydropTopicInput{Name: "Shared"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Even a file inside the managed directory is not an upload just because
+	// a user chose it as a reference.
+	if err := os.MkdirAll(svc.StorageDir(), 0700); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(svc.StorageDir(), "source.txt")
+	if err := os.WriteFile(path, []byte("keep"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	ref := store.FileReference{Path: path, Name: filepath.Base(path), Size: 4}
+	for _, action := range []string{"single", "batch", "clear", "topic"} {
+		refs, err := st.CreateAnydropReferences(ctx, topic.ID, []store.FileReference{ref}, "test")
+		if err != nil || len(refs) != 1 || !refs[0].IsReference || refs[0].FilePath != "" {
+			t.Fatalf("%s: unexpected reference: %+v, %v", action, refs, err)
+		}
+		id := refs[0].ID
+		switch action {
+		case "single":
+			err = svc.Delete(ctx, id, true)
+		case "batch":
+			if svc.BatchDelete(ctx, []int64{id}, true) != 1 {
+				t.Fatal("reference not removed")
+			}
+		case "clear":
+			_, err = svc.ClearTopicMessages(ctx, topic.ID, true)
+		case "topic":
+			err = svc.DeleteTopic(ctx, topic.ID, true)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := st.GetAnydropMessage(ctx, id); err != store.ErrNotFound {
+			t.Fatalf("%s: reference still present: %v", action, err)
+		}
+		if data, err := os.ReadFile(path); err != nil || string(data) != "keep" {
+			t.Fatalf("%s: source changed: %q, %v", action, data, err)
+		}
+	}
+}

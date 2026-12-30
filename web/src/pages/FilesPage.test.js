@@ -1,9 +1,45 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { usePortalStore } from '@/stores/portal'
 import { currentLocale, t } from '@/i18n'
 import * as dialog from '@/composables/useAppDialog'
 import { apiClient } from '@/api/client'
+import { useAgentTask } from '@/stores/agentTask'
+import { useSessionStore } from '@/stores/session'
 import { gate, setup } from './pageTestHarness'
 import Files from './FilesPage.vue'
+
+it('only the foreground instance consumes a launch and late roots do not replace the preview', async () => {
+  const { w, s, get } = await setup(Files)
+  const router = w.vm.$router
+  const portal = usePortalStore()
+  await router.push('/apps/files?path=/original')
+  const roots = gate()
+  get.mockImplementation(async (path, opts) => {
+    if (path.endsWith('/roots')) return roots.promise
+    if (path.endsWith('/list')) {
+      const dir = opts.params.query.path
+      return { data: { path: dir, entries: [{ name: 'a.txt', path: dir + '/a.txt', category: 'text' }] } }
+    }
+    return { data: { content: 'selected file' } }
+  })
+  await s.loadDir('/original')
+  const pending = s.loadRoots()
+  portal.openModalApp('/apps/files')
+  const modal = mount(Files, { shallow: true, global: { plugins: [router], provide: { inAppModal: true } } })
+  portal.openFilesAt({ dir: '/selected', filePath: '/selected/a.txt' }, router)
+  await flushPromises()
+  expect(portal.activeModalAppPath).toBeNull()
+  expect(portal.filesLaunchTarget).toBeNull()
+  expect(s.previewEntry?.path).toBe('/selected/a.txt')
+  expect(modal.vm.$.setupState.previewEntry).toBeNull()
+  roots.resolve({ data: { default_home: '/home', webdav: {} } })
+  await pending
+  await flushPromises()
+  expect(s.currentPath).toBe('/selected')
+  expect(s.previewEntry?.path).toBe('/selected/a.txt')
+  expect(get.mock.calls.filter(([url, opts]) => url.endsWith('/list') && opts.params.query.path === '/selected')).toHaveLength(1)
+})
 
 it('failed launch does not open old same-name file', async () => {
   const { s, get } = await setup(Files)
@@ -28,7 +64,9 @@ it('only opens a matching absolute path from the newest directory response', asy
     .mockResolvedValueOnce(listing('C:/new'))
     .mockResolvedValueOnce({ data: { content: 'new' } })
   const first = s.applyLaunchTarget('/old', '/old/a.txt')
+  const pending = get.mock.calls.at(-1)[1].signal
   await s.applyLaunchTarget('C:/new', 'C:\\new\\a.txt')
+  expect(pending.aborted).toBe(true)
   slow.resolve(listing('/old'))
   await first
   expect(s.previewEntry.path).toBe('C:/new/a.txt')
@@ -36,6 +74,74 @@ it('only opens a matching absolute path from the newest directory response', asy
   get.mockResolvedValueOnce(listing('/other'))
   await s.applyLaunchTarget('/other', '/new/a.txt')
   expect(s.previewEntry).toBeNull()
+})
+
+it('keeps the last successful listing while navigating and cancels the read on unmount', async () => {
+  const { w, s, get } = await setup(Files, { MyDataTable: false, FileEntryIcon: false })
+  const item = { name: 'photo.jpg', category: 'image', path: '/docs/photo.jpg' }
+  const pending = gate()
+  get.mockResolvedValueOnce({ data: { path: '/docs', parent: '/', entries: [item] } })
+    .mockReturnValueOnce(pending.promise)
+  s.viewMode = 'list'
+  await s.loadDir('/docs')
+  const result = s.loadDir('/elsewhere')
+  const { signal, cache } = get.mock.calls.at(-1)[1]
+  expect(cache).toBe('no-store')
+  expect(s.loading).toBe(true)
+  expect(s.currentPath).toBe('/docs')
+  expect(w.get('tbody .file-open').text()).toBe(item.name)
+  expect(w.getComponent({ name: 'FileEntryIcon' }).props('item').category).toBe('image')
+  w.unmount()
+  expect(signal.aborted).toBe(true)
+  pending.resolve({ data: { path: '/elsewhere', parent: '/', entries: [] } })
+  expect(await result).toBeUndefined()
+  expect(s.currentPath).toBe('/docs')
+})
+
+it('cancels a text preview and clears the listing on account change', async () => {
+  const session = useSessionStore()
+  session.user = { id: 1, created_at: 'old' }
+  const { s, get } = await setup(Files)
+  const item = { name: 'note', category: 'text', path: '/docs/note' }
+  const pending = gate()
+  get.mockResolvedValueOnce({ data: { path: '/docs', parent: '/', entries: [item] } })
+    .mockReturnValueOnce(pending.promise)
+  await s.loadDir('/docs')
+  const reading = s.openEntry(item)
+  const { signal } = get.mock.calls.at(-1)[1]
+  session.user = { id: 1, created_at: 'new' }
+  expect(signal.aborted).toBe(true)
+  pending.resolve({ data: { content: 'private' } })
+  await reading
+  expect(s.entries).toEqual([])
+  expect(s.currentPath).toBe('')
+  expect(s.previewEntry).toBeNull()
+  expect(s.editorContent).toBe('')
+})
+
+it('offers a file widget for the current directory only after navigation settles', async () => {
+  const { w, s, get } = await setup(Files, { MyHeaderPortal: { template: '<div><slot /></div>' } })
+  const button = w.getComponent({ name: 'AppWidgetButton' })
+  expect(button.props('kind')).toBe('files')
+  expect(button.props('disabled')).toBe(true)
+  s.currentPath = '/old'
+  await w.vm.$nextTick()
+  expect(button.props('target')).toBe('/old')
+  expect(button.props('disabled')).toBe(false)
+  const next = gate()
+  get.mockReturnValueOnce(next.promise)
+  const loading = s.loadDir('/new')
+  await w.vm.$nextTick()
+  expect(button.props('disabled')).toBe(true)
+  next.resolve({ data: { path: '/new', parent: '/', entries: [] } })
+  await loading
+  await w.vm.$nextTick()
+  expect(button.props('disabled')).toBe(false)
+  expect(button.props('target')).toBe('/new')
+  get.mockResolvedValueOnce({ error: { detail: 'gone' } })
+  await s.loadDir('/missing')
+  await w.vm.$nextTick()
+  expect(button.props('disabled')).toBe(true)
 })
 
 it('shows upload progress only while uploading', async () => {
@@ -122,6 +228,63 @@ it('switches file views by keyboard and persists the mode', async () => {
     if (original === null) localStorage.removeItem('mingyue.files.viewMode')
     else localStorage.setItem('mingyue.files.viewMode', original)
   }
+})
+
+it.each(['list', 'grid'])('delegates a single file or the whole selection from %s without reading files', async view => {
+  const agent = useAgentTask()
+  const delegate = vi.spyOn(agent, 'openFileTask')
+  const { w, s, get } = await setup(Files, { MyButton: false, MyDataTable: false, MyToolbar: false, DelegateAgentButton: false, MyTooltip: false })
+  const file = { name: 'readme.txt', path: '/docs/readme.txt', size: 7, mode: '-rw-r--r--', is_dir: false, is_symlink: false }
+  const other = { ...file, name: 'ref.zip', path: '/docs/ref.zip' }
+  const invalid = [
+    { ...file, name: 'dir', path: '/docs/dir', is_dir: true, mode: 'drwxr-xr-x' },
+    { ...file, name: 'link', path: '/docs/link', is_symlink: true },
+    { ...file, name: 'pipe', path: '/docs/pipe', mode: 'prw-------' },
+    { ...file, name: 'socket', path: '/docs/socket', mode: 'Srw-------' },
+  ]
+  s.viewMode = view
+  s.currentPath = '/docs'
+  s.errorMsg = ''
+  s.entries = [file, other, ...invalid]
+  await w.vm.$nextTick()
+  const selector = 'button[aria-label="' + t('agents.delegate') + '"]'
+  const singles = w.findAll(selector)
+  expect(singles).toHaveLength(2)
+  expect(singles[0].text()).toBe('')
+  const post = vi.spyOn(apiClient, 'POST')
+  const fetch = vi.spyOn(globalThis, 'fetch')
+  get.mockClear()
+  await singles[0].trigger('click')
+  expect(delegate).toHaveBeenCalledWith([file], '/docs')
+  expect(agent.prefill.references.map(f => f.path)).toEqual([file.path])
+  expect(agent.sourceDir).toBe('/docs')
+  expect(s.previewEntry).toBeNull()
+  agent.close()
+
+  const batch = '.my-toolbar ' + selector
+  s.selectedPaths = new Set([file.path, other.path])
+  s.searchQuery = 'readme'
+  await w.vm.$nextTick()
+  expect(w.get(batch).text()).toBe('')
+  await w.get(batch).trigger('click')
+  expect(delegate).toHaveBeenLastCalledWith([file, other], '/docs')
+  expect(agent.prefill.references.map(f => f.path)).toEqual([file.path, other.path])
+  agent.close()
+  expect([...s.selectedPaths]).toEqual([file.path, other.path])
+
+  // A hidden non-file or stale path must block the entire selection.
+  for (const path of [...invalid.map(item => item.path), '/docs/gone']) {
+    s.selectedPaths = new Set([file.path, path])
+    await w.vm.$nextTick()
+    expect(w.findAll(selector)).toHaveLength(1)
+    expect(w.get(batch).element.disabled).toBe(true)
+    expect(w.get(batch).attributes('aria-description')).toBe(t('files.agentRegularOnly'))
+    await w.get(batch).trigger('click')
+  }
+  expect(delegate).toHaveBeenCalledTimes(2)
+  expect(get).not.toHaveBeenCalled()
+  expect(post).not.toHaveBeenCalled()
+  expect(fetch).not.toHaveBeenCalled()
 })
 
 it('keeps file commands bound to stable action IDs and ignores input while transferring', async () => {

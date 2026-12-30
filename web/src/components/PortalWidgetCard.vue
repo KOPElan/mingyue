@@ -1,8 +1,8 @@
 <template>
   <!-- 2格：CPU 与系统负载 -->
   <div v-if="type === 'cpu_load'" class="space-y-3.5 relative">
-    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-sky-500/10 blur-2xl pointer-events-none" />
-    <div class="flex items-center justify-between">
+    <div v-if="!embedded" class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-sky-500/10 blur-2xl pointer-events-none" />
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="my-xs font-medium text-muted">{{ t('home.cpuLoad') }}</span>
       <Cpu class="size-icon-md text-sky-400" />
     </div>
@@ -27,8 +27,8 @@
 
   <!-- 2格：内存与主存储池 -->
   <div v-else-if="type === 'mem_storage'" class="space-y-3 relative">
-    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
-    <div class="flex items-center justify-between">
+    <div v-if="!embedded" class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="my-xs font-medium text-muted">{{ t('home.memStorage') }}</span>
       <HardDrive class="size-icon-md text-violet-400" />
     </div>
@@ -59,9 +59,9 @@
   </div>
 
   <!-- 2格：实时上下行网络吞吐 -->
-  <div v-else-if="type === 'network_io'" class="flex flex-col justify-between h-full space-y-2.5 relative">
-    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'network_io'" :class="bodyClass" class="space-y-2.5 relative">
+    <div v-if="!embedded" class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="my-xs font-medium text-muted">{{ t('home.network') }}</span>
       <Activity class="size-icon-md text-emerald-400" />
     </div>
@@ -94,10 +94,10 @@
   </div>
 
   <!-- 2格：CPU 趋势折线图 -->
-  <div v-else-if="type === 'cpu_chart'" class="flex flex-col justify-between h-full space-y-2.5 relative">
-    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-sky-500/10 blur-2xl pointer-events-none" />
+  <div v-else-if="type === 'cpu_chart'" :class="bodyClass" class="space-y-2.5 relative">
+    <div v-if="!embedded" class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-sky-500/10 blur-2xl pointer-events-none" />
     <div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 min-w-0">
+      <div v-if="!embedded" class="flex items-center gap-1.5 min-w-0">
         <Cpu class="size-icon-md text-sky-400 shrink-0" />
         <span class="my-xs font-medium text-muted truncate">{{ t('widget.cpu_chart.title') }}</span>
       </div>
@@ -117,10 +117,10 @@
   </div>
 
   <!-- 2格：内存趋势折线图 -->
-  <div v-else-if="type === 'mem_chart'" class="flex flex-col justify-between h-full space-y-2.5 relative">
-    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
+  <div v-else-if="type === 'mem_chart'" :class="bodyClass" class="space-y-2.5 relative">
+    <div v-if="!embedded" class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
     <div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 min-w-0">
+      <div v-if="!embedded" class="flex items-center gap-1.5 min-w-0">
         <MemoryStick class="size-icon-md text-violet-400 shrink-0" />
         <span class="my-xs font-medium text-muted truncate">{{ t('widget.mem_chart.title') }}</span>
       </div>
@@ -138,10 +138,10 @@
   </div>
 
   <!-- 2格：网速趋势折线图 -->
-  <div v-else-if="type === 'net_chart'" class="flex flex-col justify-between h-full space-y-2.5 relative">
-    <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
+  <div v-else-if="type === 'net_chart'" :class="bodyClass" class="space-y-2.5 relative">
+    <div v-if="!embedded" class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
     <div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-1.5 min-w-0">
+      <div v-if="!embedded" class="flex items-center gap-1.5 min-w-0">
         <Activity class="size-icon-md text-emerald-400 shrink-0" />
         <span class="my-xs font-medium text-muted truncate">{{ t('widget.net_chart.title') }}</span>
       </div>
@@ -167,8 +167,8 @@
   </div>
 
   <!-- 2格：天气标准卡片 -->
-  <div v-else-if="type === 'weather_card'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between gap-2">
+  <div v-else-if="type === 'weather_card'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded || weather?.city || weather?.available" class="flex items-center justify-between gap-2">
       <div class="min-w-0">
         <div class="my-xs font-medium text-muted truncate">
           {{ weather?.city || t('widget.weather_card.title') }}
@@ -197,8 +197,8 @@
   </div>
 
   <!-- 1格：天气紧凑卡片 -->
-  <div v-else-if="type === 'weather_mini'" class="flex flex-col justify-between h-full space-y-2">
-    <div class="flex items-center justify-between gap-1">
+  <div v-else-if="type === 'weather_mini'" :class="bodyClass" class="space-y-2">
+    <div v-if="!embedded || weather?.city || weather?.available" class="flex items-center justify-between gap-1">
       <span class="widget-title truncate">{{ weather?.city || t('widget.weather_mini.title') }}</span>
       <component :is="weatherMeta.icon" class="size-icon-md shrink-0" :class="weatherMeta.colorClass" />
     </div>
@@ -212,8 +212,8 @@
   </div>
 
   <!-- 2格：Top 进程 -->
-  <div v-else-if="type === 'top_procs'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'top_procs'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="my-xs font-medium text-muted">{{ t('widget.top_procs.title') }}</span>
       <ListTree class="size-icon-md text-sky-400 shrink-0" />
     </div>
@@ -234,8 +234,8 @@
   </div>
 
   <!-- 1格：主机温度紧凑卡 -->
-  <div v-else-if="type === 'temp_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'temp_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.temp_mini.title') }}</span>
       <Thermometer class="size-icon-sm text-amber-400 shrink-0" />
     </div>
@@ -251,8 +251,8 @@
   </div>
 
   <!-- 1格：磁盘 I/O 紧凑卡 -->
-  <div v-else-if="type === 'disk_io_mini'" class="flex flex-col justify-between h-full space-y-2">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'disk_io_mini'" :class="bodyClass" class="space-y-2">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.disk_io_mini.title') }}</span>
       <HardDrive class="size-icon-sm text-cyan-400 shrink-0" />
     </div>
@@ -269,8 +269,8 @@
   </div>
 
   <!-- 1格：系统服务状态紧凑卡 -->
-  <div v-else-if="type === 'services_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'services_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.services_mini.title') }}</span>
       <ServerCog class="size-icon-sm text-emerald-400 shrink-0" />
     </div>
@@ -299,8 +299,8 @@
   </div>
 
   <!-- 1格：Docker 容器状态紧凑卡 -->
-  <div v-else-if="type === 'docker_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'docker_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.docker_mini.title') }}</span>
       <Box class="size-icon-sm text-cyan-400 shrink-0" />
     </div>
@@ -329,8 +329,8 @@
   </div>
 
   <!-- 1格：AI Agents 任务状态紧凑卡 -->
-  <div v-else-if="type === 'agents_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'agents_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.agents_mini.title') }}</span>
       <Bot class="size-icon-sm text-violet-400 shrink-0" />
     </div>
@@ -361,8 +361,8 @@
   </div>
 
   <!-- 1格：CPU 折线图紧凑卡 -->
-  <div v-else-if="type === 'cpu_chart_mini'" class="flex flex-col justify-between h-full space-y-1.5">
-    <div class="flex items-center justify-between gap-1">
+  <div v-else-if="type === 'cpu_chart_mini'" :class="bodyClass" class="space-y-1.5">
+    <div v-if="!embedded" class="flex items-center justify-between gap-1">
       <span class="widget-title truncate">{{ t('widget.cpu_chart_mini.title') }}</span>
       <Cpu class="size-icon-sm text-sky-400 shrink-0" />
     </div>
@@ -373,8 +373,8 @@
   </div>
 
   <!-- 1格：内存折线图紧凑卡 -->
-  <div v-else-if="type === 'mem_chart_mini'" class="flex flex-col justify-between h-full space-y-1.5">
-    <div class="flex items-center justify-between gap-1">
+  <div v-else-if="type === 'mem_chart_mini'" :class="bodyClass" class="space-y-1.5">
+    <div v-if="!embedded" class="flex items-center justify-between gap-1">
       <span class="widget-title truncate">{{ t('widget.mem_chart_mini.title') }}</span>
       <MemoryStick class="size-icon-sm text-violet-400 shrink-0" />
     </div>
@@ -385,8 +385,8 @@
   </div>
 
   <!-- 1格：实时网速折线图紧凑卡 -->
-  <div v-else-if="type === 'net_chart_mini'" class="flex flex-col justify-between h-full space-y-1.5">
-    <div class="flex items-center justify-between gap-1">
+  <div v-else-if="type === 'net_chart_mini'" :class="bodyClass" class="space-y-1.5">
+    <div v-if="!embedded" class="flex items-center justify-between gap-1">
       <span class="widget-title truncate">{{ t('widget.net_chart_mini.title') }}</span>
       <Activity class="size-icon-sm text-emerald-400 shrink-0" />
     </div>
@@ -404,8 +404,8 @@
   </div>
 
   <!-- 1格：CPU 紧凑卡 -->
-  <div v-else-if="type === 'cpu_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'cpu_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.cpu_mini.title') }}</span>
       <Cpu class="size-icon-sm text-sky-400 shrink-0" />
     </div>
@@ -423,8 +423,8 @@
   </div>
 
   <!-- 1格：内存紧凑卡 -->
-  <div v-else-if="type === 'mem_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'mem_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.mem_mini.title') }}</span>
       <MemoryStick class="size-icon-sm text-violet-400 shrink-0" />
     </div>
@@ -442,8 +442,8 @@
   </div>
 
   <!-- 1格：磁盘紧凑卡 -->
-  <div v-else-if="type === 'disk_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'disk_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.disk_mini.title') }}</span>
       <HardDrive class="size-icon-sm text-emerald-400 shrink-0" />
     </div>
@@ -461,8 +461,8 @@
   </div>
 
   <!-- 1格：实时网速紧凑卡 -->
-  <div v-else-if="type === 'net_mini'" class="flex flex-col justify-between h-full space-y-2">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'net_mini'" :class="bodyClass" class="space-y-2">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.net_mini.title') }}</span>
       <Activity class="size-icon-sm text-emerald-400 shrink-0" />
     </div>
@@ -479,8 +479,8 @@
   </div>
 
   <!-- 1格：运行时间紧凑卡 -->
-  <div v-else-if="type === 'uptime_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'uptime_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.uptime_mini.title') }}</span>
       <Clock class="size-icon-sm text-amber-400 shrink-0" />
     </div>
@@ -491,8 +491,8 @@
   </div>
 
   <!-- 1格：系统负载紧凑卡 -->
-  <div v-else-if="type === 'load_mini'" class="flex flex-col justify-between h-full space-y-2.5">
-    <div class="flex items-center justify-between">
+  <div v-else-if="type === 'load_mini'" :class="bodyClass" class="space-y-2.5">
+    <div v-if="!embedded" class="flex items-center justify-between">
       <span class="widget-title truncate">{{ t('widget.load_mini.title') }}</span>
       <Gauge class="size-icon-sm text-cyan-400 shrink-0" />
     </div>
@@ -507,7 +507,7 @@
 
 <script setup lang="ts">
 import { MyProgress } from '@mingyue-ui/vue'
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, watch } from 'vue'
 import { Activity, ArrowDown, ArrowUp, Bot, Box, Clock, Cpu, Gauge, HardDrive, ListTree, MemoryStick, ServerCog, Thermometer } from 'lucide-vue-next'
 import SparklineChart from '@/components/SparklineChart.vue'
 import { useI18n } from '@/i18n'
@@ -518,7 +518,10 @@ import { resolveWeatherMeta } from '@/utils/weather'
 
 const props = defineProps<{
   type: string
+  embedded?: boolean
 }>()
+
+const bodyClass = computed(() => props.embedded ? 'flex min-w-0 flex-col' : 'flex flex-col justify-between h-full')
 
 const { t } = useI18n()
 const portal = usePortalStore()
@@ -567,40 +570,20 @@ const netTxSeries = computed(() => {
   return [cur, cur]
 })
 
-let pollTimer: ReturnType<typeof setInterval> | null = null
-
-onMounted(() => {
-  if (props.type === 'docker_mini') {
-    void telemetry.fetchDockerCounts()
-    pollTimer = setInterval(() => {
-      void telemetry.fetchDockerCounts()
-    }, 30_000)
-  } else if (props.type === 'agents_mini') {
-    void telemetry.fetchAgentsSummary()
-    pollTimer = setInterval(() => {
-      void telemetry.fetchAgentsSummary()
-    }, 30_000)
-  } else if (props.type === 'services_mini') {
-    void telemetry.fetchServicesCounts()
-    pollTimer = setInterval(() => {
-      void telemetry.fetchServicesCounts()
-    }, 30_000)
-  } else if (props.type === 'top_procs') {
-    void telemetry.fetchTopProcesses()
-    pollTimer = setInterval(() => {
-      void telemetry.fetchTopProcesses()
-    }, 10_000)
-  } else if (props.type === 'weather_mini' || props.type === 'weather_card') {
-    void portal.fetchWeather()
-    pollTimer = setInterval(() => {
-      void portal.fetchWeather()
-    }, 15 * 60_000)
+// Watch the subscription itself so switching weather layouts keeps the same
+// resource alive. The remaining cards only consume shared SSE metrics.
+watch(() => {
+  switch (props.type) {
+    case 'docker_mini': return telemetry.subscribeDockerCounts
+    case 'agents_mini': return telemetry.subscribeAgentsSummary
+    case 'services_mini': return telemetry.subscribeServicesCounts
+    case 'top_procs': return telemetry.subscribeTopProcesses
+    case 'weather_mini':
+    case 'weather_card': return portal.subscribeWeather
   }
-})
-
-onUnmounted(() => {
-  if (pollTimer) clearInterval(pollTimer)
-})
+}, (subscribe, _, onCleanup) => {
+  if (subscribe) onCleanup(subscribe())
+}, { immediate: true })
 </script>
 
 <style scoped>

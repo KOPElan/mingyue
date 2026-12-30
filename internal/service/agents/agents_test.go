@@ -301,10 +301,28 @@ func TestCodexApprovalAndResumeLifecycle(t *testing.T) {
 		t.Fatalf("expected saved session thr_mock_001, got %+v (err=%v)", sess, err)
 	}
 
-	// Verify portal notifications were created (waiting_approval + completed)
-	notifs, _, err := st.ListNotifications(ctx, 10)
-	if err != nil || len(notifs) < 2 {
-		t.Fatalf("expected at least 2 notifications, got %d (err=%v)", len(notifs), err)
+	// Completion may be persisted just before the asynchronous notification.
+	var notifs []store.Notification
+	deadline = time.Now().Add(5 * time.Second)
+	for time.Now().Before(deadline) {
+		notifs, _, err = st.ListNotifications(ctx, 10)
+		if err != nil || len(notifs) >= 2 {
+			break
+		}
+		time.Sleep(30 * time.Millisecond)
+	}
+	if err != nil || len(notifs) != 2 {
+		t.Fatalf("expected approval and completion notifications, got %d (err=%v)", len(notifs), err)
+	}
+	for _, n := range notifs {
+		if n.Source != "agents" || n.Link != fmt.Sprintf("/apps/agents?task=%d", task.ID) {
+			t.Fatalf("missing agent task link: %+v", n)
+		}
+		for _, private := range []string{proj.Name, task.Title, appr.Command} {
+			if strings.Contains(n.Title+n.Message, private) {
+				t.Errorf("shared notification leaked %q: %+v", private, n)
+			}
+		}
 	}
 
 	// 2. Follow-up user review comment mentioning @{agent:codex} -> triggers thread/resume!
@@ -408,7 +426,7 @@ func TestDraftTaskDoesNotDispatchAndCustomProfileWithImageWorks(t *testing.T) {
 	}
 
 	// 1. Draft task with dispatchAgent="" must NOT dispatch (even though project default_agent is "codex")
-	att, err := mgr.SaveAttachment(ctx, "ui.png", "image/png", strings.NewReader("fake-png-bytes"))
+	att, err := mgr.SaveAttachment(ctx, 1, "ui.png", strings.NewReader("\x89PNG\r\n\x1a\nfake-png-bytes"))
 	if err != nil {
 		t.Fatalf("save attachment: %v", err)
 	}
@@ -416,7 +434,7 @@ func TestDraftTaskDoesNotDispatchAndCustomProfileWithImageWorks(t *testing.T) {
 		ProjectID: proj.ID,
 		Title:     "Half-baked idea",
 		Body:      "Need to contact elan@192.168.100.200 later",
-	}, "", []int64{att.ID})
+	}, "", &store.AttachmentSelection{OwnerID: 1, Uploads: []int64{att.ID}})
 	if err != nil {
 		t.Fatalf("draft task should not error: %v", err)
 	}
@@ -545,20 +563,5 @@ func TestDispatchTaskLatestOnly(t *testing.T) {
 	// Expect exactly 3 entries: agent_reply #1, user_comment, agent_reply #2
 	if len(entries) != 3 {
 		t.Fatalf("expected 3 entries, got %d", len(entries))
-	}
-}
-
-func TestSummarizeNotificationText(t *testing.T) {
-	raw := "bash -lc '\n  echo first line\n\n\techo second line   with spaces\n'"
-	got := summarizeNotificationText(raw, 200)
-	want := "bash -lc ' echo first line echo second line with spaces '"
-	if got != want {
-		t.Fatalf("expected %q, got %q", want, got)
-	}
-
-	chinese := "这是一段包含非常长内容的测试命令输出用于验证中文字符按符文安全截断不会产生乱码"
-	truncated := summarizeNotificationText(chinese, 10)
-	if len([]rune(truncated)) != 11 || !strings.HasSuffix(truncated, "…") {
-		t.Fatalf("expected 10 runes + ellipsis, got %q (len=%d)", truncated, len([]rune(truncated)))
 	}
 }

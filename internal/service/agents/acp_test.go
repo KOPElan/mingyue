@@ -336,7 +336,7 @@ func TestACPAntigravityApprovalAndResumeSuppressesReplay(t *testing.T) {
 		t.Fatalf("create profile: %v", err)
 	}
 
-	att, err := mgr.SaveAttachment(ctx, "screen.png", "image/png", strings.NewReader("fake-png"))
+	att, err := mgr.SaveAttachment(ctx, 1, "screen.png", strings.NewReader("\x89PNG\r\n\x1a\nfake-png"))
 	if err != nil {
 		t.Fatalf("save attachment: %v", err)
 	}
@@ -346,7 +346,7 @@ func TestACPAntigravityApprovalAndResumeSuppressesReplay(t *testing.T) {
 		ProjectID: proj.ID,
 		Title:     "ACP test",
 		Body:      "Inspect screenshot",
-	}, "agy-neon", []int64{att.ID})
+	}, "agy-neon", &store.AttachmentSelection{OwnerID: 1, Uploads: []int64{att.ID}})
 	if err != nil || entry1 == nil {
 		t.Fatalf("create task failed: err=%v entry=%+v", err, entry1)
 	}

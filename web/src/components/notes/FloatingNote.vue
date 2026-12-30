@@ -1,25 +1,16 @@
 <template>
-  <FloatingWidget v-if="floating.id && (floating.above || route.name === 'portal-home')" class="floating-note" style="--widget-accent: var(--my-warning-text)"
-    :label="t('notes.sticky')" :title="note ? noteName(note) : t('notes.sticky')"
-    :move-label="t('notes.move')" :close-label="t('notes.dismiss')"
-    :fold-label="t(floating.collapsed ? 'notes.expand' : 'notes.fold')"
-    :above="floating.above" :collapsed="floating.collapsed" :position="floating.position"
-    @layer="changeLayer" @move="floating.move" @fold="floating.fold()" @close="floating.close()">
-    <template #icon><StickyNote class="size-4 shrink-0 text-warning" /></template>
-    <template #actions>
-      <MyButton variant="ghost" size="icon-sm" :title="t('notes.open')" :aria-label="t('notes.open')"
-        @click="openOriginal"><ArrowUpRight class="size-4" /></MyButton>
-    </template>
-    <div v-if="floating.issue" class="flex gap-2 px-4 py-2 items-center text-warning text-xs" role="alert">
+  <WidgetFrame :widget="widget" :title="note ? noteName(note) : t('notes.sticky')"
+    :open-label="t('notes.open')" @open="openOriginal">
+    <div v-if="floating?.issue" class="flex gap-2 px-4 py-2 items-center text-warning text-xs" role="alert">
       <span>{{ t(`notes.${floating.issue}`) }}</span>
       <MyButton variant="ghost" size="icon-sm" :title="t('common.refresh')" :aria-label="t('common.refresh')"
-        :disabled="floating.loading" @click="floating.refresh()"><RefreshCw class="size-4" /></MyButton>
+        :disabled="floating.loading" @click="store.refresh(widget.target)"><RefreshCw class="size-4" /></MyButton>
     </div>
     <div v-if="note && lines.length" :key="note.id" class="sticky-lines">
       <template v-for="{ block, index } in lines" :key="index">
         <button v-if="block.kind === 'check'" type="button" class="sticky-check"
           role="checkbox" :aria-checked="!!block.checked" :aria-label="block.text || t('notes.check')"
-          :disabled="floating.locked" @click="floating.toggle(index)">
+          :disabled="!floating || floating.locked" @click="store.toggle(widget.target, index)">
           <CircleCheck v-if="block.checked" class="my-accent-text" />
           <Circle v-else class="text-muted" />
           <span>{{ block.text }}</span>
@@ -28,36 +19,39 @@
           :href="'/api/v1/notes/files/' + block.file_id" :download="files.get(block.file_id!)">
           <Paperclip class="size-3.5 shrink-0" /><span class="truncate">{{ files.get(block.file_id!) }}</span>
         </a>
+        <FileReferenceCard v-else-if="block.kind === 'reference' && block.reference" :name="block.reference.name"
+          :size="block.reference.size" :path="block.reference.path"
+          :url="floating?.referenceURLs.get(block.reference.path)" class="my-1" />
         <p v-else>{{ block.text }}</p>
       </template>
     </div>
-    <p v-else-if="!note && floating.loading" class="text-sm p-3 text-muted">{{ t('common.loading') }}</p>
+    <p v-else-if="!note && floating?.loading" class="text-sm p-3 text-muted">{{ t('common.loading') }}</p>
     <div v-if="checks.length" class="sticky-progress">
       <ListChecks class="size-4" /><span>{{ completed }}/{{ checks.length }}</span>
       <span class="progress-track"><span :style="{ width: (100 * completed / checks.length) + '%' }" /></span>
     </div>
-  </FloatingWidget>
+  </WidgetFrame>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { MyButton } from '@mingyue-ui/vue'
-import { ArrowUpRight, Circle, CircleCheck, ListChecks, Paperclip, RefreshCw, StickyNote } from 'lucide-vue-next'
+import { Circle, CircleCheck, ListChecks, Paperclip, RefreshCw } from 'lucide-vue-next'
 import { useI18n } from '@/i18n'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
-import { useToastStore } from '@/stores/toast'
-import { usePortalStore } from '@/stores/portal'
+import type { WidgetInstance } from '@/stores/widgets'
+import { useAppNavigation } from '@/composables/useAppNavigation'
 import { noteName } from '@/utils/notes'
-import FloatingWidget from '@/components/FloatingWidget.vue'
+import FileReferenceCard from '@/components/FileReferenceCard.vue'
+import WidgetFrame from '@/components/widgets/WidgetFrame.vue'
 
-const floating = useFloatingNoteStore()
-const portal = usePortalStore()
-const toast = useToastStore()
-const route = useRoute()
-const router = useRouter()
+const props = defineProps<{ widget: WidgetInstance }>()
+
+const store = useFloatingNoteStore()
+const floating = computed(() => store.get(props.widget.target))
+const { openAppTarget } = useAppNavigation()
 const { t } = useI18n()
-const note = computed(() => floating.note)
+const note = computed(() => floating.value?.note)
 const files = computed(() => new Map(note.value?.files.map(file => [file.id, file.name])))
 const lines = computed(() => {
   const draft = note.value
@@ -73,24 +67,12 @@ const lines = computed(() => {
 const checks = computed(() => note.value?.blocks.filter(block => block.kind === 'check') ?? [])
 const completed = computed(() => checks.value.filter(block => block.checked).length)
 
-function changeLayer() {
-  floating.toggleLayer()
-  if (!floating.above && (route.name !== 'portal-home' || portal.activeModalAppPath)) {
-    toast.info(t('notes.onDesktop'))
-  }
-}
-
 function openOriginal() {
-  const path = '/apps/notes'
-  floating.requestOpen()
-  if (portal.activeModalAppPath === path) return
-  if (route.path === path) portal.closeModalApp()
-  else if (!portal.isMobile && portal.settings.app_launch_mode !== 'fullscreen') portal.openModalApp(path)
-  else void router.push(path)
+  if (floating.value) openAppTarget('/apps/notes?note=' + props.widget.target)
 }
 
 function refreshWhenVisible() {
-  if (!document.hidden) void floating.refresh()
+  if (!document.hidden) void store.refresh(props.widget.target)
 }
 onMounted(() => window.addEventListener('focus', refreshWhenVisible))
 onBeforeUnmount(() => window.removeEventListener('focus', refreshWhenVisible))
@@ -126,6 +108,7 @@ onBeforeUnmount(() => window.removeEventListener('focus', refreshWhenVisible))
 .sticky-check:hover { background: var(--my-canvas-surface-hover); }
 .sticky-check[aria-checked=true] span { text-decoration: line-through; color: var(--my-fg-muted); }
 .sticky-progress {
+  margin-top: auto;
   display: flex;
   align-items: center;
   gap: .5rem;

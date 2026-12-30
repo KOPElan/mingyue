@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import type { Router } from 'vue-router'
+import { usePortalCardSource } from '@/composables/usePortalCardSource'
 import {
   apiClient,
   extractApiError,
@@ -90,11 +91,11 @@ export const usePortalStore = defineStore('portal', () => {
     updated_at?: string
     error?: string
   } | null>(null)
-  let weatherLastFetchedAt = 0
-  let weatherInFlight: Promise<void> | null = null
   const paletteOpen = ref(false)
   const customizeMode = ref(false)
   const activeModalAppPath = ref<string | null>(null)
+  const modalAppRequest = ref<Record<string, string>>({})
+  const modalAppQuery = ref<Record<string, string>>({})
   const modalMaximized = ref(false)
   const filesLaunchTarget = ref<FilesLaunchTarget | null>(null)
   const filesReturnContext = ref<FilesReturnContext | null>(null)
@@ -198,29 +199,18 @@ export const usePortalStore = defineStore('portal', () => {
     }
   }
 
-  async function fetchWeather(force = false) {
-    if (!settings.value.weather_city) {
-      weather.value = null
-      return
-    }
-    const now = Date.now()
-    if (!force && weather.value?.available && now - weatherLastFetchedAt < 5 * 60_000) return
-    if (weatherInFlight) return weatherInFlight
-    weatherInFlight = (async () => {
-      try {
-        const { data } = await apiClient.GET('/api/v1/weather/current')
-        if (data) {
-          weather.value = data
-          weatherLastFetchedAt = Date.now()
-        }
-      } catch {
-        // leave previous weather data intact on transient failure
-      } finally {
-        weatherInFlight = null
-      }
-    })()
-    return weatherInFlight
-  }
+  const { refresh: fetchWeather, subscribe: subscribeWeather } = usePortalCardSource(weather, {
+    intervalMs: 15 * 60_000, freshMs: 5 * 60_000,
+    key: () => {
+      const { weather_city, weather_lat, weather_lon } = settings.value
+      return weather_city && JSON.stringify([weather_city, weather_lat, weather_lon])
+    },
+    cacheable: value => Boolean(value?.available),
+    async read(signal) {
+      const { data } = await apiClient.GET('/api/v1/weather/current', { signal })
+      return data
+    },
+  })
 
   async function fetchAppStackStatuses() {
     const hasTracked = apps.value.some((a) => Boolean(a.compose_stack))
@@ -426,18 +416,20 @@ export const usePortalStore = defineStore('portal', () => {
     apps.value = data.apps ?? []
   }
 
-  function setModalAppPath(path: string | null) {
+  function setModalAppPath(path: string | null, query: Record<string, string> = {}) {
     if (path !== activeModalAppPath.value || path === null) modalMaximized.value = false
     activeModalAppPath.value = path
+    modalAppRequest.value = query
+    modalAppQuery.value = query
   }
 
-  function openModalApp(path: string) {
+  function openModalApp(path: string, query?: Record<string, string>) {
     const normalized = normalizeCoreAppPath(path)
     if (normalized) {
       if (normalized !== '/apps/files') {
         filesReturnContext.value = null
       }
-      setModalAppPath(normalized)
+      setModalAppPath(normalized, query)
     }
   }
 
@@ -458,19 +450,22 @@ export const usePortalStore = defineStore('portal', () => {
     }
     filesReturnContext.value = target.returnTo ?? null
 
-    // 桌面端：全屏页上方以浮窗打开文件管理（关窗即原位继续）；窗口模式内则切换窗口并保留一键返回
-    if (!isMobile.value) {
+    // Reuse a full-page file manager. A second instance would compete for
+    // the same one-shot directory and preview request.
+    if (!isMobile.value && router.currentRoute.value.path !== '/apps/files') {
       setModalAppPath('/apps/files')
       return
     }
 
-    // 移动端：全屏路由跳转，同时将目标路径写入 query 方便直达
+    // Keep full-page deep links in sync with the selected directory/file.
     closeModalApp({ preserveFilesReturn: true })
     const query: Record<string, string> = { path: dir }
     if (target.filePath) {
       query.file = target.filePath
     }
-    void router.push({ path: '/apps/files', query })
+    const destination = { path: '/apps/files', query }
+    if (router.currentRoute.value.path === destination.path) void router.replace(destination)
+    else void router.push(destination)
   }
 
   function consumeFilesLaunchTarget(): FilesLaunchTarget | null {
@@ -593,6 +588,8 @@ export const usePortalStore = defineStore('portal', () => {
     paletteOpen,
     customizeMode,
     activeModalAppPath,
+    modalAppRequest,
+    modalAppQuery,
     modalMaximized,
     filesLaunchTarget,
     filesReturnContext,
@@ -604,6 +601,7 @@ export const usePortalStore = defineStore('portal', () => {
     getAppStackState,
     clearPendingStoreApp,
     fetchWeather,
+    subscribeWeather,
     saveSettings,
     updateWidgets,
     toggleQuickTheme,

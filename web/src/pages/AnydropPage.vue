@@ -354,7 +354,7 @@
             >
               <div class="flex items-center justify-between gap-2 text-[10px]">
                 <span class="px-1.5 py-0.5 rounded bg-sky-500/12 text-sky-400 font-medium">
-                  {{ kindLabel(item.kind) }}
+                  {{ item.is_reference ? t('files.reference') : kindLabel(item.kind) }}
                 </span>
                 <span class="text-zinc-500">{{ formatFullTime(item.created_at) }}</span>
               </div>
@@ -399,7 +399,7 @@
           </MyCapsule>
           <div class="hidden md:block" />
 
-          <!-- 右上角悬浮液态玻璃操作组（仅图标：多选 / 手机扫码 / 更多操作） -->
+          <!-- 右上角悬浮液态玻璃操作组（多选 / 浮窗 / 手机扫码 / 更多操作） -->
           <MyCapsule
             glass
             class="my-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
@@ -414,6 +414,9 @@
             </MyButton>
 
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
+
+            <AddWidgetButton kind="anydrop" :target="String(activeTopicId)"
+              :disabled="openingRecord || activeTopic?.id !== activeTopicId" />
 
             <MyButton
               variant="ghost" size="icon-sm" class="shrink-0"
@@ -531,7 +534,7 @@
         <MyButton
           v-if="historyEnd"
           variant="soft" size="sm" class="sticky top-0 z-10 mx-auto"
-          @click="loadTopicMessages(true)"
+          @click="selectTopic(activeTopicId)"
         >
           {{ t('anydrop.returnLatest') }}
         </MyButton>
@@ -552,7 +555,7 @@
             @update:model-value="setMessageSelected(msg.id, $event)"
           />
 
-          <div class="max-w-xl w-full space-y-1.5">
+          <div class="min-w-0 max-w-xl w-full space-y-1.5">
             <!-- 聊天气泡主体（子画布层次，兼顾明暗双主题对比度） -->
             <MyPanel sub
               class="rounded-2xl overflow-hidden transition-all duration-200"
@@ -567,59 +570,21 @@
                 msg.kind === 'image' || msg.kind === 'video' ? 'p-2.5' : 'px-4 py-3',
               ]"
             >
-              <!-- 图片气泡（顶部大图 + 底部文件名/大小/下载按钮条） -->
-              <template v-if="msg.kind === 'image'">
+              <template v-if="isAnydropAttachment(msg)">
                 <img
+                  v-if="msg.kind === 'image' && !msg.is_reference"
                   :src="`/api/v1/anydrop/messages/${msg.id}/raw`"
                   :alt="msg.file_name"
                   class="w-full max-h-80 object-cover rounded-xl bg-black/40 cursor-zoom-in"
                   @click="lightboxUrl = `/api/v1/anydrop/messages/${msg.id}/raw`"
                 />
-                <div class="flex items-center justify-between gap-3 pt-2.5 px-1.5">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-sky-500/12 flex items-center justify-center shrink-0">
-                      <ImageIcon class="w-4 h-4 text-sky-400" />
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
-                      <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
-                    </div>
-                  </div>
-                  <a
-                    :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                    title="下载原图"
-                    class="my-btn shrink-0" data-variant="ghost" data-size="icon-sm"
-                  >
-                    <Download class="w-4 h-4" />
-                  </a>
-                </div>
-              </template>
-
-              <!-- 视频气泡 -->
-              <template v-else-if="msg.kind === 'video'">
                 <video
+                  v-else-if="msg.kind === 'video' && !msg.is_reference"
                   :src="`/api/v1/anydrop/messages/${msg.id}/raw`"
                   controls
                   class="w-full max-h-80 rounded-xl bg-black"
                 />
-                <div class="flex items-center justify-between gap-3 pt-2.5 px-1.5">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-violet-500/12 flex items-center justify-center shrink-0">
-                      <Film class="w-4 h-4 text-violet-400" />
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
-                      <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
-                    </div>
-                  </div>
-                  <a
-                    :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                    title="下载视频"
-                    class="my-btn shrink-0" data-variant="ghost" data-size="icon-sm"
-                  >
-                    <Download class="w-4 h-4" />
-                  </a>
-                </div>
+                <AnydropAttachment :message="msg" />
               </template>
 
               <!-- 链接富卡片气泡 -->
@@ -639,26 +604,6 @@
                 </p>
                 <div class="text-[11px] font-mono text-zinc-400 truncate">{{ msg.content }}</div>
               </a>
-
-              <!-- 通用文件附件气泡 -->
-              <div v-else-if="msg.kind === 'file'" class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl bg-sky-500/12 flex items-center justify-center shrink-0">
-                    <FileText class="w-5 h-5 text-sky-400" />
-                  </div>
-                  <div class="min-w-0">
-                    <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
-                    <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
-                  </div>
-                </div>
-                <a
-                  :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                  class="my-btn shrink-0" data-variant="secondary" data-size="icon-sm"
-                  title="下载文件"
-                >
-                  <Download class="w-4 h-4" />
-                </a>
-              </div>
 
               <!-- 纯文本聊天气泡 -->
               <pre
@@ -759,6 +704,16 @@
               class="hidden"
               @change="handleFileSelect"
             />
+
+            <MyButton
+              :title="t('files.referenceServer')"
+              :aria-label="t('files.referenceServer')"
+              :disabled="sending || openingRecord || activeTopic?.id !== activeTopicId"
+              variant="ghost" size="icon-sm" class="hover:!text-sky-400"
+              @click="referenceTopic = activeTopicId"
+            >
+              <Link2 class="w-4 h-4" />
+            </MyButton>
           </div>
 
           <MyTextarea
@@ -786,6 +741,16 @@
       </div>
       </section>
     </AppWorkspace>
+
+    <ServerFilePicker
+      v-if="referenceTopic"
+      :excluded="[]"
+      :limit="serverFileLimit"
+      :hint="t('anydrop.referenceHint')"
+      :confirm-label="t('files.sendReferences')"
+      @select="sendReferences"
+      @close="referenceTopic = undefined"
+    />
 
     <!-- 新建 / 编辑主题弹窗 -->
     <MyModal
@@ -853,13 +818,14 @@
 
     <!-- 删除主题二次确认弹窗 -->
     <MyModal
-      v-if="activeTopic"
-      v-model:open="deleteTopicModal.open"
-      :close-disabled="deleteTopicModal.busy"
-      :title="t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(activeTopic.name) })"
+      v-if="deleteTarget"
+      :open="true"
+      :close-disabled="deletingTopic"
+      :title="t('anydrop.deleteConfirmTitle', { topic: localizeTopicName(deleteTarget.name) })"
       :close-label="t('common.close')"
       width="28rem"
       :z-index="50"
+      @update:open="deleteTarget = undefined"
     >
       <div class="flex items-start gap-3">
         <div class="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-400/35 flex items-center justify-center shrink-0">
@@ -867,25 +833,25 @@
         </div>
         <div class="space-y-1">
           <p class="text-xs text-zinc-300 leading-relaxed">
-            {{ t('anydrop.deleteConfirmBody', { count: messages.length }) }}
+            {{ t('anydrop.deleteConfirmBody', { count: deleteTarget.message_count }) }}
           </p>
         </div>
       </div>
 
       <template #footer>
         <MyButton
-          :disabled="deleteTopicModal.busy"
+          :disabled="deletingTopic"
           variant="ghost"
-          @click="deleteTopicModal.open = false"
+          @click="deleteTarget = undefined"
         >
           {{ t('common.cancel') }}
         </MyButton>
         <MyButton
-          :disabled="deleteTopicModal.busy"
+          :disabled="deletingTopic"
           variant="danger-solid" class="px-5"
           @click="confirmDeleteTopic"
         >
-          {{ deleteTopicModal.busy ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
+          {{ deletingTopic ? t('common.deleting') : t('anydrop.confirmDeleteTopic') }}
         </MyButton>
       </template>
     </MyModal>
@@ -974,7 +940,7 @@ import { useAppHeader,
   MyBadge, MyButton, MyForm, MyDatePicker, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
   MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea, type MyMenuItem,
 } from '@mingyue-ui/vue'
-import { useId, computed, nextTick, onUnmounted, reactive, ref, watch, type Component } from 'vue'
+import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
   Archive,
@@ -986,13 +952,11 @@ import {
   CheckSquare,
   ChevronDown,
   Copy,
-  Download,
   ExternalLink,
-  FileText,
-  Film,
   FolderOpen,
   Home,
   Image as ImageIcon,
+  Link2,
   Menu,
   MessageSquare,
   MoreVertical,
@@ -1015,12 +979,18 @@ import {
   uploadMultipartWithProgress,
   type AnydropMessage,
   type AnydropTopic,
+  type FileEntry,
 } from '@/api/client'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
+import { useAppRecord } from '@/composables/useAppNavigation'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
+import AnydropAttachment from '@/components/AnydropAttachment.vue'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
+import { formatAnydropTime as formatFullTime, isAnydropAttachment } from '@/utils/anydrop'
+import ServerFilePicker from '@/components/ServerFilePicker.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { localizeTopicName, useI18n } from '@/i18n'
@@ -1029,10 +999,11 @@ import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 import { generateQRCodeSvgPath } from '@/utils/qrcode'
+import { serverFileLimit } from '@/utils/serverFiles'
 
 const { t } = useI18n()
 const topicFormId = useId()
-const route = useRoute()
+const { readRecord, syncModalRecord, isActive } = useAppRecord('/apps/anydrop', openRequestedTopic)
 const router = useRouter()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -1071,6 +1042,10 @@ const draftText = computed({
 })
 const pendingTopics = reactive(new Set<number>())
 const sending = computed(() => pendingTopics.has(activeTopicId.value))
+const loadedTopic = ref(0)
+const openingRecord = ref(false)
+const deferredChanges = new Set<number>()
+let recordRequest = 0
 let listRequest = 0
 let topicsRequest = 0
 let searchRequest = 0
@@ -1079,6 +1054,7 @@ const uploadPercent = ref(0)
 const dragActive = ref(false)
 const mediaInputRef = ref<HTMLInputElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const referenceTopic = ref<number>()
 const lightboxUrl = ref('')
 
 // 多选模式
@@ -1103,10 +1079,8 @@ const datePresets = computed<{ value: typeof drawerDatePreset.value; label: stri
 ])
 
 // 删除主题二次确认弹窗
-const deleteTopicModal = reactive({
-  open: false,
-  busy: false,
-})
+const deleteTarget = ref<Pick<AnydropTopic, 'id' | 'name' | 'message_count'>>()
+const deletingTopic = ref(false)
 
 const filterTabs = computed<{ value: typeof drawerFilter.value; label: string }[]>(() => [
   { value: 'all', label: t('anydrop.filterAll') },
@@ -1298,18 +1272,19 @@ async function scrollToBottom(request: number) {
   })
 }
 
-async function jumpToMessage(msgId: number) {
+async function jumpToMessage(msgId: number, fromSearch = true) {
   const search = searchRequest
   const topic = activeTopicId.value
-  if (!messageRefs.has(msgId)) {
+  if (!messageRefs.has(msgId) || !messages.value.some((m) => m.id === msgId && m.topic_id === topic)) {
     const request = ++listRequest
     loadingMessages.value = false
     const { data, error } = await apiClient.GET('/api/v1/anydrop/messages', {
       params: { query: { topic_id: topic, through_id: msgId, limit: 500 } },
     })
-    if (request !== listRequest || search !== searchRequest || !searchMode.value || topic !== activeTopicId.value) return
+    if (request !== listRequest || search !== searchRequest || searchMode.value !== fromSearch || topic !== activeTopicId.value) return
     if (error || !data?.messages?.some((msg) => msg.id === msgId && msg.topic_id === topic)) {
-      toast.info('未找到该消息，请刷新搜索结果')
+      toast.info(t('anydrop.messageMissing'))
+      if (!fromSearch) syncModalRecord({ topic: String(topic) })
       return
     }
     messages.value = data.messages
@@ -1321,6 +1296,7 @@ async function jumpToMessage(msgId: number) {
   searchMode.value = false
   await nextTick()
   if (messageRefs.get(msgId) !== targetEl || searchMode.value) return
+  syncModalRecord({ topic: String(topic), message: String(msgId) })
   targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
   highlightedId.value = msgId
   if (highlightTimer) clearTimeout(highlightTimer)
@@ -1329,7 +1305,12 @@ async function jumpToMessage(msgId: number) {
   }, 2400)
 }
 
-async function loadTopics() {
+async function loadTopics(selectFallback = true) {
+  // A delayed mutation or toolbar refresh must not replace the link's lookup.
+  if (selectFallback && openingRecord.value) {
+    deferredChanges.add(activeTopicId.value)
+    return
+  }
   const request = ++topicsRequest
   const { data, error } = await apiClient.GET('/api/v1/anydrop/topics')
   if (request !== topicsRequest) return
@@ -1339,12 +1320,17 @@ async function loadTopics() {
   }
   storageDir.value = data.storage_dir
   topics.value = data.topics ?? []
-  if (topics.value.length > 0 && !topics.value.some((t) => t.id === activeTopicId.value)) {
+  if (selectFallback && topics.value.length > 0 && !topics.value.some((t) => t.id === activeTopicId.value)) {
     await selectTopic(topics.value[0]!.id)
   }
+  return true
 }
 
-async function loadTopicMessages(autoScrollBottom = false, throughId?: number) {
+async function loadTopicMessages(autoScrollBottom = false, throughId?: number, navigation?: number) {
+  if (openingRecord.value && navigation !== recordRequest) {
+    deferredChanges.add(activeTopicId.value)
+    return
+  }
   const request = ++listRequest
   const topic = activeTopicId.value
   loadingMessages.value = true
@@ -1365,18 +1351,55 @@ async function loadTopicMessages(autoScrollBottom = false, throughId?: number) {
       return
     }
     messages.value = data.messages ?? []
+    loadedTopic.value = topic
     historyEnd.value = throughId
     if (autoScrollBottom) {
       await scrollToBottom(request)
     }
+    return true
   } finally {
     if (request === listRequest) loadingMessages.value = false
   }
 }
 
-async function selectTopic(id: number) {
+async function openRequestedTopic() {
+  const request = ++recordRequest
+  const query = readRecord()
+  // Cancel a previous message window while looking up the new link's topic.
+  ++listRequest
+  loadingMessages.value = false
+  highlightedId.value = null
+  openingRecord.value = true
+  try {
+    if (!(await loadTopics(false)) || request !== recordRequest) return
+    const topic = query?.topic ? topics.value.find((tp) => tp.id === Number(query.topic)) : undefined
+    if (!query || (query.topic && !topic)) {
+      toast.info(t('anydrop.topicMissing'))
+      if (loadedTopic.value === activeTopicId.value && activeTopic.value?.id === activeTopicId.value) {
+        syncModalRecord({ topic: String(activeTopicId.value) })
+        return
+      }
+    }
+    const next = topic ?? activeTopic.value
+    if (!next) return
+    if (next.archived) showArchived.value = true
+    await showTopic(next.id, request, topic && query?.message ? Number(query.message) : undefined)
+  } finally {
+    if (request === recordRequest) openingRecord.value = false
+  }
+}
+
+function selectTopic(id: number) {
+  openingRecord.value = false
+  return showTopic(id, ++recordRequest)
+}
+
+async function showTopic(id: number, request: number, messageId?: number) {
+  if (!messageId) syncModalRecord({ topic: String(id) })
   if (activeTopicId.value !== id) {
+    referenceTopic.value = undefined
     messages.value = []
+    loadedTopic.value = 0
     historyEnd.value = undefined
     highlightedId.value = null
   }
@@ -1388,7 +1411,8 @@ async function selectTopic(id: number) {
   selectedIds.value = new Set()
   drawerQuery.value = ''
   clearDateFilter()
-  await loadTopicMessages(true)
+  const loaded = await loadTopicMessages(!messageId, undefined, request)
+  if (loaded && messageId && request === recordRequest) await jumpToMessage(messageId, false)
 }
 
 function toggleSelectMode() {
@@ -1418,7 +1442,7 @@ function toggleSelectAllMessages() {
 async function batchDeleteSelected() {
   const ids = Array.from(selectedIds.value)
   if (ids.length === 0) return
-  if (!(await confirmAction(`确认批量删除已选中的 ${ids.length} 条消息及关联附件吗？`))) return
+  if (!(await confirmAction(t('anydrop.deleteSelected', { count: ids.length })))) return
 
   const { data, error } = await apiClient.POST('/api/v1/anydrop/messages/batch/delete', {
     body: { ids, delete_files: true },
@@ -1491,6 +1515,16 @@ function onComposerEnter(event: KeyboardEvent) {
   void sendText()
 }
 
+// A link owns both requests until the requested message is located. Defer
+// refreshes from earlier writes so they can't supersede either request.
+async function refreshAfterSend(topic: number) {
+  if (openingRecord.value) {
+    deferredChanges.add(topic)
+    return
+  }
+  await Promise.all([loadTopics(), topic === activeTopicId.value && loadTopicMessages(true)])
+}
+
 async function sendText() {
   const topic = activeTopicId.value
   const draft = draftText.value
@@ -1505,7 +1539,33 @@ async function sendText() {
       return
     }
     if (drafts.get(topic) === draft) drafts.delete(topic)
-    await Promise.all([loadTopics(), topic === activeTopicId.value && loadTopicMessages(true)])
+    await refreshAfterSend(topic)
+  } finally {
+    pendingTopics.delete(topic)
+  }
+}
+
+async function sendReferences(files: FileEntry[]) {
+  const topic = referenceTopic.value
+  referenceTopic.value = undefined
+  if (!topic || topic !== activeTopicId.value || openingRecord.value || pendingTopics.has(topic) || !files.length) return
+  pendingTopics.add(topic)
+  let sent = false
+  try {
+    const { error, response } = await apiClient.POST('/api/v1/anydrop/references', {
+      body: {
+        topic_id: topic,
+        paths: files.map(file => file.path),
+      },
+    })
+    if (error) {
+      toast.error(t(response?.status === 404 ? 'anydrop.topicMissing' : 'anydrop.referenceFailed'))
+      return
+    }
+    sent = true
+    await refreshAfterSend(topic)
+  } catch {
+    toast.error(t(sent ? 'window.loadFailed' : 'anydrop.referenceFailed'))
   } finally {
     pendingTopics.delete(topic)
   }
@@ -1513,15 +1573,17 @@ async function sendText() {
 
 async function uploadAttachments(files: FileList | File[]) {
   if (!files || files.length === 0) return
+  const topic = activeTopicId.value
+  const name = activeTopic.value?.name
   uploading.value = true
   uploadPercent.value = 0
   try {
-    const url = `/api/v1/anydrop/upload?topic_id=${activeTopicId.value}`
+    const url = `/api/v1/anydrop/upload?topic_id=${topic}`
     await uploadMultipartWithProgress(url, files, (pct) => {
       uploadPercent.value = pct
     })
-    toast.success(`已发送 ${files.length} 个文件到「${activeTopic.value?.name}」`)
-    await Promise.all([loadTopics(), loadTopicMessages(true)])
+    toast.success(`已发送 ${files.length} 个文件到「${name}」`)
+    await refreshAfterSend(topic)
   } catch (err) {
     toast.error(err instanceof Error ? err.message : '附件发送失败')
   } finally {
@@ -1566,9 +1628,9 @@ async function togglePin(msg: AnydropMessage) {
 }
 
 async function deleteSingleMessage(msg: AnydropMessage) {
-  if (!(await confirmAction('确认删除这条消息及关联附件吗？'))) return
+  if (!(await confirmAction(msg.is_reference ? t('anydrop.removeReference') : '确认删除这条消息及关联附件吗？'))) return
   const { error } = await apiClient.DELETE('/api/v1/anydrop/messages/{id}', {
-    params: { path: { id: msg.id }, query: { delete_file: true } },
+    params: { path: { id: msg.id }, query: { delete_file: !msg.is_reference } },
   })
   if (error) {
     toast.error(extractApiError(error, '删除失败'))
@@ -1597,6 +1659,7 @@ function openEditTopicModal() {
 
 async function saveTopic() {
   if (!topicForm.name.trim()) return
+  const navigation = recordRequest
   savingTopic.value = true
   try {
     if (editingTopic.value) {
@@ -1628,7 +1691,7 @@ async function saveTopic() {
       }
       toast.success(`已创建主题「${data.name}」`)
       await loadTopics()
-      await selectTopic(data.id)
+      if (navigation === recordRequest && !openingRecord.value) await selectTopic(data.id)
     }
     topicModalOpen.value = false
   } finally {
@@ -1652,31 +1715,43 @@ async function toggleArchiveTopic() {
   await loadTopics()
 }
 
+function canDeleteTopic(target: typeof deleteTarget.value) {
+  const current = activeTopic.value
+  return !!target && !openingRecord.value && activeTopicId.value === target.id &&
+    current?.id === target.id && current.name === target.name && !current.is_default
+}
+
+watch(() => canDeleteTopic(deleteTarget.value), valid => {
+  if (!valid) deleteTarget.value = undefined
+}, { flush: 'sync' })
+
 function openDeleteTopicConfirm() {
   topicMenuOpen.value = false
-  if (!activeTopic.value || activeTopic.value.is_default) return
-  deleteTopicModal.open = true
+  const topic = activeTopic.value
+  if (deletingTopic.value || !topic || !canDeleteTopic(topic)) return
+  deleteTarget.value = { id: topic.id, name: topic.name, message_count: topic.message_count }
 }
 
 async function confirmDeleteTopic() {
-  if (!activeTopic.value || activeTopic.value.is_default) return
-  const targetName = activeTopic.value.name
-  deleteTopicModal.busy = true
+  const target = deleteTarget.value
+  if (deletingTopic.value || !target || !canDeleteTopic(target)) return
+  deletingTopic.value = true
   try {
     const { error } = await apiClient.DELETE('/api/v1/anydrop/topics/{id}', {
-      params: { path: { id: activeTopic.value.id }, query: { delete_files: true } },
+      params: { path: { id: target.id }, query: { delete_files: true } },
     })
     if (error) {
       toast.error(extractApiError(error, '删除主题失败'))
       return
     }
-    toast.success(`已永久删除主题「${targetName}」及全部历史记录`)
-    deleteTopicModal.open = false
-    clearDateFilter()
-    await loadTopics()
-    await loadTopicMessages(true)
+    toast.success(`已永久删除主题「${target.name}」及全部历史记录`)
+    deleteTarget.value = undefined
+    if (target.id === activeTopicId.value && !openingRecord.value) clearDateFilter()
+    // loadTopics selects and loads a fallback only if this was still the active topic.
+    if (openingRecord.value) deferredChanges.add(target.id)
+    else await loadTopics()
   } finally {
-    deleteTopicModal.busy = false
+    deletingTopic.value = false
   }
 }
 
@@ -1713,20 +1788,16 @@ function formatShortTime(iso: string): string {
   }
 }
 
-function formatFullTime(iso: string): string {
-  try {
-    const d = new Date(iso)
-    return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  } catch {
-    return iso
-  }
-}
-
-// 跨终端 SSE 实时同步
+// Replay updates that arrived during a notification jump without scrolling away from it.
+let lastTick = telemetry.anydropTick
 watch(
-  () => telemetry.anydropTick,
-  async () => {
-    await Promise.all([loadTopics(), loadTopicMessages(!historyEnd.value, historyEnd.value)])
+  [() => telemetry.anydropTick, openingRecord],
+  async ([tick, opening]) => {
+    if (opening || (tick === lastTick && !deferredChanges.size)) return
+    const reloadMessages = tick !== lastTick || deferredChanges.has(activeTopicId.value)
+    deferredChanges.clear()
+    lastTick = tick
+    await Promise.all([loadTopics(), reloadMessages && loadTopicMessages(!historyEnd.value && !highlightedId.value, historyEnd.value)])
   },
 )
 
@@ -1795,22 +1866,28 @@ useAppHeader({
   },
 })
 
-onAppLaunch(async () => {
-  telemetry.anydropOpen = true
-  telemetry.anydropUnread = 0
-  await loadTopics()
-  const qTopic = Number(route.query.topic)
-  if (Number.isFinite(qTopic) && qTopic > 0 && topics.value.some((tp) => tp.id === qTopic)) {
-    activeTopicId.value = qTopic
-  }
-  await loadTopicMessages(true)
-})
+onAppLaunch(openRequestedTopic)
+
+// A background tab, search results or a historical window cannot display incoming messages.
+const visible = ref(!document.hidden)
+function onVisibilityChange() {
+  visible.value = !document.hidden
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
+watch(
+  () => isActive.value && visible.value && !openingRecord.value && !historyEnd.value && !searchMode.value &&
+    loadedTopic.value === activeTopicId.value ? activeTopicId.value : 0,
+  (id) => telemetry.setActiveAnydropTopic(id),
+  { flush: 'post' },
+)
 
 onUnmounted(() => {
+  ++recordRequest
   ++listRequest
   ++topicsRequest
   ++searchRequest
   if (highlightTimer) clearTimeout(highlightTimer)
-  telemetry.anydropOpen = false
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  telemetry.setActiveAnydropTopic(0)
 })
 </script>

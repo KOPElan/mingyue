@@ -1,196 +1,167 @@
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, shallowReactive, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { apiClient, type Schemas } from '@/api/client'
-import { asDraft, saveIssue, type Draft } from '@/utils/notes'
-import { useSessionStore } from './session'
+import { asDraft, noteReferenceURLs, saveIssue, type Draft } from '@/utils/notes'
+import { useWidgetStore } from './widgets'
 
-type Position = { x: number; y: number }
 interface Editor {
   current: () => Draft | null
+  opening: () => string
   locked: () => boolean
   toggle: (index: number) => void
-  open: (id: string) => void
   updateList: (row: Schemas['NoteSummary']) => void
 }
 
+interface Sticky {
+  saved: Draft | null
+  issue: ReturnType<typeof saveIssue> | 'loadFailed' | 'changed' | null
+  read?: AbortController
+  pending?: Promise<void>
+}
+
 export const useFloatingNoteStore = defineStore('floatingNote', () => {
-  const session = useSessionStore()
-  const key = computed(() => session.user && 'mingyue.sticky.' + session.user.id + '.' + session.user.created_at)
-  const id = ref('')
-  const position = ref<Position | null>(null)
-  const collapsed = ref(false)
-  const above = ref(false)
-  const saved = shallowRef<Draft | null>(null)
+  const widgets = useWidgetStore()
   const editor = shallowRef<Editor | null>(null)
-  const live = computed(() => editor.value?.current()?.id === id.value ? editor.value : null)
-  const note = computed(() => live.value?.current() ?? saved.value)
-  const issue = ref<ReturnType<typeof saveIssue> | 'loadFailed' | 'changed' | null>(null)
-  const loading = ref(false)
-  const writing = ref(false)
-  const locked = computed(() => writing.value || loading.value || !!live.value?.locked())
-  let request = 0
-  let wanted = ''
-  let pending: Promise<void> | undefined
+  const editingID = computed(() => editor.value?.current()?.id)
+  const entries = shallowReactive(new Map<string, Sticky>())
+  let adding: Draft | undefined
 
-  function reset() {
-    ++request
-    wanted = ''
-    id.value = ''
-    saved.value = null
-    issue.value = null
-    loading.value = false
-    collapsed.value = false
-    position.value = null
+  function live(id: string) {
+    return editingID.value === id ? editor.value : null
   }
 
-  // Only presentation preferences and an opaque ID are stored on the device.
-  function remember() {
-    if (!key.value) return
-    try {
-      if (id.value) localStorage.setItem(key.value, JSON.stringify({
-        id: id.value, position: position.value, collapsed: collapsed.value,
-      }))
-      else localStorage.removeItem(key.value)
-    } catch { /* Private browsing can disable local storage. */ }
+  function locked(id: string, state: Sticky) {
+    return !!(state.read || state.pending || live(id)?.locked() || editor.value?.opening?.() === id)
   }
 
-  function close() {
-    reset()
-    remember()
+  function get(id: string) {
+    const state = entries.get(id)
+    if (!state) return
+    return {
+      note: live(id)?.current() ?? state.saved,
+      referenceURLs: noteReferenceURLs(state.saved),
+      issue: state.issue,
+      loading: !!state.read,
+      locked: locked(id, state),
+    } as const
   }
 
   function show(draft: Draft) {
     if (draft.archived || !draft.revision) return
-    const previous = position.value
-    reset()
-    position.value = previous
-    id.value = draft.id
-    saved.value = draft
-    remember()
-  }
-
-  function move(point: Position) {
-    position.value = point
-    remember()
-  }
-
-  function fold() {
-    collapsed.value = !collapsed.value
-    remember()
-  }
-
-  function toggleLayer() {
-    above.value = !above.value
-    if (!key.value) return
+    // Only seed new instances. Showing an existing note must not promote an
+    // unsaved editor revision to the saved attachment/reference mapping.
+    adding = draft
     try {
-      localStorage.setItem(key.value + '.layer', above.value ? 'pinned' : 'desktop')
-    } catch { /* The layer still changes for this session. */ }
-  }
-
-  function receive(draft: Draft) {
-    if (draft.id !== id.value || draft.revision < (saved.value?.revision ?? 0)) return
-    if (draft.archived) return close()
-    saved.value = draft
-    issue.value = null
-  }
-
-  async function refresh() {
-    if (!id.value || live.value || writing.value) return
-    const token = ++request
-    loading.value = true
-    try {
-      const { data, response } = await apiClient.GET('/api/v1/notes/{id}', { params: { path: { id: id.value } } })
-      if (token !== request || live.value) return
-      if (data) receive(asDraft(data))
-      else if (response.status === 404) close()
-      else {
-        if (response.status === 401 || response.status === 403) saved.value = null
-        issue.value = 'loadFailed'
-      }
-    } catch {
-      if (token === request) issue.value = 'loadFailed'
+      widgets.add('note', draft.id)
+      return widgets.get('note', draft.id)
     } finally {
-      if (token === request) loading.value = false
+      adding = undefined
     }
   }
 
-  watch(key, account => {
-    reset()
-    editor.value = null
-    above.value = false
-    if (!account) return
+  function close(id: string) {
+    if (entries.has(id)) widgets.close('note', id)
+  }
+
+  function receive(draft: Draft) {
+    const state = entries.get(draft.id)
+    if (!state || draft.revision < (state.saved?.revision ?? 0)) return
+    if (draft.archived) return close(draft.id)
+    state.read?.abort()
+    state.read = undefined
+    state.saved = draft
+    state.issue = null
+  }
+
+  async function refresh(id: string, conflict = false) {
+    const state = entries.get(id)
+    if (!state || live(id) || (state.pending && !conflict)) return
+    state.read?.abort()
+    const reader = state.read = new AbortController()
+    const { signal } = reader
     try {
-      above.value = localStorage.getItem(account + '.layer') === 'pinned'
-      const raw = localStorage.getItem(account)
-      if (!raw) return
-      const prefs = JSON.parse(raw)
-      if (!/^[a-f0-9]{32}$/.test(prefs.id)) return
-      id.value = prefs.id
-      collapsed.value = prefs.collapsed === true
-      const point = prefs.position
-      if (Number.isFinite(point?.x) && Number.isFinite(point?.y)) position.value = point
-      void refresh()
-    } catch { /* Ignore invalid or unavailable preferences. */ }
-  }, { immediate: true, flush: 'sync' })
+      const { data, response } = await apiClient.GET('/api/v1/notes/{id}', {
+        params: { path: { id } }, signal, cache: 'no-store',
+      })
+      if (signal.aborted || live(id)) return
+      if (data?.id === id) receive(asDraft(data))
+      else if (response?.status === 404) close(id)
+      else {
+        if (response?.status === 401 || response?.status === 403) state.saved = null
+        state.issue = 'loadFailed'
+      }
+    } catch {
+      if (!signal.aborted) state.issue = 'loadFailed'
+    } finally {
+      if (state.read === reader) state.read = undefined
+    }
+  }
+
+  // The widget store owns presentation and persistence. Keep only the data
+  // of currently open notes, and never reuse a previous account's requests.
+  watch([() => widgets.account, () => widgets.items.filter(w => w.kind === 'note').map(w => w.target)],
+    ([owner, ids], [previous]) => {
+      if (owner !== previous) editor.value = null
+      const open = new Set(ids)
+      for (const [id, state] of entries) {
+        if (owner !== previous || !open.has(id)) {
+          state.read?.abort()
+          entries.delete(id)
+        }
+      }
+      if (!owner) return
+      for (const id of open) {
+        if (entries.has(id)) continue
+        const saved = adding?.id === id ? adding : null
+        entries.set(id, shallowReactive<Sticky>({ saved, issue: null }))
+        if (!saved) void refresh(id)
+      }
+    }, { immediate: true, flush: 'sync' })
 
   function connect(actions: Editor) {
     editor.value = actions
     return () => { if (editor.value === actions) editor.value = null }
   }
 
-  function requestOpen() {
-    if (editor.value) editor.value.open(id.value)
-    else wanted = id.value
-  }
-
-  function takeRequest() {
-    const target = wanted
-    wanted = ''
-    return target
-  }
-
-  async function saveToggle(draft: Draft, index: number) {
-    const { id: target, revision, title, archived, pinned } = draft
+  async function saveToggle(state: Sticky, draft: Draft, index: number) {
+    const { id, revision, title, archived, pinned } = draft
     const blocks = draft.blocks.map((b, i) => i === index ? { ...b, checked: !b.checked } : b)
-    const token = ++request
-    writing.value = true
-    issue.value = null
+    state.issue = null
     try {
       const { data, response } = await apiClient.PUT('/api/v1/notes/{id}', {
-        params: { path: { id: target } }, body: { revision, title, blocks, pinned, archived },
+        params: { path: { id } }, body: { revision, title, blocks, pinned, archived },
       })
-      if (token !== request) return
-      if (data) {
+      if (entries.get(id) !== state) return
+      if (data?.id === id) {
         receive({ ...draft, blocks, revision: data.revision, updated_at: data.updated_at })
         editor.value?.updateList(data)
       } else {
-        issue.value = saveIssue(response.status)
+        state.issue = saveIssue(response.status)
       }
     } catch {
-      if (token === request) issue.value = 'saveFailed'
-    } finally {
-      writing.value = false
+      state.issue = 'saveFailed'
     }
-    if (token === request && issue.value === 'conflict') {
-      await refresh()
-      if (id.value === target && !issue.value) issue.value = 'changed'
+    if (entries.get(id) === state && state.issue === 'conflict') {
+      await refresh(id, true)
+      if (!state.issue) state.issue = 'changed'
     }
   }
 
-  function toggle(index: number) {
-    if (locked.value || note.value?.blocks[index]?.kind !== 'check') return
-    // The live editor owns its transaction history and save queue. Do not start a second writer.
-    if (live.value) return live.value.toggle(index)
-    if (saved.value) pending = saveToggle(saved.value, index)
-    return pending
+  function toggle(id: string, index: number) {
+    const state = entries.get(id)
+    if (!state || locked(id, state)) return
+    const active = live(id)
+    const note = active?.current() ?? state.saved
+    if (note?.blocks[index]?.kind !== 'check') return
+    // Only this note's editor owns its transaction history and save queue.
+    if (active) return active.toggle(index)
+    state.pending = saveToggle(state, note, index).finally(() => { state.pending = undefined })
+    return state.pending
   }
 
-  function waitForWrite(target: string) {
-    return id.value === target && writing.value ? pending : undefined
+  function waitForWrite(id: string) {
+    return entries.get(id)?.pending
   }
 
-  return {
-    id, position, collapsed, above, note, issue, loading, locked,
-    show, close, move, fold, toggleLayer, receive, refresh, connect, requestOpen, takeRequest, toggle, waitForWrite,
-  }
+  return { get, has: (id: string) => entries.has(id), show, close, receive, refresh, connect, toggle, waitForWrite }
 })

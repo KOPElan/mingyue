@@ -1,4 +1,5 @@
 import { actionError, type Schemas } from '@/api/client'
+import type { FileReference } from './serverFiles'
 import { t } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 
@@ -6,7 +7,15 @@ type AgentAttachment = Schemas['AgentAttachment']
 
 export const structuredMentionRe = /@\{agent:([a-z0-9][a-z0-9_-]{0,31})\}/
 
+export type TaskSourceFile = Schemas['AttachmentRef'] & {
+  name: string
+  media_type: string
+  size: number
+}
+
 export interface AgentTaskPrefill {
+  references?: FileReference[]
+  files?: TaskSourceFile[]
   title: string
   content: string
   source?: string

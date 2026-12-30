@@ -7,10 +7,14 @@
       <p v-if="state === 'loading'" role="status" class="text-sm text-muted">{{ t('common.loading') }}</p>
       <div v-else class="space-y-3 text-sm">
         <p role="alert">{{ t(state === 'locked' ? 'agents.lockedTitle' : state === 'empty' ? 'agents.emptyProjects' : 'agents.loadOptionsFailed') }}</p>
-        <code v-if="state === 'locked'">{{ enableCommand }}</code>
-        <div class="flex justify-end gap-2">
+        <FeatureCommand v-if="state === 'locked'" :command="enableCommand" compact />
+        <div class="flex flex-wrap justify-end gap-2">
           <MyButton variant="secondary" size="sm" @click="load">{{ t('common.refresh') }}</MyButton>
-          <MyButton v-if="state === 'empty'" size="sm" variant="primary" @click="visit()">{{ t('agents.openHub') }}</MyButton>
+          <MyButton v-if="state === 'locked'" size="sm" variant="primary" @click="openSettings">
+            <Settings2 class="size-3.5" />
+            {{ t('layout.navAgents') }}
+          </MyButton>
+          <MyButton v-else-if="state === 'empty'" size="sm" variant="primary" @click="visit()">{{ t('agents.openHub') }}</MyButton>
         </div>
       </div>
     </MyModal>
@@ -29,22 +33,22 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { MyButton, MyModal } from '@mingyue-ui/vue'
-import { CircleAlert, CircleCheck, X } from 'lucide-vue-next'
+import { useRouter } from 'vue-router'
+import { CircleAlert, CircleCheck, Settings2, X } from 'lucide-vue-next'
 import { apiClient, type Schemas } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { useAgentTask } from '@/stores/agentTask'
 import { useAgentsWorkspaceStore } from '@/stores/agentsWorkspace'
-import { usePortalStore } from '@/stores/portal'
+import { useAppNavigation } from '@/composables/useAppNavigation'
 import { engineIssue, taskCreatedMessage } from '@/utils/agentTasks'
 import AgentTaskDialog from './AgentTaskDialog.vue'
+import FeatureCommand from './FeatureCommand.vue'
 
 const launcher = useAgentTask()
-const portal = usePortalStore()
-const workspace = useAgentsWorkspaceStore()
-const route = useRoute()
 const router = useRouter()
+const { openAppTarget } = useAppNavigation()
+const workspace = useAgentsWorkspaceStore()
 const { t } = useI18n()
 const state = ref<'loading' | 'ready' | 'locked' | 'empty' | 'failed'>('loading')
 const enableCommand = ref('')
@@ -98,21 +102,22 @@ onBeforeUnmount(() => {
 })
 
 function created(result: Schemas['AgentTaskCreateOutputBody']) {
+  launcher.taskOrigin = launcher.sourceDir ? { taskId: result.task.id, dir: launcher.sourceDir } : undefined
+  launcher.sourceDir = ''
   launcher.prefill = undefined
   launcher.notice = { id: result.task.id, message: taskCreatedMessage(result), failed: !!result.dispatch_error }
   dismissLater()
 }
 
+function openSettings() {
+  launcher.close()
+  void router.push('/system/agents')
+}
+
 function visit(id?: number) {
   launcher.close()
-  const path = '/apps/agents'
-  workspace.setActiveTask(id ?? 0)
-  if (!portal.isMobile && portal.settings.app_launch_mode !== 'fullscreen' && !route.path.startsWith('/apps/')) {
-    portal.openModalApp(path)
-  } else {
-    portal.closeModalApp()
-    void router.push({ path, query: id ? { task: id } : {} })
-  }
+  if (!id) workspace.setActiveTask(0)
+  openAppTarget(id ? `/apps/agents?task=${id}` : '/apps/agents')
 }
 </script>
 

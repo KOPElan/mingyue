@@ -6,10 +6,11 @@ import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 import { confirmAction } from './useAppDialog'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
-import { asDraft, noteName, saveIssue, type Draft } from '@/utils/notes'
+import { asDraft, noteName, noteReferenceURLs, saveIssue, type Draft } from '@/utils/notes'
 
 type Note = Schemas['Note']
 type Summary = Schemas['NoteSummary']
+type NoteRequest = Record<string, string> | null
 
 // A modal may close and reopen as a full page before its last HTTP request completes.
 const closingSaves = new Map<string, Promise<boolean>>()
@@ -19,19 +20,27 @@ function blankNote(): Draft {
   return { id, revision: 0, title: '', blocks: [{ kind: 'text' }], files: [], pinned: false, archived: false, updated_at: 0 }
 }
 
-export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) => void) {
+export function useNotes(
+  narrow: Ref<boolean>,
+  checkInEditor?: (index: number) => void,
+  readRecord: () => NoteRequest = () => ({}),
+) {
   const floating = useFloatingNoteStore()
   let disconnect: (() => void) | undefined
   const toast = useToastStore()
-  const user = useSessionStore().user
+  const session = useSessionStore()
+  const user = session.user
+  const sameAccount = () => user?.id === session.user?.id && user?.created_at === session.user?.created_at
   const recoveryKey = 'mingyue.notes.pending.' + user?.id + '.' + user?.created_at
   const query = ref('')
   const archived = ref(false)
   const list = shallowRef<Summary[]>([])
   const current = shallowRef<Draft | null>(null)
+  const referenceURLs = shallowRef(new Map<string, string>())
   const loading = ref(false)
   const loadFailed = ref(false)
   const busy = ref(false)
+  const opening = ref('')
   const uploading = ref(false)
   const dirty = ref(false)
   const saving = ref(false)
@@ -42,8 +51,11 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
   let request = 0
   let disposed = false
   let pending: Promise<boolean> | undefined
+  let ready = false
+  let reading: AbortController | undefined
+  let queued: NoteRequest | undefined
 
-  async function fetchList() {
+  async function fetchList(signal?: AbortSignal) {
     clearTimeout(searchTimer)
     const token = ++request
     loading.value = true
@@ -51,12 +63,13 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
     try {
       const { data } = await apiClient.GET('/api/v1/notes', {
         params: { query: { archived: archived.value, q: query.value.trim().slice(0, 256) } },
+        signal,
       })
-      if (request !== token) return
+      if (request !== token || signal?.aborted) return
       if (!data) throw new Error()
       list.value = data.notes ?? []
     } catch {
-      if (request === token) loadFailed.value = true
+      if (request === token && !signal?.aborted) loadFailed.value = true
     } finally {
       if (request === token) loading.value = false
     }
@@ -87,8 +100,9 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
     } catch { /* Saving to the server still works with browser storage disabled. */ }
   }
 
-  function setCurrent(note: Note | null) {
+  function setCurrent(note: Note | null, recovered = false) {
     current.value = note && asDraft(note)
+    referenceURLs.value = noteReferenceURLs(recovered ? null : current.value)
     editorKey.value++
     dirty.value = false
     issue.value = null
@@ -98,7 +112,7 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
     if (!current.value) return
     const draft = current.value = { ...current.value, ...patch }
     dirty.value = !!(draft.revision || saving.value || draft.title.trim() || draft.files.length
-      || draft.blocks.some(b => b.text?.trim()))
+      || draft.blocks.some(b => b.kind === 'reference' || b.text?.trim()))
     clearTimeout(saveTimer)
     if (issue.value === 'conflict') return
     if (dirty.value) saveTimer = setTimeout(flush, 450)
@@ -111,11 +125,13 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
   // Serialize writes. A reply updates the revision, never the text typed while the request was in flight.
   async function drain() {
     while (dirty.value && current.value) {
+      if (!sameAccount()) return false
       const snapshot = current.value
       const { id, revision, title, blocks, pinned, archived } = snapshot
       const { data, response } = await apiClient.PUT('/api/v1/notes/{id}', {
         params: { path: { id } }, body: { revision, title, blocks, pinned, archived },
       })
+      if (!sameAccount()) return false
       if (!data) {
         issue.value = saveIssue(response.status)
         return false
@@ -123,7 +139,9 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
       issue.value = null
       dirty.value = current.value !== snapshot
       current.value = { ...current.value, revision: data.revision, updated_at: data.updated_at }
-      floating.receive({ ...snapshot, revision: data.revision, updated_at: data.updated_at })
+      const saved = { ...snapshot, revision: data.revision, updated_at: data.updated_at }
+      referenceURLs.value = noteReferenceURLs(saved)
+      floating.receive(saved)
       updateList(data)
     }
     return true
@@ -146,73 +164,121 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
     return pending
   }
 
-  async function navigate(action: () => void | Promise<void>) {
-    if (busy.value || uploading.value) return
+  // A newer link may replace a read, never a write or an upload. flush() is shared
+  // across successive requests and only the last reader may unlock the editor.
+  async function navigate(action: (signal?: AbortSignal) => void | Promise<void>, readOnly = false) {
+    if (uploading.value || (busy.value && !(readOnly && reading))) return
+    reading?.abort()
+    reading = readOnly ? new AbortController() : undefined
+    const signal = reading?.signal
     busy.value = true
     try {
-      if (await flush() && !disposed) await action()
+      if (await flush() && !disposed && !signal?.aborted) await action(signal)
     } catch {
-      toast.error(t('notes.loadFailed'))
+      if (!disposed && !signal?.aborted) toast.error(t('notes.loadFailed'))
     } finally {
-      busy.value = false
+      if (!signal?.aborted) {
+        reading = undefined
+        opening.value = ''
+        busy.value = false
+      }
     }
   }
 
-  async function load(id?: string) {
+  async function load(id?: string, signal?: AbortSignal, direct = false) {
+    if (disposed || signal?.aborted) return
     if (!id) return setCurrent(null)
+    // Lock only the target sticky while transitioning to the editor. A new
+    // toggle between waiting for its writer and loading it would race the GET.
+    opening.value = id
     await floating.waitForWrite(id)
-    const { data, response } = await apiClient.GET('/api/v1/notes/{id}', { params: { path: { id } } })
-    if (data) {
+    if (disposed || signal?.aborted || !sameAccount()) return
+    const result = await apiClient.GET('/api/v1/notes/{id}', { params: { path: { id } }, signal }).catch(() => undefined)
+    if (disposed || signal?.aborted || !sameAccount()) return
+    // A late editor event (e.g. finishing IME composition) can arrive after the initial flush.
+    if (dirty.value || uploading.value) {
+      if (direct) queued = { note: id }
+      return
+    }
+    const data = result?.data
+    if (data?.id === id) {
+      if (direct) {
+        archived.value = data.archived
+        query.value = ''
+        list.value = []
+        void fetchList()
+      }
       setCurrent(data)
       floating.receive(asDraft(data))
     } else {
-      if (response.status === 404) {
-        if (id === floating.id) floating.close()
-        setCurrent(null)
-        await fetchList()
+      const status = result?.response?.status
+      const missing = status === 404 || status === 403
+      if (missing) {
+        floating.close(id)
+        if (current.value?.id === id) setCurrent(null)
       }
-      toast.error(t('notes.loadFailed'))
+      if (direct || missing) void fetchList()
+      toast.error(t(missing ? 'notes.unavailable' : 'notes.loadFailed'))
     }
   }
 
-  async function first() {
-    if (!narrow.value && !loadFailed.value) await load(list.value[0]?.id)
+  async function first(signal?: AbortSignal) {
+    if (!narrow.value && !loadFailed.value) await load(list.value[0]?.id, signal)
   }
 
   function open(id?: string) {
     if (id && current.value?.id === id) return
-    return navigate(() => load(id))
+    return navigate(signal => load(id, signal), true)
   }
 
   function showFloating() {
-    if (floating.id === current.value?.id) return floating.close()
-    return navigate(() => {
-      if (!current.value?.revision || current.value.archived) return
-      floating.show(current.value)
-      if (!floating.above) toast.info(t('notes.onDesktop'))
-    })
+    const id = current.value?.id
+    if (!id) return
+    function show() {
+      if (!sameAccount() || !current.value || current.value.id !== id) return
+      const instance = floating.show(current.value)
+      if (instance && !instance.above) toast.info(t('notes.onDesktop'))
+    }
+    if (floating.has(id)) return show()
+    return navigate(show)
   }
 
-  function openFloating(id: string) {
-    if (current.value?.id === id) return
-    return navigate(async () => {
-      query.value = ''
+  function startBlank(refreshList = false) {
+    if (refreshList || archived.value || query.value) {
       archived.value = false
-      await fetchList()
-      await load(id)
-    })
+      query.value = ''
+      list.value = []
+      void fetchList()
+    }
+    if (current.value?.revision !== 0) setCurrent(blankNote())
   }
 
   function create() {
-    return navigate(() => {
-      if (archived.value || query.value) {
-        archived.value = false
-        query.value = ''
-        void fetchList()
-      }
-      setCurrent(blankNote())
-    })
+    return navigate(() => startBlank())
   }
+
+  function requestRecord(target: NoteRequest) {
+    if (disposed || (target && !target.note && !target.new)) return
+    if (!ready || uploading.value || (busy.value && !reading)) {
+      queued = target
+      return
+    }
+    queued = undefined
+    return navigate(signal => {
+      if (!target) {
+        toast.error(t('notes.unavailable'))
+        void fetchList()
+      } else if (target.new) {
+        startBlank(true)
+      } else {
+        return load(target.note, signal, true)
+      }
+    }, true)
+  }
+
+  watch([busy, uploading], () => {
+    if (ready && !busy.value && !uploading.value && queued !== undefined) void requestRecord(queued)
+  })
 
   function changeTab(value: boolean) {
     if (archived.value === value) return
@@ -226,12 +292,12 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
   }
 
   function refresh() {
-    return navigate(async () => {
-      await fetchList()
-      if (loadFailed.value) return
-      if (current.value?.revision) await load(current.value.id)
-      else if (!current.value) await first()
-    })
+    return navigate(async signal => {
+      await fetchList(signal)
+      if (loadFailed.value || signal?.aborted) return
+      if (current.value?.revision) await load(current.value.id, signal)
+      else if (!current.value) await first(signal)
+    }, true)
   }
 
   function toggleFlag(flag: 'pinned' | 'archived') {
@@ -257,7 +323,7 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
         })
         if (response.status === 409) issue.value = 'conflict'
         if (!response.ok) return void toast.error(t('notes.deleteFailed'))
-        if (floating.id === note.id) floating.close()
+        if (sameAccount()) floating.close(note.id)
       }
       setCurrent(null)
       await fetchList()
@@ -299,35 +365,39 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
       busy.value = false
       if (disposed) return
     }
+    if (!sameAccount()) return
     disconnect = floating.connect({
       current: () => current.value,
+      opening: () => opening.value,
       locked: () => busy.value || !!issue.value || uploading.value,
       toggle(index) {
         checkInEditor?.(index)
         void flush()
       },
-      open: openFloating,
       updateList,
     })
-    const requested = floating.takeRequest()
+    ready = true
+    const target = queued !== undefined ? queued : readRecord()
+    queued = undefined
     try {
       const saved = sessionStorage.getItem(recoveryKey)
       if (saved) {
         const note: Draft = JSON.parse(saved)
         archived.value = note.archived
-        setCurrent(note)
+        setCurrent(note, true)
         dirty.value = true
         toast.info(t('notes.recovered'))
         void fetchList()
-        void flush()
-        return
+        // Never replace a recovered draft with a fresh blank from a reloaded ?new=1.
+        if (!target?.note || target.note === note.id) return void flush()
       }
     } catch { /* No usable draft. */ }
-    if (requested) await openFloating(requested)
+    if (!target || target.new || target.note) await requestRecord(target)
     else await refresh()
   })
   onBeforeUnmount(() => {
     disposed = true
+    reading?.abort()
     clearTimeout(searchTimer)
     document.removeEventListener('visibilitychange', background)
     window.removeEventListener('beforeunload', leaving)
@@ -346,7 +416,7 @@ export function useNotes(narrow: Ref<boolean>, checkInEditor?: (index: number) =
   })
 
   return {
-    query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
-    issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload,
+    query, archived, list, current, referenceURLs, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
+    issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload, requestRecord,
   }
 }

@@ -95,9 +95,22 @@
       </div>
     </div>
 
+    <div v-if="references?.length" class="space-y-1.5 px-3 pb-2 pt-1">
+      <div class="grid grid-cols-1 gap-1.5 max-h-44 overflow-y-auto sm:grid-cols-2">
+        <FileReferenceCard v-for="file in references" :key="file.path" v-bind="file" removable
+          :disabled="disabled" @remove="references = references?.filter(f => f.path !== file.path)" />
+      </div>
+      <p v-if="references.some(f => !f.size || f.size > 25 * 1024 * 1024)" role="alert" class="text-warning text-xs">
+        {{ t('agents.importSize') }}
+      </p>
+      <p class="text-[11px] text-muted">{{ t('agents.referenceHint') }}</p>
+    </div>
+    <ServerFilePicker v-if="pickerOpen" :initial-dir="pickerDir" :limit="serverFileLimit - excluded.length"
+      :excluded="excluded" :hint="t('files.referenceHint')" @select="addReferences" @close="pickerOpen = false" />
+
     <!-- 底部轻工具栏 -->
     <div class="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 border-t border-[var(--my-canvas-border)] rounded-b-xl">
-      <div class="flex items-center gap-1.5">
+      <div class="flex flex-wrap items-center gap-1.5">
         <input
           ref="fileInputRef"
           type="file"
@@ -112,6 +125,11 @@
         >
           <Paperclip class="w-3.5 h-3.5 text-sky-400" />
           <span>{{ t('agents.addAttachment') }}</span>
+        </MyButton>
+        <MyButton v-if="references" type="button" variant="ghost" size="xs"
+          :disabled="disabled || uploading || excluded.length >= serverFileLimit" @click="pickerOpen = true">
+          <Link2 class="size-3.5 my-accent-text" />
+          <span>{{ t('files.referenceServer') }}</span>
         </MyButton>
         <MyButton
           variant="ghost" size="xs"
@@ -132,7 +150,10 @@
 <script setup lang="ts">
 import { MyButton, MySuggestionList } from '@mingyue-ui/vue'
 import { computed, onMounted, ref, useId, watch } from 'vue'
-import { AtSign, Loader2, Paperclip, X } from 'lucide-vue-next'
+import { AtSign, Link2, Loader2, Paperclip, X } from 'lucide-vue-next'
+import ServerFilePicker from './ServerFilePicker.vue'
+import FileReferenceCard from './FileReferenceCard.vue'
+import { serverFileLimit, type FileReference } from '@/utils/serverFiles'
 import AgentMenuProfile from './AgentMenuProfile.vue'
 import { useI18n } from '@/i18n'
 import type { components } from '@/api/generated/schema'
@@ -166,6 +187,20 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const references = defineModel<FileReference[]>('references')
+const pickerOpen = ref(false)
+const excluded = computed(() => references.value?.map(f => f.path) ?? [])
+const pickerDir = computed(() => {
+  const path = excluded.value.at(-1)
+  return path ? path.slice(0, path.lastIndexOf('/')) || '/' : ''
+})
+
+function addReferences(files: FileReference[]) {
+  pickerOpen.value = false
+  if (props.disabled || !references.value) return
+  references.value = [...references.value, ...files.map(({ path, name, size }) => ({ path, name, size }))]
+}
+
 const menuId = useId()
 const wrapperRef = ref<HTMLElement | null>(null)
 const editorRef = ref<HTMLElement | null>(null)

@@ -9,10 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 
+	"github.com/KOPElan/mingyue/internal/service/anydrop"
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
@@ -69,6 +71,26 @@ type AnydropSendTextInput struct {
 
 type AnydropSingleOutput struct {
 	Body store.AnydropMessage
+}
+
+type AnydropReferencesInput struct {
+	UserAgent string `header:"User-Agent"`
+	Body      struct {
+		TopicID int64    `json:"topic_id" minimum:"1"`
+		Paths   []string `json:"paths" minItems:"1" maxItems:"64"`
+	}
+}
+
+type AnydropReferencesOutput struct {
+	Body struct {
+		Messages []store.AnydropMessage `json:"messages"`
+	}
+}
+
+// Anydrop-only tokens and their media tickets grant no file-manager access.
+func canReadAnydropReferences(ctx context.Context) bool {
+	scope := tokenScopeFromContext(ctx)
+	return scope == "" || patScopeAllows(scope, http.MethodGet, "/api/v1/files/raw")
 }
 
 type AnydropPinInput struct {
@@ -245,6 +267,34 @@ func (s *Server) registerAnydropRoutes() {
 	})
 
 	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID:  "sendAnydropReferences",
+		Method:       http.MethodPost,
+		Path:         "/api/v1/anydrop/references",
+		Summary:      "发送服务器文件实时引用，删除消息不会删除源文件",
+		Tags:         []string{"Anydrop"},
+		MaxBodyBytes: 512 << 10,
+	}, func(ctx context.Context, in *AnydropReferencesInput) (*AnydropReferencesOutput, error) {
+		if _, err := requireAuth(ctx); err != nil {
+			return nil, err
+		}
+		if !canReadAnydropReferences(ctx) {
+			return nil, huma.Error403Forbidden("无权引用服务器文件")
+		}
+		messages, err := s.deps.AnydropService.SendReferences(ctx, in.Body.TopicID, in.Body.Paths, in.UserAgent)
+		switch {
+		case errors.Is(err, store.ErrNotFound):
+			return nil, huma.Error404NotFound("目标主题不存在")
+		case errors.Is(err, anydrop.ErrInvalidReference):
+			return nil, huma.Error422UnprocessableEntity(err.Error())
+		case err != nil:
+			return nil, huma.Error500InternalServerError("发送文件引用失败")
+		}
+		out := &AnydropReferencesOutput{}
+		out.Body.Messages = messages
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
 		OperationID: "pinAnydropMessage",
 		Method:      http.MethodPut,
 		Path:        "/api/v1/anydrop/messages/{id}/pin",
@@ -371,8 +421,26 @@ func (s *Server) handleAnydropRaw(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	msg, err := s.deps.Store.GetAnydropMessage(r.Context(), id)
-	if err != nil || msg.FilePath == "" {
+	if err != nil || (!msg.IsReference && msg.FilePath == "") {
 		writeJSONError(w, http.StatusNotFound, "附件记录不存在")
+		return
+	}
+
+	if msg.IsReference {
+		w.Header().Set("Cache-Control", "private, no-store")
+		if !canReadAnydropReferences(r.Context()) {
+			writeJSONError(w, http.StatusForbidden, "无权访问服务器文件")
+			return
+		}
+		f, _, err := s.deps.FileManager.OpenReference(r.Context(), msg.ReferencePath)
+		if err != nil {
+			writeJSONError(w, http.StatusNotFound, "引用的服务器文件已移动、删除或无法读取")
+			return
+		}
+		defer f.Close()
+		// No stale 304 responses for live files replaced within the same second.
+		w.Header().Set("Content-Type", "application/octet-stream")
+		serveUserFile(w, r, filepath.Base(msg.ReferencePath), true, f, time.Time{})
 		return
 	}
 

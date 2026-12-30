@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"log"
 	"mime"
 	"net/http"
 	"net/url"
@@ -28,6 +29,7 @@ import (
 	"github.com/KOPElan/mingyue/internal/service/anydrop"
 	"github.com/KOPElan/mingyue/internal/service/cron"
 	"github.com/KOPElan/mingyue/internal/service/files"
+	"github.com/KOPElan/mingyue/internal/service/jobs"
 	"github.com/KOPElan/mingyue/internal/service/notify"
 	"github.com/KOPElan/mingyue/internal/service/terminal"
 	"github.com/KOPElan/mingyue/internal/store"
@@ -45,12 +47,12 @@ const (
 
 // Dependencies bundles all runtime services required by the HTTP server.
 type Dependencies struct {
-	Paths          config.Paths
-	Store          *store.Store
-	Monitor        *platform.Monitor
-	HelperClient   *helper.Client
-	AuditLogger    audit.Logger
-	EventHub       *events.Hub
+	Paths           config.Paths
+	Store           *store.Store
+	Monitor         *platform.Monitor
+	HelperClient    *helper.Client
+	AuditLogger     audit.Logger
+	EventHub        *events.Hub
 	FileManager     *files.Manager
 	AnydropService  *anydrop.Service
 	TerminalManager *terminal.Manager
@@ -67,6 +69,7 @@ type Server struct {
 	iconLib      *iconLibraryState
 	weatherCache *weatherCache
 	appStore     *appStoreRuntime
+	jobs         *jobs.Service
 	mobileAuth   *mobileAuthState
 }
 
@@ -97,6 +100,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 		deps.AgentManager = agents.NewManager(deps.Store, deps.EventHub, deps.Notifier, deps.Paths.DataDir)
 	}
 	deps.CronScheduler.SetFailureHook(deps.Notifier.NotifyCronFailure)
+	deps.AnydropService.SetNotifier(deps.Notifier)
 
 	if deps.Store != nil {
 		defAnydrop := filepath.Join(deps.FileManager.DefaultHome(), "Anydrop")
@@ -134,6 +138,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 		HumaAPI:    humaAPI,
 		deps:       deps,
 		mobileAuth: mobileAuth,
+		jobs:       jobs.New(deps.Store, deps.EventHub, deps.Notifier),
 	}
 
 	s.registerHealthRoutes()
@@ -143,6 +148,8 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerPortalRoutes()
 	s.registerSystemRoutes()
 	s.registerNotificationRoutes()
+	s.registerJobRoutes()
+	s.registerSearchRoutes()
 	s.registerFileRoutes()
 	s.registerAnydropRoutes()
 	s.registerNoteRoutes()
@@ -165,7 +172,10 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Post("/api/v1/anydrop/upload", s.handleAnydropUpload)
 	r.Post("/api/v1/notes/files", s.handleNoteUpload)
 	r.Get("/api/v1/notes/files/{id}", s.handleNoteDownload)
+	r.Get("/api/v1/notes/{id}/references/{index}", s.handleNoteReference)
+	r.Head("/api/v1/notes/{id}/references/{index}", s.handleNoteReference)
 	r.Get("/api/v1/anydrop/messages/{id}/raw", s.handleAnydropRaw)
+	r.Head("/api/v1/anydrop/messages/{id}/raw", s.handleAnydropRaw)
 	r.Post("/api/v1/portal/wallpaper", s.handleWallpaperUpload)
 	r.Get("/api/v1/portal/wallpaper", s.handleWallpaperServe)
 	r.Get("/api/v1/icons/dashboard/{name}", s.handleDashboardIconSVG)
@@ -180,6 +190,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Get("/api/v1/agents/tasks/{id}/stream", s.handleAgentTaskStream)
 	r.Post("/api/v1/agents/attachments", s.handleAgentAttachmentUpload)
 	r.Get("/api/v1/agents/attachments/{id}/raw", s.handleAgentAttachmentRaw)
+	r.Head("/api/v1/agents/attachments/{id}/raw", s.handleAgentAttachmentRaw)
 
 	// Authenticated SSE stream endpoint outside Huma's JSON response lifecycle.
 	r.Get("/api/v1/events", func(w http.ResponseWriter, req *http.Request) {
@@ -202,15 +213,21 @@ func NewServer(deps Dependencies) (*Server, error) {
 
 // StartBackgroundPublisher broadcasts live system metrics and watches features.json changes
 // strictly while >= 1 SSE browser tab is connected (zero idle CPU overhead).
-func (s *Server) StartBackgroundPublisher(ctx context.Context) {
+// The returned channel closes once the Agent manager has drained on shutdown.
+func (s *Server) StartBackgroundPublisher(ctx context.Context) <-chan struct{} {
+	s.jobs.Recover(ctx)
 	if s.deps.AgentManager != nil {
-		_, _ = s.deps.AgentManager.RecoverInterrupted(ctx)
+		if _, err := s.deps.AgentManager.RecoverInterrupted(ctx); err != nil {
+			log.Printf("recover interrupted Agent runs: %v", err)
+		}
 	}
 	if s.deps.CronScheduler != nil {
 		s.deps.CronScheduler.Start(ctx)
 	}
 	ticker := time.NewTicker(2 * time.Second)
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		defer ticker.Stop()
 		defer func() {
 			if s.deps.AgentManager != nil {
@@ -255,6 +272,7 @@ func (s *Server) StartBackgroundPublisher(ctx context.Context) {
 			}
 		}
 	}()
+	return done
 }
 
 func userFromContext(ctx context.Context) *store.User {

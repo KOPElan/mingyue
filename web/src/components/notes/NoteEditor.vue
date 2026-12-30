@@ -3,27 +3,35 @@
     @dragover.prevent="dragging = true" @dragleave="dragging = false" @drop.prevent.stop="drop">
     <div ref="host" class="flex flex-col flex-1" />
     <input ref="picker" type="file" hidden multiple :aria-label="t('notes.attach')" @change="choose" />
+    <ServerFilePicker v-if="pickingReference" :excluded="referencePaths" :limit="serverFileLimit - referencePaths.length"
+      :hint="t('files.referenceHint')" @select="addReferences" @close="pickingReference = false" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { h, onBeforeUnmount, onMounted, ref, render, watch } from 'vue'
+import { computed, h, onBeforeUnmount, onMounted, ref, render, watch } from 'vue'
 import { EditorView, type NodeViewConstructor } from 'prosemirror-view'
 import 'prosemirror-view/style/prosemirror.css'
 import { useI18n } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
+import type { FileEntry } from '@/api/client'
+import { serverFileLimit, type FileReference } from '@/utils/serverFiles'
+import FileReferenceCard from '@/components/FileReferenceCard.vue'
+import ServerFilePicker from '@/components/ServerFilePicker.vue'
 import {
   createEditorState, insertFiles, isChecklist, pasteText, toBlocks, toggleChecklist,
   type Block, type NoteFile,
 } from './editor'
 import NoteAttachment from './NoteAttachment.vue'
 
-const props = defineProps<{ blocks: Block[]; files: NoteFile[] }>()
+const props = defineProps<{ blocks: Block[]; files: NoteFile[]; referenceUrls: Map<string, string> }>()
 const emit = defineEmits<{ edit: [blocks: Block[], files: NoteFile[]]; uploading: [value: boolean] }>()
 const { t, locale } = useI18n()
 const toast = useToastStore()
 const host = ref<HTMLElement>()
 const picker = ref<HTMLInputElement>()
+const pickingReference = ref(false)
+const referencePaths = computed(() => props.blocks.flatMap(b => b.reference ? [b.reference.path] : []))
 const checklist = ref(false)
 const empty = ref(false)
 const dragging = ref(false)
@@ -60,19 +68,26 @@ const paragraph: NodeViewConstructor = (node, editor, getPos) => {
 const file: NodeViewConstructor = (node, editor, getPos) => {
   const dom = document.createElement('div')
   dom.contentEditable = 'false'
-  const item = attachments.get(node.attrs.id)
-  if (item) {
-    render(h(NoteAttachment, {
-      file: item,
-      onRemove: () => {
-        const pos = getPos()
-        if (pos === undefined) return
-        editor.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize))
-        editor.focus()
-      },
-    }), dom)
+  const onRemove = () => {
+    const pos = getPos()
+    if (pos === undefined) return
+    editor.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize))
+    editor.focus()
   }
-  return { dom, destroy: () => render(null, dom), stopEvent: () => true, ignoreMutation: () => true }
+  const reference: FileReference | null = node.attrs.reference
+  let stop: (() => void) | undefined
+  if (reference) {
+    dom.className = 'my-2'
+    stop = watch(() => props.referenceUrls.get(reference.path), url => {
+      render(h(FileReferenceCard, {
+        name: reference.name, path: reference.path, size: reference.size, url, removable: true, onRemove,
+      }), dom)
+    }, { immediate: true })
+  } else {
+    const item = attachments.get(node.attrs.id)
+    if (item) render(h(NoteAttachment, { file: item, onRemove }), dom)
+  }
+  return { dom, destroy() { stop?.(); render(null, dom) }, stopEvent: () => true, ignoreMutation: () => true }
 }
 
 function attributes() {
@@ -171,6 +186,19 @@ function choose() {
   el.value = ''
 }
 
+function reference() {
+  if (referencePaths.value.length >= serverFileLimit) return toast.error(t('files.referenceLimit'))
+  pickingReference.value = true
+}
+
+function addReferences(files: FileEntry[]) {
+  pickingReference.value = false
+  if (!files.length || view.isDestroyed) return
+  const refs = files.map(({ path, name, size }) => ({ path, name, size }))
+  view.dispatch(insertFiles(view.state, view.state.selection.from, refs))
+  view.focus()
+}
+
 function checkLine(index: number) {
   const { doc, tr } = view.state
   doc.forEach((line, pos, i) => {
@@ -205,7 +233,7 @@ function pasteFromTitle(event: ClipboardEvent) {
   }
 }
 
-defineExpose({ checklist, toggle, checkLine, drop, pasteFromTitle, focus: () => view.focus(), attach: () => picker.value?.click() })
+defineExpose({ checklist, toggle, checkLine, drop, pasteFromTitle, reference, focus: () => view.focus(), attach: () => picker.value?.click() })
 </script>
 
 <style scoped>

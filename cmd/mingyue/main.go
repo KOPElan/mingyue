@@ -77,6 +77,8 @@ func main() {
 	}
 }
 
+var errDataDirInUse = errors.New("该数据目录已有明月服务正在运行")
+
 func newServerCmd(gf *globalFlags) *cobra.Command {
 	var listenAddr string
 	var spawnDevHelper bool
@@ -94,6 +96,16 @@ func newServerCmd(gf *globalFlags) *cobra.Command {
 			defer listener.Close()
 
 			paths := gf.resolvePaths()
+			// Recovery is destructive for a live server, even on another port.
+			// Take ownership before opening SQLite or starting a local helper.
+			if err := os.MkdirAll(paths.DataDir, 0o750); err != nil {
+				return err
+			}
+			owner, err := lockServerDataDir(paths.DataDir)
+			if err != nil {
+				return err
+			}
+			defer owner.Close()
 			st, err := store.Open(paths.DBPath)
 			if err != nil {
 				return err

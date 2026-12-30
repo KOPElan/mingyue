@@ -39,7 +39,13 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
-## Development preview · Desktop widgets, file handoff and synced notifications
+## Development preview · Global search, quick actions and background jobs
+
+- Press **Ctrl + K** or **⌘ + K**, or select the search icon on the desktop or Dock. Open matching notes, Agent projects and tasks directly. Archived results are labeled. Projects and tasks appear only when Agent Hub is enabled.
+- Leave the search field empty to start a note or an Agent task, or to open Terminal or Files. A new task opens a form where you choose the project and recipient before submitting.
+- Check **Refresh history** in the App Store or **Installation history** in Agent Hub settings. Jobs continue after you close the page. Only failures and interruptions trigger notifications. Restarting the service does not rerun installations.
+
+### Desktop widgets, file handoff and synced notifications
 
 - Open a floating widget from the portal’s card picker without changing the home grid. Drag, resize, collapse or pin any of the 23 cards, a sticky note, pending Agent approvals, File Manager or Terminal.
 - Move a terminal session to a widget and back without reconnecting. Reloading the page requires a manual reconnect. The status bar now leaves the last line visible when the screen fills up.
@@ -52,7 +58,7 @@ Choose **Delegate to Agent** in Notes to review or remove files, select a projec
 
 Under Scheduled Jobs, filter for system jobs to see the cleanup history. At minute 17 of each hour, MingYue checks for temporary uploads and unreferenced managed files past the 24-hour grace period. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
 
-[Try v1.3.0-dev.2](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.2) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
+[Try v1.3.0-dev.3](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.3) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
 
 **Test on an isolated instance.** Stop the service and back up the full data and configuration directories before upgrading. Restore the matching backup to roll back. The settings JSON does not include attachments.
 

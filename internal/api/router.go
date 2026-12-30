@@ -148,6 +148,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	s.registerSystemRoutes()
 	s.registerNotificationRoutes()
 	s.registerJobRoutes()
+	s.registerSearchRoutes()
 	s.registerFileRoutes()
 	s.registerAnydropRoutes()
 	s.registerNoteRoutes()

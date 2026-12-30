@@ -49,12 +49,16 @@ These screenshots use sample data. Select an image to view it at full size.
 
 - Open a floating widget from the portal’s card picker without changing the home grid. Drag, resize, collapse or pin any of the 23 cards, a sticky note, pending Agent approvals, File Manager or Terminal.
 - Move a terminal session to a widget and back without reconnecting. Reloading the page requires a manual reconnect. The status bar now leaves the last line visible when the screen fills up.
-- Select files in File Manager, choose **Delegate to Agent**, review the snapshots and select a project before saving a draft or dispatching the task. Later edits to the original files leave the snapshots unchanged.
+- Select files in File Manager, choose **Delegate to Agent**, review the linked files and select a project before saving a draft or dispatching the task. The Agent takes a fresh working copy when execution starts.
 - Notifications and read status sync across online sessions for the same account. Open a notification to jump to its Agent task or Anydrop message.
 
-### Share Notes attachments with Agent Hub
+### Linked server files and uploaded attachments
 
-Choose **Delegate to Agent** in Notes to review or remove files, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
+Use **Link server files** in Notes, Anydrop, Agent tasks or comments. Each download reads the latest file at that path, including any replacement. Moving or deleting the file or revoking access makes the link unavailable. Removing a link, deleting its record or running attachment cleanup leaves the source file intact.
+
+To keep a specific version, upload it as an attachment. Anydrop still manages its uploads. Tokens restricted to Anydrop cannot create or download server file links.
+
+Choose **Delegate to Agent** in Notes to review or remove attachments and links, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
 
 Under Scheduled Jobs, filter for system jobs to run attachment cleanup or view its history. MingYue checks daily at 03:17 server local time for temporary uploads and unreferenced managed files past the 24-hour grace period. Manual runs follow the same rules and leave the next scheduled run unchanged. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
 
@@ -232,7 +236,7 @@ Restarting the service interrupts active runs and expires pending approvals. Rev
 
 Back up configuration and application data before upgrading. Update both Web and Helper services with the same binary, then run `mingyue version` and `mingyue doctor` to verify the version and service status.
 
-The JSON snapshot in **Updates & Backup** (/system/maintenance) includes portal preferences and widgets, alert thresholds and cooldown, app shortcuts and file bookmarks. Keep it private because it can contain personal links, locations and paths. Back up application data, media, Agent tasks and Cron definitions separately. Include a complete backup of the server’s SQLite database to preserve notes and their attachments.
+The JSON snapshot in **Updates & Backup** (/system/maintenance) includes portal preferences and widgets, alert thresholds and cooldown, app shortcuts and file bookmarks. Keep it private because it can contain personal links, locations and paths. Back up application data, media, Agent tasks and Cron definitions separately. Include the full SQLite database, the managed attachment directory and the original files behind any links you want to preserve.
 
 Restore only overwrites portable settings present in the snapshot. Non-empty shortcut and bookmark lists replace their local counterparts. Older v1 snapshots still work. Server identity, accounts, sessions, webhooks, Agent environment variables, host directories and access settings stay local. Never share older backups because they may contain credentials.
 

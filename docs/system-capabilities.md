@@ -11,7 +11,7 @@
 | 阶段与状态 | 一起完善的能力 | 首批应用与交付顺序 | 验收条件 |
 | --- | --- | --- | --- |
 | 1 · P0 · dev 已验证 | 通知与多端提醒、实时订阅、应用窗口与全屏定位 | 统一服务端发送和事件去重 → 同步收件箱 → 从通知直达 Agent 任务或 Anydrop 消息 | 两端各有一条记录，一端读完或清空，另一端同步。重连能恢复保留的记录。窗口转全屏仍定位原记录 |
-| 2 · P1 · dev 已验证 | 附件流转、跨应用选取和发送、文件预览与打开方式、委托 Agent、模块可用性和操作确认 | 选文件 → 确认导入快照 → 保存草稿或派发 → 查看任务并返回目录。备忘录委托也能补选服务器文件 | 文件无需下载再上传。用户确认后才派发。取消不建任务，权限变化可见，原文件改名后任务材料仍可读 |
+| 2 · P1 · dev 已验证 | 附件流转、跨应用选取和发送、文件预览与打开方式、委托 Agent、模块可用性和操作确认 | 选文件 → 确认引用 → 保存草稿或派发 → 查看任务并返回目录。备忘录委托也能补选服务器文件 | 文件无需下载再上传。用户确认后才派发。取消不建任务，下载和执行前重验权限，移除引用保留源文件 |
 | 3 · P1 · dev 已验证 | 浮动 Widget、应用设置和显示偏好 | 共用浮窗注册表 → 接入 4 种应用浮窗和 23 种信息卡片 → 按账号在本机恢复布局 | 网格和浮窗独立，同一数据源共享订阅。切换账号互不串用。审批在 Agent Hub 确认，终端可原样放回，刷新后须手动重连 |
 | 4 · P2 · dev 已验证 | 定时任务、后台作业和进度 | 统一内置任务登记 → 应用商店展示刷新记录 → Agent Hub 设置展示 CLI 安装记录 | 重启不重复登记。离开再打开应用，能看到进度和结果。仅失败和中断时通知，点击返回原应用 |
 | 5 · P2 · dev 已验证 | 全局搜索和快捷动作 | 由搜索框定位备忘录、Agent 项目和任务。支持新建备忘录、新建 Agent 任务、打开终端和文件管理器 | 搜索只返回可见内容，点击直达目标。权限撤回后不能打开记录。快捷动作不绕过确认 |
@@ -61,21 +61,18 @@ _, err := notifier.Publish(ctx, notify.Event{
 
 [通知服务](../internal/service/notify/service.go) · [站内记录](../internal/store/notifications.go) · [在线事件](../internal/events/hub.go) · [收件箱](../web/src/composables/useNotificationInbox.ts) · [前端订阅](../web/src/stores/telemetry.ts) · [双端联调测试](../internal/api/notifications_sync_test.go)
 
-### 2. 附件流转
+### 2. 上传附件与服务器文件引用
 
-**现有入口**　备忘录和 Agent Hub 共用受管存储。同一账号下相同内容可复用一份原件，不同记录可以保留各自的文件名。新建任务时可补选服务器文件、上传本地文件，也可预览图片、下载或移除已带入的附件。
+**上传附件**　备忘录和 Agent Hub 共用受管存储。同一账号可复用相同内容，记录各自保留文件名。创建任务时，`attachment_refs` 可以带入备忘录附件，例如 `[{"source":"note","id":42}]`。`attachment_ids` 绑定当前账号在 Agent Hub 暂存的上传。最后一处绑定解除后至少保留 24 小时。旧版 `/api/v1/agents/attachments/import` 和已经导入的快照继续可用。Anydrop 单独管理上传的文件。
 
-- 从文件管理器选择时只保留元数据。确认后逐个调用 `POST /api/v1/agents/attachments/import`，提交列表原样返回的 `path`、`size`、`mod_time` 和 `version`，保留时间精度。服务端检查登录、Agent Hub 开关、当前文件访问策略、可读性和版本。文件已变化时返回 `409`，需重新选择。Linux 上逐级打开目录，拒绝符号链接和特殊文件。
-- 导入成功后用 `attachment.id` 引用快照。未绑定时只有当前账号可读，24 小时后过期，由系统任务回收。原路径只用于导入和本次页面内导航，不写入任务正文、附件元数据或 Agent 指令。
-- 在 `POST /api/v1/agents/tasks` 中，`attachment_refs` 接收形如 `[{"source":"note","id":42}]` 的来源引用。`attachment_ids` 用于在 Agent Hub 暂存的上传和文件快照。相同数字在两个来源里可以指向不同文件。
-- 提交时服务端核对来源权限和文件有效性，在同一事务里保存任务和引用。取消表单不创建任务。能查看任务的人可以读取已提交的附件，派发后文件可能交给模型服务。
-- 只删除备忘录不会破坏任务里的文件。最后一处引用解除后至少保留 24 小时。CLI 运行时读取独立工作副本，减少改动共享原件的风险。
+**服务器文件引用**　引用以路径定位，选择时记录的名称和大小仅供显示。每次下载和 Agent 执行时都从该路径重新读取，并按当前文件管理器策略验证。Linux 逐级打开目录，拒绝符号链接、特殊文件及受保护的路径。文件被同名替换时使用新内容。文件移走或访问受限时提示不可用，移除引用仅删除业务记录中的关联。附件清理不接触引用路径。
 
-**建议**　给新应用统一提供「选取、预览、随记录保存、解除引用」这组操作。调用方只处理所选文件与自己的业务记录，服务端根据来源检查权限。Anydrop 继续管理原文件，只把用户明确选中的内容交给附件服务。
+- 备忘录在正文中保存 `kind: "reference"` 和 `reference: {path, name, size}`。下载接口按当前账号、备忘录 ID、已保存的修订号及块位置校验。失效的已有引用不妨碍编辑其他内容。文件名可在备忘录内检索，门户搜索只匹配标题、文字和清单。
+- Anydrop 将 `{topic_id, paths}` 提交到 `POST /api/v1/anydrop/references`。同批选择一起保存，每个文件一条消息。仅拥有 Anydrop 范围的令牌及其媒体票据不能读取服务器引用，通知不包含路径或文件名。
+- Agent 任务创建、编辑和评论传 `server_paths`。每次最多 64 个普通文件，单个文件 1 字节至 25 MiB。任务和评论的文件按所在记录关联，使用 `DELETE /api/v1/agents/tasks/{id}/references/{attachment_id}` 单独移除，排队、执行和等待审批时需先等待或取消。任务查看者可以下载引用，模型服务可能接收文件内容。每次运行先制作临时工作副本，原路径不写入任务文本或 Agent 指令。
+- 新应用复用 [选择器](../web/src/components/ServerFilePicker.vue) 和 [引用卡片](../web/src/components/FileReferenceCard.vue)。服务端使用 [OpenReference](../internal/service/files/reference.go) 校验并打开文件，引用路径单独存放，不得写入负责删除磁盘文件的字段。共享页面仅返回 `is_reference`、展示信息与业务下载地址。
 
-**验收**　同一张截图可以交给两个任务，无需二次上传。删除来源不影响已提交任务。失效引用会阻止提交，用户可直接在表单里移除或更换。
-
-[选择与导入](../web/src/composables/useAgentSources.ts) · [文件快照](../internal/service/files/snapshot.go) · [附件存储](../internal/store/attachments.go) · [来源校验与绑定](../internal/store/agent_files.go) · [运行副本](../internal/service/agents/attachments.go) · [备忘录快照](../web/src/utils/notes.ts)
+[受管附件](../internal/store/attachments.go) · [来源校验与绑定](../internal/store/agent_files.go) · [运行副本](../internal/service/agents/attachments.go) · [备忘录委托](../web/src/utils/notes.ts)
 
 ### 3. 应用窗口、全屏页面和记录定位
 
@@ -189,7 +186,7 @@ function explainLog(selectedText: string) {
 }
 ```
 
-这里的 `source` 是给用户看的来源名称。附件里的 `source` 则是服务端识别的来源类型。备忘录调用 `openAgentTask(noteTaskSnapshot(current.value))` 同时传入文字、清单和文件。文件管理器调用 `useAgentTask().openFileTask(selectedEntries, currentPath)`，传入用户勾选的普通文件和当前目录。两种来源都能在表单内打开「选择服务器文件」，跨目录补选。
+这里的 `source` 是给用户看的来源名称。附件里的 `source` 则是服务端识别的来源类型。备忘录调用 `openAgentTask(noteTaskSnapshot(current.value))` 同时传入文字、清单和文件。文件管理器调用 `useAgentTask().openFileTask(selectedEntries, currentPath)`，传入用户勾选的普通文件和当前目录。两种来源都能在表单内打开「引用服务器文件」，跨目录补选。
 
 应用只准备用户选中的材料。用户在表单内选择项目、修改内容、移除附件，再保存草稿或明确派发。Agent Hub 负责模型与 CLI 适配、按工作目录排队、命令审批、执行和结果。打开窗口、取消或保存草稿都不会直接运行 CLI。
 
@@ -228,7 +225,7 @@ function explainLog(selectedText: string) {
 | 扩展能力 | 已有基础 | 下一个可验证的场景 |
 | --- | --- | --- |
 | 全局搜索和快捷动作 | [命令面板](../web/src/components/CommandPalette.vue) 已接入应用、设置、备忘录、Agent 项目和任务 | 新来源复用权限检查和记录定位。增加检索范围前先验证权限和查询耗时 |
-| 跨应用选取和发送 | [服务器文件选择器](../web/src/components/ServerFilePicker.vue)、[路径输入](../web/src/components/PathInput.vue)、[文件服务](../internal/service/files/manager.go)、[Anydrop](../internal/service/anydrop/service.go) | 文件管理器和委托窗口已接入。下一步评估备忘录编辑器直接导入，沿用相同的文件校验与确认 |
+| 跨应用选取和发送 | [服务器文件选择器](../web/src/components/ServerFilePicker.vue)、[路径输入](../web/src/components/PathInput.vue)、[文件服务](../internal/service/files/manager.go)、[Anydrop](../internal/service/anydrop/service.go) | 文件管理器、备忘录、Anydrop、Agent 任务和评论已接入。用户可分别选择上传或引用 |
 | 文件预览与打开方式 | [图片预览](../web/src/components/AppImagePreview.vue)、[文件接口](../internal/api/handlers_files.go) | 在备忘录和任务中点开同一张图，使用相同的预览和下载操作。各自的读取权限仍由服务端判断 |
 | 后台作业与进度 | [商店同步](../internal/api/handlers_appstore.go)、[CLI 安装](../internal/service/agents/install.go) 已共用进度记录和失败提醒 | 后续可评估长时间文件操作。是否允许取消和重试由执行方声明 |
 | 实时订阅 | [事件服务](../internal/events/hub.go) 和 [前端状态](../web/src/stores/telemetry.ts) 已连接监控、任务、通知 | Agent Hub 和待审批浮窗已共用状态事件。后续统一处理重连和请求合并，应用提供各自的查询方法 |
@@ -248,12 +245,12 @@ function explainLog(selectedText: string) {
 
 ### 第二阶段 · 从文件管理器委托 Agent
 
-1. **选择和确认**　在列表、网格或多选工具栏点「委托给 Agent」。模块未启用时可查看命令或进入设置，缺少项目时可打开 Agent Hub。表单允许筛选与跨目录补选，最多选择 64 个普通文件，每个大于 0 字节且不超过 25 MiB。目录、符号链接和设备文件不参与导入。
-2. **生成快照**　先检查名称、大小、同名文件所在目录和可见性提示。点击「确认导入」后才读取内容。停止导入会保留已完成的快照，继续时只处理剩余文件。选中后改动文件或撤回权限，检查错误是否可见，移除或重新选择后表单仍保留编辑内容。
-3. **预览和提交**　从备忘录发起委托时，可把原附件和服务器文件放在同一表单预览和移除。选择项目和「暂不派发」后创建草稿，或明确选择 Agent 再派发。取消后应保留文件管理器里的选择，不创建任务。检查原文件改名或删除后草稿附件仍可读取。
+1. **选择和确认**　在列表、网格或多选工具栏点「委托给 Agent」。模块未启用时可查看命令或进入设置，缺少项目时可打开 Agent Hub。表单允许筛选与跨目录补选，最多选择 64 个普通文件，每个大于 0 字节且不超过 25 MiB。目录、符号链接和设备文件不可选。
+2. **确认引用**　检查文件名、目录和可见性提示。修改原文件后，验证备忘录、Anydrop、任务和评论都能下载最新内容。移走文件或撤回权限后，检查不可用提示。移除引用、删除消息或清理受管附件后确认原文件仍在。
+3. **委托和评论**　从备忘录带入附件和引用，选择项目并创建草稿。取消时不创建任务。向任务发送只包含引用的评论，验证切换任务不会带走草稿。执行前修改原文件，验证 Agent 收到最新内容的独立副本。
 4. **查看和返回**　点击成功提示中的「查看任务」，在详情中点「返回来源目录」。这里返回的是发起委托时的目录，项目工作目录仍有独立入口。直接在 Agent Hub 新建任务或从备忘录发起时，不显示该返回按钮。
 
-自动回归覆盖 [读取与版本校验](../internal/service/files/snapshot_linux_test.go)、[导入、绑定与模拟执行](../internal/api/agent_file_import_test.go)、[列表和网格](../web/src/pages/FilesPage.test.js)、[跨目录选择](../web/src/components/ServerFilePicker.test.js) 和 [停止、重试及防重复提交](../web/src/components/AgentTaskDialog.test.js)。
+自动回归覆盖 [实时读取与权限](../internal/service/files/reference_linux_test.go)、[绑定与模拟执行](../internal/api/agent_file_import_test.go)、[列表和网格](../web/src/pages/FilesPage.test.js)、[跨目录选择](../web/src/components/ServerFilePicker.test.js) 和 [混合附件、重试及防重复提交](../web/src/components/AgentTaskDialog.test.js)。
 
 ### 第三阶段 · 应用浮窗与门户信息卡片
 

@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4">
+  <div class="space-y-4 @container/toolbar">
     <!-- 顶部标题栏居中搜索框 -->
     <AppHeaderSearch
       v-model="searchQuery"
@@ -7,11 +7,12 @@
     />
 
     <!-- 顶部悬浮液态水晶状态与操作栏 -->
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <MyCapsule class="h-[38px] px-3.5 gap-2 text-xs">
+    <div class="app-toolbar">
+      <MyCapsule class="app-toolbar-start h-[38px] px-3.5 gap-2 text-xs" :title="schedulerLabel">
         <Clock class="w-3.5 h-3.5 text-teal-400 shrink-0" />
         <span class="text-zinc-200 font-medium truncate">
-          {{ t('ops.cronZeroPrivBadge', { user: cronOSUser || 'mingyue' }) }}
+          <span class="hidden @md/toolbar:inline">{{ schedulerLabel }}</span>
+          <span class="@md/toolbar:hidden">{{ cronOSUser || 'mingyue' }}</span>
         </span>
         <div class="h-3.5 w-px bg-[var(--my-canvas-border)] shrink-0" />
         <span class="text-zinc-300 font-mono font-medium tabular-nums">
@@ -19,13 +20,13 @@
         </span>
       </MyCapsule>
 
-      <MySegmented v-model="taskScope" :aria-label="t('ops.cronScope')" :options="[
+      <MySegmented class="app-toolbar-center" responsive v-model="taskScope" :aria-label="t('ops.cronScope')" :options="[
         { value: 'all', label: t('ops.cronAll') },
         { value: 'user', label: t('ops.cronUser') },
         { value: 'system', label: t('ops.cronSystem') },
       ]" />
 
-      <MyButton variant="primary" class="h-[38px] px-4 shrink-0" @click="openCronModal()">
+      <MyButton variant="primary" class="app-toolbar-end h-[38px] px-4" @click="openCronModal()">
         <Plus class="w-3.5 h-3.5" />
         <span>{{ t('ops.cronNew') }}</span>
       </MyButton>
@@ -350,6 +351,7 @@ const toast = useToastStore()
 const loading = ref(false)
 const searchQuery = ref('')
 const cronOSUser = ref('')
+const schedulerLabel = computed(() => t('ops.cronZeroPrivBadge', { user: cronOSUser.value || 'mingyue' }))
 const cronTasks = ref<CronTask[]>([])
 const runningCronIds = reactive(new Set<number>())
 

@@ -932,7 +932,7 @@ const zhTW: Record<MessageKey, string> = {
 
   // Docker Advanced (Compose, Stats, Pull, Prune)
   'docker.tabCompose': 'Compose 堆疊 ({count})',
-  'docker.pullPlaceholder': '輸入映像名稱，如 nginx:alpine',
+  'docker.pullPlaceholder': '映像名，如 nginx:alpine',
   'docker.pullBtn': '拉取映像',
   'docker.pulling': '拉取中...',
   'docker.pruneBtn': '清理懸空映像',

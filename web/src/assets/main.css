@@ -32,6 +32,35 @@
 }
 
 @layer components {
+  /* Use the app's available width, including when it opens in a window.
+     The two equal outside tracks keep controls on the full row's centerline. */
+  .app-toolbar {
+    display: grid;
+    align-items: center;
+    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "start end" "center center";
+  }
+  .app-toolbar > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .app-toolbar-start { grid-area: start; justify-self: start; }
+  .app-toolbar-center { grid-area: center; justify-self: center; }
+  .app-toolbar-end { grid-area: end; justify-self: end; }
+  @container toolbar (width < 52rem) {
+    .app-toolbar:not(:has(> .app-toolbar-start)) {
+      display: flex;
+      flex-direction: column;
+    }
+  }
+  @container toolbar (width >= 52rem) {
+    .app-toolbar {
+      grid-template-columns: minmax(13rem, 1fr) minmax(0, auto) minmax(13rem, 1fr);
+      grid-template-areas: "start center end";
+    }
+  }
+
   /* Terminal, command snippets and logs share the same fixed dark surface. */
   .app-code-surface {
     background-color: #0b0e16;
@@ -247,6 +276,21 @@ html.light .hero-clock-text {
 }
 .my-app-shell > header {
   margin: var(--my-safe-top) var(--my-safe-right) 0 var(--my-safe-left);
+}
+/* Tabs need a full row through the app's mobile breakpoint. The UI shell
+   already wraps below 640px. Leave room before the first toolbar, too. */
+@media (640px <= width < 768px) {
+  .my-navbar-split[data-wrap-center]:has(.my-navbar-center .my-segmented) {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .my-navbar-split[data-wrap-center] > .my-navbar-center:has(.my-segmented) {
+    order: 1;
+    flex: 0 0 100%;
+  }
+  .my-app-shell:has(> header .my-navbar-center .my-segmented) {
+    --my-header-extra: 52px;
+  }
 }
 /* Keep the title legible alongside up to five actions on small phones. */
 @container my-navbar (width < 380px) {

@@ -932,7 +932,7 @@ const enUS: Record<MessageKey, string> = {
 
   // Docker Advanced (Compose, Stats, Pull, Prune)
   'docker.tabCompose': 'Compose ({count})',
-  'docker.pullPlaceholder': 'Image reference, e.g. nginx:alpine',
+  'docker.pullPlaceholder': 'Image, e.g. nginx:alpine',
   'docker.pullBtn': 'Pull Image',
   'docker.pulling': 'Pulling...',
   'docker.pruneBtn': 'Prune Dangling',

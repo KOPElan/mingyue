@@ -930,7 +930,7 @@ const zhCN = {
 
   // Docker Advanced (Compose, Stats, Pull, Prune)
   'docker.tabCompose': 'Compose 栈 ({count})',
-  'docker.pullPlaceholder': '输入镜像名称，如 nginx:alpine',
+  'docker.pullPlaceholder': '镜像名，如 nginx:alpine',
   'docker.pullBtn': '拉取镜像',
   'docker.pulling': '拉取中...',
   'docker.pruneBtn': '清理悬空镜像',

@@ -1,5 +1,5 @@
 <template>
-  <div class="space-y-4">
+  <div class="space-y-4 @container/toolbar">
     <!-- 顶部悬浮液态玻璃分段标签栏 -->
     <AppHeaderCenter
       v-if="enabled && helperReachable && running && !errorMessage"
@@ -37,29 +37,29 @@
     <template v-else-if="enabled">
       <div
         v-if="running || activeTab === 'compose' || activeTab === 'images'"
-        :class="
-          activeTab === 'images'
-            ? 'flex flex-wrap items-center justify-between gap-2.5 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:items-center'
-            : 'flex flex-wrap items-center justify-between gap-2.5'
-        "
+        :class="activeTab === 'images' ? 'app-toolbar' : 'flex flex-wrap items-center justify-between gap-2.5'"
       >
         <MyCapsule
           v-if="running"
-          class="h-[36px] px-3.5 gap-2 text-xs text-zinc-200 font-medium lg:justify-self-start"
+          class="app-toolbar-start h-9 px-3.5 gap-2 text-xs text-zinc-200 font-medium"
+          :title="engineLabel"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.65)] shrink-0" />
-          <span>Engine v{{ serverVersion || 'active' }} · {{ t('docker.runningSummary', { running: runningCount, total: containers.length }) }}</span>
+          <span class="truncate">
+            <span :class="{ '@max-md/toolbar:hidden': activeTab === 'images' }">{{ engineVersion }} · </span>{{ runningLabel }}
+          </span>
         </MyCapsule>
-        <span v-else class="lg:justify-self-start" />
 
         <MyForm v-if="activeTab === 'images'" :busy="pullingImage" @submit="pullImage"
-          class="w-full sm:w-[340px] lg:w-[380px] max-w-full lg:justify-self-center">
-          <MyInputGroup>
-            <MyInput v-model="pullImageRef" size="sm" class="self-stretch font-mono"
+          class="app-toolbar-center w-md">
+          <MyInputGroup class="rounded-full pl-3.5 pr-0.5 focus-within:border-[var(--my-accent-top)]">
+            <template #prefix><Box class="size-4" aria-hidden="true" /></template>
+            <MyInput v-model="pullImageRef" size="sm" class="self-stretch"
+              autocomplete="off" autocapitalize="none" :spellcheck="false"
               :aria-label="t('docker.imageLabel')" :placeholder="t('docker.pullPlaceholder')" />
             <template #suffix>
-              <MyButton type="submit" :disabled="pullingImage || !pullImageRef.trim()" variant="primary" size="sm">
-                <Download class="w-3.5 h-3.5" />
+              <MyButton type="submit" :disabled="!pullImageRef.trim()" :loading="pullingImage" variant="primary" size="sm">
+                <Download v-if="!pullingImage" class="size-3.5" />
                 <span>{{ pullingImage ? t('docker.pulling') : t('docker.pullBtn') }}</span>
               </MyButton>
             </template>
@@ -69,7 +69,7 @@
         <MyButton
           v-if="activeTab === 'images'"
           :disabled="pruningImages"
-          variant="secondary" class="h-[36px] px-3.5 shrink-0 lg:justify-self-end"
+          variant="secondary" class="app-toolbar-end h-9 px-3.5"
           @click="pruneImages"
         >
           <Trash2 class="w-3.5 h-3.5 text-amber-400" />
@@ -665,6 +665,9 @@ const publishDraft = ref<PortalApp | null>(null)
 
 const dockerFeature = computed(() => telemetry.features.find((f) => f.id === 'docker') ?? null)
 const runningCount = computed(() => containers.value.filter((c) => c.state === 'running').length)
+const runningLabel = computed(() => t('docker.runningSummary', { running: runningCount.value, total: containers.value.length }))
+const engineVersion = computed(() => serverVersion.value ? `Engine v${serverVersion.value}` : 'Engine')
+const engineLabel = computed(() => `${engineVersion.value} · ${runningLabel.value}`)
 
 async function loadSummary() {
   loading.value = true

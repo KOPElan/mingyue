@@ -349,6 +349,7 @@
               :class="prSidebarCollapsed ? 'text-sky-400' : 'my-accent-text'"
             />
           </MyButton>
+          <AddWidgetButton kind="agent_task" :target="String(activeTaskDetail.task.id)" />
           <div class="h-4 w-px bg-[var(--my-canvas-border)] mx-0.5 shrink-0" />
           <MyButton
             variant="ghost" size="icon-sm" class="shrink-0"
@@ -418,7 +419,7 @@
               class="px-5 sm:px-6 pt-5 pb-1 space-y-3"
             >
               <!-- 面包屑（右侧预留统一悬浮操作胶囊空间） -->
-              <div class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px] pr-48 sm:pr-56">
+              <div class="flex flex-wrap items-center justify-between gap-2.5 min-h-[36px] pt-11 sm:pt-0 sm:pr-64">
                 <div class="flex items-center gap-1.5 text-xs text-zinc-400 min-w-0">
                   <MyButton
                     variant="ghost" size="icon-sm" class="md:hidden shrink-0"
@@ -1883,6 +1884,8 @@ import {
   type AgentWorkspaceView,
 } from '@/stores/agentsWorkspace'
 import { useAgentTask } from '@/stores/agentTask'
+import { useAgentTaskStreams } from '@/stores/agentTaskStreams'
+import { isEntryRunning, isTaskBusy, queueMessage, runStatusLabel, statusBadgeClass, taskStatusLabel } from '@/utils/agentTaskStatus'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
@@ -1989,7 +1992,8 @@ const liveState = reactive({
   steps: [] as { item_id: string; kind: string; title: string; command?: string; status?: string }[],
 })
 
-let taskStream: EventSource | null = null
+const taskStreams = useAgentTaskStreams()
+let taskStream: ReturnType<typeof taskStreams.follow> | null = null
 
 // Modals & forms
 const projectModalOpen = ref(false)
@@ -2095,20 +2099,6 @@ const projectGroups = computed(() => [
 
 const activeQueue = computed(() => activeTaskDetail.value?.task.queue)
 const queueChanging = ref(false)
-
-function queueMessage(reason?: string) {
-  switch (reason) {
-    case undefined:
-    case '': return t('agents.queueWait')
-    case 'restart': return t('agents.queueRestart')
-    case 'directory': return t('agents.queueDirectory')
-    case 'project': return t('agents.queueProject')
-    case 'profile': return t('agents.queueProfile')
-    case 'feature': return t('agents.queueFeature')
-    case 'storage': return t('agents.queueStorage')
-    default: return t('agents.queueRetry')
-  }
-}
 
 async function changeQueue(action: 'cancel' | 'resume') {
   const task = activeTaskDetail.value?.task
@@ -2726,62 +2716,52 @@ function closeTaskDetail() {
 function connectTaskStream(taskId: number, entryId: number) {
   disconnectTaskStream()
   resetLiveState(entryId)
-  const src = new EventSource(`/api/v1/agents/tasks/${taskId}/stream`)
-  taskStream = src
-
-  src.addEventListener('agent.event', (rawEv) => {
+  const src = taskStreams.follow(taskId, entryId, ev => {
     if (taskStream !== src || detailTarget !== taskId) return
-    try {
-      const ev = JSON.parse((rawEv as MessageEvent).data) as AgentEvent
-      if (ev.entry_id && liveState.entryId && ev.entry_id !== liveState.entryId) {
-        return
+    if (ev.type === 'selection') {
+      liveState.selection = ev.selection
+    } else if (ev.type === 'text_delta' && ev.text) {
+      liveState.text += ev.text
+    } else if (ev.type === 'reasoning_delta' && ev.text) {
+      liveState.reasoning += ev.text
+    } else if (ev.type === 'item_started' || ev.type === 'item_completed') {
+      const key = ev.item_id || `step-${ev.seq}`
+      const existing = liveState.steps.find((s) => s.item_id === key)
+      if (existing) {
+        if (ev.status) existing.status = ev.status
+        if (ev.title) existing.title = ev.title
+      } else {
+        liveState.steps.push({
+          item_id: key,
+          kind: ev.item_kind || '',
+          title: ev.title || ev.command || ev.item_kind || '',
+          command: ev.command,
+          status: ev.status || (ev.type === 'item_started' ? 'running' : 'completed'),
+        })
       }
-      if (ev.type === 'selection') {
-        liveState.selection = ev.selection
-      } else if (ev.type === 'text_delta' && ev.text) {
-        liveState.text += ev.text
-      } else if (ev.type === 'reasoning_delta' && ev.text) {
-        liveState.reasoning += ev.text
-      } else if (ev.type === 'item_started' || ev.type === 'item_completed') {
-        const key = ev.item_id || `step-${ev.seq}`
-        const existing = liveState.steps.find((s) => s.item_id === key)
-        if (existing) {
-          if (ev.status) existing.status = ev.status
-          if (ev.title) existing.title = ev.title
-        } else {
-          liveState.steps.push({
-            item_id: key,
-            kind: ev.item_kind || '',
-            title: ev.title || ev.command || ev.item_kind || '',
-            command: ev.command,
-            status: ev.status || (ev.type === 'item_started' ? 'running' : 'completed'),
-          })
-        }
-      } else if (ev.type === 'approval_request' && ev.approval && activeTaskDetail.value) {
-        const exists = activeTaskDetail.value.pending_approvals.some(
-          (a) => a.approval_id === ev.approval?.approval_id,
-        )
-        if (!exists) {
-          activeTaskDetail.value.pending_approvals.push(ev.approval)
-        }
-        activeTaskDetail.value.task.status = 'waiting_approval'
-      } else if (ev.type === 'approval_resolved' && ev.approval && activeTaskDetail.value) {
-        activeTaskDetail.value.pending_approvals = activeTaskDetail.value.pending_approvals.filter(
-          (a) => a.approval_id !== ev.approval?.approval_id,
-        )
-      } else if (
-        ev.type === 'status' &&
-        (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled' || ev.status === 'interrupted')
-      ) {
-        disconnectTaskStream()
-        void openTaskDetail(taskId, { keepStream: false, scrollMode: 'preserve' })
-        void loadTasks()
-        void loadProjects()
+    } else if (ev.type === 'approval_request' && ev.approval && activeTaskDetail.value) {
+      const exists = activeTaskDetail.value.pending_approvals.some(
+        (a) => a.approval_id === ev.approval?.approval_id,
+      )
+      if (!exists) {
+        activeTaskDetail.value.pending_approvals.push(ev.approval)
       }
-    } catch {
-      // ignore malformed event
+      activeTaskDetail.value.task.status = 'waiting_approval'
+    } else if (ev.type === 'approval_resolved' && ev.approval && activeTaskDetail.value) {
+      activeTaskDetail.value.pending_approvals = activeTaskDetail.value.pending_approvals.filter(
+        (a) => a.approval_id !== ev.approval?.approval_id,
+      )
+    } else if (
+      ev.type === 'status' &&
+      (ev.status === 'completed' || ev.status === 'failed' || ev.status === 'cancelled' || ev.status === 'interrupted')
+    ) {
+      disconnectTaskStream()
+      void openTaskDetail(taskId, { keepStream: false, scrollMode: 'preserve' })
+      void loadTasks()
+      void loadProjects()
     }
   })
+  taskStream = src
 }
 
 function sanitizeProjectDirName(raw: string): string {
@@ -3208,14 +3188,6 @@ function hasPendingRun(status: string) {
   return status === 'queued' || isTaskBusy(status)
 }
 
-function isTaskBusy(status: string) {
-  return status === 'running' || status === 'waiting_approval'
-}
-
-function isEntryRunning(entry: AgentTaskEntry) {
-  return entry.run_status === 'running' || entry.run_status === 'waiting_approval'
-}
-
 function pendingApprovalsForEntry(entryId: number) {
   return (activeTaskDetail.value?.pending_approvals ?? []).filter(
     (a) => !a.entry_id || a.entry_id === entryId,
@@ -3246,46 +3218,6 @@ function parseSummary(entry: AgentTaskEntry): ParsedRunSummary {
   }
 }
 
-function taskStatusLabel(task: AgentTask) {
-  if (task.queue?.pause_reason) return t('agents.queuePaused')
-  if (task.queue) return t('agents.queuePosition', { position: task.queue.position })
-  return statusLabel(task.status)
-}
-
-function statusLabel(status: string) {
-  switch (status) {
-    case 'queued':
-      return t('agents.statusQueued')
-    case 'running':
-      return t('agents.statusRunning')
-    case 'waiting_approval':
-      return t('agents.statusWaitingApproval')
-    case 'in_review':
-      return t('agents.statusInReview')
-    case 'closed':
-      return t('agents.statusClosed')
-    default:
-      return t('agents.statusOpen')
-  }
-}
-
-function statusBadgeClass(status: string) {
-  switch (status) {
-    case 'queued':
-      return 'bg-sky-500/10 text-info'
-    case 'running':
-      return 'bg-violet-500/15 text-violet-400 ring-1 ring-violet-400/30'
-    case 'waiting_approval':
-      return 'bg-amber-500/15 text-amber-400 ring-1 ring-amber-400/30'
-    case 'in_review':
-      return 'bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-400/30'
-    case 'closed':
-      return 'bg-zinc-500/15 text-zinc-400 ring-1 ring-zinc-400/20'
-    default:
-      return 'bg-sky-500/15 text-sky-400 ring-1 ring-sky-400/30'
-  }
-}
-
 function statusDotClass(status: string) {
   switch (status) {
     case 'queued':
@@ -3300,27 +3232,6 @@ function statusDotClass(status: string) {
       return 'bg-zinc-500'
     default:
       return 'bg-sky-400'
-  }
-}
-
-function runStatusLabel(st: string) {
-  switch (st) {
-    case 'queued':
-      return t('agents.statusQueued')
-    case 'running':
-      return t('agents.statusRunning')
-    case 'waiting_approval':
-      return t('agents.statusWaitingApproval')
-    case 'completed':
-      return t('agents.completed')
-    case 'failed':
-      return t('agents.failed')
-    case 'cancelled':
-      return t('agents.cancelled')
-    case 'interrupted':
-      return t('agents.interrupted')
-    default:
-      return st
   }
 }
 

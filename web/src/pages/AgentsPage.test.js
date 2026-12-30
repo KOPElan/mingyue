@@ -304,6 +304,25 @@ it('adds a single approvals widget from the overview even when nothing is pendin
   widgets.close('approvals')
 })
 
+it('adds each displayed task to the desktop once without closing its detail', async () => {
+  useSessionStore().user = { id: 1, created_at: 'test' }
+  const widgets = useWidgetStore()
+  const { w, s, get } = await setup(Agents, { AddWidgetButton: false, MyButton: false })
+  get.mockImplementation(async (...args) => agentData(...args))
+  for (const id of [10, 11]) {
+    await s.openTaskDetail(id)
+    const hint = t('widget.add') + ' · ' + t('widget.agentTaskTitle')
+    await w.get('button[aria-label="' + hint + '"]').trigger('click')
+    expect(widgets.get('agent_task', String(id))).toMatchObject({ target: String(id), above: false, collapsed: false })
+    expect(s.activeTaskDetail.task.id).toBe(id)
+  }
+  const show = t('widget.show') + ' · ' + t('widget.agentTaskTitle')
+  await w.get('button[aria-label="' + show + '"]').trigger('click')
+  expect(widgets.items).toHaveLength(2)
+  widgets.close('agent_task', '10')
+  widgets.close('agent_task', '11')
+})
+
 it('keeps a link-only draft with its task and sends paths separately from uploads', async () => {
   const { s, get } = await setup(Agents)
   get.mockImplementation(async (path, opts) => path.endsWith('{id}')

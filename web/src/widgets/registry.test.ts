@@ -17,3 +17,10 @@ it('reuses the portal card with only the declared presentation props and rejects
     expect(validTarget(type, '/private')).toBe(false)
   }
 })
+
+it.each(['anydrop', 'agent_task'] as const)('only accepts plain, positive record IDs for %s', kind => {
+  expect(validTarget(kind, '42')).toBe(true)
+  for (const value of ['', '0', '01', '1e3', '-1', '1&topic=7', '9007199254740992', '1.0', 1, {}]) {
+    expect(validTarget(kind, value)).toBe(false)
+  }
+})

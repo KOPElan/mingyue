@@ -1,5 +1,5 @@
 import { defineAsyncComponent } from 'vue'
-import { FolderOpen, Send, ShieldAlert, StickyNote, Terminal } from 'lucide-vue-next'
+import { Bot, FolderOpen, Send, ShieldAlert, StickyNote, Terminal } from 'lucide-vue-next'
 import { defineWidget } from './defineWidget'
 
 function recordID(id: string) {
@@ -24,6 +24,12 @@ export const appWidgets = [
     component: defineAsyncComponent(() => import('@/components/widgets/AnydropWidget.vue')),
     customFrame: true, validateTarget: recordID,
     defaultSize: { width: 352, height: 392 }, minSize: { width: 280, height: 184 },
+  }),
+  defineWidget({
+    id: 'agent_task', instances: 'per-target', title: 'widget.agentTaskTitle', icon: Bot, corner: 'top-right',
+    component: defineAsyncComponent(() => import('@/components/widgets/AgentTaskWidget.vue')),
+    customFrame: true, validateTarget: recordID,
+    defaultSize: { width: 360, height: 320 }, minSize: { width: 280, height: 176 },
   }),
   defineWidget({
     id: 'files', title: 'app.files.title', icon: FolderOpen, corner: 'top-left',

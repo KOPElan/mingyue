@@ -1798,8 +1798,9 @@
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
 import { type MyButtonVariant, MyHeaderPortal, useAppHeader, MyButton, MyForm, MyCapsule, MyChip, MyInput, MyMenu, MyModal, MyPanel, MySelect } from '@mingyue-ui/vue'
-import { useId, computed, inject, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useId, computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAppRecord } from '@/composables/useAppNavigation'
 import {
   Archive,
   ArchiveRestore,
@@ -1888,7 +1889,6 @@ interface ParsedRunSummary {
   error?: string
 }
 
-const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
 const projectFormId = useId()
@@ -1897,7 +1897,9 @@ const session = useSessionStore()
 const workspace = useAgentsWorkspaceStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
-const inAppModal = inject<boolean>('inAppModal', false)
+const { inAppModal, readRecord, syncModalRecord } = useAppRecord('/apps/agents', () => {
+  if (featureEnabled.value) void openRequestedTask()
+})
 
 const featureEnabled = ref(false)
 const enableCommand = ref('sudo mingyue feature enable agents')
@@ -2380,14 +2382,16 @@ useAppHeader({
   },
 })
 
-function resolveRequestedTaskId(): number {
-  if (!inAppModal) {
-    const queryTaskId = Number(route.query.task || 0)
-    if (Number.isInteger(queryTaskId) && queryTaskId > 0) {
-      return queryTaskId
-    }
+async function openRequestedTask(restoreWorkspace = false) {
+  const query = readRecord()
+  if (!query) {
+    toast.error(t('agents.loadTaskFailed'))
+    return
   }
-  return workspace.activeTaskId
+  const taskId = query.task ? Number(query.task) : restoreWorkspace ? workspace.activeTaskId : 0
+  if (taskId > 0) {
+    await openTaskDetail(taskId, { scrollMode: query.task ? 'top' : 'restore' })
+  }
 }
 
 async function loadAll(restoreWorkspace = false) {
@@ -2405,36 +2409,9 @@ async function loadAll(restoreWorkspace = false) {
       workspace.setScope('overview', 0)
     }
     await loadTasks()
-    const targetTaskId = restoreWorkspace && request === detailRequest ? resolveRequestedTaskId() : 0
-    if (targetTaskId > 0) {
-      const fromQuery = !inAppModal && Number(route.query.task || 0) === targetTaskId
-      workspace.setActiveTask(targetTaskId)
-      await openTaskDetail(targetTaskId, { scrollMode: fromQuery ? 'top' : 'restore' })
-    }
+    if (restoreWorkspace && request === detailRequest) await openRequestedTask(true)
   }
 }
-
-watch(
-  () => route.query.task,
-  (val) => {
-    if (inAppModal || !featureEnabled.value) return
-    const nextId = Number(val || 0)
-    if (Number.isInteger(nextId) && nextId > 0 && nextId !== activeTaskDetail.value?.task.id) {
-      workspace.setActiveTask(nextId)
-      void openTaskDetail(nextId, { scrollMode: 'top' })
-    }
-  },
-)
-
-watch(
-  () => workspace.activeTaskId,
-  (nextId) => {
-    if (!inAppModal || !featureEnabled.value) return
-    if (nextId > 0 && nextId !== activeTaskDetail.value?.task.id) {
-      void openTaskDetail(nextId, { scrollMode: 'top' })
-    }
-  },
-)
 
 function selectScope(view: AgentWorkspaceView, projectId: number) {
   mobileSidebarOpen.value = false
@@ -2546,6 +2523,7 @@ async function openTaskDetail(
   if (options?.keepStream && detailTarget !== taskId) return
   const request = ++detailRequest
   detailTarget = taskId
+  syncModalRecord({ task: String(taskId) })
   const isSameTask = activeTaskDetail.value?.task.id === taskId
   const keepStream = options?.keepStream ?? false
   const scrollMode = options?.scrollMode ?? (isSameTask ? 'preserve' : 'top')
@@ -2575,8 +2553,9 @@ async function openTaskDetail(
     params: { path: { id: taskId } },
   })
   if (request !== detailRequest) return
-  if (error || !data) {
+  if (error || data?.task?.id !== taskId) {
     detailTarget = activeTaskDetail.value?.task.id ?? 0
+    syncModalRecord(detailTarget ? { task: String(detailTarget) } : {})
     if (scrollMode === 'restore') {
       workspace.setActiveTask(0)
     } else {
@@ -2633,6 +2612,7 @@ async function openTaskDetail(
 }
 
 function closeTaskDetail() {
+  syncModalRecord({})
   ++detailRequest
   detailTarget = 0
   assignTarget.value = null

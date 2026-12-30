@@ -95,6 +95,8 @@ export const usePortalStore = defineStore('portal', () => {
   const paletteOpen = ref(false)
   const customizeMode = ref(false)
   const activeModalAppPath = ref<string | null>(null)
+  const modalAppRequest = ref<Record<string, string>>({})
+  const modalAppQuery = ref<Record<string, string>>({})
   const modalMaximized = ref(false)
   const filesLaunchTarget = ref<FilesLaunchTarget | null>(null)
   const filesReturnContext = ref<FilesReturnContext | null>(null)
@@ -426,18 +428,20 @@ export const usePortalStore = defineStore('portal', () => {
     apps.value = data.apps ?? []
   }
 
-  function setModalAppPath(path: string | null) {
+  function setModalAppPath(path: string | null, query: Record<string, string> = {}) {
     if (path !== activeModalAppPath.value || path === null) modalMaximized.value = false
     activeModalAppPath.value = path
+    modalAppRequest.value = query
+    modalAppQuery.value = query
   }
 
-  function openModalApp(path: string) {
+  function openModalApp(path: string, query?: Record<string, string>) {
     const normalized = normalizeCoreAppPath(path)
     if (normalized) {
       if (normalized !== '/apps/files') {
         filesReturnContext.value = null
       }
-      setModalAppPath(normalized)
+      setModalAppPath(normalized, query)
     }
   }
 
@@ -593,6 +597,8 @@ export const usePortalStore = defineStore('portal', () => {
     paletteOpen,
     customizeMode,
     activeModalAppPath,
+    modalAppRequest,
+    modalAppQuery,
     modalMaximized,
     filesLaunchTarget,
     filesReturnContext,

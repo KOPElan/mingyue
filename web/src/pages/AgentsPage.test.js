@@ -108,3 +108,18 @@ it('does not reopen a closed task when its comment completes', async () => {
   await pending
   expect(s.activeTaskDetail).toBeNull()
 })
+
+it('loads the requested task on each in-page navigation and ignores stale task responses', async () => {
+  const { w, s, get } = await setup(Agents)
+  const slow = gate()
+  const detail = (id) => ({ data: { task: { id, project_id: 1, status: 'open', title: 'Task ' + id } } })
+  get.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(detail(10))
+  await w.vm.$router.push('/apps/agents?task=9')
+  await flushPromises()
+  await w.vm.$router.push('/apps/agents?task=10')
+  await flushPromises()
+  slow.resolve(detail(9))
+  await flushPromises()
+  expect(s.activeTaskDetail.task.id).toBe(10)
+  expect(s.workspace.activeTaskId).toBe(10)
+})

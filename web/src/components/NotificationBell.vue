@@ -32,14 +32,12 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue'
 import { Bell } from 'lucide-vue-next'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { MyNotificationBell, type MyNotificationItem, type MyNotificationLevel } from '@mingyue-ui/vue'
 import type { NotificationItem } from '@/api/client'
 import { useI18n } from '@/i18n'
-import { useAgentsWorkspaceStore } from '@/stores/agentsWorkspace'
-import { usePortalStore } from '@/stores/portal'
+import { parseAppTarget, useAppNavigation } from '@/composables/useAppNavigation'
 import { useTelemetryStore } from '@/stores/telemetry'
-import { normalizeCoreAppPath } from '@/utils/coreApps'
 
 withDefaults(
   defineProps<{
@@ -50,10 +48,8 @@ withDefaults(
 )
 
 const { t } = useI18n()
-const route = useRoute()
+const { openAppTarget } = useAppNavigation()
 const router = useRouter()
-const portal = usePortalStore()
-const agentsWorkspace = useAgentsWorkspaceStore()
 const telemetry = useTelemetryStore()
 
 function mapLevel(level: string): MyNotificationLevel {
@@ -77,9 +73,7 @@ function formatShortTime(iso: string): string {
 
 function resolveNotificationLink(item: NotificationItem): string {
   const direct = item.link?.trim()
-  if (direct && direct.startsWith('/')) {
-    return direct
-  }
+  if (direct) return parseAppTarget(direct) ? direct : ''
   const cat = (item.category || '').toLowerCase()
   const src = (item.source || '').toLowerCase()
   if (cat === 'agent' || src === 'agents') return '/apps/agents'
@@ -103,7 +97,7 @@ const mappedItems = computed<MyNotificationItem[]>(() =>
   telemetry.notifications.map((item) => ({
     id: `${item.source}-${item.id}`,
     title: item.title,
-    message: item.message,
+    message: item.source === 'anydrop' ? t('notify.anydropMessage') : item.message,
     time: formatShortTime(item.created_at),
     level: mapLevel(item.level),
     read: item.read,
@@ -122,23 +116,7 @@ function onSelectItem(mapped: MyNotificationItem) {
   if (!item) return
   void telemetry.markNotificationRead(item)
   const target = resolveNotificationLink(item)
-  if (!target) return
-
-  const url = new URL(target, window.location.origin)
-  if (url.pathname === '/apps/agents') {
-    const taskId = Number(url.searchParams.get('task') || 0)
-    if (taskId > 0) {
-      agentsWorkspace.setActiveTask(taskId)
-    }
-  }
-
-  const corePath = normalizeCoreAppPath(url.pathname)
-  if (corePath && !portal.isMobile && portal.settings.app_launch_mode !== 'fullscreen' && !route.path.startsWith('/apps/')) {
-    portal.openModalApp(corePath)
-    return
-  }
-  portal.closeModalApp()
-  void router.push(target)
+  if (target) openAppTarget(target)
 }
 
 function openAlertSettings(close: () => void) {

@@ -29,22 +29,19 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
 import { MyButton, MyModal } from '@mingyue-ui/vue'
 import { CircleAlert, CircleCheck, X } from 'lucide-vue-next'
 import { apiClient, type Schemas } from '@/api/client'
 import { useI18n } from '@/i18n'
 import { useAgentTask } from '@/stores/agentTask'
 import { useAgentsWorkspaceStore } from '@/stores/agentsWorkspace'
-import { usePortalStore } from '@/stores/portal'
+import { useAppNavigation } from '@/composables/useAppNavigation'
 import { engineIssue, taskCreatedMessage } from '@/utils/agentTasks'
 import AgentTaskDialog from './AgentTaskDialog.vue'
 
 const launcher = useAgentTask()
-const portal = usePortalStore()
+const { openAppTarget } = useAppNavigation()
 const workspace = useAgentsWorkspaceStore()
-const route = useRoute()
-const router = useRouter()
 const { t } = useI18n()
 const state = ref<'loading' | 'ready' | 'locked' | 'empty' | 'failed'>('loading')
 const enableCommand = ref('')
@@ -105,14 +102,8 @@ function created(result: Schemas['AgentTaskCreateOutputBody']) {
 
 function visit(id?: number) {
   launcher.close()
-  const path = '/apps/agents'
-  workspace.setActiveTask(id ?? 0)
-  if (!portal.isMobile && portal.settings.app_launch_mode !== 'fullscreen' && !route.path.startsWith('/apps/')) {
-    portal.openModalApp(path)
-  } else {
-    portal.closeModalApp()
-    void router.push({ path, query: id ? { task: id } : {} })
-  }
+  if (!id) workspace.setActiveTask(0)
+  openAppTarget(id ? `/apps/agents?task=${id}` : '/apps/agents')
 }
 </script>
 

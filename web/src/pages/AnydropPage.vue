@@ -531,7 +531,7 @@
         <MyButton
           v-if="historyEnd"
           variant="soft" size="sm" class="sticky top-0 z-10 mx-auto"
-          @click="loadTopicMessages(true)"
+          @click="selectTopic(activeTopicId)"
         >
           {{ t('anydrop.returnLatest') }}
         </MyButton>
@@ -974,7 +974,7 @@ import { useAppHeader,
   MyBadge, MyButton, MyForm, MyDatePicker, MyCapsule, MyCheckbox, MyChip, MyChipGroup, MyGlass,
   MyInput, MyMenu, MyModal, MyPanel, MyProgress, MyTextarea, type MyMenuItem,
 } from '@mingyue-ui/vue'
-import { useId, computed, nextTick, onUnmounted, reactive, ref, watch, type Component } from 'vue'
+import { useId, computed, nextTick, onMounted, onUnmounted, reactive, ref, watch, type Component } from 'vue'
 import {
   AlertTriangle,
   Archive,
@@ -1016,7 +1016,8 @@ import {
   type AnydropMessage,
   type AnydropTopic,
 } from '@/api/client'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
+import { useAppRecord } from '@/composables/useAppNavigation'
 import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
@@ -1032,7 +1033,7 @@ import { generateQRCodeSvgPath } from '@/utils/qrcode'
 
 const { t } = useI18n()
 const topicFormId = useId()
-const route = useRoute()
+const { readRecord, syncModalRecord, isActive } = useAppRecord('/apps/anydrop', openRequestedTopic)
 const router = useRouter()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
@@ -1071,6 +1072,9 @@ const draftText = computed({
 })
 const pendingTopics = reactive(new Set<number>())
 const sending = computed(() => pendingTopics.has(activeTopicId.value))
+const loadedTopic = ref(0)
+const openingRecord = ref(false)
+let recordRequest = 0
 let listRequest = 0
 let topicsRequest = 0
 let searchRequest = 0
@@ -1298,18 +1302,19 @@ async function scrollToBottom(request: number) {
   })
 }
 
-async function jumpToMessage(msgId: number) {
+async function jumpToMessage(msgId: number, fromSearch = true) {
   const search = searchRequest
   const topic = activeTopicId.value
-  if (!messageRefs.has(msgId)) {
+  if (!messageRefs.has(msgId) || !messages.value.some((m) => m.id === msgId && m.topic_id === topic)) {
     const request = ++listRequest
     loadingMessages.value = false
     const { data, error } = await apiClient.GET('/api/v1/anydrop/messages', {
       params: { query: { topic_id: topic, through_id: msgId, limit: 500 } },
     })
-    if (request !== listRequest || search !== searchRequest || !searchMode.value || topic !== activeTopicId.value) return
+    if (request !== listRequest || search !== searchRequest || searchMode.value !== fromSearch || topic !== activeTopicId.value) return
     if (error || !data?.messages?.some((msg) => msg.id === msgId && msg.topic_id === topic)) {
-      toast.info('未找到该消息，请刷新搜索结果')
+      toast.info(t('anydrop.messageMissing'))
+      if (!fromSearch) syncModalRecord({ topic: String(topic) })
       return
     }
     messages.value = data.messages
@@ -1321,6 +1326,7 @@ async function jumpToMessage(msgId: number) {
   searchMode.value = false
   await nextTick()
   if (messageRefs.get(msgId) !== targetEl || searchMode.value) return
+  syncModalRecord({ topic: String(topic), message: String(msgId) })
   targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
   highlightedId.value = msgId
   if (highlightTimer) clearTimeout(highlightTimer)
@@ -1329,7 +1335,7 @@ async function jumpToMessage(msgId: number) {
   }, 2400)
 }
 
-async function loadTopics() {
+async function loadTopics(selectFallback = true) {
   const request = ++topicsRequest
   const { data, error } = await apiClient.GET('/api/v1/anydrop/topics')
   if (request !== topicsRequest) return
@@ -1339,9 +1345,10 @@ async function loadTopics() {
   }
   storageDir.value = data.storage_dir
   topics.value = data.topics ?? []
-  if (topics.value.length > 0 && !topics.value.some((t) => t.id === activeTopicId.value)) {
+  if (selectFallback && topics.value.length > 0 && !topics.value.some((t) => t.id === activeTopicId.value)) {
     await selectTopic(topics.value[0]!.id)
   }
+  return true
 }
 
 async function loadTopicMessages(autoScrollBottom = false, throughId?: number) {
@@ -1365,18 +1372,54 @@ async function loadTopicMessages(autoScrollBottom = false, throughId?: number) {
       return
     }
     messages.value = data.messages ?? []
+    loadedTopic.value = topic
     historyEnd.value = throughId
     if (autoScrollBottom) {
       await scrollToBottom(request)
     }
+    return true
   } finally {
     if (request === listRequest) loadingMessages.value = false
   }
 }
 
-async function selectTopic(id: number) {
+async function openRequestedTopic() {
+  const request = ++recordRequest
+  const query = readRecord()
+  // Cancel a previous message window while looking up the new link's topic.
+  ++listRequest
+  loadingMessages.value = false
+  highlightedId.value = null
+  openingRecord.value = true
+  try {
+    if (!(await loadTopics(false)) || request !== recordRequest) return
+    const topic = query?.topic ? topics.value.find((tp) => tp.id === Number(query.topic)) : undefined
+    if (!query || (query.topic && !topic)) {
+      toast.info(t('anydrop.topicMissing'))
+      if (loadedTopic.value === activeTopicId.value && activeTopic.value?.id === activeTopicId.value) {
+        syncModalRecord({ topic: String(activeTopicId.value) })
+        return
+      }
+    }
+    const next = topic ?? activeTopic.value
+    if (!next) return
+    if (next.archived) showArchived.value = true
+    await showTopic(next.id, request, topic && query?.message ? Number(query.message) : undefined)
+  } finally {
+    if (request === recordRequest) openingRecord.value = false
+  }
+}
+
+function selectTopic(id: number) {
+  openingRecord.value = false
+  return showTopic(id, ++recordRequest)
+}
+
+async function showTopic(id: number, request: number, messageId?: number) {
+  if (!messageId) syncModalRecord({ topic: String(id) })
   if (activeTopicId.value !== id) {
     messages.value = []
+    loadedTopic.value = 0
     historyEnd.value = undefined
     highlightedId.value = null
   }
@@ -1388,7 +1431,8 @@ async function selectTopic(id: number) {
   selectedIds.value = new Set()
   drawerQuery.value = ''
   clearDateFilter()
-  await loadTopicMessages(true)
+  const loaded = await loadTopicMessages(!messageId)
+  if (loaded && messageId && request === recordRequest) await jumpToMessage(messageId, false)
 }
 
 function toggleSelectMode() {
@@ -1722,11 +1766,14 @@ function formatFullTime(iso: string): string {
   }
 }
 
-// 跨终端 SSE 实时同步
+// Replay updates that arrived during a notification jump without scrolling away from it.
+let lastTick = telemetry.anydropTick
 watch(
-  () => telemetry.anydropTick,
-  async () => {
-    await Promise.all([loadTopics(), loadTopicMessages(!historyEnd.value, historyEnd.value)])
+  [() => telemetry.anydropTick, openingRecord],
+  async ([tick, opening]) => {
+    if (opening || tick === lastTick) return
+    lastTick = tick
+    await Promise.all([loadTopics(), loadTopicMessages(!historyEnd.value && !highlightedId.value, historyEnd.value)])
   },
 )
 
@@ -1795,22 +1842,28 @@ useAppHeader({
   },
 })
 
-onAppLaunch(async () => {
-  telemetry.anydropOpen = true
-  telemetry.anydropUnread = 0
-  await loadTopics()
-  const qTopic = Number(route.query.topic)
-  if (Number.isFinite(qTopic) && qTopic > 0 && topics.value.some((tp) => tp.id === qTopic)) {
-    activeTopicId.value = qTopic
-  }
-  await loadTopicMessages(true)
-})
+onAppLaunch(openRequestedTopic)
+
+// A background tab, search results or a historical window cannot display incoming messages.
+const visible = ref(!document.hidden)
+function onVisibilityChange() {
+  visible.value = !document.hidden
+}
+onMounted(() => document.addEventListener('visibilitychange', onVisibilityChange))
+watch(
+  () => isActive.value && visible.value && !openingRecord.value && !historyEnd.value && !searchMode.value &&
+    loadedTopic.value === activeTopicId.value ? activeTopicId.value : 0,
+  (id) => telemetry.setActiveAnydropTopic(id),
+  { flush: 'post' },
+)
 
 onUnmounted(() => {
+  ++recordRequest
   ++listRequest
   ++topicsRequest
   ++searchRequest
   if (highlightTimer) clearTimeout(highlightTimer)
-  telemetry.anydropOpen = false
+  document.removeEventListener('visibilitychange', onVisibilityChange)
+  telemetry.setActiveAnydropTopic(0)
 })
 </script>

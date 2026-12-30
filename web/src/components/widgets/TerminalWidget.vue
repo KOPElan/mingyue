@@ -7,8 +7,9 @@
         :aria-label="t(tab?.state === 'connected' ? 'term.connected' : 'term.connecting')" />
     </template>
     <div class="keep-light-text app-code-surface flex flex-col flex-1 min-h-0 overflow-hidden" @keydown.stop>
-      <div v-if="tab" :ref="el => el && tab?.attach(el as HTMLElement)"
-        class="min-h-0 flex-1 p-2 overflow-hidden" />
+      <div v-if="tab" class="relative min-h-0 flex-1 overflow-hidden">
+        <TerminalViewport :session="tab" />
+      </div>
       <div v-if="!live" class="flex gap-2 p-3 text-xs text-zinc-300 items-center overflow-y-auto"
         :class="tab ? 'justify-between' : 'flex-1 flex-col justify-center text-center'">
         <TerminalIcon v-if="!tab" class="size-7 text-zinc-500" />
@@ -34,6 +35,7 @@ import { useTelemetryStore } from '@/stores/telemetry'
 import { useTerminalSessions } from '@/stores/terminalSessions'
 import { useWidgetStore, type WidgetInstance } from '@/stores/widgets'
 import { t } from '@/i18n'
+import TerminalViewport from '@/components/TerminalViewport.vue'
 import WidgetFrame from './WidgetFrame.vue'
 
 defineProps<{ widget: WidgetInstance }>()

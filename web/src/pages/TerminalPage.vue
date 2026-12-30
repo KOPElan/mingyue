@@ -52,7 +52,7 @@
         :class="inAppModal ? 'flex-1 min-h-0' : ''"
       >
         <!-- 顶部多标签与工具栏 -->
-        <div class="px-3 py-2.5 bg-[var(--my-canvas-sub)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2">
+        <div class="shrink-0 px-3 py-2.5 bg-[var(--my-canvas-sub)] border-b border-[var(--my-canvas-border)] flex flex-wrap items-center justify-between gap-2">
           <!-- 左侧多标签 -->
           <div class="flex items-center gap-1.5 overflow-x-auto max-w-full">
             <div
@@ -188,8 +188,8 @@
         <!-- 无活跃标签空状态 -->
         <div
           v-else-if="tabs.length === 0"
-          class="keep-light-text app-code-surface flex flex-col items-center justify-center gap-3 text-center px-6"
-          :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
+          class="keep-light-text app-code-surface overflow-y-auto flex flex-col items-center justify-center gap-3 text-center px-6"
+          :class="inAppModal ? 'flex-1 min-h-0' : ''"
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >
           <TerminalIcon class="w-10 h-10 text-zinc-600" />
@@ -212,20 +212,19 @@
         <div
           v-else
           class="relative keep-light-text app-code-surface w-full overflow-hidden"
-          :class="inAppModal ? 'flex-1 min-h-[320px]' : ''"
+          :class="inAppModal ? 'flex-1 min-h-0' : ''"
           :style="inAppModal ? undefined : { height: terminalHeight }"
         >
-          <div
+          <TerminalViewport
             v-for="tab in tabs"
             v-show="activeTabId === tab.id"
             :key="tab.id"
-            :ref="(el) => el && tab.attach(el as HTMLElement)"
-            class="w-full h-full p-2.5"
+            :session="tab"
           />
         </div>
 
         <!-- 底部状态栏 -->
-        <div class="px-4 py-2 bg-black/40 border-t border-white/8 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+        <div class="terminal-status shrink-0 px-4 py-2 bg-black/40 border-t border-white/8 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
           <div class="flex items-center gap-3">
             <span>{{ t('term.copyShortcutHint') }}</span>
             <span class="hidden sm:inline">{{ t('term.idleHint', { mins: Math.round(status.idle_timeout_sec / 60) }) }}</span>
@@ -256,6 +255,7 @@ import {
   Terminal as TerminalIcon,
   X,
 } from 'lucide-vue-next'
+import TerminalViewport from '@/components/TerminalViewport.vue'
 import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import { useWidgetStore } from '@/stores/widgets'
 import { useTerminalSessions } from '@/stores/terminalSessions'

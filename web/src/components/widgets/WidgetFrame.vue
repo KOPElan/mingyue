@@ -2,7 +2,7 @@
   <div ref="bounds" v-show="visible" class="widget-bounds" :class="{ docked: reserveDock }" :data-layer="widget.above ? 'pinned' : 'desktop'"
     :style="{ zIndex }" :inert="(!widget.above && !!portal.activeModalAppPath) || undefined">
     <aside ref="card" class="floating-widget my-glass my-glass-popover" :class="{ folded: widget.collapsed, 'dark-surface': definition.darkSurface }"
-      :data-widget="widget.kind" :aria-label="name" v-bind="$attrs"
+      :data-widget="widget.kind" :aria-label="title || name" v-bind="$attrs"
       :style="{
         left: point.x + 'px', top: point.y + 'px', '--widget-width': (definition.defaultSize?.width ?? 312) / 16 + 'rem',
         '--widget-height': definition.defaultSize?.height ? definition.defaultSize.height / 16 + 'rem' : undefined,
@@ -11,7 +11,7 @@
         width: size ? size.width + 'px' : undefined, height: size ? size.height + 'px' : undefined,
         maxHeight: size ? '100%' : definition.defaultSize?.height ? 'min(72dvh, 100%)' : undefined,
       }"
-      @pointerdown.capture="widgets.raise(widget.kind)" @focusin="widgets.raise(widget.kind)" @keydown.esc.stop>
+      @pointerdown.capture="widgets.raise(widget.kind, widget.target)" @focusin="widgets.raise(widget.kind, widget.target)" @keydown.esc.stop>
       <header class="flex items-center px-2 gap-0.5">
         <div class="drag-handle flex items-center gap-1.5 min-w-0 flex-1" tabindex="0"
           role="group" :title="t('widget.move')" :aria-label="t('widget.move')"
@@ -31,7 +31,7 @@
           <ArrowUpRight class="size-4" />
         </MyButton>
         <MyButton variant="ghost" size="icon-sm" :title="foldLabel" :aria-label="foldLabel"
-          :aria-expanded="!widget.collapsed" @click="widgets.fold(widget.kind)">
+          :aria-expanded="!widget.collapsed" @click="widgets.fold(widget.kind, widget.target)">
           <component :is="widget.collapsed ? ChevronDown : Minus" class="size-4" />
         </MyButton>
         <MyButton variant="ghost" size="icon-sm" :title="t('widget.close')" :aria-label="t('widget.close')"
@@ -61,7 +61,7 @@ import { ArrowUpRight, ChevronDown, GripVertical, Minus, Pin, X } from 'lucide-v
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
-import { useWidgetStore, type WidgetInstance } from '@/stores/widgets'
+import { useWidgetStore, widgetKey, type WidgetInstance } from '@/stores/widgets'
 import { useWidget } from '@/widgets/useWidget'
 import { useFloatingPosition } from '@/composables/useFloatingPosition'
 
@@ -79,12 +79,12 @@ const route = useRoute()
 const portal = usePortalStore()
 const toast = useToastStore()
 const widgets = useWidgetStore()
-const { definition, close } = useWidget(() => props.widget.kind)
+const { definition, close } = useWidget(() => props.widget.kind, () => props.widget.target)
 const name = computed(() => t(definition.value.title))
 const visible = computed(() => props.widget.above || route.name === 'portal-home')
 const reserveDock = computed(() => portal.customizeMode || (!portal.effectiveDockAutoHide &&
   !route.path.startsWith('/apps/') && !(portal.activeModalAppPath && portal.modalMaximized)))
-const zIndex = computed(() => widgets.stack.indexOf(props.widget.kind) + 1)
+const zIndex = computed(() => widgets.stack.indexOf(widgetKey(props.widget)) + 1)
 const layerLabel = computed(() => t(props.widget.above ? 'widget.unpin' : 'widget.pin'))
 const foldLabel = computed(() => t(props.widget.collapsed ? 'widget.expand' : 'widget.fold'))
 const launchLabel = computed(() => props.openLabel || t('widget.open', { name: name.value }))
@@ -93,18 +93,18 @@ const bounds = ref<HTMLElement>()
 const { point, size, ready, start, move, finish, nudge } = useFloatingPosition(bounds, card, {
   widget: () => props.widget,
   minimum: definition.value.minSize ?? { width: 280, height: 112 },
-  move: position => widgets.move(props.widget.kind, position),
-  resize: (size, anchor) => widgets.resize(props.widget.kind, size, anchor),
+  move: position => widgets.move(props.widget.kind, position, props.widget.target),
+  resize: (size, anchor) => widgets.resize(props.widget.kind, size, anchor, props.widget.target),
   initial: ({ x, y }, width) => {
     // On small screens cascade in mount order. Raising a card must not move
     // it or make another card's handle jump out from under the pointer.
     const top = width < 640 ? 100 : 72
     const start = portal.customizeMode ? top + (width < 960 ? 140 : 88) : top
     if (width < 640 || (width < 960 && widgets.items.length > 1)) {
-      const index = widgets.items.findIndex(item => item.kind === props.widget.kind)
+      const index = widgets.items.findIndex(item => widgetKey(item) === widgetKey(props.widget))
       return { x: Math.round(x / 2), y: start + Math.max(0, index) * 52 }
     }
-    const { corner, offset } = widgets.placement(props.widget.kind)
+    const { corner, offset } = widgets.placement(props.widget.kind, props.widget.target)
     const bottom = y - (reserveDock.value ? 6 : 86)
     return {
       x: corner.endsWith('right') ? x - 12 - offset : 12 + offset,
@@ -114,11 +114,11 @@ const { point, size, ready, start, move, finish, nudge } = useFloatingPosition(b
 })
 
 function resetSize() {
-  widgets.resize(props.widget.kind, null)
+  widgets.resize(props.widget.kind, null, undefined, props.widget.target)
 }
 
 function changeLayer() {
-  widgets.toggleLayer(props.widget.kind)
+  widgets.toggleLayer(props.widget.kind, props.widget.target)
   if (!props.widget.above && (!visible.value || portal.activeModalAppPath)) toast.info(t('widget.onDesktop'))
 }
 

@@ -5,7 +5,7 @@
     <div id="desktop-widgets" class="widget-layer" :style="{ zIndex: portalLayers.widget }" />
     <div id="pinned-widgets" class="widget-layer" :style="{ zIndex: portalLayers.pinnedWidget }" />
   </Teleport>
-  <Teleport v-for="{ widget, definition } in entries" :key="widget.kind"
+  <Teleport v-for="{ widget, definition } in entries" :key="widgetKey(widget)"
     :to="widget.above ? '#pinned-widgets' : '#desktop-widgets'">
     <component v-if="definition.customFrame" :is="definition.component" :widget="widget" />
     <WidgetFrame v-else :widget="widget" @open="launch(definition, widget.target)">
@@ -20,7 +20,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useAppNavigation } from '@/composables/useAppNavigation'
-import { useWidgetStore } from '@/stores/widgets'
+import { useWidgetStore, widgetKey } from '@/stores/widgets'
 import { portalLayers } from '@/utils/portalLayers'
 import { widgetRegistry } from '@/widgets/registry'
 import type { WidgetDefinition } from '@/widgets/defineWidget'

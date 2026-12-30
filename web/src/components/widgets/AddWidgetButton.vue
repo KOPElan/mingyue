@@ -1,7 +1,7 @@
 <template>
-  <MyButton type="button" size="icon-sm" :variant="active ? 'soft' : 'ghost'"
+  <MyButton type="button" :size="size ?? 'icon-sm'" :variant="active ? 'soft' : 'ghost'"
     :disabled="disabled" :title="hint" :aria-label="hint" @click="activate">
-    <PictureInPicture2 class="size-4" />
+    <PictureInPicture2 :class="size === 'icon-xs' ? 'size-3.5' : 'size-4'" />
   </MyButton>
 </template>
 
@@ -16,12 +16,13 @@ import { useWidget } from '@/widgets/useWidget'
 const props = defineProps<{
   kind: WidgetKind
   target?: string
+  size?: 'icon-xs' | 'icon-sm'
   label?: string
   disabled?: boolean
   onActivate?: () => void
 }>()
 const { t } = useI18n()
-const { definition, instance, show } = useWidget(() => props.kind)
+const { definition, instance, show } = useWidget(() => props.kind, () => props.target)
 const active = computed(() => instance.value?.target === (props.target ?? ''))
 const hint = computed(() => props.label ||
   t(active.value ? 'widget.show' : 'widget.add') + ' · ' + t(definition.value.title))

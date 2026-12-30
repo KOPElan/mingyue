@@ -17,6 +17,10 @@ export interface WidgetInstance {
   above: boolean
 }
 
+export function widgetKey({ kind, target }: Pick<WidgetInstance, 'kind' | 'target'>) {
+  return widgetRegistry[kind]?.instances === 'per-target' && target ? kind + ':' + target : kind
+}
+
 function readPosition(point?: Point | null): Point | null {
   return point && Number.isFinite(point.x) && Number.isFinite(point.y)
     ? { x: point.x, y: point.y } : null
@@ -34,29 +38,30 @@ export const useWidgetStore = defineStore('widgets', () => {
   const toast = useToastStore()
   const account = computed(() => session.user && `${session.user.id}.${session.user.created_at}`)
   const items = ref<WidgetInstance[]>([])
-  const pinned = ref(new Set<WidgetKind>())
-  const stack = ref<WidgetKind[]>([])
+  const pinned = ref(new Set<string>())
+  const stack = ref<string[]>([])
 
   // Allocate a slot only on open. Focusing or closing a sibling must not
   // move a window that the user is already interacting with.
   const corners: Corner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
-  const slots = new Map<WidgetKind, number>()
-  function allocate(kind: WidgetKind) {
+  const slots = new Map<string, number>()
+  function allocate(item: WidgetInstance) {
     const occupied = new Set(slots.values())
-    const preferred = widgetRegistry[kind].corner
+    const preferred = widgetRegistry[item.kind].corner
     let slot = preferred ? corners.indexOf(preferred) : 0
     if (occupied.has(slot)) {
       slot = 0
       while (occupied.has(slot)) slot++
     }
-    slots.set(kind, slot)
+    slots.set(widgetKey(item), slot)
   }
 
-  // Keep the existing sticky-note device key. Only restore known fields, never
-  // serialized component names, task data, note bodies or terminal state.
   function key(kind: WidgetKind) {
     return (widgetRegistry[kind].storagePrefix ?? `mingyue.widgets.${kind}.`) + account.value
   }
+
+  // A single window keeps the original layout format. Multiple records share
+  // a list, with independent layout and layer preferences, under the same key.
   watch(account, owner => {
     const restored: WidgetInstance[] = []
     pinned.value.clear()
@@ -64,118 +69,158 @@ export const useWidgetStore = defineStore('widgets', () => {
     if (owner) for (const kind of widgetKinds) {
       try {
         const name = key(kind)
-        const above = localStorage.getItem(name + '.layer') === 'pinned'
-        if (above) pinned.value.add(kind)
+        const multi = widgetRegistry[kind].instances === 'per-target'
+        const layer = localStorage.getItem(name + '.layer')
         const raw = localStorage.getItem(name)
-        if (!raw) continue
-        const prefs = JSON.parse(raw)
-        if (!validTarget(kind, prefs.id)) continue
-        allocate(kind)
-        restored.push({
-          kind, target: prefs.id, above, collapsed: prefs.collapsed === true,
-          position: readPosition(prefs.position), size: readSize(prefs.size),
-        })
+        const layouts = raw ? JSON.parse(raw) : []
+        const list = Array.isArray(layouts) ? layouts : [layouts]
+        if (layer === 'pinned') {
+          const target = multi ? list[0]?.id : ''
+          if (!multi || validTarget(kind, target)) pinned.value.add(widgetKey({ kind, target }))
+        } else if (multi && layer) {
+          try {
+            const targets = JSON.parse(layer)
+            if (Array.isArray(targets)) for (const target of targets) {
+              if (validTarget(kind, target)) pinned.value.add(widgetKey({ kind, target }))
+            }
+          } catch { /* Invalid layer preferences should not hide the windows. */ }
+        }
+        for (const prefs of list) {
+          if (!validTarget(kind, prefs?.id)) continue
+          const id = widgetKey({ kind, target: prefs.id })
+          if (slots.has(id)) continue
+          const item = {
+            kind, target: prefs.id, above: pinned.value.has(id), collapsed: prefs.collapsed === true,
+            position: readPosition(prefs.position), size: readSize(prefs.size),
+          }
+          allocate(item)
+          restored.push(item)
+        }
       } catch { /* One unreadable preference should not prevent other widgets. */ }
     }
     items.value = restored
-    stack.value = restored.map(item => item.kind)
+    stack.value = restored.map(widgetKey)
   }, { immediate: true, flush: 'sync' })
 
-  function get(kind: WidgetKind) {
-    return items.value.find(item => item.kind === kind)
+  function get(kind: WidgetKind, target?: string) {
+    if (widgetRegistry[kind]?.instances !== 'per-target') return items.value.find(item => item.kind === kind)
+    if (target !== undefined) return items.value.find(item => item.kind === kind && item.target === target)
+    // For unscoped actions select the frontmost instance of this kind.
+    const id = [...stack.value].reverse().find(k => k === kind || k.startsWith(kind + ':'))
+    return items.value.find(item => widgetKey(item) === id)
   }
 
-  function placement(kind: WidgetKind) {
-    const slot = slots.get(kind) ?? 0
+  function placement(kind: WidgetKind, target?: string) {
+    const item = get(kind, target)
+    const slot = item ? slots.get(widgetKey(item)) ?? 0 : 0
     return { corner: corners[slot % corners.length]!, offset: Math.floor(slot / corners.length) * 44 }
   }
 
-  function save(item: WidgetInstance) {
+  function save(kind: WidgetKind) {
     if (!account.value) return
+    const layouts = items.value.filter(item => item.kind === kind).map(({ target: id, position, size, collapsed }) =>
+      ({ id, position, collapsed, size: size ?? undefined }))
     try {
-      const { target: id, position, size, collapsed } = item
-      localStorage.setItem(key(item.kind), JSON.stringify({ id, position, collapsed, size: size ?? undefined }))
+      if (layouts.length) localStorage.setItem(key(kind), JSON.stringify(layouts.length === 1 ? layouts[0] : layouts))
+      else localStorage.removeItem(key(kind))
     } catch { /* Remain usable with storage disabled. */ }
   }
 
+  function saveLayers(kind: WidgetKind) {
+    const name = key(kind) + '.layer'
+    const prefix = kind + ':'
+    const targets = [...pinned.value].filter(k => k === kind || k.startsWith(prefix)).map(k => k.slice(prefix.length))
+    try {
+      if (!targets.length) localStorage.removeItem(name)
+      else localStorage.setItem(name, widgetRegistry[kind].instances === 'per-target' ? JSON.stringify(targets) : 'pinned')
+    } catch { /* The layer still changes for this session. */ }
+  }
+
   // Change stacking without moving a focused xterm or editor in the DOM.
-  function raise(kind: WidgetKind) {
-    if (!get(kind) || stack.value.at(-1) === kind) return
-    stack.value = [...stack.value.filter(k => k !== kind), kind]
+  function raise(kind: WidgetKind, target?: string) {
+    const item = get(kind, target)
+    if (!item) return
+    const id = widgetKey(item)
+    if (stack.value.at(-1) !== id) stack.value = [...stack.value.filter(k => k !== id), id]
   }
 
   function add(kind: WidgetKind, target = '') {
     if (!account.value || !validTarget(kind, target)) return
-    const item = get(kind) ?? { kind, above: pinned.value.has(kind), collapsed: false, target, position: null, size: null }
-    item.target = target
-    item.collapsed = false
-    if (!get(kind)) {
-      allocate(kind)
+    let item = get(kind, target)
+    if (item) {
+      item.target = target
+      item.collapsed = false
+    } else {
+      item = { kind, target, above: pinned.value.has(widgetKey({ kind, target })), collapsed: false, position: null, size: null }
+      allocate(item)
       items.value.push(item)
     }
-    raise(kind)
-    save(item)
+    raise(kind, target)
+    save(kind)
     if (!widgetRegistry[kind].silent) toast.info(t(item.above ? 'widget.onTop' : 'widget.onDesktop'))
   }
 
   function setTarget(kind: WidgetKind, target: string) {
+    if (widgetRegistry[kind]?.instances === 'per-target') return
     const item = get(kind)
     if (!item || item.target === target || !validTarget(kind, target)) return
     item.target = target
-    save(item)
+    save(kind)
   }
 
-  function move(kind: WidgetKind, point: Point) {
-    const item = get(kind)
+  function move(kind: WidgetKind, point: Point, target?: string) {
+    const item = get(kind, target)
     const position = readPosition(point)
     if (!item || !position) return
     item.position = position
-    save(item)
+    save(kind)
   }
 
-  function resize(kind: WidgetKind, size: WidgetSize | null, position?: Point) {
-    const item = get(kind)
+  function resize(kind: WidgetKind, size: WidgetSize | null, position?: Point, target?: string) {
+    const item = get(kind, target)
     if (!item) return
     const next = readSize(size)
     if (size !== null && !next) return
-    // Freeze an automatically placed card at its current top left on first resize.
     if (next && position !== undefined) {
       const anchor = readPosition(position)
       if (!anchor) return
       item.position = anchor
     }
     item.size = next
-    save(item)
+    save(kind)
   }
 
-  function fold(kind: WidgetKind) {
-    const item = get(kind)
+  function fold(kind: WidgetKind, target?: string) {
+    const item = get(kind, target)
     if (!item) return
     item.collapsed = !item.collapsed
-    save(item)
+    save(kind)
   }
 
-  function toggleLayer(kind: WidgetKind) {
-    if (!account.value || !widgetRegistry[kind]) return
-    const item = get(kind)
-    const above = !pinned.value.has(kind)
-    if (above) pinned.value.add(kind)
-    else pinned.value.delete(kind)
-    if (item) item.above = above
-    raise(kind)
-    try {
-      if (above) localStorage.setItem(key(kind) + '.layer', 'pinned')
-      else localStorage.removeItem(key(kind) + '.layer')
-    } catch { /* The layer still changes for this session. */ }
-  }
-
-  function close(kind: WidgetKind) {
-    if (!widgetRegistry[kind]) return
-    slots.delete(kind)
-    items.value = items.value.filter(item => item.kind !== kind)
-    stack.value = stack.value.filter(k => k !== kind)
+  function toggleLayer(kind: WidgetKind, target?: string) {
     if (!account.value) return
-    try { localStorage.removeItem(key(kind)) } catch { /* Best effort. */ }
+    const item = get(kind, target)
+    if (!item) return
+    const id = widgetKey(item)
+    item.above = !item.above
+    if (item.above) pinned.value.add(id)
+    else pinned.value.delete(id)
+    raise(kind, item.target)
+    saveLayers(kind)
+  }
+
+  function close(kind: WidgetKind, target?: string) {
+    const item = get(kind, target)
+    if (!item) return
+    const id = widgetKey(item)
+    slots.delete(id)
+    items.value = items.value.filter(other => other !== item)
+    stack.value = stack.value.filter(k => k !== id)
+    save(kind)
+    if (widgetRegistry[kind].instances === 'per-target') {
+      if (widgetRegistry[kind].transientTarget) pinned.value.delete(id)
+      saveLayers(kind)
+    }
   }
 
   return { account, items, pinned, stack, get, placement, add, raise, close, move, resize, fold, toggleLayer, setTarget }

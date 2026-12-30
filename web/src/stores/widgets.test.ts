@@ -32,7 +32,7 @@ it('restores each layout, raises existing widgets and leaves the other types ind
   widgets.add('files', '/next')
   expect(widgets.get('files')).toBe(first)
   expect(first).toMatchObject({ position: { x: 100, y: 50 }, target: '/next', collapsed: false, above: false })
-  expect(widgets.stack).toEqual(['terminal', 'note', 'approvals', 'files'])
+  expect(widgets.stack).toEqual(['terminal', 'note:' + 'a'.repeat(32), 'approvals', 'files'])
   widgets.setTarget('files', '/next/sub')
   const restored = signIn().widgets
   expect(restored.items).toHaveLength(4)
@@ -157,4 +157,55 @@ it('keeps automatic card positions stable, reuses free corners, and cascades ove
   expect(widgets.placement('files')).toEqual(second)
   widgets.add('mem_chart')
   expect(widgets.placement('mem_chart')).toEqual(first)
+})
+
+it.each(['note', 'agent_task', 'anydrop', 'terminal'] as const)('isolates %s layouts by target and reuses the exact match', kind => {
+  const { widgets } = signIn()
+  const target = (id: string) => kind === 'terminal' ? 'term-' + id.repeat(32) : kind === 'note' ? id.repeat(32) : id
+  const a = target('1'), b = target('2')
+  widgets.add(kind, a)
+  widgets.add(kind, b)
+  const first = widgets.get(kind, a)
+  const second = widgets.get(kind, b)
+  expect(first).toBeDefined()
+  expect(second).toBeDefined()
+  expect(first).not.toBe(second)
+  expect(widgets.placement(kind, a)).not.toEqual(widgets.placement(kind, b))
+  widgets.toggleLayer(kind, a)
+  widgets.move(kind, { x: 4, y: 10 }, a)
+  widgets.resize(kind, size, undefined, b)
+  widgets.fold(kind, b)
+  widgets.fold(kind, a)
+  widgets.add(kind, a)
+  expect(widgets.items).toHaveLength(2)
+  expect(widgets.get(kind)).toBe(first)
+  expect(widgets.get(kind, a)).toMatchObject({ collapsed: false, above: true, size: null, position: { x: 4, y: 10 } })
+  expect(widgets.get(kind, b)).toMatchObject({ collapsed: true, above: false, size, position: null })
+  const restored = signIn().widgets
+  expect(restored.get(kind, a)).toEqual(first)
+  expect(restored.get(kind, b)).toEqual(second)
+  restored.close(kind, b)
+  expect(restored.get(kind, b)).toBeUndefined()
+  expect(restored.get(kind, a)).toEqual(first)
+  expect(signIn().widgets.items).toEqual([first])
+  restored.close(kind, a)
+  const reopened = signIn().widgets
+  reopened.add(kind, a)
+  expect(reopened.get(kind, a)?.above).toBe(kind !== 'terminal')
+})
+
+it('imports one legacy sticky without sharing its pin or trusting duplicate record ids', () => {
+  const id = '1'.repeat(32)
+  const key = 'mingyue.sticky.4.2026-01-01'
+  localStorage.setItem(key, JSON.stringify({ id, position: { x: 1, y: 1 } }))
+  localStorage.setItem(key + '.layer', 'pinned')
+  localStorage.setItem('mingyue.widgets.anydrop.4.2026-01-01', JSON.stringify([
+    null, { id: '42', text: 'secret' }, { id: '42' }, { id: '1e4' }, { id: '24' },
+  ]))
+  const { widgets } = signIn()
+  expect(widgets.get('note', id)?.above).toBe(true)
+  widgets.add('note', '2'.repeat(32))
+  expect(widgets.get('note', '2'.repeat(32))?.above).toBe(false)
+  expect(widgets.items.filter(w => w.kind === 'anydrop').map(w => w.target)).toEqual(['42', '24'])
+  expect(widgets.get('anydrop', '42')).not.toHaveProperty('text')
 })

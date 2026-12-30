@@ -21,6 +21,11 @@ export type WidgetDefinition<Id extends string = string> = {
   title: MessageKey
   icon: Component
   component: Component
+  // A singleton can change its target (e.g. a directory). A per-target
+  // widget always belongs to one record or session for its whole lifetime.
+  instances?: 'single' | 'per-target'
+  // Session targets cease to exist when closed. Forget their layer, too.
+  transientTarget?: boolean
   validateTarget?: (target: string) => boolean
   defaultSize?: { width: number; height?: number }
   minSize?: WidgetSize

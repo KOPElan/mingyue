@@ -1,4 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { usePortalStore } from '@/stores/portal'
 import { currentLocale, t } from '@/i18n'
 import * as dialog from '@/composables/useAppDialog'
 import { apiClient } from '@/api/client'
@@ -6,6 +8,38 @@ import { useAgentTask } from '@/stores/agentTask'
 import { useSessionStore } from '@/stores/session'
 import { gate, setup } from './pageTestHarness'
 import Files from './FilesPage.vue'
+
+it('only the foreground instance consumes a launch and late roots do not replace the preview', async () => {
+  const { w, s, get } = await setup(Files)
+  const router = w.vm.$router
+  const portal = usePortalStore()
+  await router.push('/apps/files?path=/original')
+  const roots = gate()
+  get.mockImplementation(async (path, opts) => {
+    if (path.endsWith('/roots')) return roots.promise
+    if (path.endsWith('/list')) {
+      const dir = opts.params.query.path
+      return { data: { path: dir, entries: [{ name: 'a.txt', path: dir + '/a.txt', category: 'text' }] } }
+    }
+    return { data: { content: 'selected file' } }
+  })
+  await s.loadDir('/original')
+  const pending = s.loadRoots()
+  portal.openModalApp('/apps/files')
+  const modal = mount(Files, { shallow: true, global: { plugins: [router], provide: { inAppModal: true } } })
+  portal.openFilesAt({ dir: '/selected', filePath: '/selected/a.txt' }, router)
+  await flushPromises()
+  expect(portal.activeModalAppPath).toBeNull()
+  expect(portal.filesLaunchTarget).toBeNull()
+  expect(s.previewEntry?.path).toBe('/selected/a.txt')
+  expect(modal.vm.$.setupState.previewEntry).toBeNull()
+  roots.resolve({ data: { default_home: '/home', webdav: {} } })
+  await pending
+  await flushPromises()
+  expect(s.currentPath).toBe('/selected')
+  expect(s.previewEntry?.path).toBe('/selected/a.txt')
+  expect(get.mock.calls.filter(([url, opts]) => url.endsWith('/list') && opts.params.query.path === '/selected')).toHaveLength(1)
+})
 
 it('failed launch does not open old same-name file', async () => {
   const { s, get } = await setup(Files)

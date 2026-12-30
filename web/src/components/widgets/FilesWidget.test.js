@@ -77,6 +77,25 @@ it('browses from home, preserves the successful directory and opens folders and 
   ])
 })
 
+it('reuses the full-page Files instance for directory and file jumps from a pinned widget', async () => {
+  const portal = usePortalStore()
+  const note = file('/selected/notes.txt')
+  get.mockResolvedValueOnce(dir('/selected', [note]))
+  const { w, router } = await setup('/selected')
+  useWidgetStore().toggleLayer('files')
+  await router.push('/apps/files?path=/original')
+  await w.get('.launch').trigger('click')
+  await flushPromises()
+  expect(portal.activeModalAppPath).toBeNull()
+  expect(router.currentRoute.value.query).toEqual({ path: '/selected' })
+  expect(portal.consumeFilesLaunchTarget()?.dir).toBe('/selected')
+  await w.get('li button').trigger('click')
+  await flushPromises()
+  expect(portal.activeModalAppPath).toBeNull()
+  expect(router.currentRoute.value.query).toEqual({ path: '/selected', file: note.path })
+  expect(portal.consumeFilesLaunchTarget()).toMatchObject({ dir: '/selected', filePath: note.path })
+})
+
 it('does not remember an inaccessible child and recovers from a removed directory', async () => {
   get.mockResolvedValueOnce(dir('/work', [file('/work/private', { is_dir: true })]))
     .mockResolvedValueOnce({ error: { detail: 'denied' } })

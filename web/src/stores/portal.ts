@@ -450,19 +450,22 @@ export const usePortalStore = defineStore('portal', () => {
     }
     filesReturnContext.value = target.returnTo ?? null
 
-    // 桌面端：全屏页上方以浮窗打开文件管理（关窗即原位继续）；窗口模式内则切换窗口并保留一键返回
-    if (!isMobile.value) {
+    // Reuse a full-page file manager. A second instance would compete for
+    // the same one-shot directory and preview request.
+    if (!isMobile.value && router.currentRoute.value.path !== '/apps/files') {
       setModalAppPath('/apps/files')
       return
     }
 
-    // 移动端：全屏路由跳转，同时将目标路径写入 query 方便直达
+    // Keep full-page deep links in sync with the selected directory/file.
     closeModalApp({ preserveFilesReturn: true })
     const query: Record<string, string> = { path: dir }
     if (target.filePath) {
       query.file = target.filePath
     }
-    void router.push({ path: '/apps/files', query })
+    const destination = { path: '/apps/files', query }
+    if (router.currentRoute.value.path === destination.path) void router.replace(destination)
+    else void router.push(destination)
   }
 
   function consumeFilesLaunchTarget(): FilesLaunchTarget | null {

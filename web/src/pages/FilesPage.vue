@@ -1292,7 +1292,15 @@ async function applyLaunchTarget(dir?: string, filePath?: string): Promise<boole
   return true
 }
 
+function takeLaunchTarget() {
+  const foreground = inAppModal
+    ? portal.activeModalAppPath === '/apps/files'
+    : route.path === '/apps/files' && !portal.activeModalAppPath
+  return foreground ? portal.consumeFilesLaunchTarget() : null
+}
+
 async function loadRoots() {
+  const request = previewRequest
   const { data } = await apiClient.GET('/api/v1/files/roots')
   if (!data) return false
   quickRoots.value = data.quick_roots ?? []
@@ -1301,7 +1309,9 @@ async function loadRoots() {
   webdavForm.enabled = data.webdav.enabled
   webdavForm.root_dir = data.webdav.root_dir
 
-  const launch = portal.consumeFilesLaunchTarget()
+  // A newer navigation can already be loading while the roots are in flight.
+  if (request !== previewRequest) return
+  const launch = takeLaunchTarget()
   if (launch && (await applyLaunchTarget(launch.dir, launch.filePath))) {
     return
   }
@@ -1590,7 +1600,7 @@ watch(
   () => portal.filesLaunchTarget,
   async (next) => {
     if (!next) return
-    const consumed = portal.consumeFilesLaunchTarget()
+    const consumed = takeLaunchTarget()
     if (consumed) {
       await applyLaunchTarget(consumed.dir, consumed.filePath)
     }

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { effectScope } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { type NotificationItem } from '@/api/client'
@@ -57,6 +58,44 @@ it('invalidates job snapshots without fetching history for inactive applications
   await flushPromises()
   expect(client.jobsTick).toBe(1)
   expect(GET).not.toHaveBeenCalled()
+})
+
+it('filters task and topic changes, including explicit and cascading deletions', () => {
+  const store = connect()
+  const scope = effectScope()
+  const send = (name: string, payload: unknown) => streams[0]!.dispatchEvent(new MessageEvent(name, {
+    data: JSON.stringify(payload),
+  }))
+  const [task, topic] = scope.run(() => [
+    store.recordTick('agents', () => '4'),
+    store.recordTick('anydrop', () => '3'),
+  ] as const)!
+  send('agent.summary.updated', { open_count: 1 })
+  expect(store.agentsSummary.openCount).toBe(1)
+  expect(store.agentsTick).toBe(1)
+  send('agent.task.deleted', { id: 8 })
+  send('anydrop.created', { topic_id: 4 })
+  expect([task(), topic()]).toEqual([0, 0])
+  send('agent.task.updated', { id: 4 })
+  send('agent.task.updated', { id: 12 })
+  send('anydrop.deleted', { topic_id: 3 })
+  expect([task(), topic()]).toEqual([1, 1])
+  send('agent.task.deleted', { id: 4 })
+  send('agent.task.updated', { id: 7 })
+  send('anydrop.deleted', { batch_count: 9 })
+  expect([task(), topic()]).toEqual([2, 2])
+  send('agent.task.deleted', { project_id: 5 })
+  send('agent.task.updated', {})
+  expect(task()).toBe(4)
+  store.disconnectSSE()
+  store.connectSSE()
+  send('agent.task.deleted', { id: 4 })
+  send('anydrop.deleted', { topic_id: 3 })
+  expect([task(), topic()]).toEqual([4, 2])
+  scope.stop()
+  broadcast('anydrop.created')
+  broadcast('agent.task.updated')
+  expect([task(), topic()]).toEqual([4, 2])
 })
 
 describe('notification inbox sync', () => {

@@ -24,6 +24,31 @@ export const useTelemetryStore = defineStore('telemetry', () => {
   const cronTick = ref(0)
   const jobsTick = ref(0)
   const agentsTick = ref(0)
+
+  // Full pages watch every tick. A record widget watches only its ID, with
+  // the same global invalidation for batches and older ID-less events.
+  const recordTicks = { agents: agentsTick, anydrop: anydropTick }
+  let eventTarget: string | undefined
+  function recordTick(kind: keyof typeof recordTicks, target: () => string) {
+    const tick = ref(0)
+    // Inspect each event synchronously so a same-frame burst cannot mask IDs.
+    watch(recordTicks[kind], () => {
+      if (!eventTarget || eventTarget === target()) tick.value++
+    }, { flush: 'sync' })
+    return () => tick.value
+  }
+
+  function signalRecord(kind: keyof typeof recordTicks, ev: Event) {
+    if (ev.target !== source) return
+    try {
+      const data = JSON.parse((ev as MessageEvent).data)
+      const id = kind === 'agents' ? data.id : data.topic_id
+      if (Number.isSafeInteger(id) && id > 0) eventTarget = String(id)
+    } catch { /* refresh all records on a malformed event */ }
+    recordTicks[kind].value++
+    eventTarget = undefined
+  }
+
   const history = ref<MetricPoint[]>([])
   const { subscribe, resetInbox, ...inbox } = useNotificationInbox()
   const dockerCounts = ref({
@@ -213,13 +238,8 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       }
     })
 
-    source.addEventListener('anydrop.created', () => {
-      anydropTick.value++
-    })
-
-    source.addEventListener('anydrop.deleted', () => {
-      anydropTick.value++
-    })
+    source.addEventListener('anydrop.created', ev => signalRecord('anydrop', ev))
+    source.addEventListener('anydrop.deleted', ev => signalRecord('anydrop', ev))
 
     source.addEventListener('jobs.changed', () => {
       jobsTick.value++
@@ -230,7 +250,11 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     })
 
     source.addEventListener('agent.summary.updated', (ev) => {
+      if (ev.target !== source) return
+      // Summary changes update the page. Task widgets have explicit events.
+      eventTarget = 'summary'
       agentsTick.value++
+      eventTarget = undefined
       try {
         const s = JSON.parse((ev as MessageEvent).data) as {
           project_count?: number
@@ -256,9 +280,8 @@ export const useTelemetryStore = defineStore('telemetry', () => {
       }
     })
 
-    source.addEventListener('agent.task.updated', () => {
-      agentsTick.value++
-    })
+    source.addEventListener('agent.task.updated', ev => signalRecord('agents', ev))
+    source.addEventListener('agent.task.deleted', ev => signalRecord('agents', ev))
 
     subscribe(source)
   }
@@ -287,6 +310,7 @@ export const useTelemetryStore = defineStore('telemetry', () => {
     cronTick,
     jobsTick,
     agentsTick,
+    recordTick,
     history,
     dockerCounts,
     agentsSummary,

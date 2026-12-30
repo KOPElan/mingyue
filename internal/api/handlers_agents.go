@@ -323,6 +323,16 @@ func (s *Server) agentFiles(ctx context.Context, owner int64, uploads []int64, r
 	return &store.AttachmentSelection{OwnerID: owner, Uploads: uploads, Refs: refs, ServerFiles: serverFiles}, nil
 }
 
+func (s *Server) publishAgentTaskDeletion(ctx context.Context, target map[string]int64) {
+	if s.deps.EventHub == nil {
+		return
+	}
+	if sum, err := s.deps.Store.GetAgentSummary(ctx); err == nil {
+		s.deps.EventHub.Publish("agent.summary.updated", sum)
+	}
+	s.deps.EventHub.Publish("agent.task.deleted", target)
+}
+
 func (s *Server) registerAgentRoutes() {
 	s.deps.AgentManager.SetReferenceOpener(s.deps.FileManager)
 	s.registerAgentCLIRoutes()
@@ -626,6 +636,8 @@ func (s *Server) registerAgentRoutes() {
 			}
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
+		// Project deletion cascades to both active and closed tasks.
+		s.publishAgentTaskDeletion(ctx, map[string]int64{"project_id": in.ID})
 		out := &AgentOKOutput{}
 		out.Body.OK = true
 		return out, nil
@@ -833,11 +845,7 @@ func (s *Server) registerAgentRoutes() {
 			}
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
-		if s.deps.EventHub != nil {
-			if sum, err := s.deps.Store.GetAgentSummary(ctx); err == nil {
-				s.deps.EventHub.Publish("agent.summary.updated", sum)
-			}
-		}
+		s.publishAgentTaskDeletion(ctx, map[string]int64{"id": in.ID})
 		out := &AgentOKOutput{}
 		out.Body.OK = true
 		return out, nil

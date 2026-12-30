@@ -27,18 +27,27 @@ func TestCronSystemReadOnly(t *testing.T) {
 	}
 	const api = "/api/v1/ops/cron"
 	path := fmt.Sprintf("%s/%d", api, list[0].ID)
+	anon := httptest.NewRecorder()
+	server.Router.ServeHTTP(anon, httptest.NewRequest("POST", path+"/run", nil))
+	if anon.Code != 401 {
+		t.Fatalf("unauthenticated run returned %d", anon.Code)
+	}
 	const user = `{"name":"附件清理","schedule":"@hourly","command":"echo test","kind":"shell","enabled":false}`
 	for _, c := range []struct {
 		method, path, body string
 		status             int
 	}{
 		{"GET", api, "", 200}, {"GET", path + "/runs", "", 200},
-		{"PUT", path, user, 403}, {"DELETE", path, "", 403}, {"POST", path + "/run", "", 403},
+		{"PUT", path, user, 403}, {"DELETE", path, "", 403}, {"POST", path + "/run", "", 200},
 		{"POST", api, user, 200},
 	} {
 		if got := request(c.method, c.path, c.body); got != c.status {
 			t.Fatalf("%s %s got %d want %d", c.method, c.path, got, c.status)
 		}
+	}
+	history, err := st.ListCronRuns(t.Context(), list[0].ID, 30)
+	if err != nil || len(history) != 1 || history[0].Status != "success" || history[0].ExitCode != 0 {
+		t.Fatalf("manual run missing from history: %+v, %v", history, err)
 	}
 	for _, body := range []string{strings.Replace(user, "shell", "internal", 1), strings.Replace(user, `"kind"`, `"system_key":"attachments.cleanup","kind"`, 1)} {
 		if status := request("POST", api, body); status != 400 && status != 422 {

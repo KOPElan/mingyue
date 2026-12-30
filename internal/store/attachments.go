@@ -272,51 +272,73 @@ type CleanupResult struct {
 	Bytes            int64
 }
 
+const (
+	cleanupBatchSize = 128
+	// Preserve the former hourly job's maximum daily capacity. All batches
+	// share the same deadline and eligibility cut-off, even on a manual run.
+	cleanupMaxBatches = 24
+)
+
+func (s *Store) CleanAttachments(ctx context.Context, now time.Time) (CleanupResult, error) {
+	var out CleanupResult
+	for range cleanupMaxBatches {
+		more, err := s.cleanAttachmentBatch(ctx, now.Unix(), &out)
+		if err != nil || !more {
+			return out, err
+		}
+	}
+	return out, nil
+}
+
 // Run in bounded transactions. Deleting the DB row conditionally claims the
 // object under the write lock. Any concurrent bind must wait until commit.
 // A failed unlink rolls back the claim. A crash after unlink can be retried.
-func (s *Store) CleanAttachments(ctx context.Context, now time.Time) (CleanupResult, error) {
-	var out CleanupResult
+func (s *Store) cleanAttachmentBatch(ctx context.Context, cutoff int64, out *CleanupResult) (bool, error) {
+	more := false
 	for _, t := range []string{"note_files", "agent_attachments"} {
-		r, err := s.db.ExecContext(ctx, `DELETE FROM `+t+` WHERE id IN (SELECT id FROM `+t+` WHERE attachment_id IS NOT NULL AND expires_at<=? ORDER BY expires_at LIMIT 128)`, now.Unix())
+		r, err := s.db.ExecContext(ctx, `DELETE FROM `+t+` WHERE id IN (SELECT id FROM `+t+` WHERE attachment_id IS NOT NULL AND expires_at<=? ORDER BY expires_at LIMIT ?)`, cutoff, cleanupBatchSize)
 		if err != nil {
-			return out, err
+			return false, err
 		}
-		n, _ := r.RowsAffected()
+		n, err := r.RowsAffected()
+		if err != nil {
+			return false, err
+		}
 		out.Expired += n
+		more = more || n == cleanupBatchSize
 	}
 	const due = `delete_after>0 AND delete_after<=? AND NOT EXISTS (SELECT 1 FROM attachments WHERE object_key=attachment_objects.key)`
-	rows, err := s.db.QueryContext(ctx, `SELECT key FROM attachment_objects WHERE `+due+` ORDER BY delete_after LIMIT 128`, now.Unix())
+	rows, err := s.db.QueryContext(ctx, `SELECT key FROM attachment_objects WHERE `+due+` ORDER BY delete_after LIMIT ?`, cutoff, cleanupBatchSize)
 	if err != nil {
-		return out, err
+		return false, err
 	}
 	var keys []string
 	for rows.Next() {
 		var k string
 		if err = rows.Scan(&k); err != nil {
 			rows.Close()
-			return out, err
+			return false, err
 		}
 		keys = append(keys, k)
 	}
 	rows.Close()
 	if err = rows.Err(); err != nil {
-		return out, err
+		return false, err
 	}
 	var failure error
 	for _, key := range keys {
 		tx, err := s.db.BeginTx(ctx, nil)
 		if err != nil {
-			return out, err
+			return false, err
 		}
 		var size int64
-		err = tx.QueryRowContext(ctx, `DELETE FROM attachment_objects WHERE key=? AND `+due+` RETURNING size`, key, now.Unix()).Scan(&size)
+		err = tx.QueryRowContext(ctx, `DELETE FROM attachment_objects WHERE key=? AND `+due+` RETURNING size`, key, cutoff).Scan(&size)
 		if err != nil {
 			tx.Rollback()
 			if errors.Is(err, sql.ErrNoRows) {
 				continue
 			}
-			return out, err
+			return false, err
 		}
 		err = s.unlinkObject(key)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -325,14 +347,14 @@ func (s *Store) CleanAttachments(ctx context.Context, now time.Time) (CleanupRes
 			continue
 		}
 		if e := tx.Commit(); e != nil {
-			return out, e
+			return false, e
 		}
 		if err == nil {
 			out.Removed++
 			out.Bytes += size
 		}
 	}
-	return out, failure
+	return more || len(keys) == cleanupBatchSize, failure
 }
 
 func (s *Store) readObject(key string, size int64) ([]byte, error) {

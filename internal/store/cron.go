@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-var ErrSystemTask = errors.New("系统任务只读")
+var ErrSystemTask = errors.New("系统任务配置只读")
 
 // CronTask represents a scheduled job executed under the regular MingYue user.
 type CronTask struct {

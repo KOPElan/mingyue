@@ -294,7 +294,7 @@ func (s *Scheduler) RunNow(ctx context.Context, taskID int64) (*store.CronRun, e
 	if err != nil {
 		return nil, err
 	}
-	if task.SystemKey != "" || task.Kind == "internal" {
+	if (task.SystemKey != "" || task.Kind == "internal") && !task.RunnableSystemTask() {
 		return nil, store.ErrSystemTask
 	}
 	return s.ExecuteTask(ctx, *task)

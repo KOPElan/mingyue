@@ -107,9 +107,15 @@ openAppTarget('/apps/agents?task=42')
 
 ### 4. 定时任务和后台作业
 
-**现有入口**　计划任务支持用户维护的 Shell 和 Webhook，也支持明月内置的只读系统任务。调度器负责执行时间、超时、防止同一任务重入、最近 30 次运行历史、实时状态和失败通知。关闭浏览器后服务端继续调度。
+**现有入口**　计划任务支持用户维护的 Shell 和 Webhook，也支持由明月管理配置的系统任务。调度器负责执行时间、超时、防止同一任务重入、最近 30 次运行历史、实时状态和失败通知。关闭浏览器后服务端继续调度。
 
-现有系统任务 `attachments.cleanup` 每小时第 17 分钟检查一次。调度器决定何时运行，附件服务决定哪些内容可以回收。前端只能查看，接口也会拒绝编辑、停用、删除和手动执行。新增内置任务在 [systemTasks](../internal/store/cron_system.go) 中一次登记稳定标识、名称、周期、超时和 Go 函数。启动时按标识校正内置配置，保留任务 ID 和历史。调度器只执行已登记的函数，未知标识或带外部命令的内置任务会被拒绝。
+**附件清理**　`attachments.cleanup` 每天按明月服务进程的本地时区在 03:17 运行（`17 3 * * *`）。在「计划任务 → 系统任务」点「立即执行」也能触发一次，不改变下一次调度时间。手动执行和定时执行共用以下规则。
+
+- 只处理已过期的暂存引用和不再有引用的受管文件。24 小时宽限期照常生效。仍被备忘录或任务使用的文件会保留。
+- 每批最多检查 128 条备忘录暂存引用、128 条 Agent Hub 暂存引用和 128 个待回收文件。有积压时一次最多处理 24 批，共用 120 秒超时。未处理完的内容留到下一次执行。
+- 登录后调用 `POST /api/v1/ops/cron/{id}/run`，只需提供任务 ID。运行中不接受重复执行。运行历史记录执行状态、过期引用数、删除文件数和释放字节数。系统任务仍不能编辑、停用或删除。
+
+新增内置任务时，在 [systemTasks](../internal/store/cron_system.go) 中登记稳定标识、名称、周期、超时和 Go 函数。启动时按标识校正内置配置，保留任务 ID 和历史。调度器只执行已登记的函数，未知标识或带外部命令的内置任务会被拒绝。
 
 **周期任务与一次性提醒**
 
@@ -264,12 +270,12 @@ function explainLog(selectedText: string) {
 
 ### 第四阶段 · 应用内查看作业记录
 
-1. **定时任务**　重复启动服务，检查附件清理只有一条，运行历史保留，不能手动执行或修改。
+1. **定时任务**　重复启动服务，检查附件清理只有一条，下一次执行为服务器时间 03:17，运行历史保留。手动执行后核对新增记录和下次执行时间，确认宽限期内和仍有引用的文件保留，编辑、停用和删除仍被拒绝。
 2. **商店刷新**　同时刷新快源与慢源，关掉窗口再进，检查已处理数量。用一个失败的测试源验证其余源仍可用。删除下载中的源，旧下载不得覆盖后来添加的同名源。
 3. **安装记录**　取消确认、模块锁定或已有任务时不应产生新作业。用测试安装器检查下载、安装、验证和终态。中途撤回授权，未启动的脚本不得执行。
 4. **恢复和通知**　用测试库模拟重启，核对未完成的记录只中断一次。检查成功无提醒，失败或中断提醒能返回对应应用。切换账号后不显示前一个账号的记录。
 
-自动回归覆盖[存储和并发](../internal/store/background_jobs_test.go)、[启动冲突](../cmd/mingyue/server_jobs_test.go)、[作业接口和通知](../internal/api/handlers_jobs_test.go)、[多源刷新](../internal/api/handlers_appstore_sync_test.go)、[安装阶段与授权](../internal/service/agents/install_test.go)、[记录展示](../web/src/components/JobHistory.test.js)和[通知跳转](../web/src/components/NotificationBell.test.ts)。
+自动回归覆盖[系统任务和历史](../internal/service/cron/system_test.go)、[配置保护和手动执行](../internal/api/handlers_cron_test.go)、[附件清理](../internal/store/attachments_test.go)、[存储和并发](../internal/store/background_jobs_test.go)、[启动冲突](../cmd/mingyue/server_jobs_test.go)、[作业接口和通知](../internal/api/handlers_jobs_test.go)、[多源刷新](../internal/api/handlers_appstore_sync_test.go)、[安装阶段与授权](../internal/service/agents/install_test.go)、[记录展示](../web/src/components/JobHistory.test.js)和[通知跳转](../web/src/components/NotificationBell.test.ts)。
 
 ### 第五阶段 · 从搜索结果打开记录
 

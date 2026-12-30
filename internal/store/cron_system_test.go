@@ -15,7 +15,7 @@ func TestCronSystemRegistrationReconcilesByKey(t *testing.T) {
 		t.Fatalf("system jobs: %+v, %v", tasks, err)
 	}
 	want := tasks[0]
-	if want.SystemKey != AttachmentCleanupKey || want.Name != "附件清理" || want.Schedule != "17 * * * *" ||
+	if want.SystemKey != AttachmentCleanupKey || want.Name != "附件清理" || want.Schedule != "17 3 * * *" ||
 		want.Kind != "internal" || !want.Enabled || want.TimeoutSec != 120 {
 		t.Fatalf("cleanup definition changed: %+v", want)
 	}
@@ -33,7 +33,7 @@ func TestCronSystemRegistrationReconcilesByKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := st.db.ExecContext(ctx, `UPDATE cron_tasks SET name='old', schedule='@daily', timeout_sec=5,
+	if _, err := st.db.ExecContext(ctx, `UPDATE cron_tasks SET name='old', schedule='17 * * * *', timeout_sec=5,
 		enabled=0, kind='shell', command='echo old', work_dir='/tmp', webhook_url='old', webhook_method='GET'
 		WHERE id=?`, want.ID); err != nil {
 		t.Fatal(err)

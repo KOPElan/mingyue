@@ -251,3 +251,30 @@ func TestAttachmentLegacyRollback(t *testing.T) {
 		t.Fatal(err, old)
 	}
 }
+
+func TestAttachmentCleanupBoundedBacklog(t *testing.T) {
+	s, owner := attachmentFixture(t)
+	ctx := t.Context()
+	seed, err := s.StageAgentFile(ctx, owner, "same.txt", "text/plain", []byte("shared"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// One more than the old hourly limit over a full day. The last reference
+	// must protect the shared bytes until a later invocation claims it.
+	const capacity = 24 * 128
+	if _, err = s.db.ExecContext(ctx, `WITH RECURSIVE copies(n) AS (
+			VALUES(1) UNION ALL SELECT n+1 FROM copies WHERE n<?
+		) INSERT INTO agent_attachments(filename,storage_path,created_at,attachment_id,expires_at)
+		SELECT filename,storage_path,created_at,attachment_id,expires_at
+		FROM copies CROSS JOIN agent_attachments WHERE id=?`, capacity, seed.ID); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now().Add(25 * time.Hour)
+	if result, err := s.CleanAttachments(ctx, at); err != nil || result.Expired != capacity || result.Removed != 0 ||
+		countRows(t, s, "agent_attachments") != 1 || countRows(t, s, "attachment_objects") != 1 {
+		t.Fatalf("daily cleanup budget: %+v, %v", result, err)
+	}
+	if result, err := s.CleanAttachments(ctx, at); err != nil || result.Expired != 1 || result.Removed != 1 || result.Bytes != 6 {
+		t.Fatalf("remaining references: %+v, %v", result, err)
+	}
+}

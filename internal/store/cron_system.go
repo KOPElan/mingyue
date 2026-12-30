@@ -19,7 +19,7 @@ var systemTasks = map[string]struct {
 }{
 	AttachmentCleanupKey: {
 		name:       "附件清理",
-		schedule:   "17 * * * *",
+		schedule:   "17 3 * * *",
 		timeoutSec: 120,
 		run:        runAttachmentCleanup,
 	},
@@ -29,19 +29,26 @@ func runAttachmentCleanup(ctx context.Context, s *Store, started time.Time) (str
 	result, err := s.CleanAttachments(ctx, started)
 	output := fmt.Sprintf("expired_refs=%d removed_objects=%d freed_bytes=%d", result.Expired, result.Removed, result.Bytes)
 	if err != nil {
-		output += " (cleanup incomplete, retry next hour)"
+		output += " (cleanup incomplete, retry next run)"
 	}
 	return output, err
+}
+
+// RunnableSystemTask validates both manual and scheduled requests against
+// server registrations. No command or parameter can be supplied by the caller.
+func (t CronTask) RunnableSystemTask() bool {
+	_, registered := systemTasks[t.SystemKey]
+	return registered && t.Kind == "internal" && t.Enabled &&
+		t.Command == "" && t.WorkDir == "" && t.WebhookURL == ""
 }
 
 // RunSystemTask dispatches only registered internal jobs. Unknown or malformed
 // jobs must fail without falling back to a user command or webhook.
 func (s *Store) RunSystemTask(ctx context.Context, task CronTask, started time.Time) (string, error) {
-	def, ok := systemTasks[task.SystemKey]
-	if !ok || task.Kind != "internal" || task.Command != "" || task.WorkDir != "" || task.WebhookURL != "" {
+	if !task.RunnableSystemTask() {
 		return "", errors.New("无效的系统任务")
 	}
-	return def.run(ctx, s, started)
+	return systemTasks[task.SystemKey].run(ctx, s, started)
 }
 
 func (s *Store) registerSystemTasks(ctx context.Context) error {

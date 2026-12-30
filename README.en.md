@@ -47,9 +47,9 @@ These screenshots use sample data. Select an image to view it at full size.
 
 ### Desktop widgets, file handoff and synced notifications
 
-- Open a floating widget from the portal’s card picker without changing the home grid. Drag, resize, collapse or pin any of the 23 cards, a sticky note, pending Agent approvals, File Manager or Terminal.
-- Move a terminal session to a widget and back without reconnecting. Reloading the page requires a manual reconnect. The status bar now leaves the last line visible when the screen fills up.
-- Select files in File Manager, choose **Delegate to Agent**, review the linked files and select a project before saving a draft or dispatching the task. The Agent takes a fresh working copy when execution starts.
+- Keep notes, Anydrop topics and Agent tasks on the desktop. Each record has its own widget. Selecting the same record again brings its widget forward. Pending approvals and all 23 portal cards support widgets too. Card controls appear only in Customize mode.
+- Use the top-right control to move File Manager into a single widget showing the current directory. In Terminal, use the icon next to a tab title to move just that session. Moving the last tab closes the app. Returning a tab keeps its connection. Reloading the page requires a manual reconnect.
+- Select files in File Manager, choose the robot icon (**Delegate this work to an Agent**), review the linked files and select a project before saving a draft or dispatching the task. The Agent takes a fresh working copy when execution starts.
 - Notifications and read status sync across online sessions for the same account. Open a notification to jump to its Agent task or Anydrop message.
 
 ### Linked server files and uploaded attachments
@@ -58,7 +58,7 @@ Use **Link server files** in Notes, Anydrop, Agent tasks or comments. Each downl
 
 To keep a specific version, upload it as an attachment. Anydrop still manages its uploads. Tokens restricted to Anydrop cannot create or download server file links.
 
-Choose **Delegate to Agent** in Notes to review or remove attachments and links, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
+Choose the robot icon (**Delegate this work to an Agent**) in Notes to review or remove attachments and links, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
 
 Under Scheduled Jobs, filter for system jobs to run attachment cleanup or view its history. MingYue checks daily at 03:17 server local time for temporary uploads and unreferenced managed files past the 24-hour grace period. Manual runs follow the same rules and leave the next scheduled run unchanged. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
 
@@ -81,7 +81,7 @@ Under Scheduled Jobs, filter for system jobs to run attachment cleanup or view i
 
 - **Notes** saves as you type. Combine text, checklists and attachments in one note. Search the text or attachment names from the title bar, then archive the note when you’re done.
 - **Sticky notes** let you keep one note on the portal desktop. Drag the title bar to move it. App windows cover it by default. Use the pin to keep it on top. Checking an item updates the original note, which stays in Notes when you close the sticky note.
-- **Delegate to Agent** opens an editable task form from the Notes toolbar. In v1.2.7, it copied the title, text and Markdown checklist. Files had to be attached separately. Choose a project and an Agent, or save a draft. The task is created only when you submit the form.
+- the robot icon (**Delegate this work to an Agent**) opens an editable task form from the Notes toolbar. In v1.2.7, it copied the title, text and Markdown checklist. Files had to be attached separately. Choose a project and an Agent, or save a draft. The task is created only when you submit the form.
 - **Task summaries** remember whether you left them expanded or collapsed, separately for each account and task in the same browser.
 - **Editing and search** improvements keep text in place when a save fails. Retry at the bottom of the editor. Search fields in several apps now align with the center of the entire title bar.
 - **App windows** share a centered unlock guide. A single loading animation covers navigation and the first data request when opening apps, visiting Settings or returning home. On wide screens, hiding the Dock automatically frees up to 64 extra pixels of window height.

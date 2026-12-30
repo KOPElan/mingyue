@@ -2,7 +2,7 @@
 
 开发一个明月应用时，哪些事情交给系统做，应用只需调用一次？这份文档从这个问题出发，供新应用接入和现有应用改造时查阅。
 
-**进度**　[v1.3.0-dev.2](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.2) 在共享附件和只读系统任务的基础上，加入了前三阶段的通知同步与记录定位、文件委托和桌面浮窗（4 种应用浮窗、23 种信息卡片）。第四阶段的系统任务登记与后台作业已在 `dev` 验证，尚未包含在该测试包内。下一步是全局搜索和快捷动作。下文的「现有入口」以 `dev` 为准。规划面向明月内置应用，外部网址不会因为添加了门户快捷方式就获得系统权限。
+**进度**　[v1.3.0-dev.2](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.2) 在共享附件和只读系统任务的基础上，加入了前三阶段的通知同步与记录定位、文件委托和桌面浮窗（4 种应用浮窗、23 种信息卡片）。`dev` 还包含第四阶段的系统任务登记与后台作业、第五阶段的全局搜索和快捷动作。这两阶段尚未包含在该测试包内。下文的「现有入口」以 `dev` 为准。规划面向明月内置应用，外部网址不会因为添加了门户快捷方式就获得系统权限。
 
 ## 五阶段路线图
 
@@ -14,7 +14,7 @@
 | 2 · P1 · dev 已验证 | 附件流转、跨应用选取和发送、文件预览与打开方式、委托 Agent、模块可用性和操作确认 | 选文件 → 确认导入快照 → 保存草稿或派发 → 查看任务并返回目录。备忘录委托也能补选服务器文件 | 文件无需下载再上传。用户确认后才派发。取消不建任务，权限变化可见，原文件改名后任务材料仍可读 |
 | 3 · P1 · dev 已验证 | 浮动 Widget、应用设置和显示偏好 | 共用浮窗注册表 → 接入 4 种应用浮窗和 23 种信息卡片 → 按账号在本机恢复布局 | 网格和浮窗独立，同一数据源共享订阅。切换账号互不串用。审批在 Agent Hub 确认，终端可原样放回，刷新后须手动重连 |
 | 4 · P2 · dev 已验证 | 定时任务、后台作业和进度 | 统一内置任务登记 → 应用商店展示刷新记录 → Agent Hub 设置展示 CLI 安装记录 | 重启不重复登记。离开再打开应用，能看到进度和结果。仅失败和中断时通知，点击返回原应用 |
-| 5 · P2 · 下一步 | 全局搜索和快捷动作 | 复用阶段 1 的记录定位和阶段 2 的权限检查。先查备忘录、Agent 任务，再接入新建和发送动作 | 搜索只返回可见内容，点击直达目标。权限撤回后不能打开记录。快捷动作不绕过确认 |
+| 5 · P2 · dev 已验证 | 全局搜索和快捷动作 | 由搜索框定位备忘录、Agent 项目和任务。支持新建备忘录、新建 Agent 任务、打开终端和文件管理器 | 搜索只返回可见内容，点击直达目标。权限撤回后不能打开记录。快捷动作不绕过确认 |
 
 **共同约定**　服务端在执行时重新检查权限。通知、搜索和部件传递记录标识，详情由原应用读取。高风险动作只打开确认界面。实时事件可能丢失，重新连接时以服务端状态为准。一个应用先验证实际需求，第二个应用接入时再把重复逻辑抽出来。
 
@@ -31,6 +31,7 @@
 | 打开应用窗口或全屏页面 | `launchApp`、`openAppTarget`、`AppWindowModal`、`AppPageLayout` | 登记允许的定位参数，读取记录，处理记录失效和返回来源 |
 | 让服务器按时处理工作 | 计划任务调度器、受保护的系统任务、运行历史 | 在 `systemTasks` 登记周期和内置函数。按记录预约仍是候选需求 |
 | 关闭应用后跟踪进度 | `jobs.Service` 记录进度，`JobHistory` 在原应用显示本账号记录 | 应用确认、启动并执行工作，按阶段报告进度和结果。重试和取消仍由原应用决定 |
+| 让搜索框找到应用记录 | [搜索源和快捷动作](#全局搜索和快捷动作) | 限制搜索范围和摘要字段，登记结果类型、定位参数和打开方式 |
 | 把内容贴到桌面 | [`defineWidget` 注册与接入](widgets.md)，`AddWidgetButton` 提供入口，`useWidget` 控制实例 | 登记类型和允许的目标，读取业务数据，处理打开、失效和关闭时的资源释放 |
 | 请 Agent 处理当前内容 | `openAgentTask(...)` 和 `openFileTask(...)` 打开统一委托窗口 | 目前可返回本次委托的文件目录，跨会话关联和结果回填待补 |
 
@@ -93,11 +94,14 @@ openAppTarget('/apps/agents?task=42')
 
 | 目标 | 处理规则 |
 | --- | --- |
+| `/apps/notes?note=0123456789abcdef0123456789abcdef` | 读取当前账号下的备忘录。ID 必须为 32 位小写十六进制，归档记录会切到对应列表 |
+| `/apps/notes?new=1` | 打开空白编辑器，不与记录 ID 组合。未输入内容前不会新增数据库记录 |
+| `/apps/agents?project=7` | 打开指定项目，清除之前的任务过滤条件。项目和任务参数互斥 |
 | `/apps/agents?task=42` | 读取指定任务，模块未启用时保留启用提示。用户仍需在详情中审批 |
 | `/apps/anydrop?topic=2&message=17` | 打开对应会话并定位消息。允许只传 `topic`。目标不在最新一页时加载历史，消息已删除时给出提示 |
 | 其他已登记应用路径 | 支持打开应用首页。未登记的路径、外部地址、未知参数、重复参数和不合法的记录 ID 均拒绝 |
 
-`openAppTarget` 的返回值表示目标是否被接受。记录能否读取由服务端决定。应用用 `useAppRecord` 接收请求，并同步当前选中记录，窗口转全屏时保留定位。文件目录沿用 `openFilesAt`。文件委托成功后，当前页面在内存中保留最近一次委托的任务 ID 和来源目录。刷新页面或切换账号后，返回入口消失。下一步为备忘录补记录定位。
+`openAppTarget` 的返回值表示目标是否被接受。记录能否读取由服务端决定。应用用 `useAppRecord` 接收请求，并同步当前选中记录，窗口转全屏时保留定位。文件目录沿用 `openFilesAt`。文件委托成功后，当前页面在内存中保留最近一次委托的任务 ID 和来源目录。刷新页面或切换账号后，返回入口消失。
 
 [记录定位](../web/src/composables/useAppNavigation.ts) · [通知点击](../web/src/components/NotificationBell.vue) · [应用清单](../web/src/utils/coreApps.ts) · [启动与返回](../web/src/stores/portal.ts) · [应用窗口](../web/src/components/AppWindowModal.vue) · [全屏页面](../web/src/layouts/AppPageLayout.vue) · [首屏加载](../web/src/composables/useAppLaunch.ts)
 
@@ -189,13 +193,35 @@ function explainLog(selectedText: string) {
 
 [通用入口](../web/src/stores/agentTask.ts) · [委托表单](../web/src/components/AgentTaskDialog.vue) · [加载和创建反馈](../web/src/components/AgentTaskLauncher.vue) · [执行队列](../internal/service/agents/queue.go) · [Agent 服务](../internal/service/agents/manager.go)
 
+## 全局搜索和快捷动作
+
+在门户或 Dock 点搜索，也可以按 `Ctrl + K` 或 `⌘ + K`。输入关键词后按上下键选择、回车打开，按 Esc 关闭。用「MoonBean」可以同时找到收尾清单、对应项目和任务。选择记录后沿用现有应用窗口或全屏模式。
+
+| 入口 | 匹配内容 | 点击结果 |
+| --- | --- | --- |
+| 快捷动作 | 新建备忘录、新建 Agent 任务、打开终端、打开文件管理器 | 空白备忘录在输入后自动保存。任务先打开创建表单，由用户选择项目和接收方。打开终端不会输入命令 |
+| 应用和设置 | 门户应用名称、说明、分类，以及系统侧栏的八个页面 | 保留应用启动配置。系统设置直达页面 |
+| 备忘录 | 当前账号的标题、文本和清单，含归档记录 | 打开对应编辑器，切换前保护未保存的内容 |
+| Agent 项目和任务 | 已启用模块中的项目名与说明、任务标题与正文 | 打开项目或任务详情，归档项目带标记。项目和任务遵循现有 Agent Hub 的实例可见范围 |
+
+**数据边界**　应用、设置与快捷动作在本地匹配。停止输入 180 毫秒后，网页向 `POST /api/v1/search` 发送 `{"query":"MoonBean"}`。接口要求登录，关键词去除首尾空白后为 1 至 64 个字符，采用字面子串匹配，英文 ASCII 字母不区分大小写。标题命中优先，同一优先级按最近更新排序，每类最多 5 条。查询不检索附件、项目工作目录字段和运行日志。用户在正文中写入的内容仍可能出现在摘要里。
+
+记录结果只用于导航。后端在查询前后核对 Agent Hub 开关，目标应用在打开时重新读取并校验权限。关闭面板会取消请求并清除输入。移动端或弱网下，记录查询失败仍可使用本地入口。
+
+**新应用接入**
+
+1. 在[存储层](../internal/store/search.go)添加记录类型和 `searchSources` 项。投影列依次为 ID、标题、可搜正文、归档标记、项目名和更新时间。没有的文本字段用空字符串替代。SQL 中先限制当前账号可见的记录，按业务需要在[接口](../internal/api/handlers_search.go)检查模块权限。只登记代码中的固定查询，不接受用户传入的表名或 SQL。
+2. 更新 `SearchItem.kind` 的枚举，从仓库根目录运行 `go run ./cmd/mingyue openapi --out web/openapi.json` 和 `npm --prefix web run gen:api`。
+3. 在[记录定位](../web/src/composables/useAppNavigation.ts)限定路径和参数，目标页面用 `useAppRecord` 处理重复定位、记录失效、窗口转全屏。在[搜索源](../web/src/search/sources.ts)的 `recordSources` 声明标题、图标及生成内部链接的方法，补齐三种语言。无需在搜索框里添加应用判断。
+4. 只需要快捷动作时，在 `localGroups` 中登记本地入口，复用所属应用已有的方法。委托任务调用 `openAgentTask({ title: '', content: '' })`。打开表单和提交任务分开测试。
+
 ## 七项扩展能力与接入场景
 
 以下场景与文首的阶段表对应。即使已经有一处可用，也要等第二个应用接入才能验证公共入口的设计。
 
 | 扩展能力 | 已有基础 | 下一个可验证的场景 |
 | --- | --- | --- |
-| 全局搜索和快捷动作 | [命令面板](../web/src/components/CommandPalette.vue) 能搜应用和部分设置 | 备忘录、Agent Hub 分别提供有权查看的记录。一次搜索可直达备忘录或任务，也可执行「新建备忘录」 |
+| 全局搜索和快捷动作 | [命令面板](../web/src/components/CommandPalette.vue) 已接入应用、设置、备忘录、Agent 项目和任务 | 新来源复用权限检查和记录定位。增加检索范围前先验证权限和查询耗时 |
 | 跨应用选取和发送 | [服务器文件选择器](../web/src/components/ServerFilePicker.vue)、[路径输入](../web/src/components/PathInput.vue)、[文件服务](../internal/service/files/manager.go)、[Anydrop](../internal/service/anydrop/service.go) | 文件管理器和委托窗口已接入。下一步评估备忘录编辑器直接导入，沿用相同的文件校验与确认 |
 | 文件预览与打开方式 | [图片预览](../web/src/components/AppImagePreview.vue)、[文件接口](../internal/api/handlers_files.go) | 在备忘录和任务中点开同一张图，使用相同的预览和下载操作。各自的读取权限仍由服务端判断 |
 | 后台作业与进度 | [商店同步](../internal/api/handlers_appstore.go)、[CLI 安装](../internal/service/agents/install.go) 已共用进度记录和失败提醒 | 后续可评估长时间文件操作。是否允许取消和重试由执行方声明 |
@@ -245,6 +271,15 @@ function explainLog(selectedText: string) {
 
 自动回归覆盖[存储和并发](../internal/store/background_jobs_test.go)、[启动冲突](../cmd/mingyue/server_jobs_test.go)、[作业接口和通知](../internal/api/handlers_jobs_test.go)、[多源刷新](../internal/api/handlers_appstore_sync_test.go)、[安装阶段与授权](../internal/service/agents/install_test.go)、[记录展示](../web/src/components/JobHistory.test.js)和[通知跳转](../web/src/components/NotificationBell.test.ts)。
 
+### 第五阶段 · 从搜索结果打开记录
+
+1. **直达记录**　在备忘录清单、项目说明和任务正文里写入相同关键词，检查分组和摘要。选择已归档备忘录、项目与任务，确认窗口、全屏和手机都能定位，切换记录时不会打开上一个任务。
+2. **草稿与权限**　编辑未保存的备忘录后从搜索跳转。发生保存冲突时保留草稿。撤回 Agent Hub 权限后重新查找，确认不再返回项目和任务。选择已失效结果不能读到旧详情。
+3. **弱网与键盘**　延迟第一次请求，连续输入两个不同关键词，检查只显示最后一次结果。断网时仍能搜索设置。用输入法确认候选词不会触发打开。按 Esc 只关闭搜索框。
+4. **快捷动作**　打开空白备忘录后直接关闭，不增加记录。新建 Agent 任务后取消，不创建、派发任务或导入附件。
+
+自动回归覆盖[后端查询](../internal/store/search_test.go)、[权限和响应](../internal/api/handlers_search_test.go)、[搜索面板](../web/src/components/CommandPalette.test.js)、[路径校验](../web/src/composables/useAppNavigation.test.ts)、[备忘录](../web/src/pages/NotesPage.test.js)和 [Agent Hub](../web/src/pages/AgentsPage.test.js)。
+
 ### 后续的取舍
 
-第五阶段用备忘录和 Agent 任务验证跨应用搜索与快捷动作。附件占用统计、执行结果快照和文件回收站可先由所属应用验证，分别复用附件引用、后台作业和系统清理。当前不安排历史数据迁移，也不增加独立工作流编辑器。每次接入一个应用，都在对应能力下更新入口、权限边界、已验证场景和下一步。
+五个阶段的首批场景均已接入 `dev`。下一步以实际使用反馈和回归检查为主。附件占用统计、执行结果快照和文件回收站可先由所属应用验证，分别复用附件引用、后台作业和系统清理。当前不安排历史数据迁移，也不增加独立工作流编辑器。每次接入一个应用，都在对应能力下更新入口、权限边界、已验证场景和下一步。

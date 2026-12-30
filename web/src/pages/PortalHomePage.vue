@@ -155,40 +155,49 @@
         </MyButton>
       </MyCard>
 
-      <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-        <MyCard
+      <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-x-3 sm:gap-x-4 gap-y-7 max-sm:pt-1">
+        <div
           v-for="w in widgets"
           :key="w.id"
-          as="div"
-          glass
-          :padding="w.span === 2 ? 'md' : 'sm'"
-          :draggable="portal.customizeMode && !portal.isMobile"
-          class="home-widget-card relative overflow-hidden transition-all duration-150"
-          :class="[
-            w.span === 2 ? 'col-span-2' : 'col-span-1',
-            portal.customizeMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/12' : '',
-            draggingWidgetId === w.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',
-            dragOverWidgetId === w.id && draggingWidgetId !== w.id ? 'ring-2 ring-sky-400/70 scale-[1.01]' : '',
-          ]"
-          @dragstart="onWidgetDragStart($event, w)"
-          @dragover.prevent="onWidgetDragOver($event, w)"
-          @drop.prevent="onWidgetDrop"
-          @dragend="onWidgetDragEnd"
+          class="relative min-w-0"
+          :class="[w.span === 2 ? 'col-span-2' : 'col-span-1', { 'widget-hover': !portal.customizeMode && !portal.isMobile }]"
         >
-          <!-- 定制模式删除按钮 -->
-          <button
-            v-if="portal.customizeMode"
-            type="button"
-            :title="t('common.delete')"
-            class="keep-light-text absolute top-2 right-2 z-20 p-1 rounded-full bg-black/65 hover:bg-rose-600 text-zinc-200 hover:text-white transition-colors"
-            @mousedown.stop
-            @click.stop="removeWidget(w.id)"
+          <MyCard
+            as="div"
+            glass
+            :padding="w.span === 2 ? 'md' : 'sm'"
+            :draggable="portal.customizeMode && !portal.isMobile"
+            class="home-widget-card h-full relative overflow-hidden transition-all duration-150"
+            :class="[
+              portal.customizeMode ? 'cursor-grab active:cursor-grabbing ring-1 ring-white/12' : '',
+              draggingWidgetId === w.id ? 'opacity-45 scale-95 ring-2 ring-sky-400/60' : '',
+              dragOverWidgetId === w.id && draggingWidgetId !== w.id ? 'ring-2 ring-sky-400/70 scale-[1.01]' : '',
+            ]"
+            @dragstart="onWidgetDragStart($event, w)"
+            @dragover.prevent="onWidgetDragOver($event, w)"
+            @drop.prevent="onWidgetDrop"
+            @dragend="onWidgetDragEnd"
           >
-            <X class="w-3.5 h-3.5" />
-          </button>
-
-          <PortalWidgetCard :type="w.type" />
-        </MyCard>
+            <PortalWidgetCard :type="w.type" />
+          </MyCard>
+          <!-- 操作贴在卡片上沿，与可拖拽区域分开，避开卡片标题和图标。 -->
+          <div
+            v-if="isPortalCardType(w.type) || portal.customizeMode"
+            class="widget-actions absolute top-3 right-4 z-10 -translate-y-full flex transition-opacity"
+          >
+            <MyCapsule size="sm" glass>
+              <AddWidgetButton v-if="isPortalCardType(w.type)" :kind="w.type" />
+              <MyButton
+                v-if="portal.customizeMode"
+                type="button" size="icon-sm" variant="ghost"
+                :title="t('common.delete')" :aria-label="t('common.delete')"
+                @click="removeWidget(w.id)"
+              >
+                <X class="size-3.5" />
+              </MyButton>
+            </MyCapsule>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -376,56 +385,38 @@
       </template>
 
       <div class="space-y-4">
-        <div class="space-y-2.5">
+        <div v-for="section in widgetSections" :key="section.title" class="space-y-2.5">
           <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
-            <span>{{ t('home.widgetSection2Col') }}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] bg-sky-500/15 text-sky-300">
-              {{ t('home.widgetSpan2') }}
+            <span>{{ t(section.title) }}</span>
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px]"
+              :class="section.wide ? 'bg-sky-500/15 text-sky-300' : 'bg-emerald-500/15 text-emerald-300'"
+            >
+              {{ t(section.badge) }}
             </span>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-6 gap-3">
-            <MyPanel as="button"
-              v-for="item in widgetCatalog2Col"
+          <div class="grid md:grid-cols-6 gap-3" :class="section.wide ? 'grid-cols-1' : 'grid-cols-2 sm:grid-cols-3'">
+            <MyPanel
+              v-for="item in section.items"
               :key="item.type"
-              type="button"
-              class="group relative md:col-span-2 text-left rounded-2xl p-4 sm:p-5 overflow-hidden border border-white/10 hover:border-sky-400/50 hover:ring-2 hover:ring-sky-400/25 transition-all cursor-pointer"
-              @click="addWidget(item.type, item.span)"
+              class="relative min-w-0 flex flex-col rounded-2xl overflow-hidden border border-white/10 transition-colors"
+              :class="section.wide ? 'md:col-span-2 hover:border-sky-400/50' : 'hover:border-emerald-400/50'"
             >
-              <div class="pointer-events-none">
+              <div class="pointer-events-none flex-1" :class="section.wide ? 'p-4 sm:p-5' : 'p-3.5'">
                 <PortalWidgetCard :type="item.type" />
               </div>
-              <div
-                class="keep-light-text absolute inset-x-0 bottom-0 py-1.5 px-3 bg-gradient-to-t from-black/80 via-black/50 to-transparent flex items-center justify-end gap-1 text-[11px] font-medium text-sky-300 opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <Plus class="w-3.5 h-3.5" />
-                <span>{{ t('home.widgetClickAdd') }}</span>
-              </div>
-            </MyPanel>
-          </div>
-        </div>
-        <div class="space-y-2.5">
-          <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
-            <span>{{ t('home.widgetSection1Col') }}</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] bg-emerald-500/15 text-emerald-300">
-              {{ t('home.widgetSpan1') }}
-            </span>
-          </div>
-          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
-            <MyPanel as="button"
-              v-for="item in widgetCatalog1Col"
-              :key="item.type"
-              type="button"
-              class="group relative col-span-1 text-left rounded-2xl p-3.5 overflow-hidden border border-white/10 hover:border-emerald-400/50 hover:ring-2 hover:ring-emerald-400/25 transition-all cursor-pointer min-h-[120px]"
-              @click="addWidget(item.type, item.span)"
-            >
-              <div class="pointer-events-none h-full">
-                <PortalWidgetCard :type="item.type" />
-              </div>
-              <div
-                class="keep-light-text absolute inset-x-0 bottom-0 py-1 px-2 bg-gradient-to-t from-black/85 via-black/55 to-transparent flex items-center justify-center gap-1 text-[10px] font-medium text-emerald-300 opacity-0 group-hover:opacity-100 transition-opacity"
-              >
-                <Plus class="w-3 h-3" />
-                <span>{{ t('home.widgetClickAdd') }}</span>
+              <div class="flex items-center justify-between gap-1 border-t border-(--my-ctrl-border) px-2 py-1">
+                <!-- 扩展主页按钮的点击区至整张预览，浮窗按钮为独立的同级操作。 -->
+                <button
+                  type="button"
+                  :aria-label="t('home.widgetClickAdd') + ' · ' + t(item.titleKey)"
+                  class="flex items-center gap-1 text-xs my-accent-text cursor-pointer after:absolute after:inset-0"
+                  @click="addWidget(item.type, item.span)"
+                >
+                  <Plus class="size-3.5 shrink-0" />
+                  <span>{{ t('home.widgetClickAdd') }}</span>
+                </button>
+                <AddWidgetButton class="relative z-10 shrink-0" :kind="item.type" @activate="openFloatingCard(item.type)" />
               </div>
             </MyPanel>
           </div>
@@ -556,11 +547,14 @@ import AppIcon from '@/components/AppIcon.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import PortalWidgetCard from '@/components/PortalWidgetCard.vue'
 import SearchInput from '@/components/SearchInput.vue'
-import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n, type MessageKey } from '@/i18n'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
+import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n } from '@/i18n'
+import { isPortalCardType, widgetCatalog, type PortalCardType } from '@/widgets/portalCards'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
 import { useTelemetryStore } from '@/stores/telemetry'
 import { useToastStore } from '@/stores/toast'
+import { useWidgetStore } from '@/stores/widgets'
 import { formatUptime } from '@/utils/format'
 import { resolveWeatherMeta } from '@/utils/weather'
 
@@ -570,6 +564,7 @@ const session = useSessionStore()
 const portal = usePortalStore()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
+const floatingWidgets = useWidgetStore()
 
 const activeCategory = ref('ALL')
 
@@ -591,33 +586,15 @@ const now = ref(new Date())
 
 const widgets = computed(() => portal.settings.widgets ?? [])
 
-const widgetCatalog: { type: string; span: 1 | 2; titleKey: MessageKey; descKey: MessageKey }[] = [
-  { type: 'cpu_load', span: 2, titleKey: 'widget.cpu_load.title', descKey: 'widget.cpu_load.desc' },
-  { type: 'mem_storage', span: 2, titleKey: 'widget.mem_storage.title', descKey: 'widget.mem_storage.desc' },
-  { type: 'network_io', span: 2, titleKey: 'widget.network_io.title', descKey: 'widget.network_io.desc' },
-  { type: 'cpu_chart', span: 2, titleKey: 'widget.cpu_chart.title', descKey: 'widget.cpu_chart.desc' },
-  { type: 'mem_chart', span: 2, titleKey: 'widget.mem_chart.title', descKey: 'widget.mem_chart.desc' },
-  { type: 'net_chart', span: 2, titleKey: 'widget.net_chart.title', descKey: 'widget.net_chart.desc' },
-  { type: 'cpu_mini', span: 1, titleKey: 'widget.cpu_mini.title', descKey: 'widget.cpu_mini.desc' },
-  { type: 'mem_mini', span: 1, titleKey: 'widget.mem_mini.title', descKey: 'widget.mem_mini.desc' },
-  { type: 'disk_mini', span: 1, titleKey: 'widget.disk_mini.title', descKey: 'widget.disk_mini.desc' },
-  { type: 'net_mini', span: 1, titleKey: 'widget.net_mini.title', descKey: 'widget.net_mini.desc' },
-  { type: 'uptime_mini', span: 1, titleKey: 'widget.uptime_mini.title', descKey: 'widget.uptime_mini.desc' },
-  { type: 'load_mini', span: 1, titleKey: 'widget.load_mini.title', descKey: 'widget.load_mini.desc' },
-  { type: 'docker_mini', span: 1, titleKey: 'widget.docker_mini.title', descKey: 'widget.docker_mini.desc' },
-  { type: 'agents_mini', span: 1, titleKey: 'widget.agents_mini.title', descKey: 'widget.agents_mini.desc' },
-  { type: 'cpu_chart_mini', span: 1, titleKey: 'widget.cpu_chart_mini.title', descKey: 'widget.cpu_chart_mini.desc' },
-  { type: 'mem_chart_mini', span: 1, titleKey: 'widget.mem_chart_mini.title', descKey: 'widget.mem_chart_mini.desc' },
-  { type: 'net_chart_mini', span: 1, titleKey: 'widget.net_chart_mini.title', descKey: 'widget.net_chart_mini.desc' },
-  { type: 'top_procs', span: 2, titleKey: 'widget.top_procs.title', descKey: 'widget.top_procs.desc' },
-  { type: 'temp_mini', span: 1, titleKey: 'widget.temp_mini.title', descKey: 'widget.temp_mini.desc' },
-  { type: 'disk_io_mini', span: 1, titleKey: 'widget.disk_io_mini.title', descKey: 'widget.disk_io_mini.desc' },
-  { type: 'services_mini', span: 1, titleKey: 'widget.services_mini.title', descKey: 'widget.services_mini.desc' },
-  { type: 'weather_card', span: 2, titleKey: 'widget.weather_card.title', descKey: 'widget.weather_card.desc' },
-  { type: 'weather_mini', span: 1, titleKey: 'widget.weather_mini.title', descKey: 'widget.weather_mini.desc' },
-]
-const widgetCatalog2Col = computed(() => widgetCatalog.filter((w) => w.span === 2))
-const widgetCatalog1Col = computed(() => widgetCatalog.filter((w) => w.span === 1))
+const widgetSections = [
+  { wide: true, title: 'home.widgetSection2Col', badge: 'home.widgetSpan2', items: widgetCatalog.filter(w => w.span === 2) },
+  { wide: false, title: 'home.widgetSection1Col', badge: 'home.widgetSpan1', items: widgetCatalog.filter(w => w.span === 1) },
+] as const
+
+function openFloatingCard(type: PortalCardType) {
+  floatingWidgets.add(type)
+  widgetModalOpen.value = false
+}
 
 const filteredManagerApps = computed(() => {
   const q = appManagerQuery.value.trim().toLowerCase()
@@ -661,7 +638,7 @@ const draggingWidgetId = ref<string | null>(null)
 const dragOverWidgetId = ref<string | null>(null)
 const widgetDragDirty = ref(false)
 
-async function addWidget(type: string, span: 1 | 2) {
+async function addWidget(type: PortalCardType, span: 1 | 2) {
   const next: PortalWidget[] = [
     ...widgets.value,
     { id: `w-${type}-${Date.now()}`, type, span },
@@ -909,3 +886,11 @@ onUnmounted(() => {
   if (clockTimer) clearInterval(clockTimer)
 })
 </script>
+
+<style scoped>
+@media (hover: hover) and (pointer: fine) {
+  .widget-hover:not(:hover):not(:focus-within) .widget-actions {
+    opacity: 0;
+  }
+}
+</style>

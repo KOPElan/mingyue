@@ -39,13 +39,20 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
-## Development preview · Share Notes attachments with Agent Hub
+## Development preview · Desktop widgets, file handoff and synced notifications
+
+- Open a floating widget from the portal’s card picker without changing the home grid. Drag, resize, collapse or pin any of the 23 cards, a sticky note, pending Agent approvals, File Manager or Terminal.
+- Move a terminal session to a widget and back without reconnecting. Reloading the page requires a manual reconnect. The status bar now leaves the last line visible when the screen fills up.
+- Select files in File Manager, choose **Delegate to Agent**, review the snapshots and select a project before saving a draft or dispatching the task. Later edits to the original files leave the snapshots unchanged.
+- Notifications and read status sync across online sessions for the same account. Open a notification to jump to its Agent task or Anydrop message.
+
+### Share Notes attachments with Agent Hub
 
 Choose **Delegate to Agent** in Notes to review or remove files, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
 
 Under Scheduled Jobs, filter for system jobs to see the cleanup history. At minute 17 of each hour, MingYue checks for temporary uploads and unreferenced managed files past the 24-hour grace period. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
 
-[Try v1.3.0-dev.1](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.1) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
+[Try v1.3.0-dev.2](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.2) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
 
 **Test on an isolated instance.** Stop the service and back up the full data and configuration directories before upgrading. Restore the matching backup to roll back. The settings JSON does not include attachments.
 

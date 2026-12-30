@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/v1/agents/attachments/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** 从文件管理器导入普通文件快照，暂存为当前用户的任务附件 */
+        post: operations["importAgentFile"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/agents/entries/{entryId}/events": {
         parameters: {
             query?: never;
@@ -2586,6 +2603,29 @@ export interface components {
             readonly $schema?: string;
             events: components["schemas"]["Event"][] | null;
         };
+        AgentFileImportInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentFileImportInputBody.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            mod_time: string;
+            path: string;
+            /** Format: int64 */
+            size: number;
+            version: string;
+        };
+        AgentFileImportOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/AgentFileImportOutputBody.json
+             */
+            readonly $schema?: string;
+            attachment: components["schemas"]["AgentAttachment"];
+        };
         AgentInfo: {
             binary_path?: string;
             description: string;
@@ -3930,6 +3970,7 @@ export interface components {
             path: string;
             /** Format: int64 */
             size: number;
+            version?: string;
         };
         FileListOutputBody: {
             /**
@@ -5366,6 +5407,39 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    importAgentFile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgentFileImportInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentFileImportOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getAgentEntryEvents: {
         parameters: {
             query?: {

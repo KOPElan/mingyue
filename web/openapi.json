@@ -291,6 +291,68 @@
         ],
         "type": "object"
       },
+      "AgentFileImportInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentFileImportInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "mod_time": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "path": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "maximum": 26214400,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "version": {
+            "maxLength": 128,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "size",
+          "mod_time",
+          "version"
+        ],
+        "type": "object"
+      },
+      "AgentFileImportOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/AgentFileImportOutputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "attachment": {
+            "$ref": "#/components/schemas/AgentAttachment"
+          }
+        },
+        "required": [
+          "attachment"
+        ],
+        "type": "object"
+      },
       "AgentInfo": {
         "additionalProperties": false,
         "properties": {
@@ -4291,6 +4353,9 @@
           "size": {
             "format": "int64",
             "type": "integer"
+          },
+          "version": {
+            "type": "string"
           }
         },
         "required": [
@@ -8506,6 +8571,47 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/agents/attachments/import": {
+      "post": {
+        "operationId": "importAgentFile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentFileImportInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentFileImportOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "从文件管理器导入普通文件快照，暂存为当前用户的任务附件",
+        "tags": [
+          "Agents"
+        ]
+      }
+    },
     "/api/v1/agents/entries/{entryId}/events": {
       "get": {
         "operationId": "getAgentEntryEvents",

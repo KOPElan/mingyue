@@ -18,6 +18,7 @@ import (
 
 	"github.com/KOPElan/mingyue/internal/bootstrap"
 	"github.com/KOPElan/mingyue/internal/service/agents"
+	"github.com/KOPElan/mingyue/internal/service/files"
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
@@ -114,6 +115,23 @@ type AgentTasksListOutput struct {
 	Body struct {
 		Tasks   []store.AgentTask  `json:"tasks"`
 		Summary store.AgentSummary `json:"summary"`
+	}
+}
+
+// A selection is only metadata. Always re-open the file under the current
+// file manager policy and derive the name and media type on the server.
+type AgentFileImportInput struct {
+	Body struct {
+		Path    string    `json:"path" minLength:"1" maxLength:"4096"`
+		Size    int64     `json:"size" minimum:"1" maximum:"26214400"`
+		ModTime time.Time `json:"mod_time"`
+		Version string    `json:"version" minLength:"1" maxLength:"128"`
+	}
+}
+
+type AgentFileImportOutput struct {
+	Body struct {
+		Attachment store.AgentAttachment `json:"attachment"`
 	}
 }
 
@@ -598,6 +616,40 @@ func (s *Server) registerAgentRoutes() {
 		out := &AgentTasksListOutput{}
 		out.Body.Tasks = tasks
 		out.Body.Summary = sum
+		return out, nil
+	})
+
+	huma.Register(s.HumaAPI, huma.Operation{
+		OperationID: "importAgentFile",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/agents/attachments/import",
+		Summary:     "从文件管理器导入普通文件快照，暂存为当前用户的任务附件",
+		Tags:        []string{"Agents"},
+	}, func(ctx context.Context, in *AgentFileImportInput) (*AgentFileImportOutput, error) {
+		u, err := requireAuth(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		file := in.Body
+		data, err := s.deps.FileManager.ReadSnapshot(ctx, file.Path, file.Size, file.ModTime, file.Version, store.MaxAgentFileBytes)
+		if errors.Is(err, files.ErrSnapshotChanged) {
+			return nil, huma.Error409Conflict("文件已变动，请重新选择")
+		}
+		if err != nil {
+			return nil, huma.Error400BadRequest("无法导入此文件，请检查文件类型和读取权限")
+		}
+		if err := s.requireAgentsFeature(); err != nil {
+			return nil, err
+		}
+		att, err := s.deps.Store.StageAgentFile(ctx, u.ID, filepath.Base(file.Path), http.DetectContentType(data), data)
+		if err != nil {
+			return nil, huma.Error500InternalServerError("暂存附件失败")
+		}
+		out := &AgentFileImportOutput{}
+		out.Body.Attachment = *att
 		return out, nil
 	})
 

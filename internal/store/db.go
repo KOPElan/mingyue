@@ -189,6 +189,21 @@ CREATE TABLE IF NOT EXISTS cron_runs (
 );
 CREATE INDEX IF NOT EXISTS idx_cron_runs_task_id ON cron_runs(task_id, id DESC);
 
+CREATE TABLE IF NOT EXISTS background_jobs (
+	id         INTEGER PRIMARY KEY AUTOINCREMENT,
+	owner_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	kind       TEXT NOT NULL,
+	target     TEXT NOT NULL DEFAULT '',
+	status     TEXT NOT NULL CHECK(status IN ('running', 'success', 'failed', 'interrupted')),
+	stage      TEXT NOT NULL,
+	total      INTEGER NOT NULL CHECK(total > 0),
+	completed  INTEGER NOT NULL CHECK(completed BETWEEN 0 AND total),
+	failed     INTEGER NOT NULL CHECK(failed BETWEEN 0 AND completed),
+	created_at TEXT NOT NULL,
+	updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_background_jobs_owner ON background_jobs(owner_id, updated_at DESC, id DESC);
+
 CREATE TABLE IF NOT EXISTS api_tokens (
 	id           INTEGER PRIMARY KEY AUTOINCREMENT,
 	user_id      INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

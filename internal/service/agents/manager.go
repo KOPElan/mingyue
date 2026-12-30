@@ -550,16 +550,15 @@ func (m *Manager) executeRun(
 		m.broadcastTaskSummary(bgCtx, task.ID)
 
 		if m.notifier != nil {
-			summary := summarizeNotificationText(firstNonEmpty(req.Command, req.Title), 80)
-			_, _ = m.notifier.EmitWithLink(
-				bgCtx,
-				"warning",
-				"agent",
-				fmt.Sprintf("任务 #%d 等待审批", task.SeqNo),
-				fmt.Sprintf("项目「%s」中的 @%s 请求执行：%s", task.ProjectName, profile.Name, summary),
-				"agents",
-				fmt.Sprintf("/apps/agents?task=%d", task.ID),
-			)
+			_, _ = m.notifier.Publish(bgCtx, notify.Event{
+				Key:      fmt.Sprintf("entry:%d:approval:%s", entry.ID, req.ApprovalID),
+				Level:    "warning",
+				Category: "agent",
+				Title:    fmt.Sprintf("任务 #%d 等待审批", task.SeqNo),
+				Message:  "请在 Agent Hub 中查看请求详情并决定是否批准。",
+				Source:   "agents",
+				Link:     fmt.Sprintf("/apps/agents?task=%d", task.ID),
+			})
 		}
 
 		select {
@@ -687,29 +686,25 @@ func (m *Manager) executeRun(
 	m.broadcastTaskSummary(bgCtx, task.ID)
 
 	if m.notifier != nil {
-		taskLink := fmt.Sprintf("/apps/agents?task=%d", task.ID)
+		event := notify.Event{
+			Key:      fmt.Sprintf("entry:%d:%s", entry.ID, finalStatus),
+			Category: "agent",
+			Source:   "agents",
+			Link:     fmt.Sprintf("/apps/agents?task=%d", task.ID),
+		}
 		switch finalStatus {
 		case store.AgentRunStatusCompleted:
-			_, _ = m.notifier.EmitWithLink(
-				bgCtx,
-				"info",
-				"agent",
-				fmt.Sprintf("任务 #%d 已完成待验收", task.SeqNo),
-				fmt.Sprintf("项目「%s」中的任务「%s」已由 @%s 执行完成，请前往验收。", task.ProjectName, summarizeNotificationText(task.Title, 60), profile.Name),
-				"agents",
-				taskLink,
-			)
+			event.Level = "info"
+			event.Title = fmt.Sprintf("任务 #%d 已完成待验收", task.SeqNo)
+			event.Message = "请在 Agent Hub 中查看任务结果并验收。"
 		case store.AgentRunStatusFailed:
-			_, _ = m.notifier.EmitWithLink(
-				bgCtx,
-				"error",
-				"agent",
-				fmt.Sprintf("任务 #%d 执行失败", task.SeqNo),
-				fmt.Sprintf("项目「%s」中的 @%s 执行出错：%s", task.ProjectName, profile.Name, summarizeNotificationText(firstNonEmpty(errMsg, "请查看运行日志"), 80)),
-				"agents",
-				taskLink,
-			)
+			event.Level = "error"
+			event.Title = fmt.Sprintf("任务 #%d 执行失败", task.SeqNo)
+			event.Message = "请在 Agent Hub 中查看运行日志。"
+		default:
+			return
 		}
+		_, _ = m.notifier.Publish(bgCtx, event)
 	}
 }
 
@@ -925,16 +920,4 @@ func firstNonEmpty(vals ...string) string {
 		}
 	}
 	return ""
-}
-
-func summarizeNotificationText(raw string, maxRunes int) string {
-	collapsed := strings.Join(strings.Fields(raw), " ")
-	if maxRunes <= 0 || collapsed == "" {
-		return collapsed
-	}
-	runes := []rune(collapsed)
-	if len(runes) <= maxRunes {
-		return collapsed
-	}
-	return strings.TrimSpace(string(runes[:maxRunes])) + "…"
 }

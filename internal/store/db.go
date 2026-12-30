@@ -210,6 +210,7 @@ CREATE TABLE IF NOT EXISTS notifications (
 	message    TEXT NOT NULL DEFAULT '',
 	source     TEXT NOT NULL DEFAULT '',
 	link       TEXT NOT NULL DEFAULT '',
+	event_key  TEXT,
 	read       INTEGER NOT NULL DEFAULT 0,
 	created_at TEXT NOT NULL
 );
@@ -349,6 +350,13 @@ CREATE INDEX IF NOT EXISTS idx_agent_attachments_task ON agent_attachments(task_
 	}
 	if err := s.ensureColumn(ctx, "notifications", "link", "TEXT NOT NULL DEFAULT ''"); err != nil {
 		return fmt.Errorf("migrate notifications.link: %w", err)
+	}
+	if err := s.ensureColumn(ctx, "notifications", "event_key", "TEXT"); err != nil {
+		return fmt.Errorf("migrate notifications.event_key: %w", err)
+	}
+	// NULL keys keep historical and unkeyed notifications independent.
+	if _, err := s.db.ExecContext(ctx, `CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications_event ON notifications(source, event_key)`); err != nil {
+		return fmt.Errorf("index notifications.event_key: %w", err)
 	}
 	if err := s.ensureDockOrderBackfilled(ctx); err != nil {
 		return fmt.Errorf("backfill portal_apps.dock_order: %w", err)

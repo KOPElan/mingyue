@@ -19,10 +19,10 @@ func TestNotifyEmitCooldownAndWebhook(t *testing.T) {
 	}
 	defer st.Close()
 
-	var receivedBody string
+	received := make(chan string, 3)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
-		receivedBody = string(b)
+		received <- string(b)
 		w.WriteHeader(http.StatusOK)
 	}))
 	defer srv.Close()
@@ -50,7 +50,7 @@ func TestNotifyEmitCooldownAndWebhook(t *testing.T) {
 	if !strings.Contains(msg, "Webhook") {
 		t.Errorf("unexpected test message: %q", msg)
 	}
-	if !strings.Contains(receivedBody, `"msg_type":"text"`) {
+	if receivedBody := <-received; !strings.Contains(receivedBody, `"msg_type":"text"`) {
 		t.Errorf("expected feishu payload, got %q", receivedBody)
 	}
 

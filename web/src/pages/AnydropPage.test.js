@@ -3,7 +3,11 @@ import { flushPromises } from '@vue/test-utils'
 import * as client from '@/api/client'
 import FileReferenceCard from '@/components/FileReferenceCard.vue'
 import ServerFilePicker from '@/components/ServerFilePicker.vue'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import * as dialog from '@/composables/useAppDialog'
+import { usePortalStore } from '@/stores/portal'
+import { useSessionStore } from '@/stores/session'
+import { useWidgetStore } from '@/stores/widgets'
 import Any from './AnydropPage.vue'
 import { setup, gate } from './pageTestHarness'
 it('switch to 2, then 1, latest topic wins', async () => {
@@ -17,6 +21,31 @@ it('switch to 2, then 1, latest topic wins', async () => {
   slow.resolve({ data: { messages: [{ id: 20, topic_id: 2, kind: 'text', content: 'two' }] } })
   await first
   expect([s.activeTopicId, s.messages[0].topic_id]).toEqual([1, 1])
+})
+
+it('adds the current topic to the widget without closing the app or touching drafts', async () => {
+  const { w, s } = await setup(Any, { AddWidgetButton: false, MyButton: false })
+  const session = useSessionStore()
+  session.user = { id: 101, created_at: '2026-01-01' }
+  session.authenticated = true
+  const portal = usePortalStore()
+  portal.openModalApp('/apps/anydrop')
+  const widgets = useWidgetStore()
+  await s.selectTopic(2)
+  s.draftText = 'still here'
+  await w.getComponent(AddWidgetButton).trigger('click')
+  expect(widgets.get('anydrop')?.target).toBe('2')
+  expect(portal.activeModalAppPath).toBe('/apps/anydrop')
+  expect(s.draftText).toBe('still here')
+  await s.selectTopic(1)
+  expect(widgets.get('anydrop')?.target).toBe('2')
+  await w.getComponent(AddWidgetButton).trigger('click')
+  expect(widgets.get('anydrop')?.target).toBe('1')
+  await w.getComponent(AddWidgetButton).trigger('click')
+  expect(widgets.items.filter(w => w.kind === 'anydrop').map(w => w.target)).toEqual(['2', '1'])
+  widgets.close('anydrop', '1')
+  expect(widgets.get('anydrop')?.target).toBe('2')
+  widgets.close('anydrop', '2')
 })
 it('Ctrl+Enter while sending posts only once and preserves new text', async () => {
   const { s, w } = await setup(Any, { MyTextarea: false })
@@ -210,7 +239,7 @@ it('dismisses a reference picker on a topic switch and ignores stale confirmatio
 })
 
 it('marks live files, downloads by message ID and removes only the reference', async () => {
-  const { w, s } = await setup(Any, { FileReferenceCard: false })
+  const { w, s } = await setup(Any, { AnydropAttachment: false, FileReferenceCard: false })
   const message = {
     id: 18, topic_id: 1, kind: 'file', is_reference: true, file_size: 64, file_name: 'report.png',
     file_path: '', content: '', created_at: new Date().toISOString(),
@@ -228,6 +257,19 @@ it('marks live files, downloads by message ID and removes only the reference', a
   expect(del).toHaveBeenCalledWith('/api/v1/anydrop/messages/{id}', {
     params: { path: { id: 18 }, query: { delete_file: false } },
   })
+})
+
+it('keeps media previews and downloads for uploads on the full page', async () => {
+  const { w, s } = await setup(Any, { AnydropAttachment: false })
+  s.messages = ['image', 'video', 'file'].map((kind, i) => ({
+    id: i + 1, topic_id: 1, kind, file_size: 64, file_name: kind, created_at: new Date().toISOString(),
+  }))
+  await w.vm.$nextTick()
+  expect(w.get('img[alt="image"]').attributes('src')).toBe('/api/v1/anydrop/messages/1/raw')
+  expect(w.get('video').attributes('src')).toBe('/api/v1/anydrop/messages/2/raw')
+  expect(w.findAll('a[href*="/raw?download=1"]').map(a => a.attributes('href'))).toEqual(
+    [1, 2, 3].map(id => '/api/v1/anydrop/messages/' + id + '/raw?download=1'),
+  )
 })
 
 it('releases the composer and leaves text untouched when sending references fails', async () => {

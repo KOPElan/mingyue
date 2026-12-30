@@ -399,7 +399,7 @@
           </MyCapsule>
           <div class="hidden md:block" />
 
-          <!-- 右上角悬浮液态玻璃操作组（仅图标：多选 / 手机扫码 / 更多操作） -->
+          <!-- 右上角悬浮液态玻璃操作组（多选 / 浮窗 / 手机扫码 / 更多操作） -->
           <MyCapsule
             glass
             class="my-glass-popover pointer-events-auto h-[38px] px-1 inline-flex items-center gap-0.5 shrink-0"
@@ -414,6 +414,9 @@
             </MyButton>
 
             <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
+
+            <AddWidgetButton kind="anydrop" :target="String(activeTopicId)"
+              :disabled="openingRecord || activeTopic?.id !== activeTopicId" />
 
             <MyButton
               variant="ghost" size="icon-sm" class="shrink-0"
@@ -567,59 +570,21 @@
                 msg.kind === 'image' || msg.kind === 'video' ? 'p-2.5' : 'px-4 py-3',
               ]"
             >
-              <!-- 图片气泡（顶部大图 + 底部文件名/大小/下载按钮条） -->
-              <template v-if="msg.kind === 'image'">
+              <template v-if="isAnydropAttachment(msg)">
                 <img
+                  v-if="msg.kind === 'image' && !msg.is_reference"
                   :src="`/api/v1/anydrop/messages/${msg.id}/raw`"
                   :alt="msg.file_name"
                   class="w-full max-h-80 object-cover rounded-xl bg-black/40 cursor-zoom-in"
                   @click="lightboxUrl = `/api/v1/anydrop/messages/${msg.id}/raw`"
                 />
-                <div class="flex items-center justify-between gap-3 pt-2.5 px-1.5">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-sky-500/12 flex items-center justify-center shrink-0">
-                      <ImageIcon class="w-4 h-4 text-sky-400" />
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
-                      <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
-                    </div>
-                  </div>
-                  <a
-                    :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                    title="下载原图"
-                    class="my-btn shrink-0" data-variant="ghost" data-size="icon-sm"
-                  >
-                    <Download class="w-4 h-4" />
-                  </a>
-                </div>
-              </template>
-
-              <!-- 视频气泡 -->
-              <template v-else-if="msg.kind === 'video'">
                 <video
+                  v-else-if="msg.kind === 'video' && !msg.is_reference"
                   :src="`/api/v1/anydrop/messages/${msg.id}/raw`"
                   controls
                   class="w-full max-h-80 rounded-xl bg-black"
                 />
-                <div class="flex items-center justify-between gap-3 pt-2.5 px-1.5">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <div class="w-8 h-8 rounded-lg bg-violet-500/12 flex items-center justify-center shrink-0">
-                      <Film class="w-4 h-4 text-violet-400" />
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
-                      <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
-                    </div>
-                  </div>
-                  <a
-                    :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                    title="下载视频"
-                    class="my-btn shrink-0" data-variant="ghost" data-size="icon-sm"
-                  >
-                    <Download class="w-4 h-4" />
-                  </a>
-                </div>
+                <AnydropAttachment :message="msg" />
               </template>
 
               <!-- 链接富卡片气泡 -->
@@ -639,33 +604,6 @@
                 </p>
                 <div class="text-[11px] font-mono text-zinc-400 truncate">{{ msg.content }}</div>
               </a>
-
-              <FileReferenceCard
-                v-else-if="msg.is_reference"
-                :name="msg.file_name"
-                :size="msg.file_size"
-                :url="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-              />
-
-              <!-- 通用文件附件气泡 -->
-              <div v-else-if="msg.kind === 'file'" class="flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-10 h-10 rounded-xl bg-sky-500/12 flex items-center justify-center shrink-0">
-                    <FileText class="w-5 h-5 text-sky-400" />
-                  </div>
-                  <div class="min-w-0">
-                    <div class="text-[13px] font-medium text-white truncate">{{ msg.file_name }}</div>
-                    <div class="text-[11px] font-mono text-zinc-400">{{ formatBytes(msg.file_size) }}</div>
-                  </div>
-                </div>
-                <a
-                  :href="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
-                  class="my-btn shrink-0" data-variant="secondary" data-size="icon-sm"
-                  title="下载文件"
-                >
-                  <Download class="w-4 h-4" />
-                </a>
-              </div>
 
               <!-- 纯文本聊天气泡 -->
               <pre
@@ -1013,10 +951,7 @@ import {
   CheckSquare,
   ChevronDown,
   Copy,
-  Download,
   ExternalLink,
-  FileText,
-  Film,
   FolderOpen,
   Home,
   Image as ImageIcon,
@@ -1051,7 +986,9 @@ import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
-import FileReferenceCard from '@/components/FileReferenceCard.vue'
+import AnydropAttachment from '@/components/AnydropAttachment.vue'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
+import { formatAnydropTime as formatFullTime, isAnydropAttachment } from '@/utils/anydrop'
 import ServerFilePicker from '@/components/ServerFilePicker.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
@@ -1815,15 +1752,6 @@ function formatShortTime(iso: string): string {
     return `${d.getMonth() + 1}/${d.getDate()}`
   } catch {
     return ''
-  }
-}
-
-function formatFullTime(iso: string): string {
-  try {
-    const d = new Date(iso)
-    return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  } catch {
-    return iso
   }
 }
 

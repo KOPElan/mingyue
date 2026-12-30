@@ -82,6 +82,23 @@ it('moves the same live DOM between layers when pinning and unpinning', async ()
   expect(document.querySelector('#desktop-widgets [role="progressbar"]')).toBe(progress)
 })
 
+it('keeps each topic mounted across a sibling close and a change of layer', async () => {
+  for (const id of ['41', '42']) {
+    widgets.add('anydrop', id)
+    widgets.fold('anydrop', id)
+  }
+  await renderHost()
+  const cards = () => document.querySelectorAll('#desktop-widgets [data-widget="anydrop"]')
+  const [first, second] = [...cards()].map(el => new DOMWrapper(el))
+  expect(second.attributes('aria-label')).toContain('#42')
+  await first.get(`button[aria-label="${t('widget.close')}"]`).trigger('click')
+  expect(widgets.get('anydrop', '41')).toBeUndefined()
+  expect(cards()[0]).toBe(second.element)
+  await second.get(`button[aria-label="${t('widget.pin')}"]`).trigger('click')
+  expect(widgets.get('anydrop', '42')?.above).toBe(true)
+  expect(document.querySelector('#pinned-widgets [data-widget="anydrop"]')).toBe(second.element)
+})
+
 it('keeps large stacks within their own layer below the Dock even when brought forward', async () => {
   const kinds = [
     'cpu_load', 'mem_storage', 'network_io', 'cpu_chart', 'mem_chart', 'net_chart',

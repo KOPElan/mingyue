@@ -1,6 +1,10 @@
 import { defineAsyncComponent } from 'vue'
-import { FolderOpen, ShieldAlert, StickyNote, Terminal } from 'lucide-vue-next'
+import { FolderOpen, Send, ShieldAlert, StickyNote, Terminal } from 'lucide-vue-next'
 import { defineWidget } from './defineWidget'
+
+function recordID(id: string) {
+  return /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id))
+}
 
 export const appWidgets = [
   defineWidget({
@@ -14,6 +18,12 @@ export const appWidgets = [
     id: 'approvals', title: 'widget.approvalsTitle', icon: ShieldAlert, corner: 'top-right',
     component: defineAsyncComponent(() => import('@/components/widgets/ApprovalsWidget.vue')),
     customFrame: true, accent: 'var(--my-warning-text)',
+  }),
+  defineWidget({
+    id: 'anydrop', instances: 'per-target', title: 'widget.anydropTitle', icon: Send, corner: 'top-left',
+    component: defineAsyncComponent(() => import('@/components/widgets/AnydropWidget.vue')),
+    customFrame: true, validateTarget: recordID,
+    defaultSize: { width: 352, height: 392 }, minSize: { width: 280, height: 184 },
   }),
   defineWidget({
     id: 'files', title: 'app.files.title', icon: FolderOpen, corner: 'top-left',

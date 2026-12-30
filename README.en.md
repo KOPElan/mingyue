@@ -39,6 +39,13 @@ These screenshots use sample data. Select an image to view it at full size.
 
 [All apps](docs/screenshots/all-apps.png) · [Anydrop](docs/screenshots/anydrop.png)
 
+## v1.3.1 · CLI version display and file icons
+
+- The CLI shows the installed version after a successful installation or upgrade. In an interactive terminal, `mingyue`, `mingyue --help` and `mingyue doctor` show `MingYue v1.3.1` below the crescent. The output formats of `mingyue version` and `mingyue doctor --json` are unchanged.
+- In Notes, Anydrop, Agent tasks and comments, select the folder icon to link a server file or the paperclip to upload an attachment.
+
+[Download v1.3.1](https://github.com/KOPElan/mingyue/releases/tag/v1.3.1) · [Full changelog](https://github.com/KOPElan/mingyue/compare/v1.3.0...v1.3.1)
+
 ## v1.3.0 · App handoffs, desktop widgets and global search
 
 Write a checklist in Notes, link files on your server and select the robot icon to hand the work to an Agent. Pin the task to your desktop to follow its progress while you work in other apps. When a command needs approval, select the notification to return to the task.
@@ -175,7 +182,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   ```bash
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
-> - Pin a specific release tag: `--version v1.3.0`
+> - Pin a specific release tag: `--version v1.3.1`
 > - Installing directly as `root` for the first time? Specify the unprivileged web service user: `--user <your-username>`
 
 <details>

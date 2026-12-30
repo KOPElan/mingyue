@@ -39,6 +39,13 @@ MingYue（明月）是一款专为**个人/家庭 Linux 服务器（Ubuntu / Deb
 
 [全部应用](docs/screenshots/all-apps.png) · [Anydrop 快传](docs/screenshots/anydrop.png)
 
+## v1.3.1 · CLI 版本号与文件引用图标
+
+- 安装或升级成功后，CLI 会显示实际安装的版本号。运行 `mingyue`、`mingyue --help` 或 `mingyue doctor` 时，交互终端会在月牙下方显示 `MingYue v1.3.1`。`mingyue version` 和 `mingyue doctor --json` 的输出格式保持不变。
+- 在备忘录、Anydrop、Agent 任务和评论中，点文件夹图标引用服务器文件，点回形针上传附件。
+
+[下载 v1.3.1](https://github.com/KOPElan/mingyue/releases/tag/v1.3.1) · [完整变更](https://github.com/KOPElan/mingyue/compare/v1.3.0...v1.3.1)
+
 ## v1.3.0 · 跨应用协作、桌面浮窗与全局搜索
 
 在备忘录写好清单，附上服务器里的文件，点机器人图标就能交给 Agent。把任务贴在桌面上，切到其他应用时也能跟进进度。需要审批时，点通知就能回到任务。
@@ -175,7 +182,7 @@ curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | s
 >   ```bash
 >   curl -fsSL https://raw.githubusercontent.com/KOPElan/mingyue/main/install.sh | sudo bash -s -- --allow-terminal-sudo
 >   ```
-> - 指定版本安装：追加 `--version v1.3.0`
+> - 指定版本安装：追加 `--version v1.3.1`
 > - 首次安装时如果直接以 `root` 身份登录，请显式指定 Web 服务绑定的普通宿主用户：追加 `--user <你的用户名>`
 
 <details>

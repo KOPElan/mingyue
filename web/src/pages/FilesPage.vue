@@ -366,7 +366,7 @@
                 @click.stop
               >
                 <MyButton
-                  v-if="!selectedCount && isAgentSourceFile(item)"
+                  v-if="!selectedCount && isRegularServerFile(item)"
                   variant="ghost" size="icon-xs" aria-haspopup="dialog"
                   :title="t('agents.delegate')" :aria-label="t('agents.delegate')"
                   :disabled="batchBusy || loading || !currentPath"
@@ -509,7 +509,7 @@
             <div class="whitespace-nowrap" @click.stop>
               <div class="inline-flex max-w-full flex-wrap justify-end items-center gap-0.5">
                 <MyButton
-                  v-if="!selectedCount && isAgentSourceFile(item as FileEntry)"
+                  v-if="!selectedCount && isRegularServerFile(item as FileEntry)"
                   variant="ghost" size="icon-xs" aria-haspopup="dialog"
                   :title="t('agents.delegate')" :aria-label="t('agents.delegate')"
                   :disabled="batchBusy || loading || !currentPath"
@@ -892,7 +892,7 @@ import { useI18n } from '@/i18n'
 import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
-import { isAgentSourceFile } from '@/utils/agentTasks'
+import { isRegularServerFile } from '@/utils/serverFiles'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 
@@ -1134,7 +1134,7 @@ const selectedFileBytes = computed(() =>
 )
 const canDelegateSelection = computed(() =>
   selectedCount.value > 0 && selectedEntries.value.length === selectedCount.value &&
-  selectedEntries.value.every(isAgentSourceFile),
+  selectedEntries.value.every(isRegularServerFile),
 )
 
 function delegateSelection() {

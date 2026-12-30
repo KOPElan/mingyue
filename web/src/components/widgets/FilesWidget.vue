@@ -29,7 +29,7 @@
         <li v-for="item in visible" :key="item.path"
           class="flex min-w-0 items-center rounded-lg px-1 hover:bg-[var(--my-canvas-row-hover)]">
           <button type="button" class="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 py-2 text-left disabled:text-muted"
-            :title="item.name" :disabled="!item.is_dir && !isAgentSourceFile(item)"
+            :title="item.name" :disabled="!item.is_dir && !isRegularServerFile(item)"
             @click="item.is_dir ? browse(item.path) : openFile(item)">
             <FileEntryIcon :item="item" :size="16" />
             <span class="min-w-0 truncate" dir="auto">{{ item.name }}</span>
@@ -40,7 +40,7 @@
             @click="openFolder(item.path)">
             <ExternalLink class="size-3.5 text-muted" />
           </MyButton>
-          <template v-else-if="isAgentSourceFile(item)">
+          <template v-else-if="isRegularServerFile(item)">
             <MyButton size="icon-sm" variant="ghost" :title="t('agents.delegate')" aria-haspopup="dialog"
               :aria-label="t('agents.delegate') + ' · ' + item.name" @click="openFileTask([item], current)">
               <Bot class="size-4" />
@@ -72,7 +72,7 @@ import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import type { WidgetInstance } from '@/stores/widgets'
 import { useWidget } from '@/widgets/useWidget'
-import { isAgentSourceFile } from '@/utils/agentTasks'
+import { isRegularServerFile } from '@/utils/serverFiles'
 import WidgetFrame from './WidgetFrame.vue'
 
 const props = defineProps<{ widget: WidgetInstance }>()

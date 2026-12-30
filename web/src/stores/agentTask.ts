@@ -2,7 +2,8 @@ import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
 import type { FileEntry } from '@/api/client'
 import { t } from '@/i18n'
-import { isAgentSourceFile, serverFileLimit, type AgentTaskPrefill } from '@/utils/agentTasks'
+import { isRegularServerFile, serverFileLimit } from '@/utils/serverFiles'
+import type { AgentTaskPrefill } from '@/utils/agentTasks'
 import { useToastStore } from './toast'
 import { useSessionStore } from './session'
 
@@ -38,7 +39,7 @@ export const useAgentTask = defineStore('agentTask', () => {
   function openFileTask(files: FileEntry[], dir: string) {
     if (prefill.value || !files.length) return
     if (files.length > serverFileLimit) return toast.error(t('agents.serverLimit'))
-    if (!files.every(isAgentSourceFile)) return toast.error(t('files.agentRegularOnly'))
+    if (!files.every(isRegularServerFile)) return toast.error(t('files.agentRegularOnly'))
     notice.value = undefined
     sourceDir.value = dir
     prefill.value = {

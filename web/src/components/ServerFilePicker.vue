@@ -41,7 +41,7 @@
           </button>
           <label v-else class="flex items-center gap-2 px-3 py-2.5 rounded-lg"
             :class="disabled(entry) ? 'opacity-50' : 'cursor-pointer hover:bg-[var(--my-canvas-row-hover)]'"
-            :title="isAgentSourceFile(entry) ? entry.name : t('files.agentRegularOnly')">
+            :title="isRegularServerFile(entry) ? entry.name : t('files.agentRegularOnly')">
             <input type="checkbox" class="my-checkbox shrink-0" :checked="selected.has(entry.path) || excluded.includes(entry.path)"
               :disabled="disabled(entry)" :aria-label="t('files.selectFile', { name: entry.name })" @change="toggle(entry)" />
             <span class="flex-1 truncate">{{ entry.name }}</span>
@@ -73,7 +73,7 @@ import { MyButton, MyInput, MyModal, MyPagination } from '@mingyue-ui/vue'
 import { ArrowUp, ChevronRight, Folder, House, RefreshCw } from 'lucide-vue-next'
 import { actionError, apiClient, type FileEntry, type QuickRoot } from '@/api/client'
 import { useI18n } from '@/i18n'
-import { isAgentSourceFile } from '@/utils/agentTasks'
+import { isRegularServerFile } from '@/utils/serverFiles'
 import { formatBytes } from '@/utils/format'
 
 const props = defineProps<{ initialDir?: string; excluded: string[]; limit: number }>()
@@ -137,7 +137,7 @@ async function browse(path: string) {
 }
 
 function disabled(file: FileEntry) {
-  return !isAgentSourceFile(file) || props.excluded.includes(file.path) ||
+  return !isRegularServerFile(file) || props.excluded.includes(file.path) ||
     (!selected.has(file.path) && selected.size >= props.limit)
 }
 

@@ -1,9 +1,8 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { apiClient, type FileEntry, type Schemas } from '@/api/client'
 import { t } from '@/i18n'
-import {
-  isAgentSourceFile, serverFileLimit, type AgentTaskPrefill, type ServerFile,
-} from '@/utils/agentTasks'
+import { isRegularServerFile, serverFileLimit, type ServerFile } from '@/utils/serverFiles'
+import type { AgentTaskPrefill } from '@/utils/agentTasks'
 
 type Selection = ServerFile & {
   attachment?: Schemas['AgentAttachment']
@@ -39,7 +38,7 @@ export function useAgentSources(prefill?: AgentTaskPrefill) {
     pickerDir.value = parentOf(files[0]!.path)
     const seen = new Set(excluded.value)
     for (const file of files) {
-      if (seen.has(file.path) || !isAgentSourceFile(file) || remaining.value <= 0) continue
+      if (seen.has(file.path) || !isRegularServerFile(file) || remaining.value <= 0) continue
       const { path, name, size, mod_time, version } = file
       server.value.push({ path, name, size, mod_time, version })
       seen.add(path)

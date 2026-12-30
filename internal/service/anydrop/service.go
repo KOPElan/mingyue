@@ -315,13 +315,44 @@ func (s *Service) UploadStream(ctx context.Context, topicID int64, filename, cap
 	return msg, nil
 }
 
+var ErrInvalidReference = errors.New("请确认所选服务器文件均可读取且未重复选择")
+
+// SendReferences validates the entire batch before writing any messages. It
+// never copies the files. Downloads must reopen them under the current policy.
+func (s *Service) SendReferences(ctx context.Context, topicID int64, paths []string, userAgent string) ([]store.AnydropMessage, error) {
+	if len(paths) == 0 || len(paths) > 64 {
+		return nil, ErrInvalidReference
+	}
+	refs := make([]store.FileReference, 0, len(paths))
+	seen := make(map[string]bool, len(paths))
+	for _, path := range paths {
+		if seen[path] {
+			return nil, ErrInvalidReference
+		}
+		seen[path] = true
+		f, info, err := s.fileMgr.OpenReference(ctx, path)
+		if err != nil {
+			return nil, ErrInvalidReference
+		}
+		_ = f.Close()
+		refs = append(refs, store.FileReference{Path: path, Name: filepath.Base(path), Size: info.Size()})
+	}
+	messages, err := s.store.CreateAnydropReferences(ctx, topicID, refs, detectDeviceLabel(userAgent))
+	if err != nil {
+		return nil, err
+	}
+	// All messages are visible in one refresh. Send one alert for the batch.
+	s.messageCreated(ctx, &messages[len(messages)-1])
+	return messages, nil
+}
+
 // Delete removes a message from SQLite and optionally removes the backing file on disk.
 func (s *Service) Delete(ctx context.Context, id int64, deleteFile bool) error {
 	removed, err := s.store.DeleteAnydropMessage(ctx, id)
 	if err != nil {
 		return err
 	}
-	if deleteFile {
+	if deleteFile && !removed.IsReference {
 		s.safeRemoveManagedFile(removed.FilePath)
 	}
 	if s.hub != nil {
@@ -338,7 +369,7 @@ func (s *Service) BatchDelete(ctx context.Context, ids []int64, deleteFile bool)
 		if err != nil {
 			continue
 		}
-		if deleteFile {
+		if deleteFile && !removed.IsReference {
 			s.safeRemoveManagedFile(removed.FilePath)
 		}
 		deleted++

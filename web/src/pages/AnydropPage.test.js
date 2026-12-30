@@ -1,6 +1,9 @@
 import { expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import * as client from '@/api/client'
+import FileReferenceCard from '@/components/FileReferenceCard.vue'
+import ServerFilePicker from '@/components/ServerFilePicker.vue'
+import * as dialog from '@/composables/useAppDialog'
 import Any from './AnydropPage.vue'
 import { setup, gate } from './pageTestHarness'
 it('switch to 2, then 1, latest topic wins', async () => {
@@ -163,6 +166,79 @@ it('leaves text paste alone and forwards pasted attachments with accessible prog
   pending.resolve({})
   await flushPromises()
   expect(w.find('[role="progressbar"]').exists()).toBe(false)
+})
+
+it('sends server references only on confirmation and keeps drafts and topics independent', async () => {
+  const { w, s } = await setup(Any, { MyButton: false })
+  const pending = gate()
+  const post = vi.spyOn(client.apiClient, 'POST').mockReturnValue(pending.promise)
+  const upload = vi.spyOn(client, 'uploadMultipartWithProgress')
+  const link = w.get(`button[aria-label="${s.t('files.referenceServer')}"]`)
+  s.draftText = 'unfinished'
+  await link.trigger('click')
+  const picker = w.getComponent(ServerFilePicker)
+  expect(picker.props('limit')).toBe(64)
+  expect(picker.props('confirmLabel')).toBe(s.t('files.sendReferences'))
+  expect(picker.props('hint')).toBe(s.t('anydrop.referenceHint'))
+  expect(post).not.toHaveBeenCalled()
+  const paths = ['/doc.txt', '/img.png']
+  const files = paths.map(path => ({ path, size: 30, mode: '-rw-r--r--' }))
+  picker.vm.$emit('select', files)
+  picker.vm.$emit('select', files)
+  await flushPromises()
+  expect(post).toHaveBeenCalledExactlyOnceWith('/api/v1/anydrop/references', { body: { topic_id: 1, paths } })
+  expect(upload).not.toHaveBeenCalled()
+  expect(link.attributes('disabled')).toBeDefined()
+  await s.selectTopic(2)
+  s.draftText = 'topic two'
+  pending.resolve({ data: {} })
+  await flushPromises()
+  expect([s.activeTopicId, s.draftText]).toEqual([2, 'topic two'])
+  await s.selectTopic(1)
+  expect(s.draftText).toBe('unfinished')
+})
+
+it('dismisses a reference picker on a topic switch and ignores stale confirmation', async () => {
+  const { w, s } = await setup(Any, { MyButton: false })
+  const post = vi.spyOn(client.apiClient, 'POST')
+  await w.get(`button[aria-label="${s.t('files.referenceServer')}"]`).trigger('click')
+  expect(w.findComponent(ServerFilePicker).exists()).toBe(true)
+  await s.selectTopic(2)
+  expect(w.findComponent(ServerFilePicker).exists()).toBe(false)
+  await s.sendReferences([{ path: '/sample' }])
+  expect(post).not.toHaveBeenCalled()
+})
+
+it('marks live files, downloads by message ID and removes only the reference', async () => {
+  const { w, s } = await setup(Any, { FileReferenceCard: false })
+  const message = {
+    id: 18, topic_id: 1, kind: 'file', is_reference: true, file_size: 64, file_name: 'report.png',
+    file_path: '', content: '', created_at: new Date().toISOString(),
+  }
+  s.messages = [message]
+  await w.vm.$nextTick()
+  const card = w.getComponent(FileReferenceCard)
+  expect(card.text()).toContain(s.t('files.reference'))
+  expect(card.props('url')).toBe('/api/v1/anydrop/messages/18/raw?download=1')
+  expect(card.props('path')).toBeUndefined()
+  const confirm = vi.spyOn(dialog, 'confirmAction').mockResolvedValue(true)
+  const del = vi.spyOn(client.apiClient, 'DELETE').mockResolvedValue({ data: {} })
+  await s.deleteSingleMessage(message)
+  expect(confirm).toHaveBeenCalledWith(s.t('anydrop.removeReference'))
+  expect(del).toHaveBeenCalledWith('/api/v1/anydrop/messages/{id}', {
+    params: { path: { id: 18 }, query: { delete_file: false } },
+  })
+})
+
+it('releases the composer and leaves text untouched when sending references fails', async () => {
+  const { s } = await setup(Any)
+  const error = vi.spyOn(s.toast, 'error')
+  vi.spyOn(client.apiClient, 'POST').mockRejectedValue(new Error('offline'))
+  s.draftText = 'draft'
+  s.referenceTopic = 1
+  await s.sendReferences([{ path: '/doc.txt' }])
+  expect(error).toHaveBeenCalledWith(s.t('anydrop.referenceFailed'))
+  expect([s.sending, s.draftText]).toEqual([false, 'draft'])
 })
 
 it('updates the selection badge through a named checkbox and clears it on cancel', async () => {

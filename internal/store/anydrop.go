@@ -35,19 +35,21 @@ type AnydropTopicInput struct {
 
 // AnydropMessage represents one chat/transfer bubble inside a topic.
 type AnydropMessage struct {
-	ID          int64     `json:"id"`
-	TopicID     int64     `json:"topic_id"`
-	Kind        string    `json:"kind"` // "text" | "link" | "image" | "video" | "file"
-	Content     string    `json:"content"`
-	LinkTitle   string    `json:"link_title"`
-	LinkDesc    string    `json:"link_desc"`
-	FileName    string    `json:"file_name"`
-	FilePath    string    `json:"file_path"`
-	FileSize    int64     `json:"file_size"`
-	MimeType    string    `json:"mime_type"`
-	DeviceLabel string    `json:"device_label"`
-	Pinned      bool      `json:"pinned"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID            int64     `json:"id"`
+	TopicID       int64     `json:"topic_id"`
+	Kind          string    `json:"kind"` // "text" | "link" | "image" | "video" | "file"
+	Content       string    `json:"content"`
+	LinkTitle     string    `json:"link_title"`
+	LinkDesc      string    `json:"link_desc"`
+	FileName      string    `json:"file_name"`
+	FilePath      string    `json:"file_path"`
+	IsReference   bool      `json:"is_reference,omitempty"`
+	ReferencePath string    `json:"-"` // Live source, never a managed upload or part of the API response.
+	FileSize      int64     `json:"file_size"`
+	MimeType      string    `json:"mime_type"`
+	DeviceLabel   string    `json:"device_label"`
+	Pinned        bool      `json:"pinned"`
+	CreatedAt     time.Time `json:"created_at"`
 }
 
 // CreateAnydropInput holds fields for storing a new Anydrop message or uploaded file record.
@@ -271,7 +273,7 @@ func (s *Store) ClearAnydropTopicMessages(ctx context.Context, topicID int64) ([
 }
 
 func (s *Store) listAllTopicFilePaths(ctx context.Context, topicID int64) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT file_path FROM anydrop_messages WHERE topic_id = ? AND file_path != ''`, topicID)
+	rows, err := s.db.QueryContext(ctx, `SELECT file_path FROM anydrop_messages WHERE topic_id = ? AND file_path != '' AND reference_path = ''`, topicID)
 	if err != nil {
 		return nil, err
 	}
@@ -343,8 +345,7 @@ func (s *Store) ListAnydropMessagesFiltered(ctx context.Context, opts AnydropQue
 		args = append(args, like, like, like, like)
 	}
 
-	sqlStr := `SELECT id, topic_id, kind, content, link_title, link_desc, file_name, file_path, file_size, mime_type, device_label, pinned, created_at
-		FROM anydrop_messages`
+	sqlStr := `SELECT ` + anydropMessageColumns + ` FROM anydrop_messages`
 	if len(where) > 0 {
 		sqlStr += " WHERE " + strings.Join(where, " AND ")
 	}
@@ -404,27 +405,54 @@ func (s *Store) CreateAnydropMessage(ctx context.Context, in CreateAnydropInput)
 	return s.GetAnydropMessage(ctx, id)
 }
 
+const anydropMessageColumns = `id, topic_id, kind, content, link_title, link_desc, file_name,
+	file_path, reference_path, file_size, mime_type, device_label, pinned, created_at`
+
+// CreateAnydropReferences commits the entire selection or none of it. Only
+// uploaded files have a file_path managed by cleanup and directory migration.
+func (s *Store) CreateAnydropReferences(ctx context.Context, topicID int64, refs []FileReference, device string) ([]AnydropMessage, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	now := time.Now().UTC().Format(time.RFC3339)
+	res, err := tx.ExecContext(ctx, `UPDATE anydrop_topics SET updated_at = ? WHERE id = ?`, now, topicID)
+	if err != nil {
+		return nil, err
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return nil, err
+	} else if n == 0 {
+		return nil, ErrNotFound
+	}
+	out := make([]AnydropMessage, 0, len(refs))
+	for _, ref := range refs {
+		msg, err := scanAnydropRow(tx.QueryRowContext(ctx, `INSERT INTO anydrop_messages
+			(topic_id, kind, file_name, reference_path, file_size, device_label, created_at)
+			VALUES (?, 'file', ?, ?, ?, ?, ?) RETURNING `+anydropMessageColumns,
+			topicID, ref.Name, ref.Path, ref.Size, device, now))
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, msg)
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GetAnydropMessage retrieves a single Anydrop message by ID.
 func (s *Store) GetAnydropMessage(ctx context.Context, id int64) (*AnydropMessage, error) {
-	row := s.db.QueryRowContext(ctx,
-		`SELECT id, topic_id, kind, content, link_title, link_desc, file_name, file_path, file_size, mime_type, device_label, pinned, created_at
-		 FROM anydrop_messages WHERE id = ?`, id,
-	)
-	var m AnydropMessage
-	var pinnedInt int
-	var createdStr string
-	err := row.Scan(
-		&m.ID, &m.TopicID, &m.Kind, &m.Content, &m.LinkTitle, &m.LinkDesc, &m.FileName,
-		&m.FilePath, &m.FileSize, &m.MimeType, &m.DeviceLabel, &pinnedInt, &createdStr,
-	)
+	m, err := scanAnydropRow(s.db.QueryRowContext(ctx,
+		`SELECT `+anydropMessageColumns+` FROM anydrop_messages WHERE id = ?`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	m.Pinned = pinnedInt != 0
-	m.CreatedAt, _ = time.Parse(time.RFC3339, createdStr)
 	return &m, nil
 }
 
@@ -457,18 +485,19 @@ func (s *Store) DeleteAnydropMessage(ctx context.Context, id int64) (*AnydropMes
 	return msg, nil
 }
 
-func scanAnydropRow(rows *sql.Rows) (AnydropMessage, error) {
+func scanAnydropRow(rows interface{ Scan(...any) error }) (AnydropMessage, error) {
 	var m AnydropMessage
 	var pinnedInt int
 	var createdStr string
 	err := rows.Scan(
 		&m.ID, &m.TopicID, &m.Kind, &m.Content, &m.LinkTitle, &m.LinkDesc, &m.FileName,
-		&m.FilePath, &m.FileSize, &m.MimeType, &m.DeviceLabel, &pinnedInt, &createdStr,
+		&m.FilePath, &m.ReferencePath, &m.FileSize, &m.MimeType, &m.DeviceLabel, &pinnedInt, &createdStr,
 	)
 	if err != nil {
 		return m, err
 	}
 	m.Pinned = pinnedInt != 0
+	m.IsReference = m.ReferencePath != ""
 	m.CreatedAt, _ = time.Parse(time.RFC3339, createdStr)
 	return m, nil
 }

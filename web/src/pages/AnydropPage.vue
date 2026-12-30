@@ -354,7 +354,7 @@
             >
               <div class="flex items-center justify-between gap-2 text-[10px]">
                 <span class="px-1.5 py-0.5 rounded bg-sky-500/12 text-sky-400 font-medium">
-                  {{ kindLabel(item.kind) }}
+                  {{ item.is_reference ? t('files.reference') : kindLabel(item.kind) }}
                 </span>
                 <span class="text-zinc-500">{{ formatFullTime(item.created_at) }}</span>
               </div>
@@ -552,7 +552,7 @@
             @update:model-value="setMessageSelected(msg.id, $event)"
           />
 
-          <div class="max-w-xl w-full space-y-1.5">
+          <div class="min-w-0 max-w-xl w-full space-y-1.5">
             <!-- 聊天气泡主体（子画布层次，兼顾明暗双主题对比度） -->
             <MyPanel sub
               class="rounded-2xl overflow-hidden transition-all duration-200"
@@ -639,6 +639,13 @@
                 </p>
                 <div class="text-[11px] font-mono text-zinc-400 truncate">{{ msg.content }}</div>
               </a>
+
+              <FileReferenceCard
+                v-else-if="msg.is_reference"
+                :name="msg.file_name"
+                :size="msg.file_size"
+                :url="`/api/v1/anydrop/messages/${msg.id}/raw?download=1`"
+              />
 
               <!-- 通用文件附件气泡 -->
               <div v-else-if="msg.kind === 'file'" class="flex items-center justify-between gap-3">
@@ -759,6 +766,16 @@
               class="hidden"
               @change="handleFileSelect"
             />
+
+            <MyButton
+              :title="t('files.referenceServer')"
+              :aria-label="t('files.referenceServer')"
+              :disabled="sending || openingRecord || activeTopic?.id !== activeTopicId"
+              variant="ghost" size="icon-sm" class="hover:!text-sky-400"
+              @click="referenceTopic = activeTopicId"
+            >
+              <Link2 class="w-4 h-4" />
+            </MyButton>
           </div>
 
           <MyTextarea
@@ -786,6 +803,16 @@
       </div>
       </section>
     </AppWorkspace>
+
+    <ServerFilePicker
+      v-if="referenceTopic"
+      :excluded="[]"
+      :limit="serverFileLimit"
+      :hint="t('anydrop.referenceHint')"
+      :confirm-label="t('files.sendReferences')"
+      @select="sendReferences"
+      @close="referenceTopic = undefined"
+    />
 
     <!-- 新建 / 编辑主题弹窗 -->
     <MyModal
@@ -993,6 +1020,7 @@ import {
   FolderOpen,
   Home,
   Image as ImageIcon,
+  Link2,
   Menu,
   MessageSquare,
   MoreVertical,
@@ -1015,6 +1043,7 @@ import {
   uploadMultipartWithProgress,
   type AnydropMessage,
   type AnydropTopic,
+  type FileEntry,
 } from '@/api/client'
 import { useRouter } from 'vue-router'
 import { useAppRecord } from '@/composables/useAppNavigation'
@@ -1022,6 +1051,8 @@ import AppImagePreview from '@/components/AppImagePreview.vue'
 import AppWorkspace from '@/components/AppWorkspace.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
 import AppSidebarNav from '@/components/AppSidebarNav.vue'
+import FileReferenceCard from '@/components/FileReferenceCard.vue'
+import ServerFilePicker from '@/components/ServerFilePicker.vue'
 import SidebarHoverPill from '@/components/SidebarHoverPill.vue'
 import { useCollapsibleSidebar } from '@/composables/useCollapsibleSidebar'
 import { localizeTopicName, useI18n } from '@/i18n'
@@ -1030,6 +1061,7 @@ import { useToastStore } from '@/stores/toast'
 import { formatBytes } from '@/utils/format'
 import { copyToClipboard } from '@/utils/clipboard'
 import { generateQRCodeSvgPath } from '@/utils/qrcode'
+import { serverFileLimit } from '@/utils/serverFiles'
 
 const { t } = useI18n()
 const topicFormId = useId()
@@ -1083,6 +1115,7 @@ const uploadPercent = ref(0)
 const dragActive = ref(false)
 const mediaInputRef = ref<HTMLInputElement | null>(null)
 const fileInputRef = ref<HTMLInputElement | null>(null)
+const referenceTopic = ref<number>()
 const lightboxUrl = ref('')
 
 // 多选模式
@@ -1418,6 +1451,7 @@ function selectTopic(id: number) {
 async function showTopic(id: number, request: number, messageId?: number) {
   if (!messageId) syncModalRecord({ topic: String(id) })
   if (activeTopicId.value !== id) {
+    referenceTopic.value = undefined
     messages.value = []
     loadedTopic.value = 0
     historyEnd.value = undefined
@@ -1462,7 +1496,7 @@ function toggleSelectAllMessages() {
 async function batchDeleteSelected() {
   const ids = Array.from(selectedIds.value)
   if (ids.length === 0) return
-  if (!(await confirmAction(`确认批量删除已选中的 ${ids.length} 条消息及关联附件吗？`))) return
+  if (!(await confirmAction(t('anydrop.deleteSelected', { count: ids.length })))) return
 
   const { data, error } = await apiClient.POST('/api/v1/anydrop/messages/batch/delete', {
     body: { ids, delete_files: true },
@@ -1555,6 +1589,33 @@ async function sendText() {
   }
 }
 
+async function sendReferences(files: FileEntry[]) {
+  const topic = referenceTopic.value
+  referenceTopic.value = undefined
+  if (!topic || topic !== activeTopicId.value || openingRecord.value || pendingTopics.has(topic) || !files.length) return
+  pendingTopics.add(topic)
+  let sent = false
+  try {
+    const { error, response } = await apiClient.POST('/api/v1/anydrop/references', {
+      body: {
+        topic_id: topic,
+        paths: files.map(file => file.path),
+      },
+    })
+    if (error) {
+      toast.error(t(response?.status === 404 ? 'anydrop.topicMissing' : 'anydrop.referenceFailed'))
+      return
+    }
+    sent = true
+    if (openingRecord.value) return
+    await Promise.all([loadTopics(), topic === activeTopicId.value && loadTopicMessages(true)])
+  } catch {
+    toast.error(t(sent ? 'window.loadFailed' : 'anydrop.referenceFailed'))
+  } finally {
+    pendingTopics.delete(topic)
+  }
+}
+
 async function uploadAttachments(files: FileList | File[]) {
   if (!files || files.length === 0) return
   uploading.value = true
@@ -1610,9 +1671,9 @@ async function togglePin(msg: AnydropMessage) {
 }
 
 async function deleteSingleMessage(msg: AnydropMessage) {
-  if (!(await confirmAction('确认删除这条消息及关联附件吗？'))) return
+  if (!(await confirmAction(msg.is_reference ? t('anydrop.removeReference') : '确认删除这条消息及关联附件吗？'))) return
   const { error } = await apiClient.DELETE('/api/v1/anydrop/messages/{id}', {
-    params: { path: { id: msg.id }, query: { delete_file: true } },
+    params: { path: { id: msg.id }, query: { delete_file: !msg.is_reference } },
   })
   if (error) {
     toast.error(extractApiError(error, '删除失败'))

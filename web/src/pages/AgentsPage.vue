@@ -410,8 +410,9 @@
           style="scrollbar-gutter: stable"
           @scroll="handleTaskPaneScroll"
         >
+          <p v-if="openingRecord" role="status" class="p-6 text-center text-sm text-muted">{{ t('common.loading') }}</p>
           <!-- ================= MODE A: 任务详情（GitHub PR 风格） ================= -->
-          <template v-if="activeTaskDetail">
+          <template v-else-if="activeTaskDetail">
             <!-- PR Hero Header -->
             <header
               class="px-5 sm:px-6 pt-5 pb-1 space-y-3"
@@ -1907,10 +1908,11 @@ const launcher = useAgentTask()
 const telemetry = useTelemetryStore()
 const toast = useToastStore()
 const { inAppModal, readRecord, syncModalRecord } = useAppRecord('/apps/agents', () => {
-  if (featureEnabled.value) void openRequestedTask()
+  void loadAll(true)
 })
 
 const featureEnabled = ref(false)
+const openingRecord = ref(false)
 const enableCommand = ref('sudo mingyue feature enable agents')
 const profiles = ref<AgentProfile[]>([])
 const defaultProjectsDir = ref('')
@@ -2025,6 +2027,8 @@ const pendingComments = reactive(new Set<number>())
 let detailRequest = 0
 let detailTarget = 0
 let tasksRequest = 0
+let projectsRequest = 0
+let statusRequest = 0
 const submittingApprovals = reactive(new Set<string>())
 const dispatchingLatest = ref(false)
 const assignTarget = ref<'body' | 'reply' | 'sidebar' | null>(null)
@@ -2274,13 +2278,8 @@ function onHeaderSearchKeydown(ev: KeyboardEvent) {
 }
 
 function jumpToAllWithFilter(filter: AgentTaskStatusFilter) {
-  closeTaskDetail()
-  statusFilter.value = filter
-  workspace.setStatusFilter(filter)
-  activeView.value = 'all'
-  selectedProjectId.value = 0
-  workspace.setScope('all', 0)
-  void loadTasks()
+  setStatusFilter(filter)
+  selectScope('all', 0)
 }
 
 function openProjectFromTask(projectId: number) {
@@ -2313,9 +2312,19 @@ function attachmentsForFloor(entryId: number) {
 }
 
 async function loadStatus() {
+  const request = ++statusRequest
   const { data } = await apiClient.GET('/api/v1/agents/status')
+  if (request !== statusRequest) return
   if (!data) return false
   featureEnabled.value = Boolean(data.enabled)
+  if (!featureEnabled.value) {
+    ++projectsRequest
+    projects.value = []
+    closeTaskDetail()
+    setScope('overview', 0)
+    // The gate may unlock without reloading the page.
+    syncModalRecord(readRecord() ?? {})
+  }
   enableCommand.value = data.enable_command || 'sudo mingyue feature enable agents'
   profiles.value = data.profiles ?? []
   engines.value = data.agents ?? []
@@ -2330,10 +2339,11 @@ async function loadStatus() {
 }
 
 async function loadProjects() {
+  const request = ++projectsRequest
   const { data } = await apiClient.GET('/api/v1/agents/projects')
-  if (data) {
-    projects.value = data.projects ?? []
-  }
+  if (request !== projectsRequest) return false
+  if (data) projects.value = data.projects ?? []
+  return !!data
 }
 
 async function loadPendingApprovalDetails(list: AgentTask[]) {
@@ -2366,20 +2376,21 @@ async function loadTasks() {
     query.project_id = selectedProjectId.value
   }
   const { data } = await apiClient.GET('/api/v1/agents/tasks', { params: { query } })
-  if (data && request === tasksRequest) {
-    tasks.value = data.tasks ?? []
-    if (data.summary) summary.value = data.summary
-    if (activeView.value === 'overview') {
-      void loadPendingApprovalDetails(tasks.value)
-    }
+  if (request !== tasksRequest) return
+  if (!data) return false
+  tasks.value = data.tasks ?? []
+  if (data.summary) summary.value = data.summary
+  if (activeView.value === 'overview') {
+    void loadPendingApprovalDetails(tasks.value)
   }
+  return true
 }
 
 async function refreshCurrentView() {
+  if (openingRecord.value) return
   refreshing.value = true
   try {
-    await loadStatus()
-    if (!featureEnabled.value) return
+    if (!(await loadStatus()) || !featureEnabled.value) return
     await Promise.all([loadProjects(), loadTasks()])
     if (activeTaskDetail.value) {
       await openTaskDetail(activeTaskDetail.value.task.id, { keepStream: true, scrollMode: 'preserve' })
@@ -2396,43 +2407,91 @@ useAppHeader({
   },
 })
 
-async function openRequestedTask(restoreWorkspace = false) {
-  const query = readRecord()
-  if (!query) {
-    toast.error(t('agents.loadTaskFailed'))
-    return
+async function loadAll(restoreWorkspace = false) {
+  const restore = restoreWorkspace || !featureEnabled.value
+  const query: ReturnType<typeof readRecord> = restore ? readRecord() : {}
+  const explicit = !query || !!query.task || !!query.project
+  if (explicit) {
+    // Clear the previous detail and its stream before checking a new destination.
+    // Never fall back to a remembered task if the requested project is unavailable.
+    closeTaskDetail()
+    setScope('overview', 0)
+    syncModalRecord(query ?? {})
+    openingRecord.value = true
+    ++projectsRequest
+    projects.value = []
   }
-  const taskId = query.task ? Number(query.task) : restoreWorkspace ? workspace.activeTaskId : 0
-  if (taskId > 0) {
-    await openTaskDetail(taskId, { scrollMode: query.task ? 'top' : 'restore' })
+  const request = detailRequest
+  try {
+    const checked = await loadStatus()
+    if (request !== detailRequest || checked === undefined) return
+    if (!checked) {
+      if (explicit) toast.error(t('agents.loadOptionsFailed'))
+      return false
+    }
+    if (!featureEnabled.value) return
+    const loaded = await loadProjects()
+    if (request !== detailRequest) return
+    if (!query || (!loaded && explicit)) {
+      syncModalRecord({})
+      toast.error(t('agents.loadOptionsFailed'))
+      return
+    }
+    if (query.project) {
+      const project = projects.value.find(p => p.id === Number(query.project))
+      if (project) {
+        searchQuery.value = ''
+        setStatusFilter('')
+        setScope('project', project.id)
+      } else {
+        syncModalRecord({})
+        toast.error(t('agents.loadProjectFailed'))
+      }
+    } else if (activeView.value === 'project') {
+      if (!currentProject.value) setScope('overview', 0)
+      else if (currentProject.value.archived) showArchivedProjects.value = true
+    }
+    const tasksLoaded = await loadTasks()
+    if (!restore || request !== detailRequest) return
+    if (query.project) {
+      if (tasksLoaded === false && activeView.value === 'project') {
+        setScope('overview', 0)
+        toast.error(t('agents.loadProjectFailed'))
+      }
+      return
+    }
+    const taskId = query.task ? Number(query.task) : workspace.activeTaskId
+    if (taskId > 0) await openTaskDetail(taskId, { scrollMode: query.task ? 'top' : 'restore' })
+    else syncModalRecord(scopeRecord())
+  } catch {
+    if (request === detailRequest) {
+      toast.error(t('agents.loadOptionsFailed'))
+      return false
+    }
+  } finally {
+    if (request === detailRequest) openingRecord.value = false
   }
 }
 
-async function loadAll(restoreWorkspace = false) {
-  const request = detailRequest
-  if (!(await loadStatus())) return false
-  if (featureEnabled.value) {
-    await loadProjects()
-    if (
-      activeView.value === 'project' &&
-      selectedProjectId.value > 0 &&
-      !projects.value.some((p) => p.id === selectedProjectId.value)
-    ) {
-      activeView.value = 'overview'
-      selectedProjectId.value = 0
-      workspace.setScope('overview', 0)
-    }
-    await loadTasks()
-    if (restoreWorkspace && request === detailRequest) await openRequestedTask(true)
-  }
+function scopeRecord(): Record<string, string> {
+  return activeView.value === 'project' && selectedProjectId.value > 0
+    ? { project: String(selectedProjectId.value) } : {}
+}
+
+function setScope(view: AgentWorkspaceView, projectId: number) {
+  mobileSidebarOpen.value = false
+  activeView.value = view
+  selectedProjectId.value = projectId
+  if (currentProject.value?.archived) showArchivedProjects.value = true
+  workspace.setScope(view, projectId)
+  if (!detailTarget) syncModalRecord(scopeRecord())
+  ++tasksRequest
+  tasks.value = []
 }
 
 function selectScope(view: AgentWorkspaceView, projectId: number) {
-  mobileSidebarOpen.value = false
   closeTaskDetail()
-  activeView.value = view
-  selectedProjectId.value = projectId
-  workspace.setScope(view, projectId)
+  setScope(view, projectId)
   void loadTasks()
 }
 
@@ -2565,11 +2624,12 @@ async function openTaskDetail(
   }
   const { data, error } = await apiClient.GET('/api/v1/agents/tasks/{id}', {
     params: { path: { id: taskId } },
-  })
+  }).catch(() => ({ data: undefined, error: true }))
   if (request !== detailRequest) return
+  openingRecord.value = false
   if (error || data?.task?.id !== taskId) {
     detailTarget = activeTaskDetail.value?.task.id ?? 0
-    syncModalRecord(detailTarget ? { task: String(detailTarget) } : {})
+    syncModalRecord(detailTarget ? { task: String(detailTarget) } : scopeRecord())
     if (scrollMode === 'restore') {
       workspace.setActiveTask(0)
     } else {
@@ -2626,7 +2686,8 @@ async function openTaskDetail(
 }
 
 function closeTaskDetail() {
-  syncModalRecord({})
+  openingRecord.value = false
+  syncModalRecord(scopeRecord())
   ++detailRequest
   detailTarget = 0
   assignTarget.value = null
@@ -2832,8 +2893,9 @@ async function onTaskCreated(result: components['schemas']['AgentTaskCreateOutpu
   taskModalOpen.value = false
   if (result.dispatch_error) toast.error(taskCreatedMessage(result))
   else toast.success(taskCreatedMessage(result))
+  const request = detailRequest
   await Promise.all([loadProjects(), loadTasks()])
-  await openTaskDetail(result.task.id)
+  if (request === detailRequest) await openTaskDetail(result.task.id)
 }
 
 function startEditTaskBody() {
@@ -3287,14 +3349,14 @@ async function copyText(text: string) {
 watch(
   () => telemetry.featuresTick,
   () => {
-    void loadAll()
+    void loadAll(openingRecord.value)
   },
 )
 
 // Status events are not replayed on the global SSE connection. After a
 // reconnect, reconcile even a live task because its CLI may have stopped.
 function syncTaskView(reconnected = false) {
-  if (!featureEnabled.value) return
+  if (!featureEnabled.value || openingRecord.value) return
   void loadProjects()
   void loadTasks()
   const task = activeTaskDetail.value?.task
@@ -3325,6 +3387,8 @@ onAppLaunch(() => loadAll(true))
 onUnmounted(() => {
   ++detailRequest
   ++tasksRequest
+  ++projectsRequest
+  ++statusRequest
   detailTarget = 0
   persistCurrentWorkspaceState()
   disconnectTaskStream()

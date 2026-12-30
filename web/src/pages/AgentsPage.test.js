@@ -114,11 +114,28 @@ it('does not reopen a closed task when its comment completes', async () => {
   expect(s.activeTaskDetail).toBeNull()
 })
 
+function agentData(path, options) {
+  if (path.endsWith('/status')) return { data: { enabled: true } }
+  if (path.endsWith('/projects')) return { data: { projects: [
+    { id: 1, name: 'Current' }, { id: 7, name: 'Archive', archived: true },
+  ] } }
+  if (path.endsWith('/tasks')) {
+    const id = options.params.query.project_id
+    return { data: { tasks: id ? [{ id: id * 10, project_id: id, status: 'closed', title: 'Done' }] : [] } }
+  }
+  if (path.endsWith('/tasks/{id}')) {
+    const id = options.params.path.id
+    return { data: { task: { id, project_id: 1, status: 'open', title: 'Task ' + id } } }
+  }
+  throw new Error('Unexpected request ' + path)
+}
+
 it('loads the requested task on each in-page navigation and ignores stale task responses', async () => {
   const { w, s, get } = await setup(Agents)
   const slow = gate()
   const detail = (id) => ({ data: { task: { id, project_id: 1, status: 'open', title: 'Task ' + id } } })
-  get.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(detail(10))
+  get.mockImplementation(async (path, options) =>
+    options?.params?.path?.id === 9 ? slow.promise : agentData(path, options))
   await w.vm.$router.push('/apps/agents?task=9')
   await flushPromises()
   await w.vm.$router.push('/apps/agents?task=10')
@@ -127,6 +144,119 @@ it('loads the requested task on each in-page navigation and ignores stale task r
   await flushPromises()
   expect(s.activeTaskDetail.task.id).toBe(10)
   expect(s.workspace.activeTaskId).toBe(10)
+})
+
+it('opens an archived project over a saved task and tracks the latest modal selection', async () => {
+  const previous = config.global.provide
+  config.global.provide = { ...previous, inAppModal: true }
+  const { s, get } = await setup(Agents).finally(() => { config.global.provide = previous })
+  const portal = usePortalStore()
+  get.mockImplementation(async (path, options) => agentData(path, options))
+  await s.openTaskDetail(10)
+  s.commentText = 'draft'
+  s.searchQuery = 'old filter'
+  s.setStatusFilter('running')
+  portal.openModalApp('/apps/agents', { project: '7' })
+  await flushPromises()
+  expect(s.activeTaskDetail).toBeNull()
+  expect(s.workspace.activeTaskId).toBe(0)
+  expect(s.workspace.getDraft(10)?.text).toBe('draft')
+  expect(s.currentProject).toMatchObject({ id: 7, archived: true })
+  expect(s.showArchivedProjects).toBe(true)
+  expect(s.filteredTasks.map(task => task.id)).toEqual([70])
+  expect(portal.modalAppQuery).toEqual({ project: '7' })
+  s.selectScope('project', 1)
+  await flushPromises()
+  expect(portal.modalAppQuery).toEqual({ project: '1' })
+  await s.openTaskDetail(10)
+  expect(portal.modalAppQuery).toEqual({ task: '10' })
+  s.closeTaskDetail()
+  expect(portal.modalAppQuery).toEqual({ project: '1' })
+  portal.openModalApp('/apps/agents', { project: '7' })
+  await flushPromises()
+  expect(s.currentProject.id).toBe(7)
+  expect(portal.modalAppQuery).toEqual({ project: '7' })
+})
+
+it.each(['status', 'projects', 'tasks'])('ignores a slow project %s reply after a newer selection', async endpoint => {
+  const { w, s, get } = await setup(Agents)
+  const slow = gate()
+  let blocked = false
+  get.mockImplementation(async (path, options) => {
+    if (!blocked && path.endsWith('/' + endpoint)) {
+      blocked = true
+      return slow.promise
+    }
+    return agentData(path, options)
+  })
+  await w.vm.$router.push('/apps/agents?project=7')
+  await flushPromises()
+  expect(blocked).toBe(true)
+  await w.vm.$router.push('/apps/agents?project=1')
+  await flushPromises()
+  slow.resolve({ data: { enabled: false, projects: [], tasks: [] } })
+  await flushPromises()
+  expect(s.featureEnabled).toBe(true)
+  expect(s.currentProject?.id).toBe(1)
+  expect(s.tasks.map(task => task.id)).toEqual([10])
+  expect(s.openingRecord).toBe(false)
+})
+
+it('does not restore an old task after a project switch or a denied request', async () => {
+  const { w, s, get } = await setup(Agents)
+  const slow = gate()
+  get.mockImplementation(async (path, options) => {
+    if (path.endsWith('/tasks/{id}')) return slow.promise
+    if (options?.params?.query?.project_id === 1) return { error: { status: 403 } }
+    return agentData(path, options)
+  })
+  await w.vm.$router.push('/apps/agents?task=19')
+  await flushPromises()
+  expect(get).toHaveBeenCalledWith('/api/v1/agents/tasks/{id}', { params: { path: { id: 19 } } })
+  await w.vm.$router.push('/apps/agents?project=7')
+  await flushPromises()
+  slow.resolve({ data: { task: { id: 19, status: 'open', project_id: 1 } } })
+  await flushPromises()
+  expect(s.currentProject?.id).toBe(7)
+  expect(s.activeTaskDetail).toBeNull()
+  await w.vm.$router.push('/apps/agents?project=1')
+  await flushPromises()
+  expect(s.currentProject).toBeNull()
+  expect(s.tasks).toEqual([])
+  expect(s.workspace.activeTaskId).toBe(0)
+})
+
+it('checks the module before loading a project and follows the pending link on unlock', async () => {
+  const { w, s, get } = await setup(Agents)
+  get.mockClear().mockResolvedValueOnce({ data: { enabled: false } })
+    .mockImplementation(async (path, options) => agentData(path, options))
+  await w.vm.$router.push('/apps/agents?project=7')
+  await flushPromises()
+  expect(s.featureEnabled).toBe(false)
+  expect(get.mock.calls.map(([path]) => path)).toEqual(['/api/v1/agents/status'])
+  await s.loadAll()
+  expect(s.currentProject?.id).toBe(7)
+})
+
+it('clears the previous record on missing, forbidden and ambiguous links', async () => {
+  const { w, s, get } = await setup(Agents)
+  let denied = false
+  get.mockImplementation(async (path, options) =>
+    denied && path.endsWith('/projects') ? { error: { status: 403 } } : agentData(path, options))
+  const error = vi.spyOn(s.toast, 'error')
+  for (const query of ['project=99', 'project=1&task=3', 'project=1']) {
+    await s.openTaskDetail(10)
+    denied = query === 'project=1'
+    await w.vm.$router.push('/apps/agents?' + query)
+    await flushPromises()
+    expect(s.activeTaskDetail).toBeNull()
+    expect(s.workspace.activeTaskId).toBe(0)
+    expect(s.currentProject).toBeNull()
+    expect(s.activeView).toBe('overview')
+  }
+  expect(error).toHaveBeenCalledWith(t('agents.loadProjectFailed'))
+  expect(error).toHaveBeenCalledTimes(3)
+  expect(get.mock.calls.filter(([path]) => path.endsWith('/tasks/{id}'))).toHaveLength(3)
 })
 
 it.each(['modal', 'page', 'mobile'])('returns only the delegated task to its file source in %s mode', async (mode) => {

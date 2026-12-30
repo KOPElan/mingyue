@@ -5,24 +5,36 @@ import { normalizeCoreAppPath } from '@/utils/coreApps'
 
 type RecordQuery = Record<string, string>
 
-// Both notification links and direct page loads must name an exact, positive record ID.
+function positiveID(value: unknown): value is string {
+  return typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value))
+}
+
+// Apply the same closed set of query shapes to page loads and in-app requests.
 function recordQuery(path: string, query: LocationQuery): RecordQuery | null {
+  // Reject inherited fields, including a parsed __proto__ parameter.
+  const proto = Object.getPrototypeOf(query)
+  if (proto !== null && proto !== Object.prototype) return null
   const keys = Object.keys(query)
   if (!keys.length) return {}
-  const allowed = path === '/apps/agents' ? ['task'] : path === '/apps/anydrop' ? ['topic', 'message'] : []
-  if (!allowed[0] || !keys.includes(allowed[0]) || keys.some((key) => !allowed.includes(key))) return null
-  const result: RecordQuery = {}
-  for (const key of keys) {
-    const id = query[key]
-    if (typeof id !== 'string' || !/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(Number(id))) return null
-    result[key] = id
+  if (path === '/apps/anydrop' && positiveID(query.topic)) {
+    if (keys.length === 1) return { topic: query.topic }
+    if (keys.length === 2 && positiveID(query.message)) return { topic: query.topic, message: query.message }
   }
-  return result
+  if (keys.length !== 1) return null
+  if (path === '/apps/agents') {
+    if (positiveID(query.task)) return { task: query.task }
+    if (positiveID(query.project)) return { project: query.project }
+  }
+  if (path === '/apps/notes') {
+    if (query.new === '1') return { new: '1' }
+    if (typeof query.note === 'string' && /^[a-f0-9]{32}$/.test(query.note)) return { note: query.note }
+  }
+  return null
 }
 
 export function parseAppTarget(link: string) {
   // Never let URL resolution turn a protocol-relative path or traversal into a valid app.
-  const [rawPath, search = '', extra] = link.trim().split('?')
+  const [rawPath, search = '', extra] = link.split('?')
   if (extra !== undefined) return null
   if (!rawPath?.startsWith('/') || rawPath.trim() !== rawPath) return null
   const path = normalizeCoreAppPath(rawPath)

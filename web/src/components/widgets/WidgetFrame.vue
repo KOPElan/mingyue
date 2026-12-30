@@ -1,73 +1,74 @@
 <template>
-  <Teleport to="body">
-    <div ref="bounds" v-show="visible" class="widget-bounds" :class="{ docked: reserveDock }" :data-layer="widget.above ? 'pinned' : 'desktop'"
-      :style="{ zIndex }" :inert="(!widget.above && !!portal.activeModalAppPath) || undefined">
-      <aside ref="card" class="floating-widget my-glass my-glass-popover" :class="{ folded: widget.collapsed }"
-        :data-widget="widget.kind" :aria-label="name" v-bind="$attrs"
-        :style="{
-          left: point.x + 'px', top: point.y + 'px', visibility: ready ? 'visible' : 'hidden',
-          width: size ? size.width + 'px' : undefined, height: size ? size.height + 'px' : undefined,
-          maxHeight: size ? '100%' : undefined,
-        }"
-        @pointerdown.capture="widgets.raise(widget.kind)" @focusin="widgets.raise(widget.kind)" @keydown.esc.stop>
-        <header class="flex items-center px-2 gap-0.5">
-          <div class="drag-handle flex items-center gap-1.5 min-w-0 flex-1" tabindex="0"
-            role="group" :title="t('widget.move')" :aria-label="t('widget.move')"
-            @pointerdown="start" @pointermove="move" @pointerup="finish" @pointercancel="finish"
-            @lostpointercapture="finish" @keydown="nudge">
-            <GripVertical class="size-4 shrink-0 text-muted" />
-            <component :is="icon" class="widget-icon size-4 shrink-0" />
-            <h2 class="truncate text-sm font-semibold" :title="title">{{ title }}</h2>
-          </div>
-          <slot v-if="!widget.collapsed" name="actions" />
-          <MyButton variant="ghost" size="icon-sm" :title="layerLabel" :aria-label="layerLabel"
-            :aria-pressed="widget.above" @click="changeLayer">
-            <Pin class="size-4" :class="{ 'fill-current my-accent-text': widget.above }" />
-          </MyButton>
-          <MyButton variant="ghost" size="icon-sm" :title="launchLabel" :aria-label="launchLabel" @click="emit('open')">
-            <ArrowUpRight class="size-4" />
-          </MyButton>
-          <MyButton variant="ghost" size="icon-sm" :title="foldLabel" :aria-label="foldLabel"
-            :aria-expanded="!widget.collapsed" @click="widgets.fold(widget.kind)">
-            <component :is="widget.collapsed ? ChevronDown : Minus" class="size-4" />
-          </MyButton>
-          <MyButton variant="ghost" size="icon-sm" :title="t('widget.close')" :aria-label="t('widget.close')"
-            @click="dismiss"><X class="size-4" /></MyButton>
-        </header>
-        <!-- Folding must not unmount live terminal sessions. -->
-        <div v-show="!widget.collapsed" class="flex flex-col flex-1 min-h-0"><slot /></div>
-        <div v-if="!widget.collapsed" class="resize-handle" role="group" tabindex="0"
-          :title="t('widget.resize')" :aria-label="t('widget.resize')"
-          @pointerdown="start($event, 'resize')" @pointermove="move" @pointerup="finish"
-          @pointercancel="finish" @lostpointercapture="finish" @keydown="nudge($event, 'resize')"
-          @dblclick="resetSize" @keydown.enter.stop.prevent="resetSize">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-            stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-            <path d="M2 14 14 2M8 14l6-6" />
-          </svg>
+  <div ref="bounds" v-show="visible" class="widget-bounds" :class="{ docked: reserveDock }" :data-layer="widget.above ? 'pinned' : 'desktop'"
+    :style="{ zIndex }" :inert="(!widget.above && !!portal.activeModalAppPath) || undefined">
+    <aside ref="card" class="floating-widget my-glass my-glass-popover" :class="{ folded: widget.collapsed, 'dark-surface': definition.darkSurface }"
+      :data-widget="widget.kind" :aria-label="name" v-bind="$attrs"
+      :style="{
+        left: point.x + 'px', top: point.y + 'px', '--widget-width': (definition.defaultSize?.width ?? 312) / 16 + 'rem',
+        '--widget-height': definition.defaultSize?.height ? definition.defaultSize.height / 16 + 'rem' : undefined,
+        '--widget-accent': definition.accent,
+        visibility: ready ? 'visible' : 'hidden',
+        width: size ? size.width + 'px' : undefined, height: size ? size.height + 'px' : undefined,
+        maxHeight: size ? '100%' : definition.defaultSize?.height ? 'min(72dvh, 100%)' : undefined,
+      }"
+      @pointerdown.capture="widgets.raise(widget.kind)" @focusin="widgets.raise(widget.kind)" @keydown.esc.stop>
+      <header class="flex items-center px-2 gap-0.5">
+        <div class="drag-handle flex items-center gap-1.5 min-w-0 flex-1" tabindex="0"
+          role="group" :title="t('widget.move')" :aria-label="t('widget.move')"
+          @pointerdown="start" @pointermove="move" @pointerup="finish" @pointercancel="finish"
+          @lostpointercapture="finish" @keydown="nudge">
+          <GripVertical class="size-4 shrink-0 text-muted" />
+          <component :is="definition.icon" class="widget-icon size-4 shrink-0" />
+          <h2 class="truncate text-sm font-semibold" :title="title || name">{{ title || name }}</h2>
         </div>
-      </aside>
-    </div>
-  </Teleport>
+        <slot v-if="!widget.collapsed" name="actions" />
+        <MyButton variant="ghost" size="icon-sm" :title="layerLabel" :aria-label="layerLabel"
+          :aria-pressed="widget.above" @click="changeLayer">
+          <Pin class="size-4" :class="{ 'fill-current my-accent-text': widget.above }" />
+        </MyButton>
+        <MyButton v-if="definition.customFrame || definition.openApp" variant="ghost" size="icon-sm"
+          :title="launchLabel" :aria-label="launchLabel" @click="emit('open')">
+          <ArrowUpRight class="size-4" />
+        </MyButton>
+        <MyButton variant="ghost" size="icon-sm" :title="foldLabel" :aria-label="foldLabel"
+          :aria-expanded="!widget.collapsed" @click="widgets.fold(widget.kind)">
+          <component :is="widget.collapsed ? ChevronDown : Minus" class="size-4" />
+        </MyButton>
+        <MyButton variant="ghost" size="icon-sm" :title="t('widget.close')" :aria-label="t('widget.close')"
+          @click="dismiss"><X class="size-4" /></MyButton>
+      </header>
+      <!-- Folding must not unmount live terminal sessions. -->
+      <div v-show="!widget.collapsed" class="flex flex-col flex-1 min-h-0"><slot /></div>
+      <div v-if="!widget.collapsed" class="resize-handle" role="group" tabindex="0"
+        :title="t('widget.resize')" :aria-label="t('widget.resize')"
+        @pointerdown="start($event, 'resize')" @pointermove="move" @pointerup="finish"
+        @pointercancel="finish" @lostpointercapture="finish" @keydown="nudge($event, 'resize')"
+        @dblclick="resetSize" @keydown.enter.stop.prevent="resetSize">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor"
+          stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <path d="M2 14 14 2M8 14l6-6" />
+        </svg>
+      </div>
+    </aside>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, type Component } from 'vue'
+import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { MyButton } from '@mingyue-ui/vue'
 import { ArrowUpRight, ChevronDown, GripVertical, Minus, Pin, X } from 'lucide-vue-next'
 import { useI18n } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
-import { useWidgetStore, widgetNames, type WidgetInstance } from '@/stores/widgets'
-import { portalLayers } from '@/utils/portalLayers'
+import { useWidgetStore, type WidgetInstance } from '@/stores/widgets'
+import { useWidget } from '@/widgets/useWidget'
 import { useFloatingPosition } from '@/composables/useFloatingPosition'
 
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   widget: WidgetInstance
-  title: string
-  icon: Component
+  title?: string
   openLabel?: string
   onDismiss?: () => void
 }>()
@@ -78,14 +79,12 @@ const route = useRoute()
 const portal = usePortalStore()
 const toast = useToastStore()
 const widgets = useWidgetStore()
-const name = computed(() => t(widgetNames[props.widget.kind]))
+const { definition, close } = useWidget(() => props.widget.kind)
+const name = computed(() => t(definition.value.title))
 const visible = computed(() => props.widget.above || route.name === 'portal-home')
 const reserveDock = computed(() => portal.customizeMode || (!portal.effectiveDockAutoHide &&
   !route.path.startsWith('/apps/') && !(portal.activeModalAppPath && portal.modalMaximized)))
-const zIndex = computed(() => {
-  const base = props.widget.above ? portalLayers.pinnedWidget : portalLayers.widget
-  return base + Math.max(0, widgets.stack.indexOf(props.widget.kind))
-})
+const zIndex = computed(() => widgets.stack.indexOf(props.widget.kind) + 1)
 const layerLabel = computed(() => t(props.widget.above ? 'widget.unpin' : 'widget.pin'))
 const foldLabel = computed(() => t(props.widget.collapsed ? 'widget.expand' : 'widget.fold'))
 const launchLabel = computed(() => props.openLabel || t('widget.open', { name: name.value }))
@@ -93,22 +92,23 @@ const card = ref<HTMLElement>()
 const bounds = ref<HTMLElement>()
 const { point, size, ready, start, move, finish, nudge } = useFloatingPosition(bounds, card, {
   widget: () => props.widget,
-  minimum: { width: 280, height: ['terminal', 'files'].includes(props.widget.kind) ? 176 : 112 },
+  minimum: definition.value.minSize ?? { width: 280, height: 112 },
   move: position => widgets.move(props.widget.kind, position),
   resize: (size, anchor) => widgets.resize(props.widget.kind, size, anchor),
   initial: ({ x, y }, width) => {
     // On small screens cascade in mount order. Raising a card must not move
     // it or make another card's handle jump out from under the pointer.
-    if (width < 960 && widgets.items.length > 1) {
+    const top = width < 640 ? 100 : 72
+    const start = portal.customizeMode ? top + (width < 960 ? 140 : 88) : top
+    if (width < 640 || (width < 960 && widgets.items.length > 1)) {
       const index = widgets.items.findIndex(item => item.kind === props.widget.kind)
-      return { x: Math.round(x / 2), y: (width < 640 ? 100 : 72) + Math.max(0, index) * 52 }
+      return { x: Math.round(x / 2), y: start + Math.max(0, index) * 52 }
     }
+    const { corner, offset } = widgets.placement(props.widget.kind)
     const bottom = y - (reserveDock.value ? 6 : 86)
-    switch (props.widget.kind) {
-      case 'approvals': return { x: x - 12, y: 72 }
-      case 'files': return { x: 12, y: 72 }
-      case 'terminal': return { x: 12, y: bottom }
-      case 'note': return { x: x - 12, y: bottom }
+    return {
+      x: corner.endsWith('right') ? x - 12 - offset : 12 + offset,
+      y: corner.startsWith('bottom') ? bottom - offset : start + offset,
     }
   },
 })
@@ -124,7 +124,7 @@ function changeLayer() {
 
 function dismiss() {
   if (props.onDismiss) props.onDismiss()
-  else widgets.close(props.widget.kind)
+  else close()
 }
 </script>
 
@@ -146,22 +146,13 @@ html[data-keyboard] .widget-bounds {
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  width: min(19.5rem, 100%);
+  width: min(var(--widget-width), 100%);
+  height: var(--widget-height, auto);
   max-height: min(24rem, 58dvh, 100%);
   border-radius: 1.125rem;
   overflow: hidden;
   color: var(--my-fg);
   --my-lg-popover-alpha: .96;
-}
-.floating-widget[data-widget=files] { width: min(22rem, 100%); }
-.floating-widget[data-widget=terminal] {
-  width: min(36rem, 100%);
-  height: 23rem;
-  max-height: min(72dvh, 100%);
-  --widget-accent: var(--my-success-text);
-}
-.floating-widget[data-widget=approvals], .floating-widget[data-widget=note] {
-  --widget-accent: var(--my-warning-text);
 }
 .floating-widget.folded { width: min(18rem, 100%); height: auto; }
 .widget-icon { color: var(--widget-accent, var(--my-accent-top)); }
@@ -192,7 +183,7 @@ header {
   user-select: none;
   color: var(--my-fg-muted);
 }
-:where(.floating-widget[data-widget=terminal]) .resize-handle { color: var(--color-zinc-400); }
+:where(.floating-widget.dark-surface) .resize-handle { color: var(--color-zinc-400); }
 .resize-handle:is(:hover, :focus-visible, :active) {
   background: color-mix(in srgb, var(--my-accent-top) 18%, transparent);
   color: var(--my-accent-top);

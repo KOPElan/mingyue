@@ -1,5 +1,5 @@
 <template>
-  <WidgetFrame :widget="widget" :title="title" :icon="TerminalIcon"
+  <WidgetFrame :widget="widget" :title="title"
     :open-label="t('widget.terminalReturn')" :on-dismiss="dismiss" @open="returnToApp">
     <template #actions>
       <span v-if="live" role="status" class="size-2 rounded-full mx-1 shrink-0"

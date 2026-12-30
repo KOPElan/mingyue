@@ -1,5 +1,5 @@
 <template>
-  <WidgetFrame :widget="widget" :title="note ? noteName(note) : t('notes.sticky')" :icon="StickyNote"
+  <WidgetFrame :widget="widget" :title="note ? noteName(note) : t('notes.sticky')"
     :open-label="t('notes.open')" @open="openOriginal">
     <div v-if="floating.issue" class="flex gap-2 px-4 py-2 items-center text-warning text-xs" role="alert">
       <span>{{ t(`notes.${floating.issue}`) }}</span>
@@ -34,7 +34,7 @@
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MyButton } from '@mingyue-ui/vue'
-import { Circle, CircleCheck, ListChecks, Paperclip, RefreshCw, StickyNote } from 'lucide-vue-next'
+import { Circle, CircleCheck, ListChecks, Paperclip, RefreshCw } from 'lucide-vue-next'
 import { useI18n } from '@/i18n'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
 import type { WidgetInstance } from '@/stores/widgets'

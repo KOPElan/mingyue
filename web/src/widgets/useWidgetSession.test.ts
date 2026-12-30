@@ -1,0 +1,52 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { createPinia, disposePinia, setActivePinia } from 'pinia'
+import { effectScope } from 'vue'
+import { useSessionStore } from '@/stores/session'
+import { useWidgetStore } from '@/stores/widgets'
+import { useWidgetSession } from './useWidgetSession'
+
+beforeEach(() => {
+  localStorage.clear()
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const session = useSessionStore()
+  session.authenticated = true
+  session.user = { id: 4, created_at: '2026-01-01', updated_at: '2026-01-01', username: 'alice', display_name: 'Alice' }
+  return () => disposePinia(pinia)
+})
+afterEach(() => localStorage.clear())
+
+it('transfers the original resource exactly once and distinguishes a restored layout from an absent window', () => {
+  const hooks = { onDetach: vi.fn(), onRestore: vi.fn(), onClose: vi.fn() }
+  const scope = effectScope()
+  const owner = scope.run(() => useWidgetSession('terminal', hooks))!
+  const resource = { id: 5 }
+  expect(owner.restore()).toBeUndefined()
+  expect(owner.detach(resource)).toBe(true)
+  expect(owner.detach({ id: 6 })).toBe(false)
+  expect(hooks.onDetach).toHaveBeenCalledExactlyOnceWith(resource)
+  expect(owner.restore()).toBe(resource)
+  expect(hooks.onRestore).toHaveBeenCalledExactlyOnceWith(resource)
+  useWidgetStore().add('terminal')
+  expect(owner.restore()).toBeNull()
+  expect(hooks.onRestore).toHaveBeenCalledOnce()
+  scope.stop()
+  expect(hooks.onClose).not.toHaveBeenCalled()
+})
+
+it('releases owned resources on close, sign-out or scope disposal, without double disposal', () => {
+  const onClose = vi.fn()
+  const scope = effectScope()
+  const owner = scope.run(() => useWidgetSession('terminal', { onClose }))!
+  owner.detach({ id: 1 })
+  useWidgetStore().close('terminal')
+  expect(onClose).toHaveBeenCalledTimes(1)
+  owner.detach({ id: 2 })
+  useSessionStore().authenticated = false
+  expect(onClose).toHaveBeenCalledTimes(2)
+  expect(owner.detach({ id: 3 })).toBe(false)
+  useSessionStore().authenticated = true
+  owner.detach({ id: 4 })
+  scope.stop()
+  expect(onClose.mock.calls.map(([value]) => value.id)).toEqual([1, 2, 4])
+})

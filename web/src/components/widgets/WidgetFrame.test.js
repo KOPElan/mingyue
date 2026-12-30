@@ -2,13 +2,11 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { defineComponent, h, nextTick, onUnmounted } from 'vue'
-import { enableAutoUnmount, mount, DOMWrapper } from '@vue/test-utils'
-import { Terminal } from 'lucide-vue-next'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import { t } from '@/i18n'
 import { useSessionStore } from '@/stores/session'
 import { usePortalStore } from '@/stores/portal'
 import { useWidgetStore } from '@/stores/widgets'
-import { portalLayers } from '@/utils/portalLayers'
 import WidgetFrame from './WidgetFrame.vue'
 
 enableAutoUnmount(afterEach)
@@ -38,10 +36,10 @@ afterEach(() => {
 function render(extra = {}, slots = {}) {
   widgets.add('terminal')
   const wrapper = mount(WidgetFrame, {
-    props: { widget: widgets.get('terminal'), title: 'Demo', icon: Terminal, ...extra },
+    props: { widget: widgets.get('terminal'), title: 'Demo', ...extra },
     global: { plugins: [router] }, slots,
   })
-  const card = new DOMWrapper(document.querySelector('aside[data-widget=terminal]'))
+  const card = wrapper.get('aside[data-widget=terminal]')
   const frame = card.element.parentElement
   const resize = (width, height) => {
     Object.defineProperty(frame, 'clientWidth', { value: width, configurable: true })
@@ -62,7 +60,7 @@ it('keeps the live content on fold and route switches, and respects window, dock
   const original = card.get('input').element
   widgets.add('approvals')
   await nextTick()
-  expect(+frame.style.zIndex).toBeLessThan(portalLayers.app)
+  expect(frame.dataset.layer).toBe('desktop')
   await card.trigger('pointerdown')
   expect(widgets.stack.at(-1)).toBe('terminal')
   portal.activeModalAppPath = '/apps/files'
@@ -74,8 +72,7 @@ it('keeps the live content on fold and route switches, and respects window, dock
   portal.activeModalAppPath = ''
   await click('widget.pin')
   expect(frame.hasAttribute('inert')).toBe(false)
-  expect(+frame.style.zIndex).toBeGreaterThan(portalLayers.app)
-  expect(+frame.style.zIndex).toBeLessThan(40)
+  expect(frame.dataset.layer).toBe('pinned')
   await router.push('/apps/files')
   expect(frame.style.display).not.toBe('none')
   await click('widget.fold')
@@ -114,6 +111,17 @@ it('lets a live session handle a close request before removing the widget', asyn
   await click('widget.close')
   expect(onDismiss).toHaveBeenCalledOnce()
   expect(widgets.get('terminal')).toBeTruthy()
+})
+
+it('leaves the mobile search and customization controls above a new floating window', async () => {
+  const { card, resize } = render()
+  resize(374, 724)
+  await nextTick()
+  expect(card.element.style.top).toBe('100px')
+  portal.customizeMode = true
+  await nextTick()
+  expect(card.element.style.top).toBe('240px')
+  expect(widgets.get('terminal').position).toBeNull()
 })
 
 it('staggered phone headers stay in place when a widget comes to the front', async () => {

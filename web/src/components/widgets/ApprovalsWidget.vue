@@ -1,5 +1,5 @@
 <template>
-  <WidgetFrame :widget="widget" :title="title" :icon="ShieldAlert"
+  <WidgetFrame :widget="widget" :title="title"
     :open-label="t(latest ? 'agents.openTaskDetail' : 'agents.openHub')" @open="open">
     <template #actions>
       <MyButton type="button" size="icon-sm" variant="ghost" :aria-label="t('common.refresh')"
@@ -33,7 +33,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { ArrowUpRight, CircleCheck, RefreshCw, ShieldAlert } from 'lucide-vue-next'
+import { ArrowUpRight, CircleCheck, RefreshCw } from 'lucide-vue-next'
 import { MyButton } from '@mingyue-ui/vue'
 import { apiClient, type Schemas } from '@/api/client'
 import { useAppNavigation } from '@/composables/useAppNavigation'

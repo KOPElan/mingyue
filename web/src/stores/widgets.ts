@@ -3,17 +3,10 @@ import { defineStore } from 'pinia'
 import { t } from '@/i18n'
 import { useSessionStore } from './session'
 import { useToastStore } from './toast'
+import { widgetKinds, widgetRegistry, validTarget, type WidgetKind } from '@/widgets/registry'
+import type { WidgetSize, Corner } from '@/widgets/defineWidget'
 
-// Each built-in provides one reusable surface. A target is a navigation hint,
-// never a permission to read a resource or a token to resume a live session.
-export const widgetNames = {
-  note: 'notes.sticky',
-  approvals: 'widget.approvalsTitle',
-  files: 'app.files.title',
-  terminal: 'app.terminal.title',
-} as const
-export type WidgetKind = keyof typeof widgetNames
-export type WidgetSize = { width: number; height: number }
+export type { WidgetKind, WidgetSize }
 type Point = { x: number; y: number }
 export interface WidgetInstance {
   kind: WidgetKind
@@ -36,13 +29,6 @@ function readSize(size?: WidgetSize | null): WidgetSize | null {
     ? { width, height } : null
 }
 
-function validTarget(kind: WidgetKind, target: unknown): target is string {
-  if (typeof target !== 'string') return false
-  if (kind === 'note') return /^[a-f0-9]{32}$/.test(target)
-  if (kind === 'files') return !target || (target.startsWith('/') && target.length <= 4096 && !target.includes('\0'))
-  return target === ''
-}
-
 export const useWidgetStore = defineStore('widgets', () => {
   const session = useSessionStore()
   const toast = useToastStore()
@@ -51,15 +37,31 @@ export const useWidgetStore = defineStore('widgets', () => {
   const pinned = ref(new Set<WidgetKind>())
   const stack = ref<WidgetKind[]>([])
 
+  // Allocate a slot only on open. Focusing or closing a sibling must not
+  // move a window that the user is already interacting with.
+  const corners: Corner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right']
+  const slots = new Map<WidgetKind, number>()
+  function allocate(kind: WidgetKind) {
+    const occupied = new Set(slots.values())
+    const preferred = widgetRegistry[kind].corner
+    let slot = preferred ? corners.indexOf(preferred) : 0
+    if (occupied.has(slot)) {
+      slot = 0
+      while (occupied.has(slot)) slot++
+    }
+    slots.set(kind, slot)
+  }
+
   // Keep the existing sticky-note device key. Only restore known fields, never
   // serialized component names, task data, note bodies or terminal state.
   function key(kind: WidgetKind) {
-    return (kind === 'note' ? 'mingyue.sticky.' : `mingyue.widgets.${kind}.`) + account.value
+    return (widgetRegistry[kind].storagePrefix ?? `mingyue.widgets.${kind}.`) + account.value
   }
   watch(account, owner => {
     const restored: WidgetInstance[] = []
     pinned.value.clear()
-    if (owner) for (const kind of Object.keys(widgetNames) as WidgetKind[]) {
+    slots.clear()
+    if (owner) for (const kind of widgetKinds) {
       try {
         const name = key(kind)
         const above = localStorage.getItem(name + '.layer') === 'pinned'
@@ -68,6 +70,7 @@ export const useWidgetStore = defineStore('widgets', () => {
         if (!raw) continue
         const prefs = JSON.parse(raw)
         if (!validTarget(kind, prefs.id)) continue
+        allocate(kind)
         restored.push({
           kind, target: prefs.id, above, collapsed: prefs.collapsed === true,
           position: readPosition(prefs.position), size: readSize(prefs.size),
@@ -80,6 +83,11 @@ export const useWidgetStore = defineStore('widgets', () => {
 
   function get(kind: WidgetKind) {
     return items.value.find(item => item.kind === kind)
+  }
+
+  function placement(kind: WidgetKind) {
+    const slot = slots.get(kind) ?? 0
+    return { corner: corners[slot % corners.length]!, offset: Math.floor(slot / corners.length) * 44 }
   }
 
   function save(item: WidgetInstance) {
@@ -101,10 +109,13 @@ export const useWidgetStore = defineStore('widgets', () => {
     const item = get(kind) ?? { kind, above: pinned.value.has(kind), collapsed: false, target, position: null, size: null }
     item.target = target
     item.collapsed = false
-    if (!get(kind)) items.value.push(item)
+    if (!get(kind)) {
+      allocate(kind)
+      items.value.push(item)
+    }
     raise(kind)
     save(item)
-    if (kind !== 'note') toast.info(t(item.above ? 'widget.onTop' : 'widget.onDesktop'))
+    if (!widgetRegistry[kind].silent) toast.info(t(item.above ? 'widget.onTop' : 'widget.onDesktop'))
   }
 
   function setTarget(kind: WidgetKind, target: string) {
@@ -145,7 +156,7 @@ export const useWidgetStore = defineStore('widgets', () => {
   }
 
   function toggleLayer(kind: WidgetKind) {
-    if (!account.value) return
+    if (!account.value || !widgetRegistry[kind]) return
     const item = get(kind)
     const above = !pinned.value.has(kind)
     if (above) pinned.value.add(kind)
@@ -159,11 +170,13 @@ export const useWidgetStore = defineStore('widgets', () => {
   }
 
   function close(kind: WidgetKind) {
+    if (!widgetRegistry[kind]) return
+    slots.delete(kind)
     items.value = items.value.filter(item => item.kind !== kind)
     stack.value = stack.value.filter(k => k !== kind)
     if (!account.value) return
     try { localStorage.removeItem(key(kind)) } catch { /* Best effort. */ }
   }
 
-  return { account, items, pinned, stack, get, add, raise, close, move, resize, fold, toggleLayer, setTarget }
+  return { account, items, pinned, stack, get, placement, add, raise, close, move, resize, fold, toggleLayer, setTarget }
 })

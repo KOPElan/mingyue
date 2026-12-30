@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import { apiClient, type Schemas } from '@/api/client'
 import { asDraft, saveIssue, type Draft } from '@/utils/notes'
 import { useWidgetStore } from './widgets'
+import { useWidget } from '@/widgets/useWidget'
 
 interface Editor {
   current: () => Draft | null
@@ -14,8 +15,8 @@ interface Editor {
 
 export const useFloatingNoteStore = defineStore('floatingNote', () => {
   const widgets = useWidgetStore()
-  const id = computed(() => widgets.get('note')?.target ?? '')
-  const above = computed(() => widgets.pinned.has('note'))
+  const { instance, pinned: above, close, show: showWidget } = useWidget('note')
+  const id = computed(() => instance.value?.target ?? '')
   const saved = shallowRef<Draft | null>(null)
   const editor = shallowRef<Editor | null>(null)
   const live = computed(() => editor.value?.current()?.id === id.value ? editor.value : null)
@@ -28,16 +29,12 @@ export const useFloatingNoteStore = defineStore('floatingNote', () => {
   let wanted = ''
   let pending: Promise<void> | undefined
 
-  function close() {
-    widgets.close('note')
-  }
-
   let showing = false
   function show(draft: Draft) {
     if (draft.archived || !draft.revision) return
     showing = true
     try {
-      widgets.add('note', draft.id)
+      showWidget(draft.id)
       if (id.value === draft.id) saved.value = draft
     } finally {
       showing = false

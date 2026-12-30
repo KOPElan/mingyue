@@ -191,7 +191,13 @@ MingYue 从 npm 安装 `@mingyue-ui/core`、`@mingyue-ui/vue` 和开发工具 `@
 - Agent 和商店设置中的 6 个路径字段均使用 `MyFormField` 配合 `v-bind="control"`。[PathInput](../web/src/components/PathInput.vue) 继续提供业务路径建议，`MyPathInput` 将标签、名称和提示关联到原生输入框。切换导入方式时，字段标签更新，已填写的路径保留。
 - [AgentRichText](../web/src/components/AgentRichText.vue) 复用 `my-prose` 的列表标记和 `my-code-block` 的代码框。已移除 0.3.3 的列表与代码边框兼容样式。明月保留对话间距、文件跳转、提及和复制交互。
 
+### 待回补 · 通知浮层的视口边界
+
+`MyNotificationBell` 以触发按钮的右边缘定位。在 390px 宽的门户上，按钮右侧还有多项操作，导致部分通知被裁到屏幕左侧。明月暂时在窄屏将通知面板居中，保留安全区，并提高底色不透明度。建议组件库在打开和调整尺寸时按实际面板宽度限制左右偏移，优先跟随按钮，两侧至少保留 12px。组件库验证后可移除明月的居中规则。收件箱同步和目标跳转继续由明月负责。
+
 ## 回归检查
+
+在手机宽度下分别从门户和全屏应用打开铃铛，检查标题、未读数、全部已读和清空按钮都在视口内。点击 Anydrop 提醒后应进入对应主题并高亮消息。
 
 在 `web` 目录执行以下命令。
 

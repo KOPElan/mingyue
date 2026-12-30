@@ -270,6 +270,18 @@ html.light .hero-clock-text {
     padding-bottom: calc(var(--my-touch-size) + 1rem + var(--my-safe-bottom));
   }
 }
+/* The teleported bell can sit well left of the last action in a split header. */
+body > .my-glass-popover:has(> .my-notify-list) {
+  --my-lg-popover-alpha: 0.94;
+}
+@media (width < 36rem) {
+  body > .my-glass-popover:has(> .my-notify-list) {
+    left: var(--my-safe-left);
+    right: var(--my-safe-right) !important;
+    margin-inline: auto;
+    max-width: calc(100vw - 24px - var(--my-safe-left) - var(--my-safe-right));
+  }
+}
 body > .my-modal-backdrop:has(> .my-modal-panel) {
   padding: max(1rem, var(--my-safe-top)) max(1rem, var(--my-safe-right))
     max(1rem, var(--my-safe-bottom)) max(1rem, var(--my-safe-left));

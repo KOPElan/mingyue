@@ -1,4 +1,4 @@
-import { actionError, type Schemas } from '@/api/client'
+import { actionError, type FileEntry, type Schemas } from '@/api/client'
 import { t } from '@/i18n'
 import { useToastStore } from '@/stores/toast'
 
@@ -12,7 +12,16 @@ export type TaskSourceFile = Schemas['AttachmentRef'] & {
   size: number
 }
 
+export type ServerFile = Pick<FileEntry, 'path' | 'name' | 'size' | 'mod_time' | 'version'>
+
+export const serverFileLimit = 64
+
+export function isAgentSourceFile(file: FileEntry) {
+  return !file.is_dir && !file.is_symlink && /^(-|[alTugt]+)[rwx-]{9}$/.test(file.mode)
+}
+
 export interface AgentTaskPrefill {
+  serverFiles?: ServerFile[]
   files?: TaskSourceFile[]
   title: string
   content: string

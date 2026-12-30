@@ -1,19 +1,30 @@
 import { defineStore } from 'pinia'
 import { shallowRef, watch } from 'vue'
-import type { AgentTaskPrefill } from '@/utils/agentTasks'
+import type { FileEntry } from '@/api/client'
+import { t } from '@/i18n'
+import { isAgentSourceFile, serverFileLimit, type AgentTaskPrefill } from '@/utils/agentTasks'
+import { useToastStore } from './toast'
 import { useSessionStore } from './session'
 
-// Keep the editable snapshot in memory. Never accept a path, recipient or project from the source app.
+// Paths stay in this session until the user confirms a server-side import.
+// Generic callers can only seed text and note references, never a recipient or project.
 export const useAgentTask = defineStore('agentTask', () => {
   const session = useSessionStore()
+  const toast = useToastStore()
+  const sourceDir = shallowRef('')
+  const taskOrigin = shallowRef<{ taskId: number; dir: string }>()
   const prefill = shallowRef<AgentTaskPrefill>()
   const notice = shallowRef<{ id: number; message: string; failed: boolean }>()
 
   function close() {
     prefill.value = undefined
     notice.value = undefined
+    sourceDir.value = ''
   }
-  watch(() => session.user?.id, close, { flush: 'sync' })
+  watch(() => session.user?.id, () => {
+    close()
+    taskOrigin.value = undefined
+  }, { flush: 'sync' })
 
   function openAgentTask({ title, content, source, files }: AgentTaskPrefill) {
     if (prefill.value) return
@@ -24,5 +35,19 @@ export const useAgentTask = defineStore('agentTask', () => {
     }
   }
 
-  return { prefill, notice, openAgentTask, close }
+  function openFileTask(files: FileEntry[], dir: string) {
+    if (prefill.value || !files.length) return
+    if (files.length > serverFileLimit) return toast.error(t('agents.serverLimit'))
+    if (!files.every(isAgentSourceFile)) return toast.error(t('files.agentRegularOnly'))
+    notice.value = undefined
+    sourceDir.value = dir
+    prefill.value = {
+      source: t('app.files.title'),
+      title: t('agents.fileTaskTitle'),
+      content: '',
+      serverFiles: files.map(({ path, name, size, mod_time, version }) => ({ path, name, size, mod_time, version })),
+    }
+  }
+
+  return { prefill, notice, sourceDir, taskOrigin, openAgentTask, openFileTask, close }
 })

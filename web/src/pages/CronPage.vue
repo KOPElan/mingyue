@@ -50,7 +50,7 @@
           class="rounded-2xl p-4 space-y-3 hover:border-white/15 transition-colors"
         >
           <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0 flex-1 space-y-1.5">
+            <div class="min-w-0 flex-[1_1_20rem] space-y-1.5">
               <div class="flex flex-wrap items-center gap-2">
                 <span class="text-sm font-semibold text-white">{{ taskTitle(task) }}</span>
                 <span
@@ -100,7 +100,7 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <div class="flex flex-wrap items-center gap-2 max-w-full">
               <MySwitch v-if="!task.system_key"
                 :model-value="task.enabled"
                 :aria-label="task.name"
@@ -108,12 +108,12 @@
                 class="shrink-0"
               />
 
-              <MyButton v-if="!task.system_key"
+              <MyButton
                 variant="soft" size="xs"
-                :disabled="runningCronId === task.id"
+                :loading="runningCronIds.has(task.id)"
                 @click="runCronNow(task)"
               >
-                <Play class="w-3 h-3" :class="runningCronId === task.id ? 'animate-pulse' : ''" />
+                <Play v-if="!runningCronIds.has(task.id)" class="w-3 h-3" />
                 <span>{{ t('ops.cronRunNow') }}</span>
               </MyButton>
               <MyButton
@@ -342,7 +342,7 @@ const loading = ref(false)
 const searchQuery = ref('')
 const cronOSUser = ref('')
 const cronTasks = ref<CronTask[]>([])
-const runningCronId = ref<number | null>(null)
+const runningCronIds = reactive(new Set<number>())
 
 const cronModalOpen = ref(false)
 const editingCronId = ref<number | null>(null)
@@ -525,7 +525,8 @@ async function deleteCronTask(task: CronTask) {
 }
 
 async function runCronNow(task: CronTask) {
-  runningCronId.value = task.id
+  if (runningCronIds.has(task.id)) return
+  runningCronIds.add(task.id)
   try {
     const { data, error } = await apiClient.POST('/api/v1/ops/cron/{id}/run', {
       params: { path: { id: task.id } },
@@ -534,15 +535,15 @@ async function runCronNow(task: CronTask) {
       toast.error(extractApiError(error))
       return
     }
-    toast.success(
-      t('ops.cronRunDone', {
-        status: cronStatusLabel(data.status),
-        ms: data.duration_ms,
-      }),
-    )
+    const message = t('ops.cronRunDone', {
+      status: cronStatusLabel(data.status),
+      ms: data.duration_ms,
+    })
+    if (data.status === 'success') toast.success(message)
+    else toast.error(message)
     await loadCronTasks()
   } finally {
-    runningCronId.value = null
+    runningCronIds.delete(task.id)
   }
 }
 

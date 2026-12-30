@@ -56,7 +56,7 @@ These screenshots use sample data. Select an image to view it at full size.
 
 Choose **Delegate to Agent** in Notes to review or remove files, select a project and save a draft or dispatch the task. Deleting the original note leaves the task’s attachments intact. People who can view the task can read these files. Dispatch may share them with a model provider.
 
-Under Scheduled Jobs, filter for system jobs to see the cleanup history. At minute 17 of each hour, MingYue checks for temporary uploads and unreferenced managed files past the 24-hour grace period. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
+Under Scheduled Jobs, filter for system jobs to run attachment cleanup or view its history. MingYue checks daily at 03:17 server local time for temporary uploads and unreferenced managed files past the 24-hour grace period. Manual runs follow the same rules and leave the next scheduled run unchanged. Older notes join the shared store on first handoff. Existing Agent files keep their original paths.
 
 [Try v1.3.0-dev.3](https://github.com/KOPElan/mingyue/releases/tag/v1.3.0-dev.3) · [System capabilities and roadmap (Chinese)](docs/system-capabilities.md)
 

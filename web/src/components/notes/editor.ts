@@ -4,6 +4,7 @@ import { baseKeymap } from 'prosemirror-commands'
 import { history, redo, undo } from 'prosemirror-history'
 import { keymap } from 'prosemirror-keymap'
 import type { Schemas } from '@/api/client'
+import type { FileReference } from '@/utils/serverFiles'
 
 export type Block = Schemas['NoteBlock']
 export type NoteFile = Schemas['NoteFile']
@@ -19,7 +20,7 @@ const schema = new Schema({
       toDOM: () => ['p', 0],
     },
     file: {
-      group: 'block', atom: true, attrs: { id: {} },
+      group: 'block', atom: true, attrs: { id: { default: null }, reference: { default: null } },
       toDOM: () => ['div', { contenteditable: 'false' }],
     },
     text: {},
@@ -35,7 +36,8 @@ function line(text = '', check: boolean | null = null) {
 export function toBlocks(doc: Node): Block[] {
   const blocks: Block[] = []
   doc.forEach(node => {
-    if (node.type === file) blocks.push({ kind: 'file', file_id: node.attrs.id })
+    if (node.attrs.reference) blocks.push({ kind: 'reference', reference: node.attrs.reference })
+    else if (node.type === file) blocks.push({ kind: 'file', file_id: node.attrs.id })
     else if (node.attrs.check === null) blocks.push({ kind: 'text', text: node.textContent })
     else blocks.push({ kind: 'check', text: node.textContent, checked: node.attrs.check })
   })
@@ -73,8 +75,8 @@ const nextCheck: Command = (state, dispatch) => {
 }
 
 export function createEditorState(blocks: Block[]) {
-  const content = blocks.map(b => b.kind === 'file'
-    ? file.create({ id: b.file_id })
+  const content = blocks.map(b => b.kind === 'file' || b.kind === 'reference'
+    ? file.create({ id: b.file_id, reference: b.reference })
     : line(b.text, b.kind === 'check' ? !!b.checked : null))
   if (!content.length || content.at(-1)?.type === file) content.push(line())
   return EditorState.create({
@@ -97,10 +99,12 @@ export function createEditorState(blocks: Block[]) {
   })
 }
 
-export function insertFiles(state: EditorState, pos: number, ids: number[]) {
+export function insertFiles(state: EditorState, pos: number, items: (number | FileReference)[]) {
   const selection = TextSelection.near(state.doc.resolve(pos))
   const tr = state.tr.setSelection(selection)
-  const files = Fragment.fromArray(ids.map(id => file.create({ id })))
+  const files = Fragment.fromArray(items.map(item => file.create(
+    typeof item === 'number' ? { id: item } : { reference: item },
+  )))
   const { $from } = selection
   if ($from.parent.attrs.check != null && $from.parent.content.size) {
     // An attachment is a separate block. Never turn one task into two by dropping on its label.
@@ -110,7 +114,7 @@ export function insertFiles(state: EditorState, pos: number, ids: number[]) {
   }
   if (tr.doc.lastChild?.type === file) tr.insert(tr.doc.content.size, line())
   tr.doc.forEach((node, offset) => {
-    if (node.type === file && node.attrs.id === ids.at(-1)) {
+    if (node === files.lastChild) {
       tr.setSelection(TextSelection.near(tr.doc.resolve(offset + node.nodeSize)))
     }
   })

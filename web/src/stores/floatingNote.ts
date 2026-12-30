@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { apiClient, type Schemas } from '@/api/client'
-import { asDraft, saveIssue, type Draft } from '@/utils/notes'
+import { asDraft, noteReferenceURLs, saveIssue, type Draft } from '@/utils/notes'
 import { useWidgetStore } from './widgets'
 import { useWidget } from '@/widgets/useWidget'
 
@@ -18,6 +18,7 @@ export const useFloatingNoteStore = defineStore('floatingNote', () => {
   const { instance, pinned: above, close, show: showWidget } = useWidget('note')
   const id = computed(() => instance.value?.target ?? '')
   const saved = shallowRef<Draft | null>(null)
+  const referenceURLs = computed(() => noteReferenceURLs(saved.value))
   const editor = shallowRef<Editor | null>(null)
   const live = computed(() => editor.value?.current()?.id === id.value ? editor.value : null)
   const note = computed(() => live.value?.current() ?? saved.value)
@@ -137,7 +138,7 @@ export const useFloatingNoteStore = defineStore('floatingNote', () => {
   }
 
   return {
-    id, above, note, issue, loading, locked,
+    id, above, note, referenceURLs, issue, loading, locked,
     show, close, receive, refresh, connect, requestOpen, takeRequest, toggle, waitForWrite,
   }
 })

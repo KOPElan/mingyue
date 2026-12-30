@@ -10,6 +10,8 @@ import { usePortalStore } from '@/stores/portal'
 import { useToastStore } from '@/stores/toast'
 import { useSessionStore } from '@/stores/session'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
+import { useAgentTask } from '@/stores/agentTask'
+import ServerFilePicker from '@/components/ServerFilePicker.vue'
 import NotesPage from './NotesPage.vue'
 
 const path = '/apps/notes'
@@ -36,7 +38,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function render(query, { modal = false, mobile = false, launch = false } = {}) {
+async function render(query, { modal = false, mobile = false, launch = false, editor = false } = {}) {
   vi.stubGlobal('matchMedia', () => Object.assign(new EventTarget(), { matches: mobile }))
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:all(.*)*', component: {} }] })
   const portal = usePortalStore()
@@ -47,7 +49,7 @@ async function render(query, { modal = false, mobile = false, launch = false } =
     attachTo: document.body,
     global: {
       plugins: [router], provide: { inAppModal: modal },
-      stubs: { NoteEditor: true, AppHeaderSearch: true, AddWidgetButton: true },
+      stubs: { NoteEditor: !editor, ServerFilePicker: true, AppHeaderSearch: true, AddWidgetButton: true },
     },
   })
   await flushPromises()
@@ -58,6 +60,39 @@ async function render(query, { modal = false, mobile = false, launch = false } =
   }
   return { wrapper, portal, visit, title: () => wrapper.get('.note-title') }
 }
+
+it('saves and delegates a server reference alone, then detaches it without a file operation', async () => {
+  const { wrapper } = await render({ new: '1' }, { mobile: true, editor: true })
+  const ref = { name: 'plan.md', path: '/server/plan.md', size: 100 }
+  const pick = () => wrapper.get('[aria-label="' + t('files.referenceServer') + '"]').trigger('click')
+  const save = async () => {
+    await wrapper.get('.note-scroll').trigger('keydown', { key: 's', ctrlKey: true })
+    await flushPromises()
+  }
+  const remove = vi.spyOn(apiClient, 'DELETE')
+  const fetch = vi.fn()
+  vi.stubGlobal('fetch', fetch)
+  await pick()
+  const picker = wrapper.getComponent(ServerFilePicker)
+  expect(picker.props('limit')).toBe(64)
+  picker.vm.$emit('select', [{ ...ref, version: 'do-not-save', mode: '-rw-r--r--' }])
+  await flushPromises()
+  await save()
+  expect(put).toHaveBeenCalledOnce()
+  expect(put.mock.calls[0][1].body.blocks[0]).toEqual({ kind: 'reference', reference: ref })
+  expect(wrapper.get('.ProseMirror').text()).toContain(ref.name)
+  expect(wrapper.find('[aria-label="' + t('common.download') + ' plan.md"]').exists()).toBe(true)
+  await pick()
+  expect(wrapper.getComponent(ServerFilePicker).props('excluded')).toEqual([ref.path])
+  wrapper.getComponent(ServerFilePicker).vm.$emit('close')
+  await wrapper.get('[aria-label="' + t('agents.delegate') + '"]').trigger('click')
+  expect(useAgentTask().prefill).toMatchObject({ title: ref.name, content: '', references: [ref] })
+  await wrapper.get('[aria-label="' + t('files.removeReference') + ' plan.md"]').trigger('click')
+  await save()
+  expect(put.mock.calls[1][1].body.blocks).toEqual([{ kind: 'text', text: '' }])
+  expect(remove).not.toHaveBeenCalled()
+  expect(fetch).not.toHaveBeenCalled()
+})
 
 it('opens the requested archived note on mobile and returns to the archive list', async () => {
   const { title, wrapper, visit } = await render({ note: archive.id }, { mobile: true })

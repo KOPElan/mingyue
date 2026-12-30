@@ -95,6 +95,32 @@ func TestSearchRecordsPrivateNotesAndLiteralSnippets(t *testing.T) {
 	}
 }
 
+func TestSearchRecordsOmitsServerReferences(t *testing.T) {
+	st, owner := attachmentFixture(t)
+	_, err := st.SaveNote(t.Context(), owner, "note", NoteInput{
+		Title: "Release",
+		Blocks: []NoteBlock{
+			{Kind: "reference", Reference: &FileReference{Path: "/private/plan.txt", Name: "plan.txt"}},
+			{Kind: "check", Text: "Review changes"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, q := range []string{"release", "changes"} {
+		found, err := st.SearchRecords(t.Context(), owner, q, false)
+		if err != nil || len(found) != 1 || found[0].Snippet != "Review changes" {
+			t.Fatalf("expected only checklist text in snippet for %q: %+v, %v", q, found, err)
+		}
+	}
+	for _, q := range []string{"plan.txt", "private"} {
+		found, err := st.SearchRecords(t.Context(), owner, q, false)
+		if err != nil || len(found) != 0 {
+			t.Fatalf("found file metadata for %q: %+v, %v", q, found, err)
+		}
+	}
+}
+
 func TestSearchRecordsCancellationAndErrors(t *testing.T) {
 	st, owner := attachmentFixture(t)
 	ctx, cancel := context.WithCancel(t.Context())

@@ -39,15 +39,15 @@ type searchSource struct {
 var searchSources = [...]searchSource{
 	{
 		kind: SearchNote,
-		// search_text includes uploaded filenames. Use it only as a prefilter
-		// for notes with files, then match the visible text/checklist blocks.
+		// search_text includes uploaded and referenced filenames, even when
+		// files=0. Only match and display text/checklist content after filtering.
 		records: `SELECT id, title,
-			CASE WHEN files=0 THEN search_text ELSE COALESCE((
+			COALESCE((
 				SELECT group_concat(json_extract(value,'$.text'), char(10))
 				FROM json_each(blocks) WHERE json_extract(value,'$.kind') IN ('text','check')
-			), '') END, archived, '', updated_at
+			), ''), archived, '', updated_at
 			FROM notes WHERE user_id=(SELECT owner FROM input)
-			AND (files=0 OR instr(lower(title), (SELECT term FROM input))>0
+			AND (instr(lower(title), (SELECT term FROM input))>0
 				OR instr(lower(search_text), (SELECT term FROM input))>0)`,
 	},
 	{

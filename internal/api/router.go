@@ -171,7 +171,10 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Post("/api/v1/anydrop/upload", s.handleAnydropUpload)
 	r.Post("/api/v1/notes/files", s.handleNoteUpload)
 	r.Get("/api/v1/notes/files/{id}", s.handleNoteDownload)
+	r.Get("/api/v1/notes/{id}/references/{index}", s.handleNoteReference)
+	r.Head("/api/v1/notes/{id}/references/{index}", s.handleNoteReference)
 	r.Get("/api/v1/anydrop/messages/{id}/raw", s.handleAnydropRaw)
+	r.Head("/api/v1/anydrop/messages/{id}/raw", s.handleAnydropRaw)
 	r.Post("/api/v1/portal/wallpaper", s.handleWallpaperUpload)
 	r.Get("/api/v1/portal/wallpaper", s.handleWallpaperServe)
 	r.Get("/api/v1/icons/dashboard/{name}", s.handleDashboardIconSVG)
@@ -186,6 +189,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 	r.Get("/api/v1/agents/tasks/{id}/stream", s.handleAgentTaskStream)
 	r.Post("/api/v1/agents/attachments", s.handleAgentAttachmentUpload)
 	r.Get("/api/v1/agents/attachments/{id}/raw", s.handleAgentAttachmentRaw)
+	r.Head("/api/v1/agents/attachments/{id}/raw", s.handleAgentAttachmentRaw)
 
 	// Authenticated SSE stream endpoint outside Huma's JSON response lifecycle.
 	r.Get("/api/v1/events", func(w http.ResponseWriter, req *http.Request) {

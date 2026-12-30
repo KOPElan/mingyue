@@ -6,7 +6,7 @@ import { useSessionStore } from '@/stores/session'
 import { useToastStore } from '@/stores/toast'
 import { confirmAction } from './useAppDialog'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
-import { asDraft, noteName, saveIssue, type Draft } from '@/utils/notes'
+import { asDraft, noteName, noteReferenceURLs, saveIssue, type Draft } from '@/utils/notes'
 
 type Note = Schemas['Note']
 type Summary = Schemas['NoteSummary']
@@ -34,6 +34,7 @@ export function useNotes(
   const archived = ref(false)
   const list = shallowRef<Summary[]>([])
   const current = shallowRef<Draft | null>(null)
+  const referenceURLs = shallowRef(new Map<string, string>())
   const loading = ref(false)
   const loadFailed = ref(false)
   const busy = ref(false)
@@ -96,8 +97,9 @@ export function useNotes(
     } catch { /* Saving to the server still works with browser storage disabled. */ }
   }
 
-  function setCurrent(note: Note | null) {
+  function setCurrent(note: Note | null, recovered = false) {
     current.value = note && asDraft(note)
+    referenceURLs.value = noteReferenceURLs(recovered ? null : current.value)
     editorKey.value++
     dirty.value = false
     issue.value = null
@@ -107,7 +109,7 @@ export function useNotes(
     if (!current.value) return
     const draft = current.value = { ...current.value, ...patch }
     dirty.value = !!(draft.revision || saving.value || draft.title.trim() || draft.files.length
-      || draft.blocks.some(b => b.text?.trim()))
+      || draft.blocks.some(b => b.kind === 'reference' || b.text?.trim()))
     clearTimeout(saveTimer)
     if (issue.value === 'conflict') return
     if (dirty.value) saveTimer = setTimeout(flush, 450)
@@ -132,7 +134,9 @@ export function useNotes(
       issue.value = null
       dirty.value = current.value !== snapshot
       current.value = { ...current.value, revision: data.revision, updated_at: data.updated_at }
-      floating.receive({ ...snapshot, revision: data.revision, updated_at: data.updated_at })
+      const saved = { ...snapshot, revision: data.revision, updated_at: data.updated_at }
+      referenceURLs.value = noteReferenceURLs(saved)
+      floating.receive(saved)
       updateList(data)
     }
     return true
@@ -369,7 +373,7 @@ export function useNotes(
       if (saved) {
         const note: Draft = JSON.parse(saved)
         archived.value = note.archived
-        setCurrent(note)
+        setCurrent(note, true)
         dirty.value = true
         toast.info(t('notes.recovered'))
         void fetchList()
@@ -401,7 +405,7 @@ export function useNotes(
   })
 
   return {
-    query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
+    query, archived, list, current, referenceURLs, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
     issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload, requestRecord,
   }
 }

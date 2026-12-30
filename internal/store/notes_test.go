@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"testing"
 )
@@ -138,6 +139,44 @@ func TestNotesInvalidBlocksAndStagedFiles(t *testing.T) {
 	}
 	if _, _, err := s.ReadNoteFile(ctx, user.ID, f.ID); !errors.Is(err, ErrNotFound) {
 		t.Fatal(err)
+	}
+}
+
+func TestNotesReferenceBlocks(t *testing.T) {
+	s, owner := attachmentFixture(t)
+	ref := &FileReference{Path: "/server/plan.txt", Name: "plan.txt", Size: 12}
+	b := NoteBlock{Kind: "reference", Reference: ref}
+	for _, blocks := range [][]NoteBlock{
+		{{Kind: "reference"}}, {{Kind: "check", Reference: ref}},
+		{{Kind: "reference", Reference: ref, Text: "fake"}},
+		{{Kind: "reference", Reference: ref, Checked: true}},
+		{{Kind: "reference", Reference: ref, FileID: 1}},
+		{b, b},
+	} {
+		if _, err := s.SaveNote(t.Context(), owner, "a", NoteInput{Blocks: blocks}); !errors.Is(err, ErrInvalidNote) {
+			t.Fatalf("accepted invalid blocks %+v: %v", blocks, err)
+		}
+	}
+	blocks := []NoteBlock{b}
+	for i := range MaxNoteReferences {
+		name := fmt.Sprint(i)
+		blocks = append(blocks, NoteBlock{Kind: "reference", Reference: &FileReference{Path: "/" + name, Name: name}})
+	}
+	if _, err := s.SaveNote(t.Context(), owner, "a", NoteInput{Blocks: blocks}); !errors.Is(err, ErrInvalidNote) {
+		t.Fatalf("too many references: %v", err)
+	}
+	row, err := s.SaveNote(t.Context(), owner, "a", NoteInput{Blocks: blocks[:MaxNoteReferences]})
+	if err != nil || row.Files != 0 || row.Checks != 0 {
+		t.Fatal(row, err)
+	}
+	if _, err := s.GetNote(t.Context(), owner+1, "a"); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("other user accessed a reference: %v", err)
+	}
+	for _, q := range []string{"plan.txt", "/server/"} {
+		found, err := s.ListNotes(t.Context(), owner, false, q)
+		if err != nil || (len(found) == 1) != (q == "plan.txt") {
+			t.Fatalf("expected only filename searchable: %q %v %v", q, found, err)
+		}
 	}
 }
 

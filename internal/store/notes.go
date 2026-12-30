@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 )
 
 const (
-	MaxNoteFileBytes = 20 << 20
+	MaxNoteFileBytes  = 20 << 20
+	MaxNoteReferences = 64
 	// Staged uploads and attachments removed by edits are kept briefly for
 	// retries and undo. Deleting a note unlinks its references, not shared objects.
 	noteFileGrace = AttachmentGrace
@@ -51,12 +53,14 @@ CREATE INDEX IF NOT EXISTS note_files_owner ON note_files(note_id,user_id);
 CREATE INDEX IF NOT EXISTS note_files_expiry ON note_files(expires_at) WHERE expires_at IS NOT NULL;
 `
 
-// The editor stores structured plain text, never HTML or client-provided paths.
+// Uploaded files are owned by note_files. Live references are only metadata
+// in the document and never participate in the attachment lifecycle.
 type NoteBlock struct {
-	Kind    string `json:"kind" enum:"text,check,file"`
-	Text    string `json:"text,omitempty"`
-	Checked bool   `json:"checked,omitempty"`
-	FileID  int64  `json:"file_id,omitempty"`
+	Kind      string         `json:"kind" enum:"text,check,file,reference"`
+	Text      string         `json:"text,omitempty"`
+	Checked   bool           `json:"checked,omitempty"`
+	FileID    int64          `json:"file_id,omitempty"`
+	Reference *FileReference `json:"reference,omitempty"`
 }
 
 type NoteInput struct {
@@ -190,7 +194,11 @@ func (s *Store) SaveNote(ctx context.Context, user int64, id string, in NoteInpu
 	var text []string
 	var checks, completed int
 	ids := make(map[int64]bool)
+	paths := make(map[string]bool)
 	for _, b := range in.Blocks {
+		if (b.Kind == "reference") != (b.Reference != nil) {
+			return result, ErrInvalidNote
+		}
 		switch b.Kind {
 		case "text", "check":
 			if b.FileID != 0 || (b.Kind == "text" && b.Checked) {
@@ -221,6 +229,15 @@ func (s *Store) SaveNote(ctx context.Context, user int64, id string, in NoteInpu
 			}
 			ids[b.FileID] = true
 			text = append(text, name)
+		case "reference":
+			ref := b.Reference
+			if b.Text != "" || b.Checked || b.FileID != 0 || len(paths) >= MaxNoteReferences || paths[ref.Path] ||
+				!filepath.IsAbs(ref.Path) || filepath.Clean(ref.Path) != ref.Path || ref.Path == "/" ||
+				ref.Name != filepath.Base(ref.Path) || ref.Size < 0 {
+				return result, ErrInvalidNote
+			}
+			paths[ref.Path] = true
+			text = append(text, ref.Name)
 		default:
 			return result, ErrInvalidNote
 		}

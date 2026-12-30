@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { noteTaskText, noteTaskSnapshot, type Draft } from './notes'
+import { noteName, noteTaskText, noteTaskSnapshot, type Draft } from './notes'
 
 it('prepares editable Markdown from live lines, excluding attachments', () => {
   const blocks: Draft['blocks'] = [
@@ -31,4 +31,21 @@ it('delegates file-only notes in block order and leaves removed files out', () =
   expect(task.content).toBe('')
   files[1]!.name = 'later'
   expect(task.files?.[0]?.name).toBe('shot-2')
+})
+
+it('delegates live references separately without leaking paths into the task text or title', () => {
+  const ref = { path: '/private/plan.md', name: 'plan.md', size: 20 }
+  const note: Draft = {
+    id: 'a', title: '', revision: 1, pinned: false, archived: false, updated_at: 0,
+    blocks: [{ kind: 'reference', reference: ref }, { kind: 'file', file_id: 8 }],
+    files: [{ id: 8, name: 'img.png', media_type: 'image/png', size: 16 }],
+  }
+  expect(noteName(note)).toBe('plan.md')
+  const task = noteTaskSnapshot(note)
+  expect(task.title).toBe('plan.md')
+  expect(task.content).toBe('')
+  expect(task.references).toEqual([ref])
+  expect(task.files).toMatchObject([{ source: 'note', id: 8 }])
+  ref.path = '/other/path'
+  expect(task.references?.[0]?.path).toBe('/private/plan.md')
 })

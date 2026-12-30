@@ -19,6 +19,9 @@
           :href="'/api/v1/notes/files/' + block.file_id" :download="files.get(block.file_id!)">
           <Paperclip class="size-3.5 shrink-0" /><span class="truncate">{{ files.get(block.file_id!) }}</span>
         </a>
+        <FileReferenceCard v-else-if="block.kind === 'reference' && block.reference" :name="block.reference.name"
+          :size="block.reference.size" :path="block.reference.path"
+          :url="floating.referenceURLs.get(block.reference.path)" class="my-1" />
         <p v-else>{{ block.text }}</p>
       </template>
     </div>
@@ -40,6 +43,7 @@ import { useFloatingNoteStore } from '@/stores/floatingNote'
 import type { WidgetInstance } from '@/stores/widgets'
 import { usePortalStore } from '@/stores/portal'
 import { noteName } from '@/utils/notes'
+import FileReferenceCard from '@/components/FileReferenceCard.vue'
 import WidgetFrame from '@/components/widgets/WidgetFrame.vue'
 
 defineProps<{ widget: WidgetInstance }>()

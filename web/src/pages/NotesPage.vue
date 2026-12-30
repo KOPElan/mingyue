@@ -60,6 +60,10 @@
           :disabled="busy || uploading" @mousedown.prevent @click="editor?.attach()">
           <Paperclip class="size-4" /><span v-if="!narrow">{{ t('notes.attach') }}</span>
         </MyButton>
+        <MyButton variant="ghost" size="icon" :title="t('files.referenceServer')" :aria-label="t('files.referenceServer')"
+          aria-haspopup="dialog" :disabled="busy || uploading" @mousedown.prevent @click="editor?.reference()">
+          <Link2 class="size-[18px]" />
+        </MyButton>
         <MyButton variant="ghost" :size="narrow ? 'icon' : 'sm'" :title="t('agents.delegate')"
           :aria-label="t('agents.delegate')" aria-haspopup="dialog" :disabled="busy || uploading || !hasTaskContent"
           @click="delegate">
@@ -93,7 +97,7 @@
             :aria-label="t('notes.title')" maxlength="256"
             @input="edit({ title: ($event.target as HTMLInputElement).value })"
             @keydown.enter="enterBody" @paste="editor?.pasteFromTitle($event)" />
-          <div class="flex items-center gap-3 mb-5 text-xs text-muted tabular-nums">
+          <div class="flex flex-wrap items-center gap-3 mb-5 text-xs text-muted tabular-nums">
             <time v-if="current.updated_at">{{ date(current.updated_at, true) }}</time>
             <span v-else>{{ date(Date.now(), true) }}</span>
             <span v-if="checks.length" class="inline-flex items-center gap-1">
@@ -102,8 +106,11 @@
             <span v-if="current.files.length" class="inline-flex items-center gap-1">
               <Paperclip class="size-3" />{{ current.files.length }}
             </span>
+            <span v-if="referenceCount" class="inline-flex items-center gap-1">
+              <Link2 class="size-3" />{{ referenceCount }}
+            </span>
           </div>
-          <NoteEditor ref="editor" :blocks="current.blocks" :files="current.files" @uploading="uploading = $event"
+          <NoteEditor ref="editor" :blocks="current.blocks" :files="current.files" :reference-urls="referenceURLs" @uploading="uploading = $event"
             @edit="(blocks, files) => edit({ blocks, files })" />
         </div>
       </div>
@@ -127,7 +134,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import {
-  Archive, ArchiveRestore, Bot, Check, ChevronLeft, ListChecks, LoaderCircle,
+  Archive, ArchiveRestore, Bot, Check, ChevronLeft, Link2, ListChecks, LoaderCircle,
   Notebook, NotebookPen, Paperclip, Pin, SquarePen, Trash2,
 } from 'lucide-vue-next'
 import { MyButton, MyPanel, MySegmented, useAppHeader, useBreakpoint } from '@mingyue-ui/vue'
@@ -150,7 +157,7 @@ const { openAgentTask } = useAgentTask()
 const editor = ref<InstanceType<typeof NoteEditor>>()
 const { readRecord, syncModalRecord } = useAppRecord('/apps/notes', () => void requestRecord(readRecord()))
 const {
-  query, archived, list, current, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
+  query, archived, list, current, referenceURLs, editorKey, loading, loadFailed, busy, uploading, saving, dirty,
   issue, flush, open, create, edit, showFloating, changeTab, refresh, toggleFlag, remove, reload, requestRecord,
 } = useNotes(narrow, index => editor.value?.checkLine(index), readRecord)
 const isFloating = computed(() => current.value?.id === floating.id)
@@ -160,8 +167,9 @@ const pinLabel = computed(() => t(current.value?.pinned ? 'notes.unpin' : 'notes
 const archiveLabel = computed(() => t(current.value?.archived ? 'notes.restore' : 'notes.archive'))
 const toolsDisabled = computed(() => busy.value || uploading.value || !!issue.value || !(current.value?.revision || dirty.value))
 const checks = computed(() => current.value?.blocks.filter(b => b.kind === 'check') ?? [])
+const referenceCount = computed(() => current.value?.blocks.filter(b => b.kind === 'reference').length ?? 0)
 const hasTaskContent = computed(() => !!current.value?.title.trim() ||
-  current.value?.blocks.some(b => b.kind === 'file' ? !!b.file_id : !!b.text?.trim()))
+  current.value?.blocks.some(b => b.file_id || b.reference || b.text?.trim()))
 const statusText = computed(() => t(uploading.value ? 'notes.uploading' : saving.value || dirty.value
   ? 'common.saving' : current.value?.revision ? 'notes.saved' : 'notes.auto'))
 
@@ -247,8 +255,9 @@ function date(timestamp: number, full = false) {
 @container (min-width: 42rem) {
   .agent-label { display: inline; }
 }
-@container (max-width: 22rem) {
-  .note-tools .my-btn { flex: 0 1 12.5%; min-width: 0; padding-inline: 0; }
+@container (max-width: 26rem) {
+  .note-tools .my-btn { flex: 0 1 2.25rem; min-width: 0; padding-inline: 0; }
+  .note-tools .my-btn span { display: none; }
   .note-tools [role=status] { display: none; }
 }
 .tools-divider { height: 1.125rem; border-left: 1px solid var(--my-canvas-border); margin: 0 .25rem; }

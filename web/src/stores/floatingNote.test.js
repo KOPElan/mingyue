@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { flushPromises } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import FileReferenceCard from '@/components/FileReferenceCard.vue'
+import FloatingNote from '@/components/notes/FloatingNote.vue'
 import { apiClient } from '@/api/client'
 import { useWidgetStore } from './widgets'
 import { useSessionStore } from './session'
@@ -78,6 +81,30 @@ it('uses the live editor and hands checks back to the server when it closes', as
   expect(original.blocks[1].checked).toBeUndefined()
   store.receive({ ...original, revision: 4, archived: true })
   expect(store.id).toBe('')
+})
+
+it('never resolves an unsaved line to another reference, and preserves references on checklist edits', async () => {
+  const ref = { kind: 'reference', reference: { name: 'plan', path: '/private/plan', size: 99 } }
+  const draft = { ...original, blocks: [ref, original.blocks[1]] }
+  store.receive(draft)
+  const url = store.referenceURLs.get('/private/plan')
+  expect(url).toBe('/api/v1/notes/' + original.id + '/references/0?revision=2')
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: {} }] })
+  const floating = mount(FloatingNote, {
+    props: { widget: widgets.get('note') },
+    global: { plugins: [router], stubs: { WidgetFrame: { template: '<div><slot /></div>' } } },
+  })
+  expect(floating.getComponent(FileReferenceCard).props()).toMatchObject({ url, name: 'plan', removable: false })
+  floating.unmount()
+  const other = { kind: 'reference', reference: { name: 'new', path: '/other/new', size: 123 } }
+  const disconnect = store.connect({ current: () => ({ ...draft, blocks: [other, ref] }), locked: () => false })
+  expect(store.referenceURLs.get('/other/new')).toBeUndefined()
+  expect(store.referenceURLs.get('/private/plan')).toBe(url)
+  disconnect()
+  await store.toggle(1)
+  expect(put.mock.calls[0][1].body.blocks).toEqual([ref, { ...original.blocks[1], checked: true }])
+  expect(store.referenceURLs.get('/private/plan')).toBe(url.replace('revision=2', 'revision=3'))
+  expect(localStorage.getItem(localStorage.key(0))).not.toContain('/private/')
 })
 
 it('refreshes a conflict without toggling a different item in the new version', async () => {

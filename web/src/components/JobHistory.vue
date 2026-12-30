@@ -1,20 +1,26 @@
 <template>
   <MyCollapse v-if="latest" :items="[{ key: kind, title }]">
-    <template #title>
+    <template #title="{ open }">
       <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
         <History class="size-icon-sm my-muted" aria-hidden="true" />
         {{ title }}
-        <span class="inline-flex items-center gap-1.5 font-normal" :class="tone(latest)" role="status">
-          <LoaderCircle v-if="latest.status === 'running'" class="size-icon-sm animate-spin" />
-          {{ description(latest) }}
-        </span>
-        <time :datetime="latest.updated_at" class="my-muted font-normal tabular-nums">{{ formatTime(latest.updated_at) }}</time>
+        <template v-if="!open">
+          <span class="inline-flex items-center gap-1.5 font-normal" :class="tone(latest)" role="status">
+            <LoaderCircle v-if="latest.status === 'running'" class="size-icon-sm animate-spin" />
+            {{ description(latest) }}
+          </span>
+          <time :datetime="latest.updated_at" class="my-muted font-normal tabular-nums">{{ formatTime(latest.updated_at) }}</time>
+        </template>
+        <MyBadge v-else>{{ jobs.length }}</MyBadge>
       </span>
     </template>
     <template #default="{ open }">
-      <ol v-if="open" class="max-h-56 overflow-y-auto text-xs" :aria-label="title">
+      <ol v-if="open" class="max-h-56 overflow-y-auto text-xs" :aria-label="title" aria-live="polite">
         <li v-for="job in jobs" :key="job.id" class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1.5">
-          <span :class="tone(job)">{{ description(job) }}</span>
+          <span :class="tone(job)" class="inline-flex items-center gap-1.5">
+            <LoaderCircle v-if="job.status === 'running'" class="size-icon-sm animate-spin" />
+            {{ description(job) }}
+          </span>
           <time :datetime="job.updated_at" class="my-muted tabular-nums">{{ formatTime(job.updated_at, true) }}</time>
         </li>
       </ol>
@@ -28,7 +34,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { MyButton, MyCollapse } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCollapse } from '@mingyue-ui/vue'
 import { History, LoaderCircle } from 'lucide-vue-next'
 import { useJobHistory, type Job, type JobKind } from '@/composables/useJobHistory'
 import { useI18n } from '@/i18n'

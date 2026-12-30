@@ -45,7 +45,9 @@ it('shows only store refreshes, updates counts and expands past results on reque
   get.mockResolvedValue(snapshot({ ...store, status: 'failed', completed: 3, failed: 1 }))
   telemetry.jobsTick++
   await flushPromises()
-  expect(w.get('button').text()).toContain('3/3')
+  expect(w.get('li').text()).toContain('3/3')
+  expect(w.text().match(/3\/3/g)).toHaveLength(1)
+  await w.get('button').trigger('click')
   expect(w.get('button').text()).toContain('1 个失败')
   await vi.advanceTimersByTimeAsync(30000)
   expect(get).toHaveBeenCalledTimes(2)

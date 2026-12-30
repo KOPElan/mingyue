@@ -1,9 +1,8 @@
 <template>
   <div class="space-y-4">
     <!-- 顶部悬浮液态玻璃分段标签栏 -->
-    <MyHeaderPortal
+    <AppHeaderCenter
       v-if="enabled && helperReachable && running && !errorMessage"
-      position="center"
     >
       <MySegmented
         variant="glass"
@@ -16,7 +15,7 @@
         ]"
         @update:model-value="switchTab"
       />
-    </MyHeaderPortal>
+    </AppHeaderCenter>
 
     <!-- 特权未启用引导卡 (CLI 解锁后通过 SSE 自动切换为管理视图！) -->
     <AppFeatureGate v-if="!enabled && dockerFeature" :icon="Box" :feature="dockerFeature" :refresh="loadSummary" />
@@ -549,9 +548,10 @@
 </template>
 
 <script setup lang="ts">
+import AppHeaderCenter from '@/components/AppHeaderCenter.vue'
 import { onAppLaunch } from '@/composables/useAppLaunch'
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyHeaderPortal, useAppHeader, MyButton, MyForm, MyFormField, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
+import { useAppHeader, MyButton, MyForm, MyFormField, MyInputGroup, MyCapsule, MyCard, MyCheckbox, MyDataTable, MyEmptyState, MyInput, MyModal, MyPanel, MySegmented, MyTextarea, type MyTableColumn } from '@mingyue-ui/vue'
 import { useId, computed, reactive, ref, watch } from 'vue'
 import {
   Box,

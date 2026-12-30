@@ -7,15 +7,18 @@ type Point = { x: number; y: number }
 export function useFloatingPosition(
   frame: Ref<HTMLElement | undefined>, panel: Ref<HTMLElement | undefined>,
   preferred: () => Point | null, save: (point: Point) => void,
+  initial: (limit: Point, width: number) => Point,
 ) {
   const ready = ref(false)
+  const width = ref(0)
   const limit = ref({ x: 0, y: 0 })
   const temporary = ref<Point | null>(null)
   let drag: (Point & { id: number }) | undefined
   let observer: ResizeObserver | undefined
 
   function measure() {
-    if (!frame.value || !panel.value) return
+    if (!frame.value || !panel.value || !frame.value.clientWidth) return
+    width.value = frame.value.clientWidth
     limit.value = {
       x: Math.max(0, frame.value.clientWidth - panel.value.offsetWidth),
       y: Math.max(0, frame.value.clientHeight - panel.value.offsetHeight),
@@ -30,9 +33,7 @@ export function useFloatingPosition(
     }
   }
 
-  const point = computed(() => clamp(temporary.value ?? preferred() ?? {
-    x: limit.value.x - 12, y: limit.value.y - 86,
-  }))
+  const point = computed(() => clamp(temporary.value ?? preferred() ?? initial(limit.value, width.value)))
 
   function start(event: PointerEvent) {
     if (event.button !== 0 || !event.isPrimary || drag) return

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 import { apiClient } from '@/api/client'
+import { useWidgetStore } from './widgets'
 import { useSessionStore } from './session'
 import { useFloatingNoteStore } from './floatingNote'
 
@@ -11,6 +12,7 @@ const original = {
   files: [{ id: 5, name: 'file.png', size: 1, media_type: 'image/png' }],
 }
 const owner = { id: 1, created_at: '2026-01-01' }
+let widgets
 let store
 let session
 let put
@@ -19,6 +21,7 @@ beforeEach(() => {
   setActivePinia(createPinia())
   session = useSessionStore()
   session.user = owner
+  widgets = useWidgetStore()
   store = useFloatingNoteStore()
   put = vi.spyOn(apiClient, 'PUT').mockResolvedValue({ data: { id: original.id, revision: 3, updated_at: 2 } })
   store.show(original)
@@ -31,8 +34,8 @@ afterEach(() => {
 it('stores only presentation state, restores per user and dismisses without deleting the note', async () => {
   const get = vi.spyOn(apiClient, 'GET').mockResolvedValue({ data: original })
   const remove = vi.spyOn(apiClient, 'DELETE')
-  store.move({ x: 24, y: 70 })
-  store.fold()
+  widgets.move('note', { x: 24, y: 70 })
+  widgets.fold('note')
   expect(JSON.parse(localStorage.getItem(localStorage.key(0)))).toEqual({
     id: original.id, position: { x: 24, y: 70 }, collapsed: true,
   })
@@ -43,8 +46,8 @@ it('stores only presentation state, restores per user and dismisses without dele
   await flushPromises()
   expect(get).toHaveBeenCalledOnce()
   expect(store.note.title).toBe(original.title)
-  expect(store.position).toEqual({ x: 24, y: 70 })
-  expect(store.collapsed).toBe(true)
+  expect(widgets.get('note').position).toEqual({ x: 24, y: 70 })
+  expect(widgets.get('note').collapsed).toBe(true)
   store.close()
   expect(localStorage.length).toBe(0)
   expect(remove).not.toHaveBeenCalled()
@@ -113,7 +116,7 @@ it('clears an unavailable note on reload and never resurrects it after logout', 
 
 it('remembers the layer per account independently of list pinning and the selected note', () => {
   expect(store.above).toBe(false)
-  store.toggleLayer()
+  widgets.toggleLayer('note')
   expect(store.above).toBe(true)
   expect(store.note.pinned).toBe(original.pinned)
   expect(put).not.toHaveBeenCalled()
@@ -126,7 +129,7 @@ it('remembers the layer per account independently of list pinning and the select
   session.user = owner
   expect(store.above).toBe(true)
   expect(store.id).toBe('')
-  store.toggleLayer()
+  widgets.toggleLayer('note')
   session.user = null
   session.user = owner
   expect(store.above).toBe(false)

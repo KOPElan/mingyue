@@ -73,11 +73,8 @@
           <span class="hidden lg:inline">{{ statusText }}</span>
         </span>
         <span class="tools-divider" />
-        <MyButton v-if="!current.archived" :variant="isFloating ? 'soft' : 'ghost'" :size="narrow ? 'icon' : 'sm'"
-          :title="floatLabel" :aria-label="floatLabel" :aria-pressed="isFloating"
-          :disabled="!isFloating && toolsDisabled" @click="showFloating">
-          <StickyNote class="size-4" /><span class="hidden lg:inline">{{ t('notes.sticky') }}</span>
-        </MyButton>
+        <AddWidgetButton v-if="!current.archived" kind="note" :target="current.id" :label="floatLabel"
+          :aria-pressed="isFloating" :disabled="!isFloating && toolsDisabled" @activate="showFloating" />
         <MyButton :variant="current.pinned ? 'soft' : 'ghost'" size="icon"
           :title="pinLabel" :aria-label="pinLabel" :aria-pressed="current.pinned" :disabled="toolsDisabled" @click="toggleFlag('pinned')">
           <Pin class="size-4" :class="{ 'fill-current': current.pinned }" />
@@ -131,11 +128,12 @@
 import { computed, nextTick, ref } from 'vue'
 import {
   Archive, ArchiveRestore, Bot, Check, ChevronLeft, ListChecks, LoaderCircle,
-  Notebook, NotebookPen, Paperclip, Pin, SquarePen, StickyNote, Trash2,
+  Notebook, NotebookPen, Paperclip, Pin, SquarePen, Trash2,
 } from 'lucide-vue-next'
 import { MyButton, MyPanel, MySegmented, useAppHeader, useBreakpoint } from '@mingyue-ui/vue'
 import type { Schemas } from '@/api/client'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
+import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
 import NoteEditor from '@/components/notes/NoteEditor.vue'
 import WelcomeNote from '@/components/notes/WelcomeNote.vue'
 import { useNotes } from '@/composables/useNotes'

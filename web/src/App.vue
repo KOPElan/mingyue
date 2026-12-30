@@ -12,7 +12,7 @@
         <RouterView />
       </AppLaunch>
     </div>
-    <FloatingNote v-if="session.authenticated" />
+    <WidgetHost v-if="session.authenticated && widgets.account" :key="widgets.account" />
     <AppWindowModal v-if="session.authenticated" :navigating="!!pendingRoute || !!failedRoute" />
     <StoreAppStatusModal v-if="session.authenticated" />
     <PortalDock v-if="session.authenticated" />
@@ -36,6 +36,8 @@ import CommandPalette from '@/components/CommandPalette.vue'
 import PortalDock from '@/components/PortalDock.vue'
 import StoreAppStatusModal from '@/components/StoreAppStatusModal.vue'
 import ToastContainer from '@/components/ToastContainer.vue'
+import WidgetHost from '@/components/widgets/WidgetHost.vue'
+import { useWidgetStore } from '@/stores/widgets'
 import { useAgentTask } from '@/stores/agentTask'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
@@ -45,7 +47,7 @@ useKeyboardViewport()
 
 const AgentTaskLauncher = defineAsyncComponent(() => import('@/components/AgentTaskLauncher.vue'))
 const agentTask = useAgentTask()
-const FloatingNote = defineAsyncComponent(() => import('@/components/notes/FloatingNote.vue'))
+const widgets = useWidgetStore()
 const session = useSessionStore()
 const portal = usePortalStore()
 const telemetry = useTelemetryStore()

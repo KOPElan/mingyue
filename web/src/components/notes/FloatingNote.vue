@@ -1,15 +1,6 @@
 <template>
-  <FloatingWidget v-if="floating.id && (floating.above || route.name === 'portal-home')" class="floating-note" style="--widget-accent: var(--my-warning-text)"
-    :label="t('notes.sticky')" :title="note ? noteName(note) : t('notes.sticky')"
-    :move-label="t('notes.move')" :close-label="t('notes.dismiss')"
-    :fold-label="t(floating.collapsed ? 'notes.expand' : 'notes.fold')"
-    :above="floating.above" :collapsed="floating.collapsed" :position="floating.position"
-    @layer="changeLayer" @move="floating.move" @fold="floating.fold()" @close="floating.close()">
-    <template #icon><StickyNote class="size-4 shrink-0 text-warning" /></template>
-    <template #actions>
-      <MyButton variant="ghost" size="icon-sm" :title="t('notes.open')" :aria-label="t('notes.open')"
-        @click="openOriginal"><ArrowUpRight class="size-4" /></MyButton>
-    </template>
+  <WidgetFrame :widget="widget" :title="note ? noteName(note) : t('notes.sticky')" :icon="StickyNote"
+    :open-label="t('notes.open')" @open="openOriginal">
     <div v-if="floating.issue" class="flex gap-2 px-4 py-2 items-center text-warning text-xs" role="alert">
       <span>{{ t(`notes.${floating.issue}`) }}</span>
       <MyButton variant="ghost" size="icon-sm" :title="t('common.refresh')" :aria-label="t('common.refresh')"
@@ -36,24 +27,25 @@
       <ListChecks class="size-4" /><span>{{ completed }}/{{ checks.length }}</span>
       <span class="progress-track"><span :style="{ width: (100 * completed / checks.length) + '%' }" /></span>
     </div>
-  </FloatingWidget>
+  </WidgetFrame>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MyButton } from '@mingyue-ui/vue'
-import { ArrowUpRight, Circle, CircleCheck, ListChecks, Paperclip, RefreshCw, StickyNote } from 'lucide-vue-next'
+import { Circle, CircleCheck, ListChecks, Paperclip, RefreshCw, StickyNote } from 'lucide-vue-next'
 import { useI18n } from '@/i18n'
 import { useFloatingNoteStore } from '@/stores/floatingNote'
-import { useToastStore } from '@/stores/toast'
+import type { WidgetInstance } from '@/stores/widgets'
 import { usePortalStore } from '@/stores/portal'
 import { noteName } from '@/utils/notes'
-import FloatingWidget from '@/components/FloatingWidget.vue'
+import WidgetFrame from '@/components/widgets/WidgetFrame.vue'
+
+defineProps<{ widget: WidgetInstance }>()
 
 const floating = useFloatingNoteStore()
 const portal = usePortalStore()
-const toast = useToastStore()
 const route = useRoute()
 const router = useRouter()
 const { t } = useI18n()
@@ -72,13 +64,6 @@ const lines = computed(() => {
 })
 const checks = computed(() => note.value?.blocks.filter(block => block.kind === 'check') ?? [])
 const completed = computed(() => checks.value.filter(block => block.checked).length)
-
-function changeLayer() {
-  floating.toggleLayer()
-  if (!floating.above && (route.name !== 'portal-home' || portal.activeModalAppPath)) {
-    toast.info(t('notes.onDesktop'))
-  }
-}
 
 function openOriginal() {
   const path = '/apps/notes'

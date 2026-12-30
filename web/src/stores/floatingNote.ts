@@ -2,9 +2,8 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { apiClient, type Schemas } from '@/api/client'
 import { asDraft, saveIssue, type Draft } from '@/utils/notes'
-import { useSessionStore } from './session'
+import { useWidgetStore } from './widgets'
 
-type Position = { x: number; y: number }
 interface Editor {
   current: () => Draft | null
   locked: () => boolean
@@ -14,12 +13,9 @@ interface Editor {
 }
 
 export const useFloatingNoteStore = defineStore('floatingNote', () => {
-  const session = useSessionStore()
-  const key = computed(() => session.user && 'mingyue.sticky.' + session.user.id + '.' + session.user.created_at)
-  const id = ref('')
-  const position = ref<Position | null>(null)
-  const collapsed = ref(false)
-  const above = ref(false)
+  const widgets = useWidgetStore()
+  const id = computed(() => widgets.get('note')?.target ?? '')
+  const above = computed(() => widgets.pinned.has('note'))
   const saved = shallowRef<Draft | null>(null)
   const editor = shallowRef<Editor | null>(null)
   const live = computed(() => editor.value?.current()?.id === id.value ? editor.value : null)
@@ -32,59 +28,20 @@ export const useFloatingNoteStore = defineStore('floatingNote', () => {
   let wanted = ''
   let pending: Promise<void> | undefined
 
-  function reset() {
-    ++request
-    wanted = ''
-    id.value = ''
-    saved.value = null
-    issue.value = null
-    loading.value = false
-    collapsed.value = false
-    position.value = null
-  }
-
-  // Only presentation preferences and an opaque ID are stored on the device.
-  function remember() {
-    if (!key.value) return
-    try {
-      if (id.value) localStorage.setItem(key.value, JSON.stringify({
-        id: id.value, position: position.value, collapsed: collapsed.value,
-      }))
-      else localStorage.removeItem(key.value)
-    } catch { /* Private browsing can disable local storage. */ }
-  }
-
   function close() {
-    reset()
-    remember()
+    widgets.close('note')
   }
 
+  let showing = false
   function show(draft: Draft) {
     if (draft.archived || !draft.revision) return
-    const previous = position.value
-    reset()
-    position.value = previous
-    id.value = draft.id
-    saved.value = draft
-    remember()
-  }
-
-  function move(point: Position) {
-    position.value = point
-    remember()
-  }
-
-  function fold() {
-    collapsed.value = !collapsed.value
-    remember()
-  }
-
-  function toggleLayer() {
-    above.value = !above.value
-    if (!key.value) return
+    showing = true
     try {
-      localStorage.setItem(key.value + '.layer', above.value ? 'pinned' : 'desktop')
-    } catch { /* The layer still changes for this session. */ }
+      widgets.add('note', draft.id)
+      if (id.value === draft.id) saved.value = draft
+    } finally {
+      showing = false
+    }
   }
 
   function receive(draft: Draft) {
@@ -114,23 +71,16 @@ export const useFloatingNoteStore = defineStore('floatingNote', () => {
     }
   }
 
-  watch(key, account => {
-    reset()
-    editor.value = null
-    above.value = false
-    if (!account) return
-    try {
-      above.value = localStorage.getItem(account + '.layer') === 'pinned'
-      const raw = localStorage.getItem(account)
-      if (!raw) return
-      const prefs = JSON.parse(raw)
-      if (!/^[a-f0-9]{32}$/.test(prefs.id)) return
-      id.value = prefs.id
-      collapsed.value = prefs.collapsed === true
-      const point = prefs.position
-      if (Number.isFinite(point?.x) && Number.isFinite(point?.y)) position.value = point
-      void refresh()
-    } catch { /* Ignore invalid or unavailable preferences. */ }
+  watch([() => widgets.account, id], ([owner, target], [previous]) => {
+    ++request
+    wanted = ''
+    pending = undefined
+    saved.value = null
+    issue.value = null
+    loading.value = false
+    writing.value = false
+    if (owner !== previous) editor.value = null
+    if (owner && target && !showing) void refresh()
   }, { immediate: true, flush: 'sync' })
 
   function connect(actions: Editor) {
@@ -169,7 +119,7 @@ export const useFloatingNoteStore = defineStore('floatingNote', () => {
     } catch {
       if (token === request) issue.value = 'saveFailed'
     } finally {
-      writing.value = false
+      if (token === request) writing.value = false
     }
     if (token === request && issue.value === 'conflict') {
       await refresh()
@@ -190,7 +140,7 @@ export const useFloatingNoteStore = defineStore('floatingNote', () => {
   }
 
   return {
-    id, position, collapsed, above, note, issue, loading, locked,
-    show, close, move, fold, toggleLayer, receive, refresh, connect, requestOpen, takeRequest, toggle, waitForWrite,
+    id, above, note, issue, loading, locked,
+    show, close, receive, refresh, connect, requestOpen, takeRequest, toggle, waitForWrite,
   }
 })

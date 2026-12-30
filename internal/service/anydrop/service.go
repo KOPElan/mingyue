@@ -3,8 +3,10 @@ package anydrop
 import (
 	"context"
 	"errors"
+	"fmt"
 	"html"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -17,6 +19,7 @@ import (
 
 	"github.com/KOPElan/mingyue/internal/events"
 	"github.com/KOPElan/mingyue/internal/service/files"
+	"github.com/KOPElan/mingyue/internal/service/notify"
 	"github.com/KOPElan/mingyue/internal/store"
 )
 
@@ -41,6 +44,7 @@ type Service struct {
 	fileMgr    *files.Manager
 	storageDir string
 	hub        *events.Hub
+	notifier   *notify.Service
 }
 
 // NewService creates an Anydrop transfer service storing attachments under <home>/Anydrop by default.
@@ -54,6 +58,40 @@ func NewService(st *store.Store, fileMgr *files.Manager, storageDir string, hub 
 		fileMgr:    fileMgr,
 		storageDir: storageDir,
 		hub:        hub,
+	}
+}
+
+// SetNotifier enables persistent alerts for this service when wiring the server.
+func (s *Service) SetNotifier(notifier *notify.Service) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.notifier = notifier
+}
+
+func (s *Service) messageCreated(ctx context.Context, msg *store.AnydropMessage) {
+	// Consumers refresh the conversation. Keep clipboard text and file metadata
+	// out of both the event stream and forwarded alerts.
+	if s.hub != nil {
+		s.hub.Publish("anydrop.created", map[string]int64{"id": msg.ID, "topic_id": msg.TopicID})
+	}
+	s.mu.RLock()
+	notifier := s.notifier
+	s.mu.RUnlock()
+	if notifier == nil {
+		return
+	}
+	// The transfer is already committed. A disconnected client or alert failure
+	// must not make the sender retry the transfer.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	_, err := notifier.Publish(ctx, notify.Event{
+		Key:    fmt.Sprintf("message.%d", msg.ID),
+		Source: "anydrop", Category: "anydrop", Level: "info",
+		Title: "Anydrop", Message: "收到新消息",
+		Link: fmt.Sprintf("/apps/anydrop?topic=%d&message=%d", msg.TopicID, msg.ID),
+	})
+	if err != nil {
+		slog.Warn("anydrop notification failed", "message_id", msg.ID, "error", err)
 	}
 }
 
@@ -239,9 +277,7 @@ func (s *Service) SendText(ctx context.Context, topicID int64, rawContent, userA
 	if err != nil {
 		return nil, err
 	}
-	if s.hub != nil {
-		s.hub.Publish("anydrop.created", msg)
-	}
+	s.messageCreated(ctx, msg)
 	return msg, nil
 }
 
@@ -275,9 +311,7 @@ func (s *Service) UploadStream(ctx context.Context, topicID int64, filename, cap
 		_ = os.Remove(entry.Path)
 		return nil, err
 	}
-	if s.hub != nil {
-		s.hub.Publish("anydrop.created", msg)
-	}
+	s.messageCreated(ctx, msg)
 	return msg, nil
 }
 

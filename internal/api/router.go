@@ -97,6 +97,7 @@ func NewServer(deps Dependencies) (*Server, error) {
 		deps.AgentManager = agents.NewManager(deps.Store, deps.EventHub, deps.Notifier, deps.Paths.DataDir)
 	}
 	deps.CronScheduler.SetFailureHook(deps.Notifier.NotifyCronFailure)
+	deps.AnydropService.SetNotifier(deps.Notifier)
 
 	if deps.Store != nil {
 		defAnydrop := filepath.Join(deps.FileManager.DefaultHome(), "Anydrop")

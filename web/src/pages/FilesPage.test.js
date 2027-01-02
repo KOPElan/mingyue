@@ -9,6 +9,22 @@ import { useSessionStore } from '@/stores/session'
 import { gate, setup } from './pageTestHarness'
 import Files from './FilesPage.vue'
 
+it('shows a single leading slash and keeps each breadcrumb navigable', async () => {
+  const { w, s, get } = await setup(Files)
+  get.mockImplementation(async (_, { params }) => ({ data: { path: params.query.path, entries: [] } }))
+  await s.loadDir('/home/agent')
+  const crumbs = () => w.get('button[aria-current="location"]').element.parentElement
+  expect(crumbs().textContent).toBe('/home/agent')
+  await w.get('button[title="/home"]').trigger('click')
+  await flushPromises()
+  expect(crumbs().textContent).toBe('/home')
+  await w.get('button[title="/"]').trigger('click')
+  await flushPromises()
+  expect(crumbs().textContent).toBe('/')
+  await s.loadDir('C:\\Users\\agent')
+  expect(crumbs().textContent).toBe('C:/Users/agent')
+})
+
 it('only the foreground instance consumes a launch and late roots do not replace the preview', async () => {
   const { w, s, get } = await setup(Files)
   const router = w.vm.$router

@@ -75,11 +75,13 @@
             <button
               v-for="(crumb, idx) in breadcrumbs"
               :key="crumb.path"
+              :title="crumb.path"
+              :aria-current="idx === breadcrumbs.length - 1 ? 'location' : undefined"
               type="button"
               class="inline-flex items-center gap-1 hover:text-sky-400 shrink-0 transition-colors cursor-pointer"
               @click="loadDir(crumb.path)"
             >
-              <span v-if="idx > 0" class="text-zinc-500">/</span>
+              <span v-if="idx > 0 && breadcrumbs[idx - 1]?.path !== '/'" aria-hidden="true" class="text-zinc-500">/</span>
               <span :class="idx === breadcrumbs.length - 1 ? 'my-accent-text font-semibold' : ''">
                 {{ crumb.label }}
               </span>

@@ -12,12 +12,24 @@
       class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 pt-3.5 sm:pt-6 pb-16 sm:pb-28 flex-col lg:flex-row gap-4 sm:gap-6"
     >
       <template #left>
-        <div
+        <MyCapsule
           v-if="narrow"
-          class="system-toolbar sticky top-[calc(0.5rem+var(--my-safe-top))] z-20 flex items-center justify-between gap-2 pointer-events-none"
+          glass
+          data-compact="true"
+          :label="t('layout.systemSettings')"
+          class="system-toolbar my-glass-popover my-navbar-segment sticky top-[calc(0.5rem+var(--my-safe-top))] z-20 self-start max-w-full"
         >
-          <MyCapsule as="button" type="button" glass hover
-            class="my-glass-popover pointer-events-auto h-11 min-w-0 px-4 inline-flex items-center gap-2 text-sm font-medium cursor-pointer"
+          <RouterLink
+            to="/"
+            :aria-label="t('layout.backHome')"
+            :title="t('layout.backHome')"
+            class="my-btn shrink-0" data-variant="ghost" data-size="icon"
+          >
+            <ArrowLeft class="size-4" />
+          </RouterLink>
+          <span class="my-divider" aria-hidden="true" />
+          <MyButton
+            variant="ghost" class="min-w-0 gap-2 px-2 text-sm"
             :aria-controls="drawerOpen ? 'system-navigation' : undefined"
             aria-haspopup="dialog"
             :aria-expanded="drawerOpen"
@@ -26,15 +38,8 @@
           >
             <Menu class="size-4 shrink-0" />
             <span class="truncate">{{ t(currentItem.labelKey) }}</span>
-          </MyCapsule>
-          <RouterLink to="/" :aria-label="t('layout.backHome')" class="pointer-events-auto shrink-0 rounded-full">
-            <MyCapsule as="span" glass hover class="my-glass-popover h-11 min-w-11 px-3.5 inline-flex items-center justify-center gap-2 text-sm">
-              <ArrowLeft class="hidden size-4 sm:block" />
-              <span class="hidden sm:inline">{{ t('layout.backHome') }}</span>
-              <House class="size-4 sm:hidden" />
-            </MyCapsule>
-          </RouterLink>
-        </div>
+          </MyButton>
+        </MyCapsule>
 
         <aside :class="narrow ? 'contents' : 'my-panel sticky top-6 self-start w-64 shrink-0 rounded-2xl p-3.5 space-y-4'">
           <div v-if="!narrow" class="flex items-center justify-between px-2 pt-0.5">
@@ -99,9 +104,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { ArrowLeft, House, Menu, type LucideIcon } from 'lucide-vue-next'
+import { ArrowLeft, Menu, type LucideIcon } from 'lucide-vue-next'
 import { systemNavigation as navItems } from '@/utils/systemNavigation'
-import { MyBadge, MyCapsule, MyPanel, MyResponsiveNav, MySplitLayout, useBreakpoint, type MyNavListGroup } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCapsule, MyPanel, MyResponsiveNav, MySplitLayout, useBreakpoint, type MyNavListGroup } from '@mingyue-ui/vue'
 import { useRoute, useRouter } from 'vue-router'
 import { apiClient } from '@/api/client'
 import { useI18n } from '@/i18n'

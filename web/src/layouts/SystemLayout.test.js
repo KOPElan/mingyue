@@ -41,10 +41,20 @@ async function render(path = '/system/features', narrow = true) {
   return { wrapper, router, open, sidebar, trigger, resize }
 }
 
+it('groups the portal back link before the drawer trigger on narrow screens', async () => {
+  const { wrapper, router, trigger } = await render()
+  const group = wrapper.get('.system-toolbar.my-capsule-glass')
+  expect(group.classes()).not.toContain('my-panel')
+  const back = group.get('a')
+  expect(back.attributes('aria-label')).toBe(t('layout.backHome'))
+  expect(group.findAll('a, button').map(w => w.element)).toEqual([back.element, trigger().element])
+  await back.trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/')
+})
+
 it('exposes all eight sections in the drawer and closes after choosing the last one', async () => {
   const { wrapper, router, open, sidebar, trigger } = await render()
-  expect(wrapper.get('.system-toolbar').classes()).not.toContain('my-panel')
-  expect(wrapper.findAll('.system-toolbar .my-capsule-glass')).toHaveLength(2)
   expect(trigger().text()).toBe(t('layout.navFeatures'))
   expect(sidebar()).toBeNull()
   await open()

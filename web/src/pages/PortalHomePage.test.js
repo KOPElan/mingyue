@@ -3,9 +3,11 @@ import { beforeEach, expect, it, vi } from 'vitest'
 import { currentLocale, LOCALE_OPTIONS, t } from '@/i18n'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
+import { useTelemetryStore } from '@/stores/telemetry'
 import { useWidgetStore } from '@/stores/widgets'
 import { isPortalCardType, widgetCatalog } from '@/widgets/portalCards'
 import PortalHomePage from './PortalHomePage.vue'
+import AllAppsPage from './AllAppsPage.vue'
 import { setup } from './pageTestHarness'
 
 beforeEach(() => {
@@ -26,6 +28,31 @@ async function home() {
   })
   return { w, s, portal, update, floating: useWidgetStore() }
 }
+
+it.each([
+  ['.home-app-icon-motion', PortalHomePage],
+  ['.lp-squircle-wrap', AllAppsPage],
+])('keeps badges and status dots inside the moving icon wrapper %s', async (motion, page) => {
+  const portal = usePortalStore()
+  portal.apps = [
+    { id: 1, title: 'Anydrop', url: '/apps/anydrop' },
+    { id: 2, title: 'Photos', url: '/photos', compose_stack: 'photos' },
+  ]
+  vi.spyOn(portal, 'getAppStackState').mockImplementation(app => app.compose_stack ? 'running' : null)
+  const { w, get, s } = await setup(page, { AppIcon: false })
+  const telemetry = useTelemetryStore()
+  get.mockResolvedValueOnce({ data: { items: Array.from({ length: 100 }, (_, id) => ({ id, source: 'anydrop' })) } })
+  await telemetry.fetchNotifications()
+  await flushPromises()
+  const badges = w.findAll(motion + ' > .app-icon-tile + span')
+  expect(badges).toHaveLength(2)
+  expect(badges.map(b => b.text())).toContain('99+')
+  expect(badges.map(b => b.attributes('title'))).toContain('运行中')
+  if (page === PortalHomePage) portal.customizeMode = true
+  else s.editMode = true
+  await flushPromises()
+  expect(w.find(motion + ' > .app-icon-tile + span').exists()).toBe(false)
+})
 
 it.each(LOCALE_OPTIONS)('distinguishes all card actions in $id', ({ id }) => {
   const previous = currentLocale.value

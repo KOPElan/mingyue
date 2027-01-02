@@ -131,7 +131,7 @@
             />
             <span
               v-if="!editMode && app.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
-              class="keep-light-text absolute -top-1.5 -right-1.5 z-20 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-semibold flex items-center justify-center shadow-md ring-2 ring-[#0e1118]/70"
+              class="keep-light-text absolute -top-1.5 -right-1.5 z-20 min-w-[20px] h-5 px-1.5 rounded-full bg-rose-500 text-white text-[11px] font-semibold flex items-center justify-center shadow-md ring-2 ring-(--my-canvas-bg)/70"
             >
               {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
             </span>
@@ -144,7 +144,7 @@
                     ? '未启动'
                     : '容器不存在'
               "
-              class="absolute -bottom-0.5 -right-0.5 z-20 w-3 h-3 rounded-full ring-2 ring-[#0e1118]/80"
+              class="absolute -bottom-0.5 -right-0.5 z-20 w-3 h-3 rounded-full ring-2 ring-(--my-canvas-bg)/80"
               :class="
                 portal.getAppStackState(app) === 'running'
                   ? 'bg-emerald-400'
@@ -410,10 +410,14 @@ async function runBatchDelete() {
 </script>
 
 <style scoped>
+.lp-squircle-wrap {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .lp-squircle {
   position: relative;
   overflow: hidden;
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+  transition: box-shadow 0.22s ease;
 }
 
 .lp-squircle::before {
@@ -430,12 +434,16 @@ async function runBatchDelete() {
   pointer-events: none;
 }
 
-.lp-tile:hover .lp-squircle {
-  transform: translateY(-4px) scale(1.06);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lp-root:not(.is-editing) .lp-tile:hover .lp-squircle-wrap {
+    transform: translateY(-4px) scale(1.06);
+  }
 }
 
-.lp-tile:active .lp-squircle {
-  transform: translateY(-1px) scale(0.98);
+@media (prefers-reduced-motion: no-preference) {
+  .lp-root:not(.is-editing) .lp-tile:active .lp-squircle-wrap {
+    transform: translateY(-1px) scale(0.98);
+  }
 }
 
 @keyframes lp-jiggle {
@@ -454,9 +462,5 @@ async function runBatchDelete() {
 
 .is-editing .lp-tile:nth-child(even) .lp-squircle-wrap {
   animation: lp-jiggle 0.31s ease-in-out infinite reverse;
-}
-
-.is-editing .lp-tile:hover .lp-squircle {
-  transform: none;
 }
 </style>

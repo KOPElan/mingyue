@@ -286,16 +286,16 @@
             <GripVertical class="w-3.5 h-3.5" />
           </div>
 
-          <div class="relative inline-flex">
+          <div class="home-app-icon-motion relative inline-flex">
             <AppIcon
               :icon="app.icon"
               :accent="app.accent"
               size="home"
-              class="dock-icon-gloss home-app-icon-motion"
+              class="dock-icon-gloss"
             />
             <span
               v-if="!portal.customizeMode && app.url === '/apps/anydrop' && telemetry.anydropUnread > 0"
-              class="keep-light-text absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-md ring-2 ring-[#0e1118]/70"
+              class="keep-light-text absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-semibold flex items-center justify-center shadow-md ring-2 ring-(--my-canvas-bg)/70"
             >
               {{ telemetry.anydropUnread > 99 ? '99+' : telemetry.anydropUnread }}
             </span>
@@ -308,7 +308,7 @@
                     ? '未启动'
                     : '容器不存在'
               "
-              class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-[#0e1118]/80"
+              class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-(--my-canvas-bg)/80"
               :class="
                 portal.getAppStackState(app) === 'running'
                   ? 'bg-emerald-400'

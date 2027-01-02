@@ -1,7 +1,7 @@
 <template>
   <div class="max-w-6xl mx-auto px-3.5 sm:px-8 pt-4 sm:pt-6 pb-16 sm:pb-28 space-y-5 sm:space-y-8">
     <!-- 顶部状态与快捷操作栏 -->
-    <header class="relative z-30 flex flex-col min-[400px]:flex-row min-[400px]:items-center justify-between gap-2.5 sm:gap-4">
+    <header class="relative z-30 flex items-center justify-between gap-2 sm:gap-4">
       <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
         <AppIcon
           v-if="portal.settings.logo_icon"
@@ -32,12 +32,12 @@
           hover
           type="button"
           :aria-label="t('home.quickSearch')"
-          class="justify-center cursor-pointer h-9 w-9 max-[400px]:flex-1 sm:w-auto sm:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
+          class="justify-center cursor-pointer h-9 w-9 md:w-auto md:px-3.5 text-xs text-zinc-200 hover:text-white gap-2"
           @click="portal.paletteOpen = true"
         >
-          <Search class="w-4 h-4 sm:w-3.5 sm:h-3.5 my-accent-text" />
-          <span class="hidden max-[400px]:inline sm:inline">{{ t('home.quickSearch') }}</span>
-          <kbd class="my-kbd hidden sm:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
+          <Search class="w-4 h-4 md:w-3.5 md:h-3.5 my-accent-text" />
+          <span class="hidden md:inline">{{ t('home.quickSearch') }}</span>
+          <kbd class="my-kbd hidden md:inline px-1.5 py-0.5 rounded-full text-[10px] font-mono">Ctrl K</kbd>
         </MyCapsule>
 
         <!-- 胶囊 2：系统控制聚合栏（通知 · 定制 · 明暗 · 设置 · 退出） -->
@@ -49,11 +49,12 @@
           <NotificationBell compact />
 
           <MyButton
+            v-if="!compactHeader"
             :variant="portal.customizeMode ? 'primary' : 'secondary'"
             :size="portal.customizeMode ? 'xs' : 'icon-xs'"
             :aria-pressed="portal.customizeMode"
-            :title="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
-            :aria-label="portal.customizeMode ? t('home.doneCustomize') : t('home.customize')"
+            :title="customizeLabel"
+            :aria-label="customizeLabel"
             class="shrink-0 !h-7"
             @click="portal.customizeMode = !portal.customizeMode"
           >
@@ -63,8 +64,9 @@
           </MyButton>
 
           <MyButton
-            :title="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
-            :aria-label="portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark')"
+            v-if="!compactHeader"
+            :title="themeLabel"
+            :aria-label="themeLabel"
             variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-amber-300"
             @click="handleToggleTheme"
           >
@@ -81,7 +83,34 @@
             <Settings class="w-3.5 h-3.5" />
           </MyButton>
 
+          <MyMenu v-if="compactHeader" :label="t('home.systemActions')" placement="bottom-end">
+            <template #trigger="{ open }">
+              <MyButton
+                variant="ghost" size="icon-sm" aria-haspopup="menu"
+                :aria-expanded="open" :aria-label="t('home.systemActions')"
+              >
+                <Ellipsis class="size-4" />
+              </MyButton>
+            </template>
+            <button type="button" role="menuitem" class="my-menu-item min-h-10 justify-start"
+              @click="portal.customizeMode = !portal.customizeMode">
+              <Check v-if="portal.customizeMode" class="size-4" />
+              <SlidersHorizontal v-else class="size-4" />
+              {{ customizeLabel }}
+            </button>
+            <button type="button" role="menuitem" class="my-menu-item min-h-10 justify-start" @click="handleToggleTheme">
+              <Sun v-if="portal.resolvedTheme === 'dark'" class="size-4" />
+              <Moon v-else class="size-4" />
+              {{ themeLabel }}
+            </button>
+            <div class="my-menu-divider" role="separator" />
+            <button type="button" role="menuitem" data-tone="danger" class="my-menu-item min-h-10 justify-start" @click="handleLogout">
+              <LogOut class="size-4" />
+              {{ t('home.logout') }}
+            </button>
+          </MyMenu>
           <MyButton
+            v-else
             :title="t('home.logout')"
             :aria-label="t('home.logout')"
             variant="secondary" size="icon-sm" class="!w-7 !h-7 hover:!text-rose-300"
@@ -202,30 +231,13 @@
 
     <!-- 自建应用与工作台快捷面板 -->
     <section class="space-y-3.5 sm:space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
-        <!-- 轻量独立分类标签（仅当存在 2 个及以上分类时展示） -->
-        <MyChipGroup
+      <div class="flex md:flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        <AppCategoryFilter
           v-if="portal.categories.length > 1"
-          :label="t('allApps.categories')"
-          class="-mx-1"
-        >
-          <MyChip
-            class="h-8"
-            :active="activeCategory === 'ALL'"
-            @click="activeCategory = 'ALL'"
-          >
-            {{ t('home.allApps') }}
-          </MyChip>
-          <MyChip
-            v-for="cat in portal.categories"
-            :key="cat"
-            class="h-8"
-            :active="activeCategory === cat"
-            @click="activeCategory = cat"
-          >
-            {{ localizeCategory(cat) }}
-          </MyChip>
-        </MyChipGroup>
+          v-model="activeCategory" :categories="portal.categories"
+          :all-label="t('home.allApps')" :mobile="portal.isMobile"
+          glass class="md:-mx-1"
+        />
 
         <!-- 紧凑双按钮胶囊：添加 + 全部应用 -->
         <MyCapsule
@@ -526,6 +538,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import {
   Check,
+  Ellipsis,
   GripVertical,
   LayoutGrid,
   LogOut,
@@ -538,16 +551,17 @@ import {
   Sun,
   X,
 } from 'lucide-vue-next'
-import { MyBadge, MyButton, MyCapsule, MyCard, MyChip, MyChipGroup, MyGlass, MyModal, MyPanel, MySwitch } from '@mingyue-ui/vue'
+import { MyBadge, MyButton, MyCapsule, MyCard, MyGlass, MyMenu, MyModal, MyPanel, MySwitch, useBreakpoint } from '@mingyue-ui/vue'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput, PortalWidget } from '@/api/client'
+import AppCategoryFilter from '@/components/AppCategoryFilter.vue'
 import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import NotificationBell from '@/components/NotificationBell.vue'
 import PortalWidgetCard from '@/components/PortalWidgetCard.vue'
 import SearchInput from '@/components/SearchInput.vue'
 import AddWidgetButton from '@/components/widgets/AddWidgetButton.vue'
-import { localizeAppSubtitle, localizeAppTitle, localizeCategory, useI18n } from '@/i18n'
+import { localizeAppSubtitle, localizeAppTitle, useI18n } from '@/i18n'
 import { isPortalCardType, widgetCatalog, type PortalCardType } from '@/widgets/portalCards'
 import { usePortalStore } from '@/stores/portal'
 import { useSessionStore } from '@/stores/session'
@@ -565,16 +579,13 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 const floatingWidgets = useWidgetStore()
 
-const activeCategory = ref('ALL')
-
-watch(
-  () => portal.categories.length,
-  (len) => {
-    if (len <= 1 && activeCategory.value !== 'ALL') {
-      activeCategory.value = 'ALL'
-    }
-  },
-)
+const compactHeader = useBreakpoint('sm')
+const customizeLabel = computed(() => portal.customizeMode ? t('home.doneCustomize') : t('home.customize'))
+const themeLabel = computed(() => portal.resolvedTheme === 'dark' ? t('home.switchLight') : t('home.switchDark'))
+const activeCategory = ref('')
+watch(() => portal.categories, categories => {
+  if (categories.length <= 1 || !categories.includes(activeCategory.value)) activeCategory.value = ''
+})
 const modalOpen = ref(false)
 const editingApp = ref<PortalApp | null>(null)
 const widgetModalOpen = ref(false)
@@ -744,8 +755,8 @@ const dateString = computed(() => {
 })
 
 const visibleApps = computed(() => {
-  if (activeCategory.value === 'ALL') return portal.homeApps
-  return portal.homeApps.filter((a) => a.category === activeCategory.value)
+  if (!activeCategory.value) return portal.homeApps
+  return portal.homeApps.filter((a) => (a.category || '常用服务') === activeCategory.value)
 })
 
 function handleCardClick(app: PortalApp) {

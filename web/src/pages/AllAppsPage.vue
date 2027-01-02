@@ -16,34 +16,17 @@
       </template>
     </AppHeaderSearch>
 
-    <!-- 顶部操作区：居中分类筛选胶囊 + 右侧合并编辑/新建按钮组 -->
-    <section class="app-toolbar pt-1 pb-4">
-      <MyChipGroup
-        v-if="allCategories.length > 0"
-        :label="t('allApps.categories')"
-        class="app-toolbar-center gap-1.5"
-      >
-        <MyChip
-          class="!py-1 !px-3 !text-xs whitespace-nowrap"
-          :active="activeCategory === 'ALL'"
-          @click="activeCategory = 'ALL'"
-        >
-          {{ t('allApps.allCat', { count: portal.apps.length }) }}
-        </MyChip>
-        <MyChip
-          v-for="cat in allCategories"
-          :key="cat"
-          class="!py-1 !px-3 !text-xs whitespace-nowrap"
-          :active="activeCategory === cat"
-          @click="activeCategory = cat"
-        >
-          {{ localizeCategory(cat) }}
-        </MyChip>
-      </MyChipGroup>
-      <MyCapsule class="app-toolbar-end h-9 px-1 gap-0.5">
+    <section class="pt-1 pb-4" :class="portal.isMobile ? 'flex items-center gap-2' : 'app-toolbar'">
+      <AppCategoryFilter
+        v-if="allCategories.length"
+        v-model="activeCategory" :categories="allCategories"
+        :all-label="t('allApps.allCat', { count: portal.apps.length })"
+        :mobile="portal.isMobile" class="app-toolbar-center gap-1.5"
+      />
+      <MyCapsule class="app-toolbar-end max-md:ml-auto h-9 shrink-0 px-1 gap-0.5">
         <MyButton
           :variant="editMode ? 'primary' : 'ghost'"
-          size="sm"
+          size="sm" class="max-[360px]:!px-2"
           :aria-pressed="editMode"
           @click="toggleEditMode"
         >
@@ -55,7 +38,7 @@
         <div class="h-4 w-px bg-[var(--my-canvas-border)] shrink-0" />
 
         <MyButton
-          variant="ghost" size="sm"
+          variant="ghost" size="sm" class="max-[360px]:!px-2"
           @click="openCreateModal"
         >
           <Plus class="w-3.5 h-3.5" />
@@ -64,20 +47,24 @@
       </MyCapsule>
     </section>
 
-    <!-- macOS Launchpad 无边框大图标网格 -->
+    <!-- 手机单列列表，桌面图标网格 -->
     <section v-if="filteredApps.length === 0" class="flex-1 flex items-center justify-center py-16 text-sm text-zinc-400">
       {{ t('allApps.empty') }}
     </section>
 
     <section
       v-else
-      class="flex-1 px-2 sm:px-6 pt-3 pb-6"
+      class="flex-1 pb-6 md:px-6 md:pt-3"
     >
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3">
+      <div class="grid grid-cols-1 md:grid-cols-5 lg:grid-cols-6 md:gap-3">
         <div
           v-for="app in filteredApps"
           :key="app.id"
-          class="lp-tile group relative rounded-2xl border px-2.5 pt-4 pb-3 flex flex-col items-center gap-2.5 cursor-pointer transition-all duration-150"
+          class="lp-tile group relative rounded-xl md:rounded-2xl border px-2 py-2.5 md:px-2.5 md:pt-4 md:pb-3 flex md:flex-col items-center gap-3 md:gap-2.5 cursor-pointer transition-colors duration-150"
+          :role="editMode ? undefined : 'button'"
+          :tabindex="editMode ? undefined : 0"
+          @keydown.enter.self.prevent="handleTileClick(app)"
+          @keydown.space.self.prevent="handleTileClick(app)"
           :class="
             editMode && selectedIds.has(app.id)
               ? 'bg-sky-500/14 border-sky-400/40 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
@@ -85,20 +72,20 @@
           "
           @click="handleTileClick(app)"
         >
-          <!-- 编辑模式左上角：统一多选复选框（仅自定义应用） -->
+          <!-- 仅自定义应用可多选 -->
           <input
             v-if="editMode && !app.is_system"
             type="checkbox"
             :checked="selectedIds.has(app.id)"
             :aria-label="localizeAppTitle(app)"
-            class="my-checkbox absolute top-2 left-2 z-20"
+            class="my-checkbox shrink-0 md:absolute md:top-2 md:left-2 z-20"
             @click.stop="toggleSelect(app.id)"
           />
 
-          <!-- 编辑模式右上角：统一玻璃胶囊操作按钮组（稳固不随图标微摇） -->
+          <!-- 编辑操作放在行尾，桌面网格内固定在右上角 -->
           <MyCapsule
             v-if="editMode"
-            class="absolute top-1.5 right-1.5 z-20 h-7 px-0.5 gap-0.5"
+            class="order-last shrink-0 md:absolute md:top-1.5 md:right-1.5 z-20 h-7 px-0.5 gap-0.5"
             @click.stop
           >
             <MyButton
@@ -121,12 +108,11 @@
             </MyButton>
           </MyCapsule>
 
-          <div class="lp-squircle-wrap relative">
-            <!-- Squircle 应用大图标 -->
+          <div class="lp-squircle-wrap relative shrink-0">
             <AppIcon
               :icon="app.icon"
               :accent="app.accent"
-              size="xl"
+              :size="portal.isMobile ? 'dock' : 'xl'"
               class="lp-squircle"
             />
             <span
@@ -155,7 +141,7 @@
             />
           </div>
 
-          <span class="text-xs sm:text-[13px] font-medium text-zinc-100 leading-tight text-center line-clamp-2 max-w-[96px]">
+          <span class="min-w-0 max-md:flex-1 text-sm md:text-[13px] font-medium text-zinc-100 leading-tight max-md:truncate md:text-center md:line-clamp-2 md:max-w-[96px]">
             {{ localizeAppTitle(app) }}
           </span>
         </div>
@@ -198,11 +184,12 @@
 
 <script setup lang="ts">
 import { confirmAction } from '@/composables/useAppDialog'
-import { MyButton, MyCapsule, MyChip, MyChipGroup } from '@mingyue-ui/vue'
-import { computed, ref } from 'vue'
+import { MyButton, MyCapsule } from '@mingyue-ui/vue'
+import { computed, ref, watch } from 'vue'
 import { Check, Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import type { PortalApp, PortalAppInput } from '@/api/client'
+import AppCategoryFilter from '@/components/AppCategoryFilter.vue'
 import AppFormModal from '@/components/AppFormModal.vue'
 import AppIcon from '@/components/AppIcon.vue'
 import AppHeaderSearch from '@/components/AppHeaderSearch.vue'
@@ -218,7 +205,7 @@ const telemetry = useTelemetryStore()
 const toast = useToastStore()
 
 const searchQuery = ref('')
-const activeCategory = ref('ALL')
+const activeCategory = ref('')
 const sortBy = ref<'created_desc' | 'created_asc' | 'name_asc' | 'name_desc'>('created_desc')
 const editMode = ref(false)
 const selectedIds = ref<Set<number>>(new Set())
@@ -238,6 +225,10 @@ const allCategories = computed(() => {
     }
   }
   return list
+})
+
+watch(allCategories, categories => {
+  if (!categories.includes(activeCategory.value)) activeCategory.value = ''
 })
 
 const sortShortLabel = computed(() => {
@@ -280,7 +271,7 @@ function cycleSort() {
 const filteredApps = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
   const base = portal.apps.filter((a) => {
-    if (activeCategory.value !== 'ALL' && a.category !== activeCategory.value) return false
+    if (activeCategory.value && a.category?.trim() !== activeCategory.value) return false
     if (!q) return true
     const title = localizeAppTitle(a).toLowerCase()
     const sub = localizeAppSubtitle(a).toLowerCase()
@@ -410,6 +401,16 @@ async function runBatchDelete() {
 </script>
 
 <style scoped>
+@media (width < 48rem) {
+  .lp-tile:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px 3.75rem;
+    height: 1px;
+    background: var(--my-canvas-border);
+  }
+}
+
 .lp-squircle-wrap {
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
